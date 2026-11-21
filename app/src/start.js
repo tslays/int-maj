@@ -13,6 +13,7 @@
  */
 
 import { openGuide } from "./guide.js";
+import { showInstallOffer } from "./install.js";
 import { openLegal } from "./legal.js";
 import { $, scores, state } from "./shared.js";
 import { continueNote } from "./start-note.js";
@@ -44,6 +45,7 @@ export function showStart({ game, first = false }) {
   $("#start-play-label").textContent = resumable ? "New game" : "Play vs bots";
   $("#start-play-note").textContent = resumable ? "Ends the game in progress" : "Three bots, on this device";
   $("#start-install").hidden = $("#install-open").hidden;
+  showInstallOffer();
   // A first visit marks where to begin.
   $("#start-guide").classList.toggle("start-first", first);
   $("#start").hidden = false;

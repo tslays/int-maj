@@ -540,4 +540,5 @@ installStart({
 });
 installPractice({ back: () => showStart({ game: state.payload !== null }) });
 
-void boot();
+// The loading screen lifts once the first screen is ready, or if booting fails.
+boot().finally(() => document.documentElement.classList.remove("booting"));

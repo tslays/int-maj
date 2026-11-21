@@ -11,6 +11,10 @@ testers get it at https://int.mah-jong.workers.dev.
 - **More tile faces, and a Modern theme.** Settings › Style now offers the Riichi, Riichi Dark and Classic Chinese tile faces, and a Modern theme. (#273)
 - **A landing page** at www.mah-jong.workers.dev, with real screenshots and Play buttons to the test site. (#276)
 
+**Changed**
+
+- **A calmer start on a phone held upright.** Tapping Play no longer flashes "Turn your phone sideways" and the install steps for a moment: a short loading tile shows instead, then the start screen. The start screen asks once, in a small *Play full screen* card, whether you would like the game on your Home Screen, with *Show me how* and *Not now*; *Not now* is remembered. "Turn your phone sideways" now only asks you to turn the phone. (#PR)
+
 **Fixed**
 
 - **On Midnight, the large discard card keeps its contrast.** It takes the chosen tile front colour, so dark faces stay readable. (#274)

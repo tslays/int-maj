@@ -1,15 +1,22 @@
 /**
  * Putting the game on the home screen, and getting a phone to turn.
  *
- * The install card shows on the turn-your-phone screen, where every phone
- * visitor lands first, and again behind Install app in Settings, for those who
- * arrive already holding the phone sideways. It shows only in a phone's
- * browser; an installed copy (and a computer) never sees it.
+ * In a phone's browser the start screen asks once, calmly: a small "Play full
+ * screen" card with Show me how and Not now. Not now is remembered; Install
+ * app stays in the start screen's links and in Settings for later. Show me how
+ * opens the install sheet with the steps for this browser. An installed copy
+ * (and a computer) never sees any of it.
  *
- * An iPhone cannot be locked to landscape by a web page, not even once
- * installed, so the turn-your-phone screen stays; after a moment it adds how
- * to switch off the orientation lock, for a phone that will not turn.
+ * The turn-your-phone screen only asks to turn: an iPhone cannot be locked to
+ * landscape by a web page, not even once installed, so it stays; after a
+ * moment it adds how to switch off the orientation lock, for a phone that will
+ * not turn.
  */
+
+import { storedString } from "./prefs.js";
+
+/** Set once "Not now" is tapped on the start screen's install card. */
+export const INSTALL_LATER_KEY = "int-maj.install-later";
 
 /** "ios", "android" or null: which phone this is, installed or not. */
 export function phoneKind({ userAgent = "", platform = "", maxTouchPoints = 0 }) {
@@ -34,6 +41,24 @@ export function installGuide({ userAgent = "", platform = "", maxTouchPoints = 0
 
 const GUIDES = ["ios", "ios-webview", "android", "android-webview"];
 
+/**
+ * Whether the start screen offers the install card: only where there is a
+ * guide to give, and only until Not now has been tapped. `later` is the
+ * stored answer (any value means Not now).
+ */
+export function offerInstall(guide, later) {
+  return guide !== null && later === null;
+}
+
+const later = storedString(INSTALL_LATER_KEY);
+let guideShown = null;
+
+/** The start screen's card, shown or hidden as `offerInstall` says. */
+export function showInstallOffer() {
+  const offer = document.querySelector("#start-app");
+  if (offer !== null) offer.hidden = !offerInstall(guideShown, later.read());
+}
+
 const $ = (selector) => document.querySelector(selector);
 
 function device() {
@@ -45,17 +70,13 @@ function device() {
   };
 }
 
-/* The card lives on the turn-your-phone screen; the sheet borrows it. */
 function openSheet() {
-  $("#install-body").append($("#install"));
   $("#install-sheet").hidden = false;
   $("#install-close").focus();
 }
 
 function closeSheet() {
-  if ($("#install-sheet").hidden) return;
   $("#install-sheet").hidden = true;
-  $(".rotate").append($("#install"));
 }
 
 function mount() {
@@ -70,6 +91,7 @@ function mount() {
   const forced = new URLSearchParams(location.search).get("install");
   const guide = GUIDES.includes(forced) ? forced : installGuide(device());
   if (guide === null) return;
+  guideShown = guide;
 
   const steps = card.querySelector(`[data-guide="${guide}"]`);
   const button = $("#install-now");
@@ -78,6 +100,17 @@ function mount() {
   $("#install-open").hidden = false;
 
   $("#install-open").addEventListener("click", openSheet);
+  $("#start-app-how").addEventListener("click", openSheet);
+  $("#start-app-later").addEventListener("click", () => {
+    later.write("1");
+    $("#start-app").hidden = true;
+    $("#start-install").focus();
+  });
+  // A page inside another app cannot install: the card says where to go instead.
+  if (guide === "ios-webview" || guide === "android-webview") {
+    const browser = guide === "ios-webview" ? "Safari" : "Chrome";
+    $("#start-app-note").textContent = `Open this page in ${browser} to put the game on your Home Screen, where it plays full screen.`;
+  }
   $("#install-close").addEventListener("click", closeSheet);
   $("#install-sheet").addEventListener("click", (event) => {
     if (event.target === event.currentTarget) closeSheet();
@@ -113,7 +146,10 @@ function mount() {
   window.addEventListener("appinstalled", () => {
     closeSheet();
     card.hidden = true;
+    guideShown = null;
     $("#install-open").hidden = true;
+    $("#start-install").hidden = true;
+    $("#start-app").hidden = true;
   });
 }
 

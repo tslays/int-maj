@@ -2315,6 +2315,35 @@ button.detail-rule {
 .rotate {
   display: none;
 }
+/* While the game loads: a calm screen of its own, so nothing else flashes up
+   first (the head script sets html.booting; main.js lifts it). */
+.boot {
+  display: none;
+}
+html.booting .boot {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background: var(--page-bg);
+}
+html.booting .rotate {
+  display: none;
+}
+.boot-tile {
+  width: 30px;
+  height: 40px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #f4efe2, #d9d1bd);
+  box-shadow: 0 4px 0 #1f7a5a, 0 10px 24px rgba(0, 0, 0, 0.4);
+  animation: appear 0.4s ease 0.3s both, boot-bob 1.2s ease-in-out 0.3s infinite;
+}
+@keyframes boot-bob {
+  50% {
+    translate: 0 -6px;
+  }
+}
 @keyframes appear {
   from {
     opacity: 0;
@@ -2335,6 +2364,12 @@ button.detail-rule {
     font-size: 17px;
     font-weight: 500;
     text-align: center;
+  }
+  .rotate-why {
+    margin-top: -10px;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 400;
   }
   .rotate svg {
     width: 64px;
@@ -2365,8 +2400,8 @@ button.detail-rule {
     }
   }
 }
-/* In a phone's browser: how to install, under the request to turn, and in
-   the sheet behind Options > Install app. */
+/* In a phone's browser: how to install, in the sheet behind Show me how on
+   the start screen and Install app in Settings. */
 .install {
   width: min(300px, calc(100vw - 48px));
   margin-top: 14px;
@@ -2692,7 +2727,8 @@ button.detail-rule {
   .callout,
   .goulash,
   .result-card,
-  .rotate-lock {
+  .rotate-lock,
+  .boot-tile {
     animation: none;
   }
 }
@@ -3191,6 +3227,36 @@ button.start-card:active,
   border: 0;
   background: none;
   box-shadow: none;
+}
+/* In a phone's browser: one quiet offer to play full screen, until Not now. */
+.start-app {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px 10px 16px;
+  border: 1px dashed rgba(140, 203, 234, 0.4);
+  border-radius: 14px;
+  background: rgba(140, 203, 234, 0.07);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.start-app p {
+  margin: 0;
+  color: var(--muted);
+}
+.start-app b {
+  display: block;
+  color: var(--ink);
+  font-size: 15px;
+}
+.start-app-buttons {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}
+.start-app .ghost {
+  padding: 8px 18px;
+  font-size: 14px;
 }
 /* With no game to continue, playing the bots leads. */
 #start-continue[hidden] + .start-bots {

@@ -1,13 +1,13 @@
 /**
- * The install guide: which steps a browser is shown on the turn-your-phone
- * screen, and who is shown none.
+ * The install guide: which steps a browser is shown, who is shown none, and
+ * when the start screen offers them.
  */
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 // @ts-expect-error - a plain browser module without type declarations
-const { installGuide, phoneKind } = await import("../../app/src/install.js");
+const { installGuide, offerInstall, phoneKind } = await import("../../app/src/install.js");
 
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)";
 const UA = {
@@ -60,5 +60,21 @@ describe("phoneKind", () => {
   it("names nothing on a computer", () => {
     assert.equal(phoneKind({ userAgent: UA.chromeWindows, platform: "Win32", maxTouchPoints: 0 }), null);
     assert.equal(phoneKind({ userAgent: UA.ipad, platform: "MacIntel", maxTouchPoints: 0 }), null);
+  });
+});
+
+describe("offerInstall", () => {
+  it("offers the card wherever there is a guide, a page inside another app too", () => {
+    assert.equal(offerInstall("ios", null), true);
+    assert.equal(offerInstall("android", null), true);
+    assert.equal(offerInstall("ios-webview", null), true);
+  });
+
+  it("asks once: after Not now it stays away", () => {
+    assert.equal(offerInstall("ios", "1"), false);
+  });
+
+  it("never offers it once installed or on a computer", () => {
+    assert.equal(offerInstall(null, null), false);
   });
 });

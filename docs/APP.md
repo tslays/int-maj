@@ -241,7 +241,9 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   (the start screen over the dimmed table on every visit: Continue when a
   game of your own is saved, Play vs bots or New game (which asks first) with the bot level
   beside it, Play with friends, Practice, and How to play, All hands, Settings and
-  Install; shown upright on phones too, in one column (the table alone needs
+  Install; in a phone's browser a "Play full screen" card under the choices
+  offers Show me how (the install sheet) and Not now, remembered on the device
+  (`int-maj.install-later`); shown upright on phones too, in one column (the table alone needs
   landscape); marked How to play on a first visit; a review board or a
   `?seed=` link skips it, a room link opens the room sheet over it; the bots
   wait while it is up), `practice.js` (Practice, from the start screen: Name
@@ -671,12 +673,19 @@ browser runs the same engine, bots and API routes as the tests. It copies the
   Add to Home screen) gives a full-screen app with its own icon
   (`app/assets/icons/`). Service workers need https, so install from the
   deployed site, not from a `--lan` address.
-- **Install guide.** A phone's browser shows the steps for that phone under
-  "Turn your phone sideways" (`app/src/install.js`): Share steps on iOS, a
-  one-tap Install button on Android once the browser offers it
-  (`beforeinstallprompt`) and the menu steps until then, and "open in
-  Safari/Chrome" inside another app's browser. An installed copy and a
-  computer never see it.
+- **Install guide.** A phone's browser is asked once, on the start screen: a
+  "Play full screen" card with Show me how and Not now (`app/src/install.js`).
+  Show me how, Install app in the start screen's links and Install app in
+  Settings › More open the same sheet: Share steps on iOS, a one-tap Install
+  button on Android once the browser offers it (`beforeinstallprompt`) and the
+  menu steps until then, and "open in Safari/Chrome" inside another app's
+  browser. Not now hides the card for good; the links stay. An installed copy
+  and a computer never see any of it. "Turn your phone sideways" only asks to
+  turn (and, after a moment, how to switch off the orientation lock).
+- **Loading screen.** Until `main.js` has booted, the page shows one bobbing
+  tile on the page colour (`html.booting`, set in the page head, lifted when
+  boot ends or after ten seconds), so the turn-your-phone screen never
+  flashes up before the start screen.
 
 ## Deploying
 
