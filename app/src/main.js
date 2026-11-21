@@ -458,6 +458,11 @@ async function leftRoom() {
 
 /* --------------------------------------------------------- start */
 
+/** Lift the loading screen (`html.booting`, set in the page head). */
+function ready() {
+  document.documentElement.classList.remove("booting");
+}
+
 async function boot() {
   sound.install(window);
   // Every button taps (the sound toggle makes its own, after it has switched).
@@ -499,11 +504,14 @@ async function boot() {
   }
   // A pinned seed (a shared or test game) goes straight to the table.
   if (pinnedSeed !== null) {
+    // The table shows now: the opening (dice, deal) plays on it, not under the loading screen.
+    ready();
     if (resumed === null) await newGame();
     else void run();
     return;
   }
   showStart({ game: resumed !== null, first: firstVisit() });
+  ready();
 }
 
 /** Main menu in Settings: the start screen over your table; the bots wait under it. */
@@ -541,4 +549,4 @@ installStart({
 installPractice({ back: () => showStart({ game: state.payload !== null }) });
 
 // The loading screen lifts once the first screen is ready, or if booting fails.
-boot().finally(() => document.documentElement.classList.remove("booting"));
+boot().finally(ready);

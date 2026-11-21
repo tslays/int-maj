@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 // @ts-expect-error - a plain browser module without type declarations
-const { installGuide, offerInstall, phoneKind } = await import("../../app/src/install.js");
+const { installGuide, isPhone, offerInstall, phoneKind } = await import("../../app/src/install.js");
 
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)";
 const UA = {
@@ -18,6 +18,7 @@ const UA = {
   chromeAndroid: "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36",
   webviewAndroid:
     "Mozilla/5.0 (Linux; Android 15; Pixel 9; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/141.0.0.0 Mobile Safari/537.36",
+  androidTablet: "Mozilla/5.0 (Linux; Android 15; Pixel Tablet) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36",
   chromeWindows: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36",
 };
 
@@ -63,18 +64,30 @@ describe("phoneKind", () => {
   });
 });
 
+describe("isPhone", () => {
+  it("knows a phone from a tablet or a computer", () => {
+    assert.equal(isPhone({ userAgent: UA.safari }), true);
+    assert.equal(isPhone({ userAgent: UA.instagramIos }), true);
+    assert.equal(isPhone({ userAgent: UA.chromeAndroid }), true);
+    assert.equal(isPhone({ userAgent: UA.ipad }), false);
+    assert.equal(isPhone({ userAgent: UA.androidTablet }), false);
+    assert.equal(isPhone({ userAgent: UA.chromeWindows }), false);
+  });
+});
+
 describe("offerInstall", () => {
-  it("offers the card wherever there is a guide, a page inside another app too", () => {
-    assert.equal(offerInstall("ios", null), true);
-    assert.equal(offerInstall("android", null), true);
-    assert.equal(offerInstall("ios-webview", null), true);
+  it("keeps the card on a phone's browser, a page inside another app too", () => {
+    assert.equal(offerInstall("ios", true), true);
+    assert.equal(offerInstall("android", true), true);
+    assert.equal(offerInstall("ios-webview", true), true);
   });
 
-  it("asks once: after Not now it stays away", () => {
-    assert.equal(offerInstall("ios", "1"), false);
+  it("shows no card on a tablet, which plays well in the browser", () => {
+    assert.equal(offerInstall("ios", false), false);
   });
 
-  it("never offers it once installed or on a computer", () => {
-    assert.equal(offerInstall(null, null), false);
+  it("shows none once installed or on a computer", () => {
+    assert.equal(offerInstall(null, true), false);
+    assert.equal(offerInstall(null, false), false);
   });
 });

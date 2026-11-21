@@ -3228,7 +3228,8 @@ button.start-card:active,
   background: none;
   box-shadow: none;
 }
-/* In a phone's browser: one quiet offer to play full screen, until Not now. */
+/* In a phone's browser: play full screen, a passing step (dashed) that stays
+   until the game is opened from the Home Screen. */
 .start-app {
   display: grid;
   gap: 8px;
@@ -3250,11 +3251,17 @@ button.start-card:active,
 }
 .start-app-buttons {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
   align-items: center;
-  gap: 6px;
+  gap: 12px;
+}
+.start-app-until {
+  color: var(--muted);
+  font-size: 12px;
+  font-style: italic;
 }
 .start-app .ghost {
+  flex: none;
   padding: 8px 18px;
   font-size: 14px;
 }
