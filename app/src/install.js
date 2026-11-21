@@ -1,13 +1,12 @@
 /**
  * Putting the game on the home screen, and getting a phone to turn.
  *
- * On a phone the game is meant to be played full screen, from the Home
- * Screen. So in a phone's browser the start screen carries a "Play full
+ * On a phone or tablet the game is meant to be played full screen, from the
+ * Home Screen. So in their browsers the start screen carries a "Play full
  * screen" card, marked as a passing step, that stays until the game is opened
  * from its icon: it cannot be dismissed. Show me how opens the install sheet
- * with the steps for this browser. A tablet and a computer play well in the
- * browser, so they get no card, only Install app in Settings. An installed
- * copy sees none of it.
+ * with the steps for this browser. A computer has the browser's own full
+ * screen and room enough, so it gets no card; an installed copy sees none.
  *
  * The turn-your-phone screen only asks to turn: an iPhone cannot be locked to
  * landscape by a web page, not even once installed, so it stays; after a
@@ -38,18 +37,13 @@ export function installGuide({ userAgent = "", platform = "", maxTouchPoints = 0
 
 const GUIDES = ["ios", "ios-webview", "android", "android-webview"];
 
-/** A phone, not a tablet: an iPhone, or an Android that says Mobile (its tablets do not). */
-export function isPhone({ userAgent = "" }) {
-  return /iPhone|iPod/.test(userAgent) || (/Android/.test(userAgent) && /Mobile/.test(userAgent));
-}
-
 /**
- * Whether the start screen shows the Play full screen card: on a phone that
- * has a guide to follow, that is, not yet installed. It cannot be put off;
- * opening the game from its icon is what makes it go.
+ * Whether the start screen shows the Play full screen card: wherever there is
+ * a guide to follow, that is, a phone or tablet not yet installed (never a
+ * computer). It cannot be put off; opening the game from its icon makes it go.
  */
-export function offerInstall(guide, phone) {
-  return guide !== null && phone;
+export function offerInstall(guide) {
+  return guide !== null;
 }
 
 let offered = false;
@@ -92,8 +86,7 @@ function mount() {
   const forced = new URLSearchParams(location.search).get("install");
   const guide = GUIDES.includes(forced) ? forced : installGuide(device());
   if (guide === null) return;
-  // A forced guide is a review: it shows the card on any screen.
-  offered = GUIDES.includes(forced) || offerInstall(guide, isPhone(device()));
+  offered = offerInstall(guide);
 
   const steps = card.querySelector(`[data-guide="${guide}"]`);
   const button = $("#install-now");

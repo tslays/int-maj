@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 // @ts-expect-error - a plain browser module without type declarations
-const { installGuide, isPhone, offerInstall, phoneKind } = await import("../../app/src/install.js");
+const { installGuide, offerInstall, phoneKind } = await import("../../app/src/install.js");
 
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)";
 const UA = {
@@ -64,30 +64,17 @@ describe("phoneKind", () => {
   });
 });
 
-describe("isPhone", () => {
-  it("knows a phone from a tablet or a computer", () => {
-    assert.equal(isPhone({ userAgent: UA.safari }), true);
-    assert.equal(isPhone({ userAgent: UA.instagramIos }), true);
-    assert.equal(isPhone({ userAgent: UA.chromeAndroid }), true);
-    assert.equal(isPhone({ userAgent: UA.ipad }), false);
-    assert.equal(isPhone({ userAgent: UA.androidTablet }), false);
-    assert.equal(isPhone({ userAgent: UA.chromeWindows }), false);
-  });
-});
-
 describe("offerInstall", () => {
-  it("keeps the card on a phone's browser, a page inside another app too", () => {
-    assert.equal(offerInstall("ios", true), true);
-    assert.equal(offerInstall("android", true), true);
-    assert.equal(offerInstall("ios-webview", true), true);
+  it("keeps the card on a phone's or tablet's browser, a page inside another app too", () => {
+    for (const userAgent of [UA.safari, UA.chromeAndroid, UA.androidTablet, UA.instagramIos]) {
+      assert.equal(offerInstall(installGuide({ userAgent, platform: "", maxTouchPoints: 5 })), true, userAgent);
+    }
+    assert.equal(offerInstall(installGuide({ userAgent: UA.ipad, platform: "MacIntel", maxTouchPoints: 5 })), true);
   });
 
-  it("shows no card on a tablet, which plays well in the browser", () => {
-    assert.equal(offerInstall("ios", false), false);
-  });
-
-  it("shows none once installed or on a computer", () => {
-    assert.equal(offerInstall(null, true), false);
-    assert.equal(offerInstall(null, false), false);
+  it("shows none on a computer, or once installed", () => {
+    assert.equal(offerInstall(installGuide({ userAgent: UA.chromeWindows, platform: "Win32", maxTouchPoints: 0 })), false);
+    assert.equal(offerInstall(installGuide({ userAgent: UA.ipad, platform: "MacIntel", maxTouchPoints: 0 })), false);
+    assert.equal(offerInstall(installGuide({ userAgent: UA.safari, platform: "iPhone", maxTouchPoints: 5, standalone: true })), false);
   });
 });
