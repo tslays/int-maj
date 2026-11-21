@@ -44,7 +44,6 @@ export function showStart({ game, first = false }) {
   if (resumable) $("#start-continue-note").textContent = continueNote(state.payload, scores());
   $("#start-play-label").textContent = resumable ? "New game" : "Play vs bots";
   $("#start-play-note").textContent = resumable ? "Ends the game in progress" : "Three bots, on this device";
-  $("#start-install").hidden = $("#install-open").hidden;
   showInstallOffer();
   // A first visit marks where to begin.
   $("#start-guide").classList.toggle("start-first", first);
@@ -99,6 +98,5 @@ export function installStart(next) {
   $("#start-guide").addEventListener("click", openGuide);
   $("#start-hands").addEventListener("click", () => $("#index-open").click());
   $("#start-settings").addEventListener("click", () => $("#options").click());
-  $("#start-install").addEventListener("click", () => $("#install-open").click());
   $("#start-notice").addEventListener("click", openLegal);
 }
