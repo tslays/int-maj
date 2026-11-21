@@ -16,64 +16,29 @@
       if (new URLSearchParams(location.search).has("phone") || tallDesktop) {
         document.documentElement.classList.add("phone-frame");
       }
+      // Until the game has loaded, a quiet loading screen, not the turn-your-phone one
+      // (main.js lifts it; the timer is a safety net should the game never load).
+      document.documentElement.classList.add("booting");
+      setTimeout(() => document.documentElement.classList.remove("booting"), 10000);
     </script>
     <script type="importmap">
       { "imports": { "three": "./vendor/three/three.module.min.js" } }
     </script>
   </head>
   <body>
+    <div class="boot" aria-hidden="true"><span class="boot-tile"></span></div>
     <div class="rotate">
       <svg viewBox="0 0 64 64" fill="none" stroke="#8ccbea" stroke-width="3">
         <rect x="20" y="6" width="24" height="52" rx="5" />
         <line x1="28" y1="51" x2="36" y2="51" />
       </svg>
       Turn your phone sideways to play
+      <small class="rotate-why">The table needs the whole width of the screen.</small>
       <p class="rotate-lock" id="rotate-lock">
         <span data-lock="ios" hidden>Won't turn? Open Control Center and switch off <b>Orientation Lock</b>.</span>
         <span data-lock="android" hidden>Won't turn? Open Quick Settings and switch on <b>Auto-rotate</b>.</span>
         <span data-lock="other" hidden>Won't turn? Switch off the screen's rotation lock.</span>
       </p>
-      <div class="install" id="install" hidden>
-        <h2>Better as an app</h2>
-        <p>Full screen, with its own icon, and it works offline.</p>
-        <button class="ghost" id="install-now" type="button" hidden><span>Install app</span></button>
-        <ol data-guide="ios" hidden>
-          <li>
-            <span>Tap <b>Share</b><small>In Safari it can sit behind the ••• button.</small></span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="#8ccbea" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 15V3.5M8 7l4-4 4 4M8.5 10H7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1.5" />
-            </svg>
-          </li>
-          <li>
-            <span>Choose <b>Add to Home Screen</b></span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="#8ccbea" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-              <rect x="4" y="4" width="16" height="16" rx="4" />
-              <path d="M12 8.5v7M8.5 12h7" />
-            </svg>
-          </li>
-          <li><span>Tap <b>Add</b>, then open the game from its icon</span></li>
-        </ol>
-        <ol data-guide="android" hidden>
-          <li>
-            <span>Open the browser menu</span>
-            <svg viewBox="0 0 24 24" fill="#8ccbea" aria-hidden="true">
-              <circle cx="12" cy="5" r="1.9" />
-              <circle cx="12" cy="12" r="1.9" />
-              <circle cx="12" cy="19" r="1.9" />
-            </svg>
-          </li>
-          <li>
-            <span>Choose <b>Add to Home screen</b><small>Some browsers call it Install app.</small></span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="#8ccbea" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-              <rect x="4" y="4" width="16" height="16" rx="4" />
-              <path d="M12 8.5v7M8.5 12h7" />
-            </svg>
-          </li>
-          <li><span>Tap <b>Install</b>, then open the game from its icon</span></li>
-        </ol>
-        <p data-guide="ios-webview" hidden>To install it, open this page in Safari first.</p>
-        <p data-guide="android-webview" hidden>To install it, open this page in Chrome first.</p>
-      </div>
     </div>
     <nav class="menu">
       <button class="ghost on" id="calls" type="button" aria-pressed="true"><span>Calls</span></button>
@@ -343,6 +308,47 @@
     <div class="hand-detail" id="install-sheet" hidden>
       <div class="detail-card install-card" id="install-body" role="dialog" aria-modal="true" aria-label="Install app">
         <button class="detail-close" id="install-close" type="button" aria-label="Close">&times;</button>
+        <div class="install" id="install" hidden>
+          <h2>Play full screen</h2>
+          <p>Put the game on your Home Screen. It opens like an app, with its own icon, no browser bars, and it works offline.</p>
+          <button class="ghost" id="install-now" type="button" hidden><span>Install app</span></button>
+          <ol data-guide="ios" hidden>
+            <li>
+              <span>Tap <b>Share</b><small>In Safari it can sit behind the ••• button.</small></span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="#8ccbea" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 15V3.5M8 7l4-4 4 4M8.5 10H7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1.5" />
+              </svg>
+            </li>
+            <li>
+              <span>Choose <b>Add to Home Screen</b></span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="#8ccbea" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <rect x="4" y="4" width="16" height="16" rx="4" />
+                <path d="M12 8.5v7M8.5 12h7" />
+              </svg>
+            </li>
+            <li><span>Tap <b>Add</b>, then open the game from its icon</span></li>
+          </ol>
+          <ol data-guide="android" hidden>
+            <li>
+              <span>Open the browser menu</span>
+              <svg viewBox="0 0 24 24" fill="#8ccbea" aria-hidden="true">
+                <circle cx="12" cy="5" r="1.9" />
+                <circle cx="12" cy="12" r="1.9" />
+                <circle cx="12" cy="19" r="1.9" />
+              </svg>
+            </li>
+            <li>
+              <span>Choose <b>Add to Home screen</b><small>Some browsers call it Install app.</small></span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="#8ccbea" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <rect x="4" y="4" width="16" height="16" rx="4" />
+                <path d="M12 8.5v7M8.5 12h7" />
+              </svg>
+            </li>
+            <li><span>Tap <b>Install</b>, then open the game from its icon</span></li>
+          </ol>
+          <p data-guide="ios-webview" hidden>To install it, open this page in Safari first.</p>
+          <p data-guide="android-webview" hidden>To install it, open this page in Chrome first.</p>
+        </div>
       </div>
     </div>
     <div class="hand-detail" id="report-sheet" hidden>
@@ -500,6 +506,13 @@
           <button class="start-card" id="start-practice" type="button">
             <b>Practice</b><small>Spot hands, winning tiles and the best aim</small>
           </button>
+          <div class="start-app" id="start-app" role="note" hidden>
+            <p><b>Play full screen</b><span id="start-app-note">Put the game on your Home Screen: it opens like an app, with no browser bars.</span></p>
+            <div class="start-app-buttons">
+              <button class="option-link" id="start-app-later" type="button">Not now</button>
+              <button class="ghost" id="start-app-how" type="button"><span>Show me how</span></button>
+            </div>
+          </div>
         </div>
       </div>
       <p class="start-fine"><button class="start-fine-link" id="start-notice" type="button">Licence and notices</button></p>
