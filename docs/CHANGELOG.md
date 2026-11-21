@@ -13,7 +13,7 @@ testers get it at https://int.mah-jong.workers.dev.
 
 **Changed**
 
-- **A calmer start on a phone held upright.** Tapping Play no longer flashes "Turn your phone sideways" and the install steps for a moment: a short loading tile shows instead, then the start screen. On a phone, the start screen shows a *Play full screen* card with *Show me how* until you play from your Home Screen. "Turn your phone sideways" now only asks you to turn the phone. (#278)
+- **A calmer start on a phone held upright.** Tapping Play no longer flashes "Turn your phone sideways" and the install steps for a moment: a short loading tile shows instead, then the start screen. On a phone or tablet, the start screen shows a *Play full screen* card with *Show me how* until you play from your Home Screen. "Turn your phone sideways" now only asks you to turn the phone. (#278)
 
 **Fixed**
 
