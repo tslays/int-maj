@@ -141,9 +141,11 @@ The full workflow is `docs/WORKFLOW.md`. The rules every session follows:
   - *Visual* (anything the player sees or hears): report the preview link and
     leave the PR open; the owner checks it on their phone and sends
     corrections into the same session. Merge only when the owner says so.
-  - *Release to testers:* the owner pushes a tag `v*` on a green `main`
-    commit; it is the only way testers get a new build. No release notes,
-    PDF or WhatsApp message (public beta: fixes ship as they are ready).
+  - *Release to testers:* the owner creates a GitHub release with a new tag
+    `v*` on a green `main` commit, with notes GitHub generates from the
+    merged PRs; it is the only way testers get a new build. No hand-written
+    notes, PDF or WhatsApp message (public beta: fixes ship as they are
+    ready), so a PR title says what a player sees.
     Sessions cannot push tags (403); asked for the next tag, give it from
     `npm run release-prep`. The build takes its version from the tag, so
     there is nothing to bump: `package.json` stays at `0.1.0-dev`.
