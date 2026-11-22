@@ -34,7 +34,10 @@ import { firstVisit, hideTip, tipForChoices } from "./tips.js";
 import { hideStart, installStart, showStart, startOpen } from "./start.js";
 import { installPractice, openPractice, practiceOpen } from "./practice.js";
 import { ALL_FACES, initTiles, preloadFaces, tileOrder } from "./tiles.js";
-import { mountStage, renderer, requestRender, screenPoint, setConsoleShown, sleep, updateConsole, viewport } from "./stage.js";
+import { mountStage, renderer, requestRender, screenPoint, setConsoleShown, setPondZoom, sleep, updateConsole, viewport } from "./stage.js";
+import { autoZoomStep } from "./auto-zoom.js";
+import { phoneDiscards } from "./phone-discards.js";
+import { roundLayersWanted } from "./layout.js";
 import { discardLayout } from "./discard-layout.js";
 import { installAppearance } from "./appearance-apply.js";
 import { openClaims, refreshClaims } from "./claims.js";
@@ -130,6 +133,9 @@ async function apply(next, { animated = true, opening = false } = {}) {
   const open = opening && openingPref.enabled;
   // Scores and wall update at once; the turn light waits for the move to finish.
   if (!open) refreshConsole(before?.view ?? next.view);
+  // Auto zoom (phones): back to your hand before a call or your turn plays, up over the ponds once your throw has.
+  const zoomTo = autoZoomWanted() ? autoZoomStep(before, next) : null;
+  if (zoomTo === "out") setPondZoom(false);
   const calls = open ? await playOpening(next, { onSeated: () => refreshConsole() }) : await board.reconcile(next, { animated });
   refreshConsole();
   refreshClaims();
@@ -153,8 +159,14 @@ async function apply(next, { animated = true, opening = false } = {}) {
   if (animated) for (const seat of fishDown(before, next)) announcements.push(callOut(seat, "Fish down"));
   previousFishing = fishing;
   void refreshHints();
+  if (zoomTo === "in") setPondZoom(true);
   if (announcements.length > 0) await sleep(pace.scale(650));
   return before;
+}
+
+/** Auto zoom acts on a phone only, with Phone discards on Zoom (Settings, Table). */
+function autoZoomWanted() {
+  return phoneDiscards.zoom && roundLayersWanted(viewport.width, viewport.height);
 }
 
 /* --------------------------------------------------------- the loop */
@@ -254,9 +266,12 @@ function threwSince(before, after) {
 
 /** Send one of your decisions, then let the table carry on. */
 async function act(action) {
+  // Passing on a call offered to you hands the table back to the others: auto zoom returns to the ponds.
+  const passedCall = action.type === "Pass" && state.payload.view.phase === "claim" && autoZoomWanted();
   if (state.online) {
     hideChoices();
     sendAction(action);
+    if (passedCall) setPondZoom(true);
     return;
   }
   if (state.busy) return;
@@ -264,6 +279,7 @@ async function act(action) {
   hideChoices();
   try {
     await apply(await request("/api/move", { game: state.payload.game, action }));
+    if (passedCall && state.payload.outcome === null && state.payload.legalActions.length === 0) setPondZoom(true);
   } catch (error) {
     toast(error.message);
   } finally {
@@ -349,6 +365,8 @@ function showChoices({ chime = true } = {}) {
   // A tile you pre-selected while the bots played stays up when your turn (and your new tile) comes;
   // only the goulash exchange, which lifts its own picks, starts clean.
   clearSelection(!legal.some((action) => action.type === "GoulashExchange"));
+  // Zoomed, the choices are hidden: auto zoom brings your hand back for them.
+  if (autoZoomWanted()) setPondZoom(false);
   void refreshHints(true);
   if (chime) alertFor(legal);
 

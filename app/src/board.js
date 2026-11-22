@@ -23,7 +23,7 @@ import { animate, easeInOutCubic, easeOutBack, easeOutCubic, handScene, handLeft
 import { handMethods } from "./board-hand.js";
 import { wallMethods } from "./board-wall.js";
 import { roundMethods } from "./board-round.js";
-import { largeDiscards } from "./large-discards.js";
+import { phoneDiscards } from "./phone-discards.js";
 
 const SEATS = ["E", "S", "W", "N"];
 const { WALL_STACKS, WALL_R, HAND_Z, DISCARD_SCALE } = TABLE;
@@ -112,7 +112,7 @@ export class Board {
       this.refreshRound();
       this.refreshOwnMelds();
     });
-    largeDiscards.onChange(() => this.refreshRound());
+    phoneDiscards.onChange(() => this.refreshRound());
     // The centre pile (#122): where each discard lies, per seat, in the seat's own frame.
     this.pileSim = null;
     this.pilePoses = null;

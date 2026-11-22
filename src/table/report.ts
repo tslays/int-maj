@@ -37,8 +37,8 @@ export interface ReportSettings {
   readonly animations: boolean;
   /** Sound on, or muted. */
   readonly sound: boolean;
-  /** Large discards on: the phone's switch, reported whichever device filed the report. */
-  readonly largeDiscards: boolean;
+  /** Phone discards: zoom, large or off; the phone's choice, reported whichever device filed the report. */
+  readonly phoneDiscards: string;
   readonly tileNumbers: boolean;
   /** Discards laid out in rows or in a pile. */
   readonly discards: string;
@@ -117,7 +117,7 @@ function settingsLines(settings: ReportSettings, inForce: HouseRules): string[] 
     chosen.goulashNoHalfLimit === inForce.goulashNoHalfLimit &&
     chosen.winNeedsFish === inForce.winNeedsFish;
   return [
-    `Settings: bot level ${word(settings.botLevel)}, pace ${word(settings.pace)}, hint style ${word(settings.hintStyle)}, animations ${onOff(settings.animations)}, sound ${onOff(settings.sound)}, large discards ${onOff(settings.largeDiscards)}, tile numbers ${onOff(settings.tileNumbers)}, discards ${word(settings.discards)}, hints ${onOff(settings.hints)}, tips ${onOff(settings.tips)}, sort ${onOff(settings.sort)}, look ${oneLine(settings.look, 120)}`,
+    `Settings: bot level ${word(settings.botLevel)}, pace ${word(settings.pace)}, hint style ${word(settings.hintStyle)}, animations ${onOff(settings.animations)}, sound ${onOff(settings.sound)}, phone discards ${word(settings.phoneDiscards)}, tile numbers ${onOff(settings.tileNumbers)}, discards ${word(settings.discards)}, hints ${onOff(settings.hints)}, tips ${onOff(settings.tips)}, sort ${onOff(settings.sort)}, look ${oneLine(settings.look, 120)}`,
     `Pinned hands: ${pinned.length === 0 ? "none" : pinned.join(", ")}`,
     `Rules chosen: ${rulesText(chosen)} (${same ? "in force in this hand" : "change starts next hand"})`,
   ];

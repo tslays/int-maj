@@ -9,7 +9,7 @@
  * throw to replace it, so it clears by itself after as long as the two before
  * it stayed up (measured, so it keeps the table's rhythm at any pace); your
  * own throw clears it too. A claimed tile takes its large face with it. Settings has a switch
- * for it (on by default, `large-discards.js`). It has the latest discard's
+ * for it (Phone discards: Large, `phone-discards.js`). It has the latest discard's
  * cyan edge (it covers that plate).
  *
  * Each layer is a child of its tile (`makeFaceLayer` in `tiles.js`), so it
@@ -23,7 +23,7 @@ import { layerEdge, makeFaceLayer } from "./tiles.js";
 import { ROUND_LAYER, roundLayersWanted, roundLayerZ } from "./layout.js";
 import { animate, easeInOutCubic, easeOutCubic, requestRender, viewport } from "./stage.js";
 import { pace } from "./pace.js";
-import { largeDiscards } from "./large-discards.js";
+import { phoneDiscards } from "./phone-discards.js";
 
 const GROW_MS = 200;
 /** Going, a large face shrinks back into its own tile (where it matches the face exactly) and is gone. */
@@ -41,7 +41,7 @@ function setLayerScale(item, scale, order) {
 export const roundMethods = {
   /** Whether the layers show: on a phone-sized screen, with Large discards on (Settings). */
   roundShown() {
-    return largeDiscards.on && roundLayersWanted(viewport.width, viewport.height);
+    return phoneDiscards.large && roundLayersWanted(viewport.width, viewport.height);
   },
 
   /**

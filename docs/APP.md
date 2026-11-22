@@ -175,10 +175,21 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   under it. With `prefers-reduced-motion` a layer appears at full size. A
   screen whose short side is at most 500 CSS pixels is a phone (every
   iPhone held sideways; the smallest iPad is 744), so tablets and computers
-  keep the plain table. Settings has a **Large discards** switch for them,
-  shown only on a phone and on by default (`app/src/large-discards.js`, kept
-  on the device; the players it helps most are the least likely to look for
-  a setting); turning it off hides the layer at once.
+  keep the plain table. They show with **Phone discards** on Large (below);
+  another choice hides the layer at once.
+- Phone discards (`app/src/phone-discards.js`, Settings › Table, shown only
+  on a phone and kept on the device): one choice of three ways to follow the
+  discards. **Zoom** (the default; the players it helps most are the least
+  likely to look for a setting) is auto zoom (`app/src/auto-zoom.js`,
+  `autoZoomStep`, applied in `main.js` `apply`): once your throw has landed
+  the table swings into the pond zoom, and it swings back to your hand
+  before your turn's draw, for a call offered to you (any choice shown), for
+  a call anyone makes, for a new deal and at the end of a hand; a Pass on an
+  offered call goes back to the ponds. While the others only draw and throw
+  the view stays as it is, so a tap still toggles it. **Large** is the large
+  discard above with the view left alone; **Off** is the plain table. It
+  replaces the earlier Large discards switch: a stored "off" reads as Off,
+  a stored "on" as Large, nothing stored as Zoom.
   `test/app/layout.test.ts` proves a layer lies above
   its tile's face, and a later one above an earlier one, at every size.
 - The turn light (`stage.js`, `updateConsole`): the console is painted in three
@@ -256,7 +267,7 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   opens the hand's sheet; Menu, Escape or the phone's back return to the start
   screen. Like the start screen it works upright), `start-note.js` (the
   Continue card's words, pure for Node tests), `options.js` (the
-  Settings sheet: four tabs of settings, Game (Bot level, Pace, Hint style, Table animations), Table (Sound, Tile numbers, Large discards on phones, Discards Rows or Pile), Style (the look, `style-options.js`) and Rules (the house rules), each ending in its own reset, and a fifth tab, More,
+  Settings sheet: four tabs of settings, Game (Bot level, Pace, Hint style, Table animations), Table (Sound, Tile numbers, Phone discards Zoom, Large or Off on phones, Discards Rows or Pile), Style (the look, `style-options.js`) and Rules (the house rules), each ending in its own reset, and a fifth tab, More,
   with How to play, Report a problem, Support, Install app, Licence and notices and Reset all settings; Main menu (Room while in a room) sits in the header, and not over the start screen) and `report.js` (report a problem). Modules that need the loop (`input`,
   `result`, `menu`) get its functions from `main.js` through an `installX`
   call, so imports never run in a circle.
