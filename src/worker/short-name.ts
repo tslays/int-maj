@@ -44,7 +44,7 @@ const WEB_ANALYTICS_TOKEN = /^[0-9a-f]{32}$/;
 /**
  * The page with this site's analytics switched on: Cloudflare's Web Analytics
  * beacon when the site has a token, and the `int-maj-stats` tag that lets
- * `app/src/stats.js` send play events when the site keeps them. Both go just
+ * `app/src/stats.ts` send play events when the site keeps them. Both go just
  * before `</head>`; a page without one is left alone.
  */
 export function withAnalytics(body: string, options: { beaconToken?: string; playStats: boolean }): string {

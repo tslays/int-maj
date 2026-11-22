@@ -12,12 +12,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 const html = readFileSync(new URL("../../app/index.html", import.meta.url), "utf8");
-const code = readFileSync(new URL("../../app/src/legal.js", import.meta.url), "utf8");
-const guide = readFileSync(new URL("../../app/src/guide.js", import.meta.url), "utf8");
-const start = readFileSync(new URL("../../app/src/start.js", import.meta.url), "utf8");
+const code = readFileSync(new URL("../../app/src/legal.ts", import.meta.url), "utf8");
+const guide = readFileSync(new URL("../../app/src/guide.ts", import.meta.url), "utf8");
+const start = readFileSync(new URL("../../app/src/start.ts", import.meta.url), "utf8");
 const css = readFileSync(new URL("../../app/styles.css", import.meta.url), "utf8");
 const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8");
-const texts = readFileSync(new URL("../../app/src/notices-text.js", import.meta.url), "utf8");
+const texts = readFileSync(new URL("../../app/src/notices-text.ts", import.meta.url), "utf8");
 const licence = readFileSync(new URL("../../LICENSE", import.meta.url), "utf8");
 const notice = readFileSync(new URL("../../NOTICE.md", import.meta.url), "utf8");
 const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
@@ -50,7 +50,7 @@ describe("Licence and notices", () => {
       section('<section class="start" id="start"', "</section>"),
       /<\/div>\s*<p class="start-fine"><button class="start-fine-link" id="start-notice" type="button">Licence and notices<\/button><\/p>/,
     );
-    assert.match(start, /import \{ openLegal \} from "\.\/legal\.js"/);
+    assert.match(start, /import \{ openLegal \} from "\.\/legal\.ts"/);
     assert.match(start, /\$\("#start-notice"\)\.addEventListener\("click", openLegal\)/);
     assert.doesNotMatch(guide, /openLegal|Licence and notices/, "the guide has no card for it");
     assert.match(section('id="panel-more"', "</section>"), /id="legal-open"[^>]*><span>Licence and notices<\/span>/);
@@ -119,13 +119,13 @@ describe("Licence and notices", () => {
   });
 
   it("the full OFL and MIT texts equal the licence files shipped beside the font and Three.js", async () => {
-    const where: string = new URL("../../app/src/notices-text.js", import.meta.url).href;
+    const where: string = new URL("../../app/src/notices-text.ts", import.meta.url).href;
     const { LICENCE_TEXTS } = (await import(where)) as { LICENCE_TEXTS: Record<string, string> };
     const ofl = readFileSync(new URL("../../app/assets/fonts/LICENSE.md", import.meta.url), "utf8").split("\n---\n")[1]!.trim();
     const mit = readFileSync(new URL("../../app/vendor/three/LICENSE", import.meta.url), "utf8").trim();
     assert.equal(LICENCE_TEXTS.ofl, ofl);
     assert.equal(LICENCE_TEXTS.mit, mit);
-    assert.match(code, /import \{ LICENCE_TEXTS \} from "\.\/notices-text\.js"/);
+    assert.match(code, /import \{ LICENCE_TEXTS \} from "\.\/notices-text\.ts"/);
     assert.doesNotMatch(texts, /fetch\(/);
   });
 

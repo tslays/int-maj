@@ -1,5 +1,5 @@
 /**
- * A preference kept on the device (`app/src/prefs.js`), the storage under the
+ * A preference kept on the device (`app/src/prefs.ts`), the storage under the
  * sound, pace, bot level, opening and large-discards switches: it reads and
  * writes one string per key and never throws, whatever the storage does.
  */
@@ -7,8 +7,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-// @ts-expect-error - a plain browser module without type declarations
-const { storedString } = await import("../../app/src/prefs.js");
+const { storedString } = await import("../../app/src/prefs.ts");
 
 function memory() {
   const data = new Map<string, string>();

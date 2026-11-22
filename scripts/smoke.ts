@@ -6,12 +6,15 @@
  *   npm run smoke -- --shots some/dir     # also save a screenshot per board
  *
  * `npm test` covers the engine, the table service and the app's pure modules,
- * but nothing there runs `main.js`, `input.js`, `hints.js` or `result.js`.
+ * but nothing there runs `main.ts`, `input.ts`, `hints.ts` or `result.ts`.
  * This builds the app, serves it and drives headless Chromium through it:
  *
  * 1. Every review board (`/?state=...`) opens without an error, draws the
  *    table and shows what that board is for.
- * 2. A fresh game is played like a player would: a tile is tapped and thrown
+ * 2. A cold load of a fresh game: how long the tile faces took to load and
+ *    paint, and when the table was first drawn, printed for the record (not
+ *    asserted: software rendering on a CI runner makes the figures noisy).
+ * 3. A fresh game is played like a player would: a tile is tapped and thrown
  *    with the pointer, a tile is dragged into your own order and sorted back,
  *    a tile is dragged while the bots play (arranged, never thrown),
  *    the hints and the help sheet open, some turns are played against the
@@ -34,6 +37,7 @@ import { newGame } from "../src/core/game/index.ts";
 import type { Seat } from "../src/core/game/index.ts";
 import { SCENARIO_NAMES, type ScenarioName } from "../src/table/scenarios.ts";
 import { build } from "./build.ts";
+import type { TablePayload } from "../src/table/app-types.ts";
 import { serve } from "./preview.ts";
 
 /** A phone on its side: the layout the testers use. */
@@ -46,45 +50,8 @@ const READY_MS = 20_000;
  */
 const ROUND_MS = 45_000;
 
-/** What the page's debug handle (`window.mahjong`) answers; see app/src/main.js. */
-interface Payload {
-  readonly seat: string;
-  readonly legalActions: readonly { readonly type: string; readonly kind?: string }[];
-  readonly outcome: { readonly kind: string } | null;
-  readonly wall: { readonly remaining: number };
-  readonly table: readonly {
-    readonly seat: string;
-    readonly discards: readonly string[];
-    readonly flowers: readonly string[];
-    readonly seasons: readonly string[];
-    readonly melds: readonly { readonly tiles: readonly string[] }[];
-  }[];
-  readonly view: {
-    readonly phase: string;
-    readonly turn: string;
-    readonly handNumber: number;
-    readonly dealer: string;
-    readonly player: { readonly hand: readonly string[] };
-    readonly fishingDrawOnly: readonly string[];
-  };
-  readonly fishingDiscards: readonly { readonly tile: string; readonly hand: string }[];
-}
-
-declare global {
-  interface Window {
-    mahjong?: {
-      state(): Payload | null;
-      busy(): boolean;
-      lifted(): string | null;
-      hand(): string[];
-      received(): string[];
-      fishing(): string[];
-      pile(): boolean;
-      act(action: unknown): Promise<void>;
-      sound: { readonly samplesLoaded: number };
-    };
-  }
-}
+/** What the page's debug handle (`window.mahjong`, `app/src/main.ts`) answers about the table. */
+type Payload = TablePayload;
 
 /** What each review board must show, beyond opening cleanly. */
 const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page) => Promise<void>>> = {
@@ -354,6 +321,37 @@ async function autoZoomCheck(browser: Browser, origin: string): Promise<void> {
   assert.deepEqual(errors, [], "auto zoom: no errors");
   await page.context().close();
   console.log("  ok  auto zoom: down onto the ponds after your throw, back to your hand on your turn");
+}
+
+/**
+ * A cold load of a fresh game, in a new browser context: when the table was
+ * first drawn and what the tile faces cost (`timing` on the debug handle).
+ * The figures are printed, never asserted: they tell whether the faces are
+ * worth packing into one texture atlas.
+ */
+async function loadTiming(browser: Browser, origin: string): Promise<void> {
+  const errors: string[] = [];
+  const page = await openPage(browser, errors);
+  await page.goto(`${origin}/?seed=${seedWithDealer("E")}`);
+  await yourMove(page);
+  await page.waitForFunction(
+    () => {
+      const faces = window.mahjong?.timing().faces;
+      return faces !== undefined && faces.requested > 0 && faces.painted === faces.requested;
+    },
+    undefined,
+    { timeout: READY_MS },
+  );
+  const { faces, firstFrameAt } = await page.evaluate(() => window.mahjong!.timing());
+  const ready = await page.evaluate(() => performance.getEntriesByName("int-maj:faces")[0]?.duration ?? null);
+  const preloaded = await page.evaluate(() => document.querySelectorAll('link[rel="modulepreload"]').length);
+  const ms = (value: number | null) => (value === null ? "?" : `${Math.round(value)} ms`);
+  console.log(
+    `  --  ${faces.painted} faces painted ${ms(ready)} after the first was asked for (${ms(faces.paintMs / faces.painted)} each on average, overlapping); ` +
+      `first table frame at ${ms(firstFrameAt)}, last face at ${ms(faces.lastAt)}; ${preloaded} modules preloaded`,
+  );
+  assert.deepEqual(errors, [], "the page loads without errors");
+  await page.context().close();
 }
 
 async function playThrough(browser: Browser, origin: string, shots: string | null): Promise<void> {
@@ -739,7 +737,7 @@ async function playThrough(browser: Browser, origin: string, shots: string | nul
         actions.find((action) => action.type === "Draw") ??
         actions.find((action) => action.type === "Pass") ??
         actions.find((action) => action.type === "Discard") ??
-        actions[0];
+        actions[0]!;
       await handle.act(pick);
     });
     payload = await yourMove(page);
@@ -1060,6 +1058,8 @@ let failed = false;
 try {
   console.log("Review boards");
   await reviewBoards(browser, origin, shots);
+  console.log("Loading");
+  await loadTiming(browser, origin);
   console.log("A game, as a player");
   await playThrough(browser, origin, shots);
   await autoZoomCheck(browser, origin);

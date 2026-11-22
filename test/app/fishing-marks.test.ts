@@ -1,14 +1,15 @@
 /**
  * Which hand tiles carry a fish: the discards that leave you fishing, on your
- * own discard turn, while Hints are on. `app/src/fishing-marks.js` is pure,
+ * own discard turn, while Hints are on. `app/src/fishing-marks.ts` is pure,
  * so this needs no browser.
  */
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-// @ts-expect-error - a plain browser module without type declarations
-import { fishDown, fishingMarks, fishNoteText } from "../../app/src/fishing-marks.js";
+import type { StatePayload } from "../../src/table/app-types.ts";
+import { fishDown, fishingMarks, fishNoteText } from "../../app/src/fishing-marks.ts";
+import { stub } from "../helpers/stub.ts";
 
 const DISCARDS = [
   { tile: "b5", hand: "Wriggly Snake", tier: "limit" },
@@ -16,7 +17,7 @@ const DISCARDS = [
 ];
 
 function payload(phase: string, turn: string, fishingDiscards: unknown = DISCARDS) {
-  return { seat: "E", view: { phase, turn }, fishingDiscards };
+  return stub<StatePayload>({ seat: "E", view: { phase, turn }, fishingDiscards });
 }
 
 describe("fish on hand tiles", () => {
@@ -39,7 +40,7 @@ describe("fish on hand tiles", () => {
   });
 
   it("copes with an answer from a server that sends no marks", () => {
-    assert.equal(fishingMarks({ seat: "E", view: { phase: "discard", turn: "E" } }, true).size, 0);
+    assert.equal(fishingMarks(stub<StatePayload>({ seat: "E", view: { phase: "discard", turn: "E" } }), true).size, 0);
   });
 
   it("names only the hand in the note", () => {
@@ -48,10 +49,11 @@ describe("fish on hand tiles", () => {
 });
 
 describe("the Fish down call-out", () => {
-  const answer = (fishing: string[], handNumber = 1, game = "g1") => ({
-    game,
-    view: { handNumber, fishing: fishing.map((seat) => ({ seat })) },
-  });
+  const answer = (fishing: string[], handNumber = 1, game = "g1") =>
+    stub<StatePayload>({
+      game,
+      view: { handNumber, fishing: fishing.map((seat) => ({ seat })) },
+    });
 
   it("names a seat whose fish came down in the same hand", () => {
     assert.deepEqual(fishDown(answer(["S", "W"]), answer(["W"])), ["S"]);

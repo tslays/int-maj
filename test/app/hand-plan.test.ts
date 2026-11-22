@@ -1,5 +1,5 @@
 /**
- * Your hand after the table moves (`app/src/hand-plan.js`): which copy of a
+ * Your hand after the table moves (`app/src/hand-plan.ts`): which copy of a
  * face leaves, and the order the rest lie in with Sort on or off. Pure, so
  * it needs no browser.
  */
@@ -7,8 +7,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-// @ts-expect-error - a plain browser module without type declarations
-const { picksStand, planHand } = await import("../../app/src/hand-plan.js");
+const { picksStand, planHand } = await import("../../app/src/hand-plan.ts");
 
 type Entry = { key: string; drawn: boolean; name: string };
 type Item = { entry: Entry | null; key: string; drawn: boolean };
@@ -58,10 +57,10 @@ describe("the copy that leaves the hand (#210, #214)", () => {
 
 describe("picks stand raised only during an exchange (#214)", () => {
   it("stand while a Goulash exchange is offered", () => {
-    assert.equal(picksStand({ legalActions: [{ type: "GoulashExchange", tiles: ["b4", "c2", "o9"] }] }), true);
+    assert.equal(picksStand({ legalActions: [{ type: "GoulashExchange", seat: "E", tiles: ["b4", "c2", "o9"] }] }), true);
   });
   it("come down once the exchanges are over, even if a picked copy stayed in the hand", () => {
-    assert.equal(picksStand({ legalActions: [{ type: "Discard", tile: "b4" }] }), false);
+    assert.equal(picksStand({ legalActions: [{ type: "Discard", seat: "E", tile: "b4" }] }), false);
     assert.equal(picksStand({ legalActions: [] }), false);
     assert.equal(picksStand(null), false);
   });
@@ -79,7 +78,7 @@ describe("the hand's order with Sort on or off (#213)", () => {
   it("Sort off: a drawn tile joins at the end, and nothing is re-sorted", () => {
     const { order } = planHand({ hand: mine, keys: ["wS", "c8", "b4", "c2", "c1"], drawnKey: "c1", sorted: false });
     assert.deepEqual(names(order), ["wS", "c8", "b4", "c2", "new c1"]);
-    assert.equal(order.at(-1).drawn, true);
+    assert.equal(order.at(-1)!.drawn, true);
   });
 
   it("Sort on: the hand lies in order, the drawn tile apart at the end", () => {
@@ -92,6 +91,6 @@ describe("the hand's order with Sort on or off (#213)", () => {
     const drawn = tile("c1", "drawn c1", true);
     const { order } = planHand({ hand: [tile("c2"), tile("c8"), drawn], keys: ["c2", "c8", "c1"], drawnKey: "c1", sorted: true });
     assert.deepEqual(names(order), ["c2", "c8", "drawn c1"]);
-    assert.equal(order.at(-1).drawn, true);
+    assert.equal(order.at(-1)!.drawn, true);
   });
 });

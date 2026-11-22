@@ -1,5 +1,5 @@
 /**
- * The table's pace (`app/src/pace.js`): three levels, Normal is exactly the
+ * The table's pace (`app/src/pace.ts`): three levels, Normal is exactly the
  * unscaled timing, the choice is remembered on the device and survives
  * missing, refusing or garbled storage.
  */
@@ -7,8 +7,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-// @ts-expect-error - a plain browser module without type declarations
-const { createPace, PACES, PACE_KEY } = await import("../../app/src/pace.js");
+const { createPace, PACES, PACE_KEY } = await import("../../app/src/pace.ts");
 
 function memory(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));
@@ -24,7 +23,7 @@ describe("pace", () => {
       PACES.map((entry: { id: string }) => entry.id),
       ["slower", "normal", "faster"],
     );
-    const [slower, normal, faster] = PACES.map((entry: { factor: number }) => entry.factor);
+    const [slower = 0, normal, faster = 0] = PACES.map((entry: { factor: number }) => entry.factor);
     assert.equal(normal, 1);
     assert.ok(slower > 1 && slower <= 2, "slower is noticeable but not slow-motion");
     assert.ok(faster < 1 && faster >= 0.4, "faster is quicker but stays readable");

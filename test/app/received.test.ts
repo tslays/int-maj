@@ -1,19 +1,21 @@
 /**
  * Which tiles the table marks as just received in a Goulash exchange (#119,
- * #163). `app/src/received.js` is pure, so this needs no browser.
+ * #163). `app/src/received.ts` is pure, so this needs no browser.
  */
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-// @ts-expect-error - a plain browser module without type declarations
-import { receivedPlan } from "../../app/src/received.js";
+import { receivedPlan } from "../../app/src/received.ts";
+import type { StatePayload } from "../../src/table/app-types.ts";
+import { stub } from "../helpers/stub.ts";
+
 
 const game = { id: "game" };
 const table = [{ discards: [] }, { discards: [] }, { discards: [] }, { discards: [] }];
 
 function answer(handNumber: number, goulashReceived: { stage: number; tiles: string[] } | null, extra = {}) {
-  return { game, table, view: { handNumber, goulashReceived }, ...extra };
+  return stub<StatePayload>({ game, table, view: { handNumber, goulashReceived }, ...extra });
 }
 
 describe("Goulash received marks (#163)", () => {

@@ -1,5 +1,5 @@
 /**
- * The hint style (`app/src/hint-style.js`): three styles, Mixed to start, the
+ * The hint style (`app/src/hint-style.ts`): three styles, Mixed to start, the
  * choice remembered on the device, and safe with missing, refusing or garbled
  * storage.
  */
@@ -7,8 +7,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-// @ts-expect-error - a plain browser module without type declarations
-const { createHintStyle, HINT_STYLES, HINT_STYLE_KEY } = await import("../../app/src/hint-style.js");
+const { createHintStyle, HINT_STYLES, HINT_STYLE_KEY } = await import("../../app/src/hint-style.ts");
 
 function memory(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));

@@ -6,8 +6,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-// @ts-expect-error plain browser module without types
-import { bookPages, citePages, visibleSamples } from "../../app/src/pages.js";
+import { bookPages, citePages, visibleSamples } from "../../app/src/pages.ts";
 import { COMPANION_UNILLUSTRATED_HANDS, ILLUSTRATED_ONLY_HANDS, PATTERNS } from "../../src/core/patterns/table.ts";
 import { BOOK_TITLE, SAMPLES } from "../../src/core/patterns/samples.ts";
 
@@ -55,7 +54,7 @@ describe("a Companion-only table's page references and pictures", () => {
     assert.equal(visibleSamples([both, only], false).length, 2);
     const seen = visibleSamples([both, only], true);
     assert.equal(seen.length, 1);
-    assert.deepEqual(seen[0].sources, [{ book: BOOK_TITLE.companion, page: 10 }]);
+    assert.deepEqual(seen[0]!.sources, [{ book: BOOK_TITLE.companion, page: 10 }]);
   });
 
   it("agrees with the books: the unpictured Companion hands are the ones with no Companion picture", () => {

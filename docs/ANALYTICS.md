@@ -8,7 +8,7 @@ consent banner.
 |---|---|---|
 | Counts | page visits, countries, referrers, browsers, devices | visits, games started and finished, hands, who won them, time on screen, countries, phone or computer, opened from the home screen |
 | Where to look | Cloudflare dashboard, Analytics & Logs, Web Analytics | `/stats` on either site (for example https://int-dev.mah-jong.workers.dev/stats) |
-| Code | the beacon tag the Worker writes into the page (`src/worker/short-name.ts`, `withAnalytics`) | `app/src/stats.js` sends, `src/worker/play-stats.ts` writes, `src/worker/stats-view.ts` and `stats-page.ts` read |
+| Code | the beacon tag the Worker writes into the page (`src/worker/short-name.ts`, `withAnalytics`) | `app/src/stats.ts` sends, `src/worker/play-stats.ts` writes, `src/worker/stats-view.ts` and `stats-page.ts` read |
 | Switch | the var `WEB_ANALYTICS_TOKEN` per site in `wrangler.jsonc` (empty: off) | the `PLAY_STATS` dataset binding in `wrangler.jsonc` |
 
 ## What the game sends

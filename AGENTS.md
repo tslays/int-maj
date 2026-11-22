@@ -70,7 +70,8 @@ these are in `tslays/int-maj-rules`.
 ## Project structure
 
 ```
-app/          the 3D table: plain ES modules, no build step of its own
+app/          the 3D table: TypeScript modules, type-checked with the engine;
+              scripts/build.ts strips their types (no bundler)
   index.html    the page; styles.css is its look
   src/          main (boot, loop, buttons), shared (state), input, hints,
                 handbook (the index of all hands), result, menu, report (screens), board (state to tiles, with
@@ -184,7 +185,7 @@ The full workflow is `docs/WORKFLOW.md`. The rules every session follows:
 - Hand-pattern data stays declarative; matching logic stays generic rather
   than accumulating hand-specific `if` cases. Declared melds are fixed sets
   in every decomposition.
-- The table's geometry lives in `app/src/layout.js` as plain numbers, so
+- The table's geometry lives in `app/src/layout.ts` as plain numbers, so
   `test/app/layout.test.ts` can prove that discards, walls, hands and melds
   never overlap; extend that test with any new table furniture.
 - Keep positive and negative tests for implemented patterns. When a pattern or

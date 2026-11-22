@@ -1,7 +1,7 @@
 /**
  * What the table camera shows: every discard and every meld or bonus tile
  * stays on screen, clear of the hand strip along the bottom, at phone and
- * desktop shapes. The framing lives in `app/src/camera.js`, pure three.js
+ * desktop shapes. The framing lives in `app/src/camera.ts`, pure three.js
  * maths, so this needs no browser.
  */
 
@@ -18,10 +18,8 @@ registerHooks({
 });
 
 const THREE = await import(THREE_URL);
-// @ts-expect-error - a plain browser module without type declarations
-const { fitHandCamera, fitPondCamera, fitTableCamera } = await import("../../app/src/camera.js");
-// @ts-expect-error - a plain browser module without type declarations
-const { discardRect, meldRects, pondExtent, TABLE, H } = await import("../../app/src/layout.js");
+const { fitHandCamera, fitPondCamera, fitTableCamera } = await import("../../app/src/camera.ts");
+const { discardRect, meldRects, pondExtent, TABLE, H } = await import("../../app/src/layout.ts");
 
 const SHAPES: [string, number, number][] = [
   ["desktop", 1280, 720],

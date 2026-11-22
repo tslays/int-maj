@@ -6,14 +6,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { ledgerTotals } from "../../src/core/game/index.ts";
+import { ledgerTotals, type Seat } from "../../src/core/game/index.ts";
 import { fixture, play } from "../helpers/game-fixture.ts";
 
-// @ts-expect-error - a plain browser module without type declarations
-const { discardFrom, rankSeats, winnerLine } = await import("../../app/src/standings.js");
+const { discardFrom, rankSeats, winnerLine } = await import("../../app/src/standings.ts");
 
-const NAMES: Record<string, string> = { E: "East", S: "South", W: "West", N: "North" };
-const name = (seat: string) => NAMES[seat];
+const NAMES: Record<Seat, string> = { E: "East", S: "South", W: "West", N: "North" };
+const name = (seat: Seat) => NAMES[seat];
 const START = 16000;
 
 describe("discardFrom", () => {
@@ -54,13 +53,13 @@ interface Ranked {
 describe("final standings", () => {
   it("ranks the seats of a real won hand, best first, the winner named", () => {
     const { totals } = ledgerTotals(wonHand());
-    const scores = Object.fromEntries(Object.entries(totals).map(([seat, delta]) => [seat, START + delta]));
+    const scores = Object.fromEntries(Object.entries(totals).map(([seat, delta]) => [seat, START + delta])) as Record<Seat, number>;
     const ranking = rankSeats(scores);
-    assert.equal(ranking[0].seat, "S");
-    assert.equal(ranking[0].winner, true);
+    assert.equal(ranking[0]!.seat, "S");
+    assert.equal(ranking[0]!.winner, true);
     assert.deepEqual(ranking.map((entry: Ranked) => entry.rank).slice(0, 1), [1]);
     assert.equal(ranking.reduce((sum: number, entry: Ranked) => sum + entry.total, 0), START * 4);
-    for (let i = 1; i < ranking.length; i++) assert.ok(ranking[i - 1].total >= ranking[i].total);
+    for (let i = 1; i < ranking.length; i++) assert.ok(ranking[i - 1]!.total >= ranking[i]!.total);
     assert.equal(winnerLine(ranking, name), "South wins the game");
   });
 

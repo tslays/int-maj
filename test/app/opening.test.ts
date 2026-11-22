@@ -1,5 +1,5 @@
 /**
- * The opening of a hand (`app/src/opening.js`): the choice to watch it is
+ * The opening of a hand (`app/src/opening.ts`): the choice to watch it is
  * remembered on the device and survives missing or refusing storage, and the
  * deal's stages start with an empty table, pass through the printed rounds of
  * four tiles and end on exactly the payload the engine dealt.
@@ -10,13 +10,11 @@ import { describe, it } from "node:test";
 
 import { createApiContext, routeApi } from "../../src/table/api.ts";
 import { seedWithDealer } from "../helpers/seeds.ts";
+import type { StatePayload } from "../../src/table/app-types.ts";
 
-// @ts-expect-error - a plain browser module without type declarations
-const { createOpeningPref, dealStages, openingMs, OPENING_KEY, OPENING_SPEED, PIPS } = await import("../../app/src/opening.js");
-// @ts-expect-error - a plain browser module without type declarations
-const { tileOrder } = await import("../../app/src/tile-order.js");
-// @ts-expect-error - a plain browser module without type declarations
-const { planHand } = await import("../../app/src/hand-plan.js");
+const { createOpeningPref, dealStages, openingMs, OPENING_KEY, OPENING_SPEED, PIPS } = await import("../../app/src/opening.ts");
+const { tileOrder } = await import("../../app/src/tile-order.ts");
+const { planHand } = await import("../../app/src/hand-plan.ts");
 
 function memory(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));
@@ -26,12 +24,7 @@ function memory(initial: Record<string, string> = {}) {
   };
 }
 
-interface Payload {
-  readonly seat: string;
-  readonly view: { readonly player: { readonly hand: readonly string[] }; readonly dealer: string };
-  readonly table: readonly { readonly seat: string; readonly handCount: number; readonly flowers: readonly string[] }[];
-  readonly wall: { readonly front: number; readonly remaining: number; readonly loose: number; readonly dead: number; readonly size: number };
-}
+type Payload = StatePayload;
 
 function dealt(seed: string): Payload {
   const context = createApiContext();
@@ -101,7 +94,7 @@ describe("the deal's stages", () => {
   it("lays your hand in one sorted run with Sort off, whatever order the engine sends (#230)", () => {
     // Report #230: seat E's hand, engine order (bamboo, characters, circles, dragons).
     const payload = dealt("opening-sort-off");
-    (payload.view.player as { hand: string[] }).hand = ["b4", "b5", "c1", "c4", "c4", "c6", "c9", "o4", "o4", "o4", "o9", "dR", "dW"];
+    (payload.view.player as unknown as { hand: string[] }).hand = ["b4", "b5", "c1", "c4", "c4", "c6", "c9", "o4", "o4", "o4", "o9", "dR", "dW"];
     for (const entry of payload.table) (entry as { handCount: number }).handCount = 13;
     let held: { key: string; drawn: boolean }[] = [];
     for (const stage of dealStages(payload) as Payload[]) {
@@ -121,9 +114,8 @@ describe("the deal's stages", () => {
 
 describe("the opening's speed", () => {
   it("is the base timing at Faster and slows a step for Normal and again for Slower", async () => {
-    // @ts-expect-error - a plain browser module without type declarations
-    const { PACES } = await import("../../app/src/pace.js");
-    for (const { id } of PACES as { id: string }[]) assert.ok(id in OPENING_SPEED, `${id} has an opening speed`);
+    const { PACES } = await import("../../app/src/pace.ts");
+    for (const { id } of PACES) assert.ok(id in OPENING_SPEED, `${id} has an opening speed`);
     assert.equal(openingMs(300, "faster"), 300);
     assert.ok(openingMs(300, "normal") > openingMs(300, "faster"));
     assert.ok(openingMs(300, "slower") > openingMs(300, "normal"));
@@ -134,6 +126,6 @@ describe("the opening's speed", () => {
 
 describe("the dice faces", () => {
   it("shows every face with as many pips as its number", () => {
-    for (let face = 1; face <= 6; face++) assert.equal(PIPS[face].length, face);
+    for (let face = 1; face <= 6; face++) assert.equal(PIPS[face]!.length, face);
   });
 });

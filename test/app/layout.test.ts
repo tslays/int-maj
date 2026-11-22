@@ -1,15 +1,14 @@
 /**
  * The 3D table's discard pinwheel: however long the hand runs, no two
  * discards overlap, every discard stays inside the walls, and none covers the
- * centre console. `app/src/layout.js` is plain numbers, so this needs no
+ * centre console. `app/src/layout.ts` is plain numbers, so this needs no
  * browser.
  */
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-// @ts-expect-error - a plain browser module without type declarations
-import { breakFor, DRAWN_SLIDE, handTileStart, wallLook, wallPlan, discardRect, discardSlot, frameRect, handRects, latestPlate, pondExtent, pondPad, meldLayout, ROUND_LAYER, roundLayersWanted, roundLayerZ, handTiles, meldRects, claimsSeatAt, OWN_LANE_NEAR, TABLE, wallRects, WALL_INNER, W, H } from "../../app/src/layout.js";
+import { breakFor, DRAWN_SLIDE, handTileStart, wallLook, wallPlan, discardRect, discardSlot, frameRect, handRects, latestPlate, pondExtent, pondPad, meldLayout, ROUND_LAYER, roundLayersWanted, roundLayerZ, handTiles, meldRects, claimsSeatAt, OWN_LANE_NEAR, TABLE, wallRects, WALL_INNER, W, H } from "../../app/src/layout.ts";
 
 interface Rect {
   readonly minX: number;
@@ -548,8 +547,8 @@ describe("pond extent (the zoomed view's square)", () => {
 
 describe("round layers (phones)", () => {
   it("are on for every iPhone held sideways and off from the smallest iPad up", () => {
-    for (const [width, height] of [[667, 375], [844, 390], [932, 430], [956, 440], [390, 844]]) assert.ok(roundLayersWanted(width, height), `${width}x${height}`);
-    for (const [width, height] of [[1133, 744], [1180, 820], [1366, 1024], [1280, 800], [1920, 1080]]) assert.ok(!roundLayersWanted(width, height), `${width}x${height}`);
+    for (const [width, height] of [[667, 375], [844, 390], [932, 430], [956, 440], [390, 844]] as const) assert.ok(roundLayersWanted(width, height), `${width}x${height}`);
+    for (const [width, height] of [[1133, 744], [1180, 820], [1366, 1024], [1280, 800], [1920, 1080]] as const) assert.ok(!roundLayersWanted(width, height), `${width}x${height}`);
   });
 
   it("lie above their tile's face at every size of the expansion, a later one above an earlier one", () => {

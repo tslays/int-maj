@@ -1,5 +1,5 @@
 /**
- * Sort (`app/src/sort-pref.js`, #213): on by default, remembered on the
+ * Sort (`app/src/sort-pref.ts`, #213): on by default, remembered on the
  * device across hands and games, safe with missing, refusing or garbled
  * storage, and telling the menu when it changes.
  */
@@ -7,8 +7,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-// @ts-expect-error - a plain browser module without type declarations
-const { createSortPref, SORT_KEY } = await import("../../app/src/sort-pref.js");
+const { createSortPref, SORT_KEY } = await import("../../app/src/sort-pref.ts");
 
 function memory(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));

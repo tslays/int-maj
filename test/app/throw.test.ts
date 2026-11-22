@@ -1,5 +1,5 @@
 /**
- * The thrown counter sticks (`app/src/throw.js`): a small top-down physics
+ * The thrown counter sticks (`app/src/throw.ts`): a small top-down physics
  * model. Thrown from the payer's side, each stick lands near the receiver's
  * side, stays on screen, keeps apart from the others so the colours can be
  * counted, and comes to rest within a few seconds.
@@ -8,8 +8,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-// @ts-expect-error - a plain browser module without type declarations
-const { createThrow, sideGeometry } = await import("../../app/src/throw.js");
+const { createThrow, sideGeometry } = await import("../../app/src/throw.ts");
 
 type Stick = { x: number; y: number; z: number; value: number; state: string; length: number };
 

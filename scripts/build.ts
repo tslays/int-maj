@@ -12,10 +12,14 @@
  *    turns each TypeScript file into plain JavaScript with Node's own type
  *    stripper, rewriting `./x.ts` imports to `./x.js`. The engine is the same
  *    source the tests run; nothing is reimplemented for the browser.
- * 2. Copies the 3D table (`app/index.html`, `app/src/`), its library and its
- *    assets next to it, and adds the install metadata an iPhone needs for
- *    "Add to Home Screen".
- * 3. Writes a service worker that pre-caches every file under a cache named
+ * 2. Strips the types from the 3D table (`app/src/*.ts`, the same way and with
+ *    the same import rewriting as the engine), and copies its page, its
+ *    library and its assets next to it, and adds the install metadata an
+ *    iPhone needs for "Add to Home Screen".
+ * 3. Lists every module the page loads as a `<link rel="modulepreload">` in
+ *    its head (`modulePreloads`), so a first visit fetches the whole module
+ *    graph at once instead of one level of imports at a time.
+ * 4. Writes a service worker that pre-caches every file under a cache named
  *    after the content hash, so the installed app opens in airplane mode and
  *    a new deploy replaces the old files in one step.
  */
@@ -23,7 +27,7 @@
 import { createHash } from "node:crypto";
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { stripTypeScriptTypes } from "node:module";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -36,10 +40,9 @@ const APP_FILES = ["styles.css"] as const;
 
 /** Folders of the app copied as they are, keeping their paths. */
 const APP_DIRS = [
-  { dir: "src", pattern: /\.js$/ },
   { dir: "vendor/three", pattern: /\.(js|md)$|^LICENSE$/ },
   { dir: "assets/faces", pattern: /\.md$/ },
-  // One folder per face set (Settings, Style); app/src/appearance.js lists them.
+  // One folder per face set (Settings, Style); app/src/appearance.ts lists them.
   { dir: "assets/faces/riichi", pattern: /\.(svg|md)$/ },
   { dir: "assets/faces/riichi-dark", pattern: /\.(svg|md)$/ },
   { dir: "assets/faces/chinese", pattern: /\.(svg|md)$/ },
@@ -65,6 +68,8 @@ export interface BuildResult {
   readonly version: string;
   /** Short id shown in the app: the commit when `GITHUB_SHA` is set, else the content hash. */
   readonly buildId: string;
+  /** The modules the page lists as `modulepreload`, in load order. */
+  readonly preloads: readonly string[];
 }
 
 function parseOut(argv: readonly string[]): string {
@@ -103,6 +108,26 @@ async function buildEngine(outDir: string): Promise<string[]> {
     await writeFile(join(outDir, target), code);
     written.push(target);
     for (const specifier of imports) queue.push(resolve(dirname(file), specifier));
+  }
+  return written;
+}
+
+/**
+ * The 3D table's modules, `app/src/*.ts`, stripped to `src/*.js`. The app is
+ * TypeScript throughout: a stray `.js` there would be shipped unchecked, so it
+ * stops the build.
+ */
+async function buildApp(outDir: string): Promise<string[]> {
+  const written: string[] = [];
+  const dir = join(APP, "src");
+  await mkdir(join(outDir, "src"), { recursive: true });
+  for (const name of (await readdir(dir)).sort()) {
+    if (name.endsWith(".js")) throw new Error(`app/src/${name} is JavaScript; the app is TypeScript (rename it to .ts)`);
+    if (!name.endsWith(".ts")) continue;
+    const { code } = transpile(await readFile(join(dir, name), "utf8"));
+    const target = `src/${name.replace(/\.ts$/, ".js")}`;
+    await writeFile(join(outDir, target), code);
+    written.push(target);
   }
   return written;
 }
@@ -146,7 +171,57 @@ const SW_REGISTER = `
       }
     </script>`;
 
-async function writePage(outDir: string): Promise<void> {
+/** Static imports and re-exports of a built module (dynamic `import()` loads later, by choice). */
+const STATIC_IMPORT = /^\s*(?:import|export)\s+(?:[\w*\s{},$]*?\s+from\s*)?["']([^"']+)["']/gm;
+
+/** The page's import map: bare names (`three`, `engine`) and the files they stand for. */
+export function importMapOf(html: string): Record<string, string> {
+  const block = /<script type="importmap">([\s\S]*?)<\/script>/.exec(html);
+  if (block === null) return {};
+  const map = JSON.parse(block[1]!) as { imports?: Record<string, string> };
+  return map.imports ?? {};
+}
+
+/** The module scripts `index.html` runs: `src=` entries and the modules inline scripts import. */
+export function pageEntries(html: string): string[] {
+  const entries = [...html.matchAll(/<script type="module" src="([^"]+)"><\/script>/g)].map((match) => match[1]!);
+  for (const inline of html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)) {
+    for (const match of inline[1]!.matchAll(STATIC_IMPORT)) entries.push(match[1]!);
+  }
+  return entries.map((entry) => posix.normalize(entry));
+}
+
+/**
+ * Every module the page loads, in the order it meets them: the entries, then
+ * what they import, breadth first. Paths are `outDir`-relative. A bare name
+ * resolves through the import map; an import that names no built file stops
+ * the build, so a preload can never point at nothing.
+ */
+export async function modulePreloads(outDir: string, entries: readonly string[], imports: Readonly<Record<string, string>>): Promise<string[]> {
+  const resolveFrom = (from: string, specifier: string): string => {
+    const mapped = imports[specifier];
+    if (mapped !== undefined) return posix.normalize(mapped);
+    if (specifier.startsWith("./") || specifier.startsWith("../")) return posix.join(posix.dirname(from), specifier);
+    throw new Error(`${from} imports "${specifier}", which the import map does not name`);
+  };
+  const found: string[] = [];
+  const queue = [...entries];
+  while (queue.length > 0) {
+    const file = queue.shift()!;
+    if (found.includes(file)) continue;
+    let code: string;
+    try {
+      code = await readFile(join(outDir, file), "utf8");
+    } catch {
+      throw new Error(`the page loads ${file}, which the build did not write`);
+    }
+    found.push(file);
+    for (const match of code.matchAll(STATIC_IMPORT)) queue.push(resolveFrom(file, match[1]!));
+  }
+  return found;
+}
+
+async function writePage(outDir: string): Promise<string[]> {
   let html = await readFile(join(APP, "index.html"), "utf8");
   const replace = (from: string | RegExp, to: string) => {
     const next = html.replace(from, to);
@@ -154,8 +229,15 @@ async function writePage(outDir: string): Promise<void> {
     html = next;
   };
   replace(/<title>[^<]*<\/title>/, `<title>${APP_NAME}</title>${HEAD_EXTRAS}`);
+  // After the import map: a preload before it would load the modules without it.
+  const preloads = await modulePreloads(outDir, pageEntries(html), importMapOf(html));
+  replace(
+    /(<script type="importmap">[\s\S]*?<\/script>)/,
+    `$1${preloads.map((file) => `\n    <link rel="modulepreload" href="${file}" />`).join("")}`,
+  );
   replace(/<\/body>/, `${SW_REGISTER}\n  </body>`);
   await writeFile(join(outDir, "index.html"), html);
+  return preloads;
 }
 
 async function writeManifest(outDir: string): Promise<void> {
@@ -198,7 +280,7 @@ export function buildVersion(env: NodeJS.ProcessEnv, packageVersion: string): st
   return /^v\d/.test(tag) ? tag.slice(1) : packageVersion;
 }
 
-/** `app/src/build-info.js` with the real version and build id. */
+/** The built `src/build-info.js` (from `app/src/build-info.ts`) with the real version and build id. */
 async function writeBuildInfo(outDir: string, contentHash: string): Promise<string> {
   const pkg = JSON.parse(await readFile(join(ROOT, "package.json"), "utf8")) as { version: string };
   const version = buildVersion(process.env, pkg.version);
@@ -251,22 +333,23 @@ export async function build(outDir: string): Promise<BuildResult> {
   await rm(outDir, { recursive: true, force: true });
   await mkdir(outDir, { recursive: true });
   const files = [
+    ...(await buildApp(outDir)),
     ...(await copyApp(outDir)),
     ...(await buildEngine(outDir)),
   ];
-  await writePage(outDir);
+  const preloads = await writePage(outDir);
   await writeManifest(outDir);
   files.push("index.html", "manifest.webmanifest");
   const version = await hashFiles(outDir, files, serviceWorker("", files));
   const buildId = await writeBuildInfo(outDir, version);
   await writeFile(join(outDir, "version.txt"), `${version}\n`);
   await writeFile(join(outDir, "sw.js"), serviceWorker(version, files));
-  return { outDir, files, version, buildId };
+  return { outDir, files, version, buildId, preloads };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const result = await build(parseOut(process.argv.slice(2)));
   console.log(
-    `Built ${result.files.length} files into ${relative(process.cwd(), result.outDir) || "."} (version ${result.version}, build ${result.buildId})`,
+    `Built ${result.files.length} files into ${relative(process.cwd(), result.outDir) || "."} (version ${result.version}, build ${result.buildId}, ${result.preloads.length} modules preloaded)`,
   );
 }

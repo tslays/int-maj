@@ -1,7 +1,7 @@
 /**
  * The table's API, answered inside the browser.
  *
- * The app has no server: the 3D table (`app/src/main.js`) hands each request
+ * The app has no server: the 3D table (`app/src/main.ts`) hands each request
  * to `request` here, and `routeApi` answers it from an in-page `GameStore`.
  * Answers pass through a JSON round trip, so the table only ever sees plain
  * data - never a live engine object.
@@ -18,6 +18,9 @@ import type { GameView } from "../core/game/view.ts";
 import { describeEventFor } from "../core/game/describe.ts";
 import { buildReport, type ReportInfo } from "./report.ts";
 import { isSessionSnapshot, statePayload } from "./session.ts";
+
+/** The shapes the table receives, for `import type { ... } from "engine"`. */
+export type * from "./app-types.ts";
 
 /** Bump the suffix when a saved game can no longer be replayed. */
 export const SAVE_KEY = "int-maj:game:v1";

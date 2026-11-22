@@ -1,0 +1,79 @@
+/**
+ * The shapes the 3D table (`app/src/`) receives from the engine, by name.
+ * Types only: every line here is erased, so the browser build gains nothing.
+ * The app imports them as `import type { ... } from "engine"` (`local.ts`
+ * re-exports this module; `tsconfig.json` maps "engine" to it).
+ */
+
+import type { StatePayload } from "./session.ts";
+import type { practiceQuestion } from "./practice.ts";
+import type { closestForView, houseRulesPayload } from "./session.ts";
+import type { handIndex } from "../core/game/closest.ts";
+
+export type { Seat } from "../core/game/state.ts";
+export type { LedgerEntry, MeldState, Phase, HandResult } from "../core/game/state.ts";
+export type { Wind, Tile } from "../core/tiles.ts";
+export type { Action, ActionType, ClaimKind, WinKind } from "../core/game/actions.ts";
+export type { GameView, PlayerView, OpponentView, FishingView, ClaimWindowView } from "../core/game/view.ts";
+export type { BotLevel } from "../core/game/bot.ts";
+export type {
+  ClosestHand,
+  HandDetail,
+  HandGroup,
+  HandReading,
+  HandSample,
+  HintStyle,
+  PinnedHand,
+} from "../core/game/closest.ts";
+export type { Tier, PageRefs } from "../core/patterns/types.ts";
+export type { HandSet } from "../core/patterns/table.ts";
+export type {
+  CheckerPayload,
+  HouseRules,
+  OutcomePayload,
+  OutcomePattern,
+  PondEntry,
+  SeatSelectionPayload,
+  StatePayload,
+  TableSeat,
+  WaitPanelEntry,
+} from "./session.ts";
+export type { PracticeAim, PracticeHand, PracticeKind, PracticeQuestion } from "./practice.ts";
+export type { ReportInfo, ReportSettings } from "./report.ts";
+export type { LobbyPayload, LobbySeat, RoomPayload, RoomSettings } from "./room.ts";
+export type { LocalApi } from "./local.ts";
+
+/**
+ * Any answer that carries the table: a state, a move, a step, a new hand, a
+ * review board or a resumed game. The extras are set only by some of them.
+ */
+export interface TablePayload extends StatePayload {
+  /** The words for what happened, one line each. */
+  readonly events?: readonly string[];
+  /** The log starts afresh (a new game, an undo, a resumed hand). */
+  readonly replaceLog?: boolean;
+  /** A review board's name and title (`/api/scenario`). */
+  readonly state?: string;
+  readonly title?: string;
+  /** A resumed hand that had to start again. */
+  readonly restartedHand?: boolean;
+}
+
+/** `/api/step` when the bots have nothing left to do. */
+export interface StepDone {
+  readonly done: true;
+}
+
+export type ClosestPayload = ReturnType<typeof closestForView>;
+export type HandIndexPayload = ReturnType<typeof handIndex>;
+export type HouseRulesPayload = ReturnType<typeof houseRulesPayload>;
+export type PracticePayload = ReturnType<typeof practiceQuestion>;
+
+/** A copy the table may change (a cloned payload staged for an animation). */
+export type Mutable<T> = T extends (...args: never[]) => unknown
+  ? T
+  : T extends readonly (infer U)[]
+    ? Mutable<U>[]
+    : T extends object
+      ? { -readonly [K in keyof T]: Mutable<T[K]> }
+      : T;

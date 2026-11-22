@@ -245,7 +245,7 @@ every visual change.
 | `src/core/game/closest.ts` | Candidates as today; shortlist; `chance` from `handChance`; sort by chance. `ClosestHand` gains `live` (unseen copies per needed key) and `trend` is computed in the app from the last value. The bot's `haste` stops reaching the player's figure. |
 | `src/core/game/bot/plan.ts` | The quick estimate gets the correct draw count (turn order, loose tiles, bonus tiles) and pung/chow claims. The bots keep using it; that is a separate gain, to be checked with the existing bot benchmark so they do not get worse. |
 | `src/table/session.ts`, `api.ts` | Payload carries the new fields; no new endpoint. |
-| `app/src/hints.js`, `styles.css` | Ring gauge, percentage, trend tick, "left" counts on the sheet, aria text. |
+| `app/src/hints.ts`, `styles.css` | Ring gauge, percentage, trend tick, "left" counts on the sheet, aria text. |
 | `scripts/calibrate-odds.ts` (new) | The calibration run of §5. |
 | `docs/APP.md`, `docs/ENGINE.md` | Describe the figure and its meaning. |
 | `test/core/odds.test.ts`, `test/core/closest.test.ts`, `test/app/…` | §5 tests; existing closest tests updated where the order changes. |

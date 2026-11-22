@@ -17,12 +17,12 @@
         document.documentElement.classList.add("phone-frame");
       }
       // Until the game has loaded, a quiet loading screen, not the turn-your-phone one
-      // (main.js lifts it; the timer is a safety net should the game never load).
+      // (main.ts lifts it; the timer is a safety net should the game never load).
       document.documentElement.classList.add("booting");
       setTimeout(() => document.documentElement.classList.remove("booting"), 10000);
     </script>
     <script type="importmap">
-      { "imports": { "three": "./vendor/three/three.module.min.js" } }
+      { "imports": { "three": "./vendor/three/three.module.min.js", "engine": "./engine/table/local.js" } }
     </script>
   </head>
   <body>

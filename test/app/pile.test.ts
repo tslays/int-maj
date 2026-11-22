@@ -3,16 +3,14 @@
  * overlap, every one stays inside the walls, clear of the
  * walls, hands and melds, and the same discards always settle the same way.
  * The pile has the whole middle: the console is put away in this layout.
- * `app/src/pile.js` is plain numbers, so this needs no browser.
+ * `app/src/pile.ts` is plain numbers, so this needs no browser.
  */
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-// @ts-expect-error - a plain browser module without type declarations
-import { corners, createPile, inPond, PILE, pileReach, polygonsOverlap, settlePile } from "../../app/src/pile.js";
-// @ts-expect-error - a plain browser module without type declarations
-import { handRects, meldRects, TABLE, WALL_INNER, wallRects } from "../../app/src/layout.js";
+import { corners, createPile, inPond, PILE, pileReach, polygonsOverlap, settlePile } from "../../app/src/pile.ts";
+import { handRects, meldRects, TABLE, WALL_INNER, wallRects } from "../../app/src/layout.ts";
 
 interface Pose {
   readonly x: number;
@@ -80,7 +78,7 @@ describe("the centre pile", () => {
       }
       for (let i = 0; i < live.length; i++) {
         for (let j = i + 1; j < live.length; j++) {
-          assert.equal(polygonsOverlap(corners(live[i]), corners(live[j])), false, `hand ${seed}: tiles ${i} and ${j} overlap`);
+          assert.equal(polygonsOverlap(corners(live[i]!), corners(live[j]!)), false, `hand ${seed}: tiles ${i} and ${j} overlap`);
         }
       }
     }

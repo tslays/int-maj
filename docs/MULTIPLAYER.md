@@ -107,7 +107,7 @@ per-IP rate limit on room creation like the report limit. Tests drive the
 handler with a fake socket and storage.
 
 **M3 - Lobby and online play in the app (visual). Done (2026-11-18, released in alpha.16):**
-`app/src/online.js` (Options › Play with friends, the room sheet, the turn
+`app/src/online.ts` (Options › Play with friends, the room sheet, the turn
 pill, rejoin after a reload); the time to move is 15 (default), 30 or 60
 seconds, or off. The plan as written: A "Play with friends"
 entry in the menu, the lobby screen, a share link

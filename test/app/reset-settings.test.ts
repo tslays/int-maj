@@ -7,24 +7,15 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-// @ts-expect-error - a plain browser module without type declarations
-const { createLevel } = await import("../../app/src/level.js");
-// @ts-expect-error - a plain browser module without type declarations
-const { createPace } = await import("../../app/src/pace.js");
-// @ts-expect-error - a plain browser module without type declarations
-const { createHintStyle } = await import("../../app/src/hint-style.js");
-// @ts-expect-error - a plain browser module without type declarations
-const { createOpeningPref } = await import("../../app/src/opening.js");
-// @ts-expect-error - a plain browser module without type declarations
-const { createPhoneDiscards } = await import("../../app/src/phone-discards.js");
-// @ts-expect-error - a plain browser module without type declarations
-const { createTileNumbers } = await import("../../app/src/tile-numbers.js");
-// @ts-expect-error - a plain browser module without type declarations
-const { createDiscardLayout } = await import("../../app/src/discard-layout.js");
-// @ts-expect-error - a plain browser module without type declarations
-const { createAppearance } = await import("../../app/src/appearance.js");
-// @ts-expect-error - a plain browser module without type declarations
-const { createSortPref } = await import("../../app/src/sort-pref.js");
+const { createLevel } = await import("../../app/src/level.ts");
+const { createPace } = await import("../../app/src/pace.ts");
+const { createHintStyle } = await import("../../app/src/hint-style.ts");
+const { createOpeningPref } = await import("../../app/src/opening.ts");
+const { createPhoneDiscards } = await import("../../app/src/phone-discards.ts");
+const { createTileNumbers } = await import("../../app/src/tile-numbers.ts");
+const { createDiscardLayout } = await import("../../app/src/discard-layout.ts");
+const { createAppearance } = await import("../../app/src/appearance.ts");
+const { createSortPref } = await import("../../app/src/sort-pref.ts");
 
 function memory() {
   const data = new Map<string, string>();

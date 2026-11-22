@@ -10,10 +10,8 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-// @ts-expect-error - a plain browser module without type declarations
-const { FACE_SETS } = await import("../../app/src/appearance.js");
-// @ts-expect-error - a plain browser module without type declarations
-const { faceScaleFor } = await import("../../app/src/face-scale.js");
+const { FACE_SETS } = await import("../../app/src/appearance.ts");
+const { faceScaleFor } = await import("../../app/src/face-scale.ts");
 
 const FACES = new URL("../../app/assets/faces/", import.meta.url);
 const KEYS = [

@@ -1,5 +1,5 @@
 /**
- * The table's sound engine (`app/src/sound.js`): which cues exist, that each
+ * The table's sound engine (`app/src/sound.ts`): which cues exist, that each
  * one schedules well-formed audio, and that the engine stays silent until the
  * browser has unlocked audio, while muted, and while the page is hidden. A
  * fake audio context records what is scheduled, so this needs no browser.
@@ -8,8 +8,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-// @ts-expect-error - a plain browser module without type declarations
-const { createSound, createVoices } = await import("../../app/src/sound.js");
+const { createSound, createVoices } = await import("../../app/src/sound.ts");
 
 class FakeParam {
   value = 0;
@@ -98,6 +97,12 @@ function memory() {
   };
 }
 
+/** The fakes, as the Web Audio types the engine takes: it uses only what they have. */
+type AudioFakeClass = new () => AudioContext;
+const AudioFake = FakeContext as unknown as AudioFakeClass;
+const audio = (ctx: FakeContext) => ctx as unknown as BaseAudioContext;
+const node = (fake: unknown) => fake as AudioNode;
+
 /** An engine over a fake context, already unlocked. */
 async function running(extra: Record<string, unknown> = {}) {
   let ctx!: FakeContext;
@@ -105,7 +110,7 @@ async function running(extra: Record<string, unknown> = {}) {
     ctx = new FakeContext();
     return ctx;
   };
-  const engine = createSound({ AudioContextClass: Class, storage: memory(), doc: { hidden: false }, ...extra });
+  const engine = createSound({ AudioContextClass: Class as unknown as AudioFakeClass, storage: memory(), doc: { hidden: false }, ...extra });
   engine.unlock();
   await Promise.resolve();
   return { engine, ctx };
@@ -129,13 +134,13 @@ const CUES = [
   "drawn",
   "stick",
   "stickKnock",
-];
+] as const;
 
 describe("sound voices", () => {
   for (const name of CUES) {
     it(`${name} schedules well-formed audio`, () => {
       const ctx = new FakeContext();
-      const voices = createVoices(ctx, ctx.destination, () => 0.5);
+      const voices = createVoices(audio(ctx), node(ctx.destination), () => 0.5);
       assert.equal(typeof voices[name], "function");
       voices[name](5, { count: 3 });
       assert.ok(ctx.sources.length > 0, "starts at least one source");
@@ -158,7 +163,7 @@ describe("sound voices", () => {
   it("a call sets as many tiles down as it has", () => {
     const sourcesFor = (count: number) => {
       const ctx = new FakeContext();
-      createVoices(ctx, ctx.destination, () => 0.5).meld(0, { count });
+      createVoices(audio(ctx), node(ctx.destination), () => 0.5).meld(0, { count });
       return ctx.sources.length;
     };
     assert.equal(sourcesFor(4), (sourcesFor(2) / 2) * 4);
@@ -167,7 +172,7 @@ describe("sound voices", () => {
   it("dice play a recording, fitted to the throw, and are silent without one", () => {
     const play = (takes: { duration: number }[], options: Record<string, number>) => {
       const ctx = new FakeContext();
-      createVoices(ctx, ctx.destination, () => 0.5, { dice: takes }).dice(10, options);
+      createVoices(audio(ctx), node(ctx.destination), () => 0.5, { dice: takes as unknown as AudioBuffer[] }).dice(10, options);
       return ctx;
     };
     assert.equal(play([], { span: 0.5 }).sources.length, 0, "nothing decoded: nothing plays");
@@ -184,14 +189,14 @@ describe("sound voices", () => {
     const used = new Set<unknown>();
     for (const value of [0.05, 0.3, 0.55, 0.9]) {
       const ctx = new FakeContext();
-      createVoices(ctx, ctx.destination, () => value, { dice: takes }).dice(0, { span: 0.5 });
+      createVoices(audio(ctx), node(ctx.destination), () => value, { dice: takes as unknown as AudioBuffer[] }).dice(0, { span: 0.5 });
       used.add(ctx.sources[0]!.buffer);
     }
     assert.equal(used.size, 4);
     // Throws one after another differ a little in speed, and stay within a few percent of the fit.
     const rates = [0, 0.5, 0.999].map((value) => {
       const ctx = new FakeContext();
-      createVoices(ctx, ctx.destination, () => value, { dice: [{ duration: 0.6 }] }).dice(0, { span: 0.6 });
+      createVoices(audio(ctx), node(ctx.destination), () => value, { dice: [{ duration: 0.6 }] as unknown as AudioBuffer[] }).dice(0, { span: 0.6 });
       return ctx.sources[0]!.playbackRate.value as number;
     });
     assert.ok(rates[0]! < rates[1]! && rates[1]! < rates[2]!, "the speed varies from throw to throw");
@@ -199,9 +204,9 @@ describe("sound voices", () => {
   });
 
   it("a tick is far lighter than a clack", () => {
-    const sourcesFor = (name: string) => {
+    const sourcesFor = (name: (typeof CUES)[number]) => {
       const ctx = new FakeContext();
-      createVoices(ctx, ctx.destination, () => 0.5)[name](0, {});
+      createVoices(audio(ctx), node(ctx.destination), () => 0.5)[name](0, {});
       return ctx.sources.length;
     };
     assert.ok(sourcesFor("tick") < sourcesFor("clack"));
@@ -242,7 +247,7 @@ describe("the recordings", () => {
 
 describe("sound engine", () => {
   it("stays silent until audio is unlocked by a gesture", async () => {
-    const ctx = createSound({ AudioContextClass: FakeContext, storage: memory(), doc: { hidden: false } });
+    const ctx = createSound({ AudioContextClass: AudioFake, storage: memory(), doc: { hidden: false } });
     assert.equal(ctx.cue("clack"), false);
     assert.equal(ctx.running, false);
     const { engine } = await running();
@@ -318,7 +323,7 @@ describe("sound engine", () => {
     assert.equal(storage.getItem("int-maj.sound"), "on");
 
     storage.setItem("int-maj.sound", "off");
-    const again = createSound({ AudioContextClass: FakeContext, storage, doc: { hidden: false } });
+    const again = createSound({ AudioContextClass: AudioFake, storage, doc: { hidden: false } });
     assert.equal(again.muted, true);
   });
 
@@ -363,7 +368,7 @@ describe("sound engine", () => {
   });
 
   it("records the cues asked for when traced, even when it cannot play", () => {
-    const engine = createSound({ AudioContextClass: FakeContext, storage: memory(), doc: { hidden: false } });
+    const engine = createSound({ AudioContextClass: AudioFake, storage: memory(), doc: { hidden: false } });
     engine.trace = [];
     engine.cue("clack", { delay: 0.36 });
     engine.cue("alert");

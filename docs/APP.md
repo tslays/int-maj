@@ -15,11 +15,20 @@ src/core/     the rules engine (see ENGINE.md)
 `app/index.html` with `app/src/` is the app: a Three.js table (version 0.170,
 vendored under `app/vendor/three/`, MIT) that plays against three bots.
 
+The modules in `app/src/` are TypeScript, checked by `npm run typecheck`
+under the same strict settings as the engine (Three.js through
+`@types/three` 0.170, matching the vendored copy). The browser never sees a
+type: `scripts/build.ts` strips them with Node's own stripper, as it does for
+the engine, and writes `dist/src/*.js`. The app reaches the engine by the bare
+name `"engine"`: the page's import map points it at the built
+`engine/table/local.js`, and `tsconfig.json` at `src/table/local.ts`, which
+also re-exports the payload types the table reads (`src/table/app-types.ts`).
+
 ```sh
 npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
 ```
 
-- `app/src/layout.js` is the table geometry as plain numbers: walls, hands,
+- `app/src/layout.ts` is the table geometry as plain numbers: walls, hands,
   the discard pinwheel and the meld lanes. By table custom each player's melds
   lie in their own wall's lane, starting in the table corner on their left -
   bonus tiles hard left, a space, then the melds in the order made - and grow
@@ -38,8 +47,8 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
     after one, two, three and four claims you hold 11, 8, 5 and 2 tiles on your
     turn (`handTiles`), and the hand's left end moves right. Where it ends
     along the lane's line depends on the screen, so the app measures it with
-    its own cameras (`handLeftAtLane` in `camera.js`, via `handLeftOf` in
-    `stage.js`) and passes it as `handLeft`: a row lying below the line must end
+    its own cameras (`handLeftAtLane` in `camera.ts`, via `handLeftOf` in
+    `stage.ts`) and passes it as `handLeft`: a row lying below the line must end
     before it. A landscape phone's hand reaches furthest (the table x it
     reaches is -20.3, -15.4, -10.4, -5.5 after one to four claims); a tablet's
     or desktop's reaches less (-12.4 ... -3.4 and -15.9 ... -4.3). Rows below
@@ -51,9 +60,9 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   0.1 larger than fewer would. A group is never split across rows.
   `test/app/layout.test.ts` proves no meld
   touches a wall, a hand, a discard or another player's melds.
-- `app/src/pile.js` is the other discard layout, the **centre pile** (Settings,
+- `app/src/pile.ts` is the other discard layout, the **centre pile** (Settings,
   Discards: Rows or Pile, a device preference `int-maj.discard-layout`,
-  `discard-layout.js`; #122). Every discard is thrown into one heap in the
+  `discard-layout.ts`; #122). Every discard is thrown into one heap in the
   middle: it meets the felt in the lane just inside the thrower's wall
   (anywhere along it, so throws come in from the corners too) and
   slides in a straight line at the pile, stopping just short of the first
@@ -79,12 +88,12 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   knocks the tiles it reaches as it arrives (`nudgePile`), turns the latest-discard plate
   with its tile, hides the seat pads and frames the zoomed view on the pile.
   With the pile the middle console is put away (`setConsoleShown`) and the
-  table carries no labels: a badge under the menu (`round-badge.js`) shows
+  table carries no labels: a badge under the menu (`round-badge.ts`) shows
   four captioned figures in a 2×2 block no wider than the menu buttons, Round (the prevailing wind), Hand, You (your own
   seat wind, coral when you deal, with a fish once you
   have shown one) and Wall (tiles left). A bot that has shown its fish has
   it in its claims lane, two tiles' room after its last meld, as a sprite
-  that faces the camera (`reconcileMelds` in board.js; review board
+  that faces the camera (`reconcileMelds` in board.ts; review board
   `?state=botfishing`).
   `test/app/pile.test.ts` proves no two pile tiles overlap, no slide passes
   through a tile, none reaches the walls, hands or melds, and
@@ -103,14 +112,14 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   after one replacement it is 3 high; after the second the plain two-tile
   column is lifted onto its neighbour away from the break, which is 4 high,
   and so on: the marker advances one column per two replacements, and only
-  that column is ever 3 or 4 high (`wallLook` in `layout.js`; see
+  that column is ever 3 or 4 high (`wallLook` in `layout.ts`; see
   `rules/archive/ASSUMPTIONS.md`, "Wall draw animation"). The lane for melds
   ends at the highest wall slot still standing; `test/app/layout.test.ts`
   pins the order and proves no meld touches a wall.
-- `app/src/tiles.js` models a tile: a rounded front and a lacquered back in
+- `app/src/tiles.ts` models a tile: a rounded front and a lacquered back in
   the Style colours, and the face printed on it with a large corner index
   (suits, winds and dragons; flowers and seasons print their own number) when the
-  **Tile numbers** setting is on (default; `app/src/tile-numbers.js`, key
+  **Tile numbers** setting is on (default; `app/src/tile-numbers.ts`, key
   `int-maj.tile-numbers`), or the plain art alone when it is off. The art
   stays centred on the tile either way, shrinking about its centre to leave
   the corner free; switching repaints every shared face texture in place. The
@@ -118,25 +127,25 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   from the face set chosen in Settings › Style (below): one folder of 42 SVGs
   per set under `app/assets/faces/<set>/`, each with its own `LICENSE.md`
   (the index is `app/assets/faces/LICENSE.md`). Each set's paint rules sit in
-  `FACE_SETS` (`appearance.js`): whether the winds are repainted in black
+  `FACE_SETS` (`appearance.ts`): whether the winds are repainted in black
   (the riichi art draws them blue), whether the table draws the white
   dragon's frame (the riichi art leaves it blank), and the corner index's
   ink; the index's halo is the front's colour. Faces are painted on a canvas
-  300 wide at 1x, larger on big screens (`app/src/face-scale.js`: by the
+  300 wide at 1x, larger on big screens (`app/src/face-scale.ts`: by the
   screen's longest side in device pixels, about 1.5x on a retina laptop, 2x on
   4K, at most 2.5x and within the GPU's texture limit), so the art stays sharp
   on a television; a change of set or front repaints every texture in place,
   and an older paint that finishes late draws nothing. The flat chips are the
-  SVGs themselves (`faceChip`/`dressFace` in `shared.js`; every
+  SVGs themselves (`faceChip`/`dressFace` in `shared.ts`; every
   `img[data-face]` on the page follows a change of set).
-- `app/src/stage.js` holds the renderer, the felt, the centre console, the
+- `app/src/stage.ts` holds the renderer, the felt, the centre console, the
   table camera (solved for any screen shape) and your hand's own long-lens
   pass, plus promise-based tweens with a timer fallback, so a hidden page
-  never stalls the game. `app/src/camera.js` does the framing: the hand strip
+  never stalls the game. `app/src/camera.ts` does the framing: the hand strip
   is only as tall as the tile row needs (plus headroom for a lifted tile), and
   the table camera is solved down to the top of the standing hand tiles, so
   no screen is spent on felt between your melds and your hand.
-- The pond zoom (`stage.js` `setPondZoom`, `camera.js` `fitPondCamera`): a tap
+- The pond zoom (`stage.ts` `setPondZoom`, `camera.ts` `fitPondCamera`): a tap
   on the table inside the walls swings the table camera straight above the
   ponds (your own pond still nearest you) and your hand slides off the bottom
   edge, so the discards have the whole screen; a tap anywhere swings back.
@@ -145,7 +154,7 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   hand tile lifted only puts the tile down. With `prefers-reduced-motion` the
   view changes at once. `test/app/view.test.ts` proves every discard is on
   screen and larger than in the table view.
-- The claims sheet (`app/src/claims.js`): a tap between a seat's wall and
+- The claims sheet (`app/src/claims.ts`): a tap between a seat's wall and
   the rail, or near any of its laid-out tiles, opens a
   sheet over the table with every seat's flowers and seasons, then its
   exposed melds in the order made, as large upright 2D faces, one row per
@@ -153,13 +162,13 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   cyan. A concealed kong keeps its two end tiles face down, as on the table;
   copies of a lifted hand tile are gold-outlined. It follows the table while
   open (a new meld glows in once) and a tap anywhere closes it. Who a tap
-  asks for is `layout.js` `claimsSeatAt` (nearest laid-out tile, else the
+  asks for is `layout.ts` `claimsSeatAt` (nearest laid-out tile, else the
   side of the table); `test/app/layout.test.ts` proves every meld tile asks
   for its own seat and no discard asks at all. In the hand strip's headroom
   only a tap near a tile counts, and never one on the hand's row.
-- The round layers, on phones only (`app/src/board-round.js`;
-  `makeFaceLayer` in `tiles.js`; `ROUND_LAYER`, `roundLayerZ` and
-  `roundLayersWanted` in `layout.js`): the tile another player has just
+- The round layers, on phones only (`app/src/board-round.ts`;
+  `makeFaceLayer` in `tiles.ts`; `ROUND_LAYER`, `roundLayerZ` and
+  `roundLayersWanted` in `layout.ts`): the tile another player has just
   thrown gets its face laid flat on top of it, twice its size, in the
   tile's own place, angle and orientation (a layer is a child of its tile).
   One at a time (alpha.7; the whole round at once was too distracting):
@@ -179,12 +188,12 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   another choice hides the layer at once.
   `test/app/layout.test.ts` proves a layer lies above
   its tile's face, and a later one above an earlier one, at every size.
-- Phone discards (`app/src/phone-discards.js`, Settings › Table, shown only
+- Phone discards (`app/src/phone-discards.ts`, Settings › Table, shown only
   on a phone and kept on the device): one choice of three ways to follow the
   discards. **Large** (the default, a beginner's sweet spot: your hand stays
   on screen to sort and read while the bots play) is the large discard above
   with the view left alone. **Zoom** (opt-in) is auto zoom
-  (`app/src/auto-zoom.js`, `createAutoZoom`, applied in `main.js` `apply`):
+  (`app/src/auto-zoom.ts`, `createAutoZoom`, applied in `main.ts` `apply`):
   once your throw's claim window has closed without a call (someone is about
   to draw) the table swings into the pond zoom; zooming at the throw itself
   would swing straight back when a bot calls the tile a beat later. It
@@ -198,7 +207,7 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   still toggles it. **Off** is the plain table. It replaces the earlier
   Large discards switch: a stored "off" reads as Off, anything else as
   Large.
-- The turn light (`stage.js`, `updateConsole`): the console is painted in three
+- The turn light (`stage.ts`, `updateConsole`): the console is painted in three
   layers (panel, light, lettering) so the light can move under the text. The
   seat whose turn it is glows along its edge with a soft, edgeless light, wide
   (it spans most of the edge) and weak (peak about 0.4 of the cyan, so the
@@ -208,22 +217,22 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   light travels round the corner to the next seat in about a quarter of a
   second. With `prefers-reduced-motion` it neither breathes nor travels: the
   old edge fades out as the new one fades in. Nothing else is animated.
-- Who threw what (`board.js`, `layout.js` `pondPad` / `latestPlate`): a faint
+- Who threw what (`board.ts`, `layout.ts` `pondPad` / `latestPlate`): a faint
   pad tints each seat's pond (the dealer's in coral, as on the console) and the
   latest discard (the view's `lastDiscard`) lies on a soft cyan plate, the
   console light's colour. Both are still and flat on the felt;
   `test/app/layout.test.ts` proves the pads never touch and the plates stay
   clear of the console and other ponds.
-- `app/src/board.js` compares each game answer with the table and animates
+- `app/src/board.ts` compares each game answer with the table and animates
   only the difference: throws, claims flying to the claimer, melds, draws and
   the shrinking wall. Two parts of the `Board` live in their own files and
-  are installed on it: `board-wall.js` (building and showing the wall) and
-  `board-hand.js` (your own hand: its tiles, layout, picking, lifting,
+  are installed on it: `board-wall.ts` (building and showing the wall) and
+  `board-hand.ts` (your own hand: its tiles, layout, picking, lifting,
   dragging). Which tiles stay and in what order they lie is the pure
-  `hand-plan.js`: when one copy of a face leaves, the copy picked for a
+  `hand-plan.ts`: when one copy of a face leaves, the copy picked for a
   Goulash pass or thrown is the one that goes, and picks stand raised only
   while an exchange is offered (#210, #214). The page's CSS is `app/styles.css`.
-- Sort (`app/src/sort-pref.js`, #213) is a preference kept on the device, on by
+- Sort (`app/src/sort-pref.ts`, #213) is a preference kept on the device, on by
   default, holding across hands and games. On, the hand lies in order with the
   drawn tile apart at the end. Off, the game never re-orders the hand by itself
   (not at the deal, not after a Goulash exchange, not on a draw): tiles keep
@@ -232,29 +241,29 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   further than a mouse before it counts); the Sort button toggles it, and
   turning it on sorts the hand at once.
   The problem report lists it in its Settings line.
-- `app/src/main.js` is the boot, the turn loop (bots one decision per beat,
+- `app/src/main.ts` is the boot, the turn loop (bots one decision per beat,
   automatic draws and passes), the decision buttons and call-outs, and the
-  wiring of the modules below. Its siblings, each a plain ES module:
-  `shared.js` (the one mutable `state` - api, latest answer, busy, calls
+  wiring of the modules below. Its siblings, each a TypeScript module:
+  `shared.ts` (the one mutable `state` - api, latest answer, busy, calls
   off - plus the board, storage, `request`, `toast`, `faceChip` and other
-  small helpers), `input.js` (hand input: tap, lift, drag, swipe-to-throw,
-  the goulash picks), `keys.js` with `keymap.js` (playing from the keyboard
+  small helpers), `input.ts` (hand input: tap, lift, drag, swipe-to-throw,
+  the goulash picks), `keys.ts` with `keymap.ts` (playing from the keyboard
   with arrows, Enter or Space and Esc, read by where you are: ← → and Enter
   on the hand or, after ↑, on the action buttons; Esc passes; no key is shown
   on the table, and the guide's With a keyboard card (Your turn tab) and one first-game tip are where
-  players learn them), `goulash.js` (the small Goulash banner over the middle of the
+  players learn them), `goulash.ts` (the small Goulash banner over the middle of the
   table during the three exchanges: which exchange, who your tiles go to, how
-  many are picked; what a Goulash is lives in the first-game tip), `hints.js` (closest-hands panel, the hand
-  sheet with the book's own sample hand, and the Hints toggle; `hint-style.js` and `familiar.js` are its style and memory), `handbook.js`
-  (the index of all hands), `result.js` (the result card and the final
-  standings), `menu.js`
-  (the Calls and Sort buttons and closing the help sheet), `guide.js`
+  many are picked; what a Goulash is lives in the first-game tip), `hints.ts` (closest-hands panel, the hand
+  sheet with the book's own sample hand, and the Hints toggle; `hint-style.ts` and `familiar.ts` are its style and memory), `handbook.ts`
+  (the index of all hands), `result.ts` (the result card and the final
+  standings), `menu.ts`
+  (the Calls and Sort buttons and closing the help sheet), `guide.ts`
   (Help: a guide in tabs - Basics, Your turn, Calls, Helpers, More - of short
   cards, each with a picture made of tile faces, copies of the game's buttons
-  or a small sketch), `tips.js` (first-game tips: a note at the top of the
+  or a small sketch), `tips.ts` (first-game tips: a note at the top of the
   table the first time each kind of decision comes up, and after the first
   result; each shows once per device, "No more tips" stops them, the guide's
-  "Show tips again" brings them back, review boards show none), `start.js`
+  "Show tips again" brings them back, review boards show none), `start.ts`
   (the start screen over the dimmed table on every visit: Continue when a
   game of your own is saved, Play vs bots or New game (which asks first) with the bot level
   beside it, Play with friends, Practice, and How to play, All hands and Settings; in a phone's or tablet's browser a "Play full screen" card under the
@@ -263,7 +272,7 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   over it once by itself, with I'll do that later; shown upright on phones too, in one column (the table alone needs
   landscape); marked How to play on a first visit; a review board or a
   `?seed=` link skips it, a room link opens the room sheet over it; the bots
-  wait while it is up), `practice.js` (Practice, from the start screen: Name
+  wait while it is up), `practice.ts` (Practice, from the start screen: Name
   the hand (fourteen tiles, four names), Winning tile (thirteen tiles, four
   tiles) and Best aim (a real deal, four hands, graded by the hint panel's own
   ranking), under the hand set chosen in Rules; after an answer the tiles
@@ -271,13 +280,13 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   streak and the best streak, and the hands you missed (asked again sooner),
   kept on the device; the next question fetched while you read; See this hand
   opens the hand's sheet; Menu, Escape or the phone's back return to the start
-  screen. Like the start screen it works upright), `start-note.js` (the
-  Continue card's words, pure for Node tests), `options.js` (the
-  Settings sheet: four tabs of settings, Game (Bot level, Pace, Hint style, Table animations), Table (Sound, Tile numbers, Phone discards Zoom, Large or Off on phones, Discards Rows or Pile), Style (the look, `style-options.js`) and Rules (the house rules), each ending in its own reset, and a fifth tab, More,
-  with How to play, Report a problem, Support, Install app, Licence and notices and Reset all settings; Main menu (Room while in a room) sits in the header, and not over the start screen) and `report.js` (report a problem). Modules that need the loop (`input`,
-  `result`, `menu`) get its functions from `main.js` through an `installX`
+  screen. Like the start screen it works upright), `start-note.ts` (the
+  Continue card's words, pure for Node tests), `options.ts` (the
+  Settings sheet: four tabs of settings, Game (Bot level, Pace, Hint style, Table animations), Table (Sound, Tile numbers, Phone discards Zoom, Large or Off on phones, Discards Rows or Pile), Style (the look, `style-options.ts`) and Rules (the house rules), each ending in its own reset, and a fifth tab, More,
+  with How to play, Report a problem, Support, Install app, Licence and notices and Reset all settings; Main menu (Room while in a room) sits in the header, and not over the start screen) and `report.ts` (report a problem). Modules that need the loop (`input`,
+  `result`, `menu`) get its functions from `main.ts` through an `installX`
   call, so imports never run in a circle.
-- `app/src/standings.js` ranks the seats by total score for the final standings
+- `app/src/standings.ts` ranks the seats by total score for the final standings
   shown after the last hand's result card; the result card also has a quiet
   "Play this hand again" link (`POST /api/retry`: same deal, scores from before
   the hand kept) (its button reads "Final standings",
@@ -285,22 +294,22 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   tie for first names every tied seat a winner: the book says only that the
   highest score wins the game (Illustrated p. 16) and gives no tie-break. The
   open standings are kept in storage, so a reload resumes them.
-- `app/src/sticks.js`, `app/src/throw.js` and `app/src/exchange.js` show the
+- `app/src/sticks.ts`, `app/src/throw.ts` and `app/src/exchange.ts` show the
   hand's payments as counter sticks thrown across the table over the result
   card: the Illustrated's Western counters (p. 23: 10 × 100, 8 × 500,
   7 × 1000, 1 × 4000) in the colours the Companion dyes them (p. 55: yellow,
-  green, blue, red). `sticks.js` (pure, tested) shows a payment in the fewest
+  green, blue, red). `sticks.ts` (pure, tested) shows a payment in the fewest
   sticks and plans the exchange from the ledger, one phase per kind of
-  payment. `throw.js` (pure, tested) is a small top-down physics model: each
+  payment. `throw.ts` (pure, tested) is a small top-down physics model: each
   stick is thrown from the payer's side of the screen (you at the bottom,
   across at the top, left and right) towards the receiver's, arcs, lands,
   hops, skids, knocks into the others and bounces off the screen's edges until
-  it rests. `exchange.js` draws it, counts the card's numbers as each stick
+  it rests. `exchange.ts` draws it, counts the card's numbers as each stick
   lands (a light wooden `stick` sound), tags what each seat won or lost once
   the sticks lie still, and fades them after a few seconds. The rows always
   end on the table's totals; a tap, a key or a reduced-motion setting skips
   straight there, and Settings › Table animations › Skip leaves the throw out. Each payment line under a seat also carries its sticks.
-- `app/src/settlement.js` words the result card's account of the points from
+- `app/src/settlement.ts` words the result card's account of the points from
   the ledger (every entry is tagged with its kind in `src/core/game/state.ts`).
   The card shows only the result: each seat's change in green or red and its
   total, which fits a phone held sideways without scrolling (checked down to
@@ -309,7 +318,7 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   penalties; or why nothing moved on a drawn hand). Pure, so it is tested in
   `test/app/settlement.test.ts` on real engine hands.
 
-- `app/src/sound.js` is the sound, synthesised live with Web Audio: no audio
+- `app/src/sound.ts` is the sound, synthesised live with Web Audio: no audio
   files, so nothing to license, ship or cache. See "Sound" below.
 
 Tap a tile to lift it and tap it again to discard; or hold it and swipe up (a mouse can drag it up the same way) and let go to throw it onto the table: it swells once the swipe is far enough, and sliding back down cancels. Tap a second tile while one is lifted and the lift moves to it (so touch can compare discard options like hovering with a mouse); drag a tile along the hand and it trades places with every tile it passes, so you can arrange the hand your own way (it stays arranged for the hand). Arranging, and lifting a tile to look at it, works at any time, the bots' turns included (issue #99); only a throw needs your turn, so a tile swiped up or clicked on the bots' turns just settles back into the hand. A mouse hover lifts a tile on the bots' turns too and gold-marks its copies in the ponds and melds, so you can weigh your discards early; the bots' moves (their throws, draws and claims) neither lower that tile nor wipe its marks (a new copy in the pond is marked as it lands), and a claim window leaves it up. It stays up when your own turn comes and your new tile arrives, ready to throw with a click or a second tap. It goes down only when you move off it, tap it again with nothing to throw (touch), throw something, or the Goulash exchange starts. In the exchange a tap picks a tile to pass (up to three are raised together) and a sideways drag still arranges the hand; when an exchange is done, the tiles it brought in carry a steady teal mark (`board.markReceived`, distinct from the breathing gold of a marked copy): a slim ring on the tile's ivory border and a faint tint, so neither the art nor the corner number is covered until the next exchange replaces them or the first tile of the hand is thrown (#119). Claims, kongs, fishing,
@@ -339,14 +348,14 @@ would not have tried; the guide and the hand's sheet say so. It is asked for at
 each of your decisions, and hides on the result card. The menu's Hints button
 turns it off (remembered on the device).
 
-**Hint style.** Settings > Game > Hint style (`app/src/hint-style.js`, kept on
+**Hint style.** Settings > Game > Hint style (`app/src/hint-style.ts`, kept on
 the device) says which hands the panel picks: *Likeliest* (the hands most
 likely to be built), *Mixed* (the default: the two likeliest and one idea the
 player may not have thought of) or *Discovery* (only such ideas). An idea
 carries a small spark and a screen-reader note, and the title reads "Closest
 and new hands"; its ring is the same honest building chance as any other
 (`pick` and `HintStyle` in `closest.ts`, `docs/HINT-ODDS.md` §13). Mixed and
-Discovery also send what the player has met (`app/src/familiar.js`: ideas
+Discovery also send what the player has met (`app/src/familiar.ts`: ideas
 shown, hands built, halved with every new game) as `seen`, so the ideas
 rotate; Likeliest sends and reads nothing.
 
@@ -361,7 +370,7 @@ or can no longer be made (the copies are in sight, or an exposed meld rules
 out a concealed-only hand). Unpinning gives the place back: the pins behind it
 move up and the suggestions return. At most three hands can be pinned (the
 panel shows three in all, for a phone's sake); the fourth is refused until one
-is unpinned. Pins belong to the game (`app/src/pins.js`, kept on the device):
+is unpinned. Pins belong to the game (`app/src/pins.ts`, kept on the device):
 they survive a reload and the next hand, and a new game starts with none. With
 Hints off the panel shows only the pinned hands, since a pin is the player's
 own choice. The cards in All hands carry a "Pinned" mark.
@@ -393,7 +402,7 @@ line says the hand wants one more (a pair beside a run cannot use the run's own
 tile; tester report #147). Close it with the cross, the backdrop or Escape.
 
 Above the panel, **All hands** opens the index of every catalogue hand
-(`app/src/handbook.js`, `GET /api/hands`), so nobody has to reach for either
+(`app/src/handbook.ts`, `GET /api/hands`), so nobody has to reach for either
 book. It stays there with Hints off. Every card has the same rows: the hand's
 name and value, an example in tiles, its composition and the concealed/exposed
 icon. A hand with two scorings shows both values in its corner (Big Robert:
@@ -439,8 +448,8 @@ fishes for it by accident.
 
 ## Sound
 
-`app/src/sound.js` plays named cues (`sound.cue("clack", { delay, pan, far })`)
-on the audio clock, so `board.js` can ask for a clack when a throw starts and
+`app/src/sound.ts` plays named cues (`sound.cue("clack", { delay, pan, far })`)
+on the audio clock, so `board.ts` can ask for a clack when a throw starts and
 have it land with the tile. The table has a rhythm you can follow with your eyes
 shut:
 
@@ -480,7 +489,7 @@ Two URL options help when testing:
 `npm run smoke` (`scripts/smoke.ts`) opens every one of these boards in
 headless Chromium, then plays a fresh game by touch: drag and sort, tap twice
 to throw, hints and help, a few turns, and a reload that resumes the save. It
-is the only test that runs `main.js`, `input.js`, `hints.js` and `result.js`.
+is the only test that runs `main.ts`, `input.ts`, `hints.ts` and `result.ts`.
 
 ## The table service
 
@@ -499,13 +508,13 @@ report records the first dealer, and `dealtByDice` so a replay from the seed
 throws the same dice; a save from before the dice has neither and was dealt
 to East.
 
-**The opening of a hand** (`app/src/ceremony.js`, `opening.js`) shows what the
+**The opening of a hand** (`app/src/ceremony.ts`, `opening.ts`) shows what the
 book does before play, quickly: on a new game the four seats throw two dice in
 turn and the highest total is East (a tie is thrown again; the table sends every
 throw in `seatSelection`); then East throws two dice for the wall to break
-(*Illustrated* p. 18-19, rules 5-6; `breakFor` in `layout.js`, which also gives
+(*Illustrated* p. 18-19, rules 5-6; `breakFor` in `layout.ts`, which also gives
 the two dice), the break stack lifts, and the tiles are dealt in rounds of four.
-Every later hand repeats the last two steps. It follows the Pace setting (the dice's tumbling and their sound too): about two seconds a hand at Faster, three at Normal and four at Slower (`OPENING_SPEED` in `opening.js`),
+Every later hand repeats the last two steps. It follows the Pace setting (the dice's tumbling and their sound too): about two seconds a hand at Faster, three at Normal and four at Slower (`OPENING_SPEED` in `opening.ts`),
 and a tap, Escape or Enter skips what is left; the hand it ends on is always the
 engine's. **Settings, Table animations: Show / Skip** turns all of it off for
 players who want to go straight to play (kept on the device), and the counter
@@ -537,15 +546,30 @@ tile appears only under a public path.
 The app is a static site: no server, no account, three bots on the device.
 
 ```sh
-npm run build      # writes dist/ (about 80 files, no dependencies)
+npm run build      # writes dist/ (about 250 files, no dependencies)
 npm run preview    # serves dist/ on http://127.0.0.1:8091/ like a web host
 npm run preview -- --lan   # also reachable from a phone on the same Wi-Fi
 ```
 
 `scripts/build.ts` follows the imports of `src/table/local.ts` and turns each
 TypeScript file into plain JavaScript with Node's own type stripper, so the
-browser runs the same engine, bots and API routes as the tests. It copies the
-3D table, its library and the tile faces beside it.
+browser runs the same engine, bots and API routes as the tests. It strips the
+3D table's modules the same way and copies its library and the tile faces
+beside them.
+
+- **Preloading.** The page lists every module it loads, app, engine and
+  Three.js, as a `<link rel="modulepreload">` right after its import map
+  (`modulePreloads` in the build, which follows the static imports from the
+  page's own scripts). Without them a first visit learns of each module only
+  once the one importing it has arrived, a round trip per level of imports;
+  with them the browser asks for all of them at once. A module the page
+  imports that the build did not write stops the build.
+- **Load timing.** `window.mahjong.timing()` in the console (and the
+  `int-maj:faces` and `int-maj:first-frame` entries in the browser's
+  performance timeline) says when the table was first drawn and how long
+  the 42 tile faces took to fetch, decode and paint into their textures.
+  `npm run smoke` prints it for a cold load. It is there to decide whether
+  the faces are worth packing into one texture atlas at build time.
 
 - **Saving.** After every move the game is written to `localStorage` as its
   seed, its decisions and a checkpoint at the start of the current hand. A
@@ -579,8 +603,8 @@ browser runs the same engine, bots and API routes as the tests. It copies the
   stored preference (level, pace, hint style, animations, sound, tile numbers, large discards, discard layout,
   Sort, the look) and the house rules back to their defaults. New game is on the start screen, which asks
   "Start over?" when a game is in progress. It reopens on the last
-  tab used while the page is open, and keeps one height so a tab never jumps. The Bot level is a device preference too (`int-maj.level`, `app/src/level.js`, Medium by default): it is sent as `level` with every `/api/step`, so it takes effect with the bots' next move; the decision is recorded as a step, so undo, Play again and a saved game never depend on it. Pace is a device preference (`int-maj.pace`, `app/src/pace.js`): `pace.scale(ms)` multiplies every bot beat, call-out hold, tile animation and animation-timed sound delay (Normal 1, Slower 1.5, Faster 0.6); ambient and camera animations stay fixed, and the engine never sees it. A house rule is a preference kept on the device
-  (`int-maj:house-rules`); `houseRules()` in `options.js` is sent with every
+  tab used while the page is open, and keeps one height so a tab never jumps. The Bot level is a device preference too (`int-maj.level`, `app/src/level.ts`, Medium by default): it is sent as `level` with every `/api/step`, so it takes effect with the bots' next move; the decision is recorded as a step, so undo, Play again and a saved game never depend on it. Pace is a device preference (`int-maj.pace`, `app/src/pace.ts`): `pace.scale(ms)` multiplies every bot beat, call-out hold, tile animation and animation-timed sound delay (Normal 1, Slower 1.5, Faster 0.6); ambient and camera animations stay fixed, and the engine never sees it. A house rule is a preference kept on the device
+  (`int-maj:house-rules`); `houseRules()` in `options.ts` is sent with every
   `/api/new` and `/api/next`, and the table fixes a hand's rules at its deal
   (`GameState.excludedHands`), so a change made mid-hand shows "Changes start
   next hand" at the top of the Rules tab and an amber light on the tab until then.
@@ -596,13 +620,13 @@ browser runs the same engine, bots and API routes as the tests. It copies the
   `exclusionsOf` in `src/core/game/hands.ts`), and "Announce fishing to win"
   (off by default; token `rule:win-needs-fish`, read by `mayGoOut`, #118). A
   seat that has shown the fish carries a small fish beside its wind on the
-  middle console (`drawFish` in `stage.js`). For the hand set, see
+  middle console (`drawFish` in `stage.ts`). For the hand set, see
   `rules/RULES.md` Part III §5. Hand values are the Companion's in every set;
   in the three Companion sets (Companion, Pictured, Rare) the hand sheet and result card name only Companion
-  pages (`pages.js`) and the payment explanations drop their Illustrated page
+  pages (`pages.ts`) and the payment explanations drop their Illustrated page
   citations (`explainSettlement({ cite: false })`).
 - **Style.** Settings › Style changes only the look, never the game. Six
-  curated swatch rows each make a device preference (`app/src/appearance.js`):
+  curated swatch rows each make a device preference (`app/src/appearance.ts`):
   the felt (`int-maj.felt`), the tile backs (`int-maj.tile-back`), the tile
   faces (`int-maj.tile-faces`: Riichi, the default; Riichi Dark, light ink for
   a dark front; Classic Chinese, Cangjie6's traditional set), the fronts
@@ -620,15 +644,15 @@ browser runs the same engine, bots and API routes as the tests. It copies the
   **Reset style**, at the foot of the tab, puts the look alone back to Modern
   and leaves every other setting (it rests, disabled, while the look is
   Modern); Reset all settings, under More, resets the look along with the rest.
-  `appearance-apply.js` paints them: the felt canvas, rail, floor and bounce
-  light through `setTableLook` in `stage.js`, every tile through the shared
-  materials (`setTileLook` in `tiles.js`), and the CSS tokens `--tile-back`,
+  `appearance-apply.ts` paints them: the felt canvas, rail, floor and bounce
+  light through `setTableLook` in `stage.ts`, every tile through the shared
+  materials (`setTileLook` in `tiles.ts`), and the CSS tokens `--tile-back`,
   `--tile-front`, `--page-bg`, `--rail`, `--felt-1..3`, `--gold-*`, `--blue-*`,
   `--silver-*` and `--face-frame` (the white dragon chip's frame), which the
   2D chips, buttons and the tab's preview read.
 - **Report a problem.** The Report a problem row in Settings › More opens a sheet of that title with an optional one-line note and a
   Send button (accessible name "Send report"; the keyboard's return key sends
-  too). `app/src/report.js` posts the text to `api/report` on its own site,
+  too). `app/src/report.ts` posts the text to `api/report` on its own site,
   and the Worker in front of the static files (`src/worker/`, the only server
   code) files it as an issue labelled `report` in this repository, titled
   with the note and the build; the sheet answers "Sent as report #N". The
@@ -639,7 +663,7 @@ browser runs the same engine, bots and API routes as the tests. It copies the
   one well-formed report of at most 300 000 characters, five a minute per
   address, and needs the Worker secret `REPORT_GITHUB_TOKEN`
   (`docs/WORKFLOW.md`, "Problem reports"). The sheet may carry up to
-  three photos (`MAX_PHOTOS`, `app/src/photo.js`). Each is drawn at most 1024
+  three photos (`MAX_PHOTOS`, `app/src/photo.ts`). Each is drawn at most 1024
   pixels on its longer side and re-encoded as a JPEG, which drops its location
   and camera details. The Worker checks that each is a JPEG of at most 1 MB
   (`src/worker/photo.ts`), checks all of them before it keeps any, keeps each
@@ -692,7 +716,7 @@ browser runs the same engine, bots and API routes as the tests. It copies the
   deployed site, not from a `--lan` address.
 - **Install guide.** On a phone or tablet the game is meant to be played full
   screen, so their browsers (iPhone, iPad, Android) get a "Play full screen"
-  card on the start screen (`app/src/install.js`). It is dashed,
+  card on the start screen (`app/src/install.ts`). It is dashed,
   as a passing step, says it goes away once you play from the Home Screen,
   and cannot be dismissed. The first time the start screen shows on such a
   device, the install sheet opens over it by itself, once (`int-maj.install-asked`
@@ -711,7 +735,7 @@ browser runs the same engine, bots and API routes as the tests. It copies the
   A computer, with the browser's own full screen and room enough, gets no
   card; an installed copy sees none of it. "Turn your phone sideways" only asks to
   turn (and, after a moment, how to switch off the orientation lock).
-- **Loading screen.** Until `main.js` has booted, the page shows one bobbing
+- **Loading screen.** Until `main.ts` has booted, the page shows one bobbing
   tile on the page colour (`html.booting`, set in the page head, lifted when
   boot ends or after ten seconds), so the turn-your-phone screen never
   flashes up before the start screen.

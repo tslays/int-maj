@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-const start = readFileSync(new URL("../../app/src/start.js", import.meta.url), "utf8");
+const start = readFileSync(new URL("../../app/src/start.ts", import.meta.url), "utf8");
 const css = readFileSync(new URL("../../app/styles.css", import.meta.url), "utf8");
 
 describe("start screen focus ring", () => {

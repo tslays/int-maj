@@ -6,8 +6,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-// @ts-expect-error - a plain browser module without type declarations
-const { askInstallFirst, fullScreenGain, installGuide, offerInstall, openInBrowserUrl, phoneKind } = await import("../../app/src/install.js");
+const { askInstallFirst, fullScreenGain, installGuide, offerInstall, openInBrowserUrl, phoneKind } = await import("../../app/src/install.ts");
 
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)";
 const UA = {

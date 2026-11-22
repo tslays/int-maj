@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { pathToFileURL } from "node:url";
 
@@ -27,7 +27,7 @@ import {
   type StatePayload,
 } from "../../src/table/session.ts";
 import { createLocalApi, SAVE_KEY, type KeyValueStorage } from "../../src/table/local.ts";
-import { build } from "../../scripts/build.ts";
+import { build, importMapOf, modulePreloads } from "../../scripts/build.ts";
 import { seedWithDealer, seedYouDeal } from "../helpers/seeds.ts";
 
 /** Play the human seat with the bot policy until `limit` decisions or the end. */
@@ -412,14 +412,46 @@ describe("the offline build", () => {
   });
 
   it("emits JavaScript only, with no TypeScript imports left", async () => {
-    const engine = join(outDir, "engine");
-    const files = (await readdir(engine, { recursive: true })).filter((name) => name.endsWith(".js"));
-    assert.ok(files.length > 10);
-    for (const name of files) {
-      const code = await readFile(join(engine, name), "utf8");
-      assert.doesNotMatch(code, /from\s*["'][^"']+\.ts["']/, name);
-      assert.doesNotMatch(code, /from\s*["']node:/, name);
+    for (const dir of ["engine", "src"]) {
+      const files = (await readdir(join(outDir, dir), { recursive: true })).filter((name) => name.endsWith(".js"));
+      assert.ok(files.length > 10, `${dir} has its modules`);
+      for (const name of files) {
+        const code = await readFile(join(outDir, dir, name), "utf8");
+        assert.doesNotMatch(code, /from\s*["'][^"']+\.ts["']/, `${dir}/${name}`);
+        assert.doesNotMatch(code, /from\s*["']node:/, `${dir}/${name}`);
+        // The app's own types are gone too: no `import type`, no annotations on its declarations.
+        assert.doesNotMatch(code, /^\s*import type /m, `${dir}/${name}`);
+        assert.doesNotMatch(code, /^\s*(?:export )?interface \w+/m, `${dir}/${name}`);
+      }
     }
+    assert.equal((await readdir(join(outDir, "src"))).filter((name) => name.endsWith(".ts")).length, 0, "no TypeScript is shipped");
+  });
+
+  it("preloads the whole module graph, right after the import map", async () => {
+    const html = await readFile(join(outDir, "index.html"), "utf8");
+    const preloads = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)" \/>/g)].map((match) => match[1]!);
+    for (const file of ["src/main.js", "src/install.js", "src/build-info.js", "engine/table/local.js", "vendor/three/three.module.min.js", "vendor/three/RoomEnvironment.js"]) {
+      assert.ok(preloads.includes(file), `${file} is preloaded`);
+    }
+    assert.equal(new Set(preloads).size, preloads.length, "each module once");
+    assert.ok(html.indexOf("modulepreload") > html.indexOf('<script type="importmap">'), "after the import map, which must come first");
+    const worker = await readFile(join(outDir, "sw.js"), "utf8");
+    const imports = importMapOf(html);
+    for (const file of preloads) {
+      assert.ok(worker.includes(`"${file}"`), `${file} is cached for offline use`);
+      // Closed under import: whatever a preloaded module imports is preloaded too.
+      const code = await readFile(join(outDir, file), "utf8");
+      for (const match of code.matchAll(/^\s*(?:import|export)\s+(?:[\w*\s{},$]*?\s+from\s*)?["']([^"']+)["']/gm)) {
+        const specifier = match[1]!;
+        const target = imports[specifier] ?? posix.join(posix.dirname(file), specifier);
+        assert.ok(preloads.includes(posix.normalize(target)), `${file} imports ${specifier}, which is preloaded`);
+      }
+    }
+  });
+
+  it("refuses a page that loads a module the build did not write", async () => {
+    await assert.rejects(modulePreloads(outDir, ["src/no-such-module.js"], {}), /did not write/);
+    await assert.rejects(modulePreloads(outDir, ["src/main.js"], {}), /import map does not name/);
   });
 
   it("never ships the private book pages or rule documents", async () => {
