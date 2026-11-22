@@ -325,7 +325,7 @@ async function reviewBoards(browser: Browser, origin: string, shots: string | nu
 }
 
 /**
- * Auto zoom (Phone discards: Zoom, opt-in): your throw swings the view down onto the
+ * Auto zoom (Phone discards: Zoom, the default): your throw swings the view down onto the
  * ponds while the bots play, and your next turn brings your hand back.
  */
 async function autoZoomCheck(browser: Browser, origin: string): Promise<void> {
@@ -359,6 +359,10 @@ async function autoZoomCheck(browser: Browser, origin: string): Promise<void> {
 async function playThrough(browser: Browser, origin: string, shots: string | null): Promise<void> {
   const errors: string[] = [];
   const page = await openPage(browser, errors);
+  // This walk-through taps and drags the hand while the bots play: auto zoom (`autoZoomCheck`) would slide it away.
+  await page.addInitScript(() => {
+    if (localStorage.getItem("int-maj.phone-discards") === null) localStorage.setItem("int-maj.phone-discards", "large");
+  });
   // The dice decide who is East; this walk-through needs the first throw to be yours.
   await page.goto(`${origin}/?seed=${seedWithDealer("E")}`);
   let payload = await yourMove(page);
@@ -644,12 +648,11 @@ async function playThrough(browser: Browser, origin: string, shots: string | nul
   assert.equal(await page.getAttribute('#level [data-level="medium"]', "aria-checked"), "true", "reset: the level is Medium again");
   assert.equal(await page.getAttribute('#start-level [data-level="medium"]', "aria-checked"), "true", "reset: the start screen's level follows");
   assert.equal(await tileBack(), "#8ccbea", "reset: the tile backs are Sky again");
-  // Phone discards are back on Large, the default; Zoom picks, and the walk-through goes on with Large.
+  // Phone discards are back on Zoom, the default; the rest of the walk-through uses Large again.
   await page.click("#tab-table");
-  assert.equal(await page.getAttribute('#phone-discards [data-phone="large"]', "aria-checked"), "true", "reset: phone discards are Large again");
-  await page.click('#phone-discards [data-phone="zoom"]');
-  assert.equal(await page.getAttribute('#phone-discards [data-phone="zoom"]', "aria-checked"), "true", "phone discards: Zoom");
+  assert.equal(await page.getAttribute('#phone-discards [data-phone="zoom"]', "aria-checked"), "true", "reset: phone discards are Zoom again");
   await page.click('#phone-discards [data-phone="large"]');
+  assert.equal(await page.getAttribute('#phone-discards [data-phone="large"]', "aria-checked"), "true", "phone discards: Large");
   await page.click("#tab-style");
   assert.equal(await page.getAttribute('#style-bundle [data-bundle="modern"]', "aria-checked"), "true", "reset: the theme is Modern again");
   await page.click("#options-close");

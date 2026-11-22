@@ -1,5 +1,5 @@
 /**
- * Auto zoom, on phones only (opt-in: Settings, Table, Phone discards: Zoom,
+ * Auto zoom, on phones only (the default: Settings, Table, Phone discards: Zoom,
  * `phone-discards.js`): the table swings to the top-down view of the
  * discards (the pond zoom, `stage.js`) by itself once you have thrown, and
  * back to your hand when the table needs you again: your turn coming round,

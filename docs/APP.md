@@ -181,9 +181,8 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   its tile's face, and a later one above an earlier one, at every size.
 - Phone discards (`app/src/phone-discards.js`, Settings › Table, shown only
   on a phone and kept on the device): one choice of three ways to follow the
-  discards. **Large** (the default: the least surprising, and the players it
-  helps most are the least likely to look for a setting) is the large
-  discard above with the view left alone. **Zoom** (opt-in) is auto zoom
+  discards. **Zoom** (the default; the players it helps most are the least
+  likely to look for a setting) is auto zoom
   (`app/src/auto-zoom.js`, `createAutoZoom`, applied in `main.js` `apply`):
   once your throw's claim window has closed without a call (someone is about
   to draw) the table swings into the pond zoom; zooming at the throw itself
@@ -195,9 +194,10 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   caller has thrown and that window has closed; after your own call it
   waits for your throw; a Pass on an offered call goes down the same way.
   While the others only draw and throw the view stays as it is, so a tap
-  still toggles it. **Off** is the plain table. It replaces the earlier
-  Large discards switch: a stored "off" reads as Off, anything else as
-  Large.
+  still toggles it. **Large** is the large discard above with the view left
+  alone; **Off** is the plain table. It replaces the earlier Large discards
+  switch: a stored "off" reads as Off, a stored "on" as Large, nothing
+  stored as Zoom.
 - The turn light (`stage.js`, `updateConsole`): the console is painted in three
   layers (panel, light, lettering) so the light can move under the text. The
   seat whose turn it is glows along its edge with a soft, edgeless light, wide

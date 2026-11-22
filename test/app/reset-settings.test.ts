@@ -42,7 +42,7 @@ describe("reset settings", () => {
       { make: createPace, change: (p: any) => p.set("faster"), read: (p: any) => p.id, fallback: "normal" },
       { make: createHintStyle, change: (p: any) => p.set("discovery"), read: (p: any) => p.id, fallback: "mixed" },
       { make: createOpeningPref, change: (p: any) => p.set(false), read: (p: any) => p.enabled, fallback: true },
-      { make: createPhoneDiscards, change: (p: any) => p.set("zoom"), read: (p: any) => p.id, fallback: "large" },
+      { make: createPhoneDiscards, change: (p: any) => p.set("large"), read: (p: any) => p.id, fallback: "zoom" },
       { make: createTileNumbers, change: (p: any) => p.set(false), read: (p: any) => p.on, fallback: true },
       { make: createDiscardLayout, change: (p: any) => p.set("pile"), read: (p: any) => p.id, fallback: "rows" },
       { make: createSortPref, change: (p: any) => p.set(false), read: (p: any) => p.on, fallback: true },
