@@ -6,6 +6,7 @@ import { PAYMENT_NOTES, breakdownRows } from "./breakdown.js";
 import { familiar } from "./familiar.js";
 import { houseRules } from "./options.js";
 import { bookPages } from "./pages.js";
+import { askInstallAgain } from "./install.js";
 import { playExchange } from "./exchange.js";
 import { openingPref } from "./opening.js";
 import { pace } from "./pace.js";
@@ -290,6 +291,8 @@ function renderOutcome(outcome) {
       askNextHand();
       return;
     }
+    // After a first hand in a phone's browser, the install steps come once more, before the deal.
+    await askInstallAgain();
     state.busy = true;
     try {
       await apply(await request("/api/next", { game: state.payload.game, houseRules: houseRules() }), { animated: false, opening: true });

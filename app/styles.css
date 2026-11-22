@@ -2714,6 +2714,9 @@ html.booting .rotate {
 }
 .install-card {
   width: min(360px, 100%);
+  /* A phone held sideways is short: the steps scroll rather than run off the top. */
+  max-height: calc(100dvh - var(--safe-t, 0px) - 16px);
+  overflow-y: auto;
 }
 .install-card .install {
   width: auto;
@@ -2721,6 +2724,74 @@ html.booting .rotate {
   padding: 2px 4px 0;
   border: 0;
   background: none;
+}
+.install-again {
+  color: var(--gold-1);
+  font-weight: 600;
+}
+.install-gain {
+  color: #8ccbea;
+  font-weight: 600;
+}
+.install-webview {
+  display: grid;
+  gap: 2px;
+}
+.install-webview a.ghost {
+  text-align: center;
+  text-decoration: none;
+}
+.install-link {
+  width: 100%;
+  margin-top: 8px;
+  padding: 6px 8px;
+  border: 1px solid rgba(140, 203, 234, 0.4);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.25);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+}
+/* iPhone and iPad: point at Safari's bar, where Share is. Sideways and on an
+   iPad it is at the top; an iPhone held upright has it at the bottom by default. */
+.install-pointer {
+  display: none;
+}
+#install-sheet[data-guide="ios"] .install-pointer {
+  position: absolute;
+  top: calc(var(--safe-t, 0px) + 6px);
+  right: 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: #8ccbea;
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+  animation: boot-bob 1.2s ease-in-out infinite;
+}
+.install-pointer svg {
+  width: 28px;
+  height: 28px;
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  #install-sheet[data-guide="ios"] .install-pointer {
+    top: auto;
+    right: auto;
+    bottom: 8px;
+    left: 50%;
+    flex-direction: column-reverse;
+    transform: translateX(-50%);
+  }
+  .install-pointer svg {
+    rotate: 180deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #install-sheet[data-guide="ios"] .install-pointer {
+    animation: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .act,

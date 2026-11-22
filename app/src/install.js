@@ -5,14 +5,25 @@
  * Home Screen. So in their browsers the start screen carries a "Play full
  * screen" card, marked as a passing step, that stays until the game is opened
  * from its icon: it cannot be dismissed. Show me how opens the install sheet
- * with the steps for this browser. A computer has the browser's own full
- * screen and room enough, so it gets no card; an installed copy sees none.
+ * with the steps for this browser. The first time the start screen shows on
+ * such a device, the same sheet opens by itself, once, with I'll do that
+ * later to put it away: most players tap straight into a game and would
+ * otherwise meet the table small, between the browser's bars. After their
+ * first finished hand against the bots it opens once more, before the next
+ * deal, when they have just seen the table that size. The sheet says how much
+ * room full screen adds on this screen, points an iPhone or iPad at Safari's
+ * bar, and inside another app's browser offers to open the page in Safari or
+ * Chrome, or to copy its link. A computer has
+ * the browser's own full screen and room enough, so it gets no card; an
+ * installed copy sees none.
  *
  * The turn-your-phone screen only asks to turn: an iPhone cannot be locked to
  * landscape by a web page, not even once installed, so it stays; after a
  * moment it adds how to switch off the orientation lock, for a phone that will
  * not turn.
  */
+
+import { storedString } from "./prefs.js";
 
 /** "ios", "android" or null: which phone this is, installed or not. */
 export function phoneKind({ userAgent = "", platform = "", maxTouchPoints = 0 }) {
@@ -46,15 +57,82 @@ export function offerInstall(guide) {
   return guide !== null;
 }
 
-let offered = false;
+/** Set once the install sheet has opened by itself on this device. */
+export const INSTALL_ASKED_KEY = "int-maj.install-asked";
 
-/** The start screen's card, shown or hidden as `offerInstall` said. */
+/**
+ * Whether the install sheet opens by itself: on a device offered the card that
+ * has not been shown the sheet this way before. Storage that cannot be read
+ * counts as not asked, so it may come again on the next visit.
+ */
+export function askInstallFirst(guide, asked = storedString(INSTALL_ASKED_KEY)) {
+  return offerInstall(guide) && asked.read() === null;
+}
+
+/** Set once the install sheet has opened again after a first hand. */
+export const INSTALL_ASKED_AGAIN_KEY = "int-maj.install-asked-again";
+
+/**
+ * How much more of the screen full screen gives the table, in percent rounded
+ * to fives, or null below ten (not worth saying). `screen` is the whole
+ * display, the same area either way round; `inner` is what the page has now.
+ */
+export function fullScreenGain({ innerWidth, innerHeight, screenWidth, screenHeight }) {
+  const now = innerWidth * innerHeight;
+  if (!(now > 0)) return null;
+  const gain = Math.round(((screenWidth * screenHeight) / now - 1) * 20) * 5;
+  return gain >= 10 ? gain : null;
+}
+
+/**
+ * Where to send a page inside another app: Android opens Chrome with an
+ * intent link; iOS 17 and later open Safari with its x-safari- scheme.
+ */
+export function openInBrowserUrl(guide, href) {
+  const url = new URL(href);
+  if (guide === "android-webview") {
+    // The intent's own `#Intent` must be the only fragment: the page's is left off.
+    return `intent://${url.host}${url.pathname}${url.search}#Intent;scheme=https;package=com.android.chrome;end`;
+  }
+  if (guide === "ios-webview") return `x-safari-${url.href}`;
+  return null;
+}
+
+let offered = false;
+let firstAsk = false;
+let guideShown = null;
+let whenClosed = null;
+
+const $ = (selector) => document.querySelector(selector);
+
+/**
+ * The start screen's card, shown or hidden as `offerInstall` said; the first
+ * time on a device that is offered it, the install sheet opens over it.
+ */
 export function showInstallOffer() {
   const offer = document.querySelector("#start-app");
   if (offer !== null) offer.hidden = !offered;
+  if (!firstAsk) return;
+  firstAsk = false;
+  storedString(INSTALL_ASKED_KEY).write("yes");
+  openSheet({ later: true });
 }
 
-const $ = (selector) => document.querySelector(selector);
+/**
+ * After the first finished hand on a device that is offered the card, the
+ * sheet opens once more; resolves when it is closed (at once if it does not
+ * open), so the next deal does not play under it.
+ */
+export function askInstallAgain() {
+  if (!offered || guideShown === null) return Promise.resolve();
+  const asked = storedString(INSTALL_ASKED_AGAIN_KEY);
+  if (asked.read() !== null) return Promise.resolve();
+  asked.write("yes");
+  return new Promise((resolve) => {
+    whenClosed = resolve;
+    openSheet({ later: true, again: true });
+  });
+}
 
 function device() {
   return {
@@ -65,13 +143,48 @@ function device() {
   };
 }
 
-function openSheet() {
+/**
+ * `later` adds I'll do that later, for the sheet that opened by itself;
+ * `again` leads with the line for after a first hand.
+ */
+function openSheet({ later = false, again = false } = {}) {
+  $("#install-later").hidden = !later;
+  $("#install-again").hidden = !again;
+  // Measured as it opens: the browser's bars differ upright and sideways.
+  const gain = fullScreenGain({
+    innerWidth: window.innerWidth,
+    innerHeight: window.innerHeight,
+    screenWidth: screen.width,
+    screenHeight: screen.height,
+  });
+  $("#install-gain").hidden = gain === null || guideShown?.endsWith("-webview") === true;
+  if (gain !== null) $("#install-gain").textContent = `About ${gain}% more table on this screen.`;
   $("#install-sheet").hidden = false;
-  $("#install-close").focus();
+  // The card opens at its top, also when focus goes to a button lower down.
+  $("#install-body").scrollTop = 0;
+  $(later ? "#install-later" : "#install-close").focus({ preventScroll: true });
 }
 
 function closeSheet() {
   $("#install-sheet").hidden = true;
+  const resolve = whenClosed;
+  whenClosed = null;
+  resolve?.();
+}
+
+/** The page's link to the clipboard, or selected in a box where that is refused. */
+async function copyLink() {
+  const done = $("#install-copy span");
+  try {
+    await navigator.clipboard.writeText(location.href);
+    done.textContent = "Link copied";
+  } catch {
+    const box = $("#install-link");
+    box.value = location.href;
+    box.hidden = false;
+    box.select();
+    done.textContent = "Copy the link below";
+  }
 }
 
 function mount() {
@@ -87,6 +200,10 @@ function mount() {
   const guide = GUIDES.includes(forced) ? forced : installGuide(device());
   if (guide === null) return;
   offered = offerInstall(guide);
+  // A review link (`?install=`) shows the guide without spending the first ask.
+  firstAsk = forced === null && askInstallFirst(guide);
+  guideShown = guide;
+  $("#install-sheet").dataset.guide = guide;
 
   const steps = card.querySelector(`[data-guide="${guide}"]`);
   const button = $("#install-now");
@@ -94,14 +211,20 @@ function mount() {
   card.hidden = false;
   $("#install-open").hidden = false;
 
-  $("#install-open").addEventListener("click", openSheet);
-  $("#start-app-how").addEventListener("click", openSheet);
+  $("#install-open").addEventListener("click", () => openSheet());
+  $("#start-app-how").addEventListener("click", () => openSheet());
   // A page inside another app cannot install: the card says where to go instead.
   if (guide === "ios-webview" || guide === "android-webview") {
     const browser = guide === "ios-webview" ? "Safari" : "Chrome";
-    $("#start-app-note").textContent = `Open this page in ${browser} to put the game on your Home Screen, where it plays full screen.`;
+    $("#start-app-note").textContent = `Open in ${browser} to add it to your Home Screen.`;
+    const open = $("#install-browser");
+    open.href = openInBrowserUrl(guide, location.href);
+    open.querySelector("span").textContent = `Open in ${browser}`;
+    $("#install-webview").hidden = false;
+    $("#install-copy").addEventListener("click", () => void copyLink());
   }
   $("#install-close").addEventListener("click", closeSheet);
+  $("#install-later").addEventListener("click", closeSheet);
   $("#install-sheet").addEventListener("click", (event) => {
     if (event.target === event.currentTarget) closeSheet();
   });

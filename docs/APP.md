@@ -242,7 +242,8 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   game of your own is saved, Play vs bots or New game (which asks first) with the bot level
   beside it, Play with friends, Practice, and How to play, All hands and Settings; in a phone's or tablet's browser a "Play full screen" card under the
   choices, with Show me how (the install sheet), stays until the game is
-  played from the Home Screen; shown upright on phones too, in one column (the table alone needs
+  played from the Home Screen, and on the first visit the install sheet opens
+  over it once by itself, with I'll do that later; shown upright on phones too, in one column (the table alone needs
   landscape); marked How to play on a first visit; a review board or a
   `?seed=` link skips it, a room link opens the room sheet over it; the bots
   wait while it is up), `practice.js` (Practice, from the start screen: Name
@@ -676,8 +677,18 @@ browser runs the same engine, bots and API routes as the tests. It copies the
   screen, so their browsers (iPhone, iPad, Android) get a "Play full screen"
   card on the start screen (`app/src/install.js`). It is dashed,
   as a passing step, says it goes away once you play from the Home Screen,
-  and cannot be dismissed. Its Show me how and Install app in Settings › More
-  open the same sheet: Share steps on iOS, a one-tap Install button on
+  and cannot be dismissed. The first time the start screen shows on such a
+  device, the install sheet opens over it by itself, once (`int-maj.install-asked`
+  in `localStorage`), with an extra I'll do that later button; most players tap
+  straight into a game, and in the browser the table looks small. Its Show me
+  how and Install app in Settings › More open the same sheet without that button.
+  After the first finished hand against the bots it opens once more, before the
+  next deal (`int-maj.install-asked-again`). The sheet says how much more room
+  full screen gives on this screen (measured, shown from 10%), points an iPhone
+  or iPad at Safari's bar (down on an upright iPhone, up otherwise; a guess, as
+  a page cannot see where the bar is), and inside another app's browser offers
+  Open in Safari/Chrome (`x-safari-https:` / an Android intent link) and Copy
+  link. Its steps: Share steps on iOS, a one-tap Install button on
   Android once the browser offers it (`beforeinstallprompt`) and the menu
   steps until then, and "open in Safari/Chrome" inside another app's browser.
   A computer, with the browser's own full screen and room enough, gets no

@@ -15,6 +15,8 @@ testers get it at https://int.mah-jong.workers.dev.
 
 - **A calmer start on a phone held upright.** Tapping Play no longer flashes "Turn your phone sideways" and the install steps for a moment: a short loading tile shows instead, then the start screen. On a phone or tablet, the start screen shows a *Play full screen* card with *Show me how* until you play from your Home Screen. "Turn your phone sideways" now only asks you to turn the phone. (#278)
 
+- **The install steps open by themselves on your first visit.** On a phone or tablet browser, the first time the start screen shows, the *Play full screen* steps open over it once, with *I'll do that later* to put them away. They stay one tap away under *Show me how*. After your first hand against the bots they come once more. The steps now say how much bigger the table gets, point at Safari's bar on an iPhone or iPad, and inside another app's browser offer *Open in Safari/Chrome* and *Copy link*.
+
 **Fixed**
 
 - **On Midnight, the large discard card keeps its contrast.** It takes the chosen tile front colour, so dark faces stay readable. (#274)
