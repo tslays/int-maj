@@ -83,6 +83,10 @@ it is given (`claude/...`), so delivery is a pull request:
      poll for CI or the deploy. If auto-merge cannot be enabled (repository
      setting off), fall back to watching `Tests and build` and squash-merging
      it when green, as below.
+   - **Rule documents** (a pull request in `tslays/int-maj-rules`, such as an
+     owner ruling written into `rules/RULES.md`): that repository has no CI,
+     so squash-merge it right after opening it; do not leave it for the
+     owner (owner ruling 2026-11-22).
    - **Visual** (anything the player sees or hears): report the preview link
      and leave the pull request open. The owner looks at it on their phone
      and sends corrections into the same session; merge only when the owner
