@@ -20,6 +20,17 @@ The Illustrated catalogue is Part II of `rules/RULES.md`: 53 printed entries
 Companion-only entries. Every table entry is classified in `rules/AUDIT.md`;
 the historical 85-pattern count is no longer the catalogue authority.
 
+## Chow claims
+
+A chow is offered to the player on the discarder's right whenever they hold
+the other two tiles, and to anyone else only when it wins (R-060, R-061).
+Exposed sets already on the rack do not narrow the offer, in a Goulash
+either: how many chows a hand may hold is checked on the finished hand (one in
+Ordinary, Purity, Imperial Jade and Three Great Scholars; a whole run in
+Dragon's Tail, Dragon's Gates, Dragon's Teeth and Red Lantern; none outside a
+specialty hand in a Goulash). Report #285, owner ruling 2026-11-22;
+`test/core/chow-claims.test.ts`.
+
 ## Fishing
 
 Fishing is the **state** of needing one tile, announced. It does not restrict

@@ -407,22 +407,24 @@ export function claimOptions(
   }
 
   // A chow may be claimed by the player on the discarder's right (the next
-  // seat in turn order), or by any player when it completes the hand. A
-  // player who already has an exposed meld may claim a chow only to win.
+  // seat in turn order), or by any player when it completes the hand (R-060,
+  // R-061; I pp. 15, 21). Nothing else limits the claim: how many chows a
+  // hand may hold is a rule of the finished hand, which the matcher checks
+  // (one in an Ordinary or Purity hand, R-019; one in Imperial Jade and Three
+  // Great Scholars; a whole run in Dragon's Tail, Dragon's Gates, Dragon's
+  // Teeth or Red Lantern; none outside a specialty hand in a Goulash, R-102).
+  // The claim cannot know which hand the player is building, so it does not
+  // guess (report #285; owner ruling 2026-11-22).
   const parsed = parseTile(tile);
-  if (state.goulash === true) return options;
   if (isSuited(parsed)) {
     const right = seat === nextSeat(discarder);
-    const hasExposed = player.melds.some((meld) => meld.exposed);
     for (const start of [parsed.rank - 2, parsed.rank - 1, parsed.rank]) {
       if (start < 1 || start > 7) continue;
       const chow = chowKeys(parsed, start);
       const needed = chow.filter((key) => key !== tile);
       if (needed.length !== 2) continue;
       if (!needed.every((key) => countOf(player.hand, key) > 0)) continue;
-      const wins = completesAsChow(state, seat, player.hand, chow, needed);
-      if (!right && !wins) continue;
-      if (hasExposed && !wins) continue;
+      if (!right && !completesAsChow(state, seat, player.hand, chow, needed)) continue;
       options.push({ seat, kind: "chow", tiles: sortKeys(chow) });
     }
   }
