@@ -1,6 +1,6 @@
 /**
  * Phone discards (`app/src/phone-discards.js`) and auto zoom
- * (`app/src/auto-zoom.js`): one choice of three, Zoom by default, carried over
+ * (`app/src/auto-zoom.js`): one choice of three, Large by default, carried over
  * from the earlier Large discards switch, safe with any storage; and the moves
  * that swing the view down onto the ponds or back to your hand.
  */
@@ -22,15 +22,15 @@ function memory(initial: Record<string, string> = {}) {
 }
 
 describe("phone discards", () => {
-  it("start on Zoom and remember the choice", () => {
+  it("start on Large and remember the choice", () => {
     const store = memory();
     const pref = createPhoneDiscards({ storage: store });
-    assert.equal(pref.id, "zoom");
-    assert.equal(pref.zoom, true);
-    assert.equal(pref.large, false);
-    pref.set("large");
-    assert.equal(store.getItem(PHONE_DISCARDS_KEY), "large");
-    assert.equal(createPhoneDiscards({ storage: store }).large, true);
+    assert.equal(pref.id, "large");
+    assert.equal(pref.large, true);
+    assert.equal(pref.zoom, false);
+    pref.set("zoom");
+    assert.equal(store.getItem(PHONE_DISCARDS_KEY), "zoom");
+    assert.equal(createPhoneDiscards({ storage: store }).zoom, true);
     pref.set("off");
     const off = createPhoneDiscards({ storage: store });
     assert.equal(off.zoom || off.large, false);
@@ -42,9 +42,9 @@ describe("phone discards", () => {
     assert.equal(createPhoneDiscards({ storage: memory({ [LARGE_DISCARDS_KEY]: "off", [PHONE_DISCARDS_KEY]: "zoom" }) }).id, "zoom");
   });
 
-  it("stay on Zoom with a garbled value, no storage, or storage that refuses", () => {
-    assert.equal(createPhoneDiscards({ storage: memory({ [PHONE_DISCARDS_KEY]: "maybe" }) }).id, "zoom");
-    assert.equal(createPhoneDiscards({ storage: null }).id, "zoom");
+  it("stay on Large with a garbled value, no storage, or storage that refuses", () => {
+    assert.equal(createPhoneDiscards({ storage: memory({ [PHONE_DISCARDS_KEY]: "maybe" }) }).id, "large");
+    assert.equal(createPhoneDiscards({ storage: null }).id, "large");
     const refusing = {
       getItem: () => {
         throw new Error("denied");
@@ -62,11 +62,11 @@ describe("phone discards", () => {
     const pref = createPhoneDiscards({ storage: memory() });
     const seen: string[] = [];
     pref.onChange((id: string) => seen.push(id));
-    pref.set("large");
-    pref.set("large");
+    pref.set("zoom");
+    pref.set("zoom");
     pref.set("huge");
     pref.reset();
-    assert.deepEqual(seen, ["large", "zoom"]);
+    assert.deepEqual(seen, ["zoom", "large"]);
   });
 });
 
