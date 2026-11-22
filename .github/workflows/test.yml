@@ -219,15 +219,17 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # The Chromium download is cached per Playwright version; the system
-      # libraries it needs are still installed on every run (apt, not cached).
+      # The Chromium download is cached per Playwright version. No
+      # --with-deps: the runner image already has the libraries Chromium needs
+      # (it ships Google Chrome), so apt is not run on every job. A
+      # missing library makes the browser fail to launch, naming it.
       - id: playwright
         run: echo "version=$(node -p 'require("playwright/package.json").version')" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install chromium
       - run: npm run smoke -- --part ${{ matrix.part }}
 
   soak:
