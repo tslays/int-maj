@@ -1,7 +1,7 @@
 /**
  * The Settings sheet. Four tabs of settings: Game (bot level, pace, hints,
- * animations), Table (sound, tile numbers, large discards on phones, the
- * discard layout), Style (the look: `style-options.js`) and Rules (the house
+ * animations), Table (sound, tile numbers, phone discards (auto
+ * zoom, large discards or neither, on phones only), the discard layout), Style (the look: `style-options.js`) and Rules (the house
  * rules). Each ends the same way, with a quiet reset for that tab alone,
  * greyed out while the tab already shows its defaults. A fifth tab, More,
  * holds everything that is not a setting: the guide, Report a problem,
@@ -16,7 +16,7 @@
 
 import { refreshHints } from "./hints.js";
 import { hintStyle, HINT_STYLES } from "./hint-style.js";
-import { largeDiscards } from "./large-discards.js";
+import { phoneDiscards } from "./phone-discards.js";
 import { tileNumbers } from "./tile-numbers.js";
 import { discardLayout } from "./discard-layout.js";
 import { roundLayersWanted } from "./layout.js";
@@ -45,6 +45,13 @@ const HAND_SET_TEXT = {
   companion: "Only the hands the Companion prints. Left out:",
   "companion-pictured": "Only Companion hands with a sample picture. Also left out:",
   rare: "Our own house rule: also drops the easy hands nearly any deal is halfway to, so the rarer ones are worth chasing. Left out:",
+};
+
+/** What each Phone discards choice does, under its buttons. */
+const PHONE_DISCARDS_TEXT = {
+  zoom: "After your throw the table turns to look down on the discards; your hand comes back when it's your turn or there's a call.",
+  large: "The latest discard shows at twice the size; the view stays where you put it.",
+  off: "The plain table. A tap on the middle still looks down on the discards.",
 };
 
 const TABS = ["game", "table", "style", "rules", "more"];
@@ -134,11 +141,11 @@ const TAB_RESETS = {
   },
   table: {
     label: "Table settings reset",
-    isDefault: () => !sound.muted && tileNumbers.on && largeDiscards.on && discardLayout.id === "rows",
+    isDefault: () => !sound.muted && tileNumbers.on && phoneDiscards.id === "zoom" && discardLayout.id === "rows",
     reset() {
       sound.setMuted(false);
       tileNumbers.reset();
-      largeDiscards.reset();
+      phoneDiscards.reset();
       discardLayout.reset();
     },
   },
@@ -160,7 +167,7 @@ function showResets() {
 /** Every control as the settings stand. */
 function showAll() {
   showSound();
-  showLargeDiscards();
+  showPhoneDiscards();
   showTileNumbers();
   showDiscardLayout();
   showPace();
@@ -186,15 +193,18 @@ function showSound() {
   showResets();
 }
 
-/* Large discards: only a phone shows them, so only a phone offers the switch. */
 function showTileNumbers() {
   $("#tile-numbers").setAttribute("aria-checked", String(tileNumbers.on));
   showResets();
 }
 
-function showLargeDiscards() {
-  $("#large-discards-row").hidden = !roundLayersWanted(viewport.width, viewport.height);
-  $("#large-discards").setAttribute("aria-checked", String(largeDiscards.on));
+/* Phone discards: only a phone uses them, so only a phone offers the choice. */
+function showPhoneDiscards() {
+  $("#phone-discards-row").hidden = !roundLayersWanted(viewport.width, viewport.height);
+  for (const button of document.querySelectorAll("#phone-discards [data-phone]")) {
+    button.setAttribute("aria-checked", String(button.dataset.phone === phoneDiscards.id));
+  }
+  $("#phone-discards-note").textContent = PHONE_DISCARDS_TEXT[phoneDiscards.id];
   showResets();
 }
 
@@ -347,10 +357,12 @@ export function installOptions({ mainMenu }) {
     tileNumbers.set(!tileNumbers.on);
     showTileNumbers();
   });
-  /* Large discards: on by default; the table follows at once, mid-round too. */
-  $("#large-discards").addEventListener("click", () => {
-    largeDiscards.set(!largeDiscards.on);
-    showLargeDiscards();
+  /* Phone discards: auto zoom by default; the table follows at once, mid-round too. */
+  $("#phone-discards").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-phone]");
+    if (button === null) return;
+    phoneDiscards.set(button.dataset.phone);
+    showPhoneDiscards();
   });
 
   /* Table animations (dice, dealing, thrown counters): takes effect with the next deal or result. */

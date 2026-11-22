@@ -9,6 +9,7 @@ testers get it at https://int.mah-jong.workers.dev.
 **New**
 
 - **More tile faces, and a Modern theme.** Settings › Style now offers the Riichi, Riichi Dark and Classic Chinese tile faces, and a Modern theme. (#273)
+- **Auto zoom on phones.** Settings › Table › *Phone discards* now picks one of three: *Zoom* (the new default), *Large* (the large latest discard, as before) or *Off*. With *Zoom*, after your throw the table turns by itself to look down on the discards, and your hand comes back when it's your turn, when you can call, or when anyone calls. If you had turned Large discards off, it stays off. (#283)
 - **A landing page** at www.mah-jong.workers.dev, with real screenshots and Play buttons to the test site. (#276)
 
 **Changed**

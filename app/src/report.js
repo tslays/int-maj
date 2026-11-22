@@ -8,7 +8,7 @@ import { BUILD } from "./build-info.js";
 import { closestHandsOn, pinnedHands } from "./hints.js";
 import { hintStyle } from "./hint-style.js";
 import { discardLayout } from "./discard-layout.js";
-import { largeDiscards } from "./large-discards.js";
+import { phoneDiscards } from "./phone-discards.js";
 import { tileNumbers } from "./tile-numbers.js";
 import { level } from "./level.js";
 import { houseRules } from "./options.js";
@@ -90,7 +90,7 @@ function settingsNow() {
     hintStyle: hintStyle.id,
     animations: openingPref.enabled,
     sound: !sound.muted,
-    largeDiscards: largeDiscards.on,
+    phoneDiscards: phoneDiscards.id,
     tileNumbers: tileNumbers.on,
     discards: discardLayout.id,
     hints: closestHandsOn(),

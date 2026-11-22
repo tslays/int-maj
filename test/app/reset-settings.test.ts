@@ -16,7 +16,7 @@ const { createHintStyle } = await import("../../app/src/hint-style.js");
 // @ts-expect-error - a plain browser module without type declarations
 const { createOpeningPref } = await import("../../app/src/opening.js");
 // @ts-expect-error - a plain browser module without type declarations
-const { createLargeDiscards } = await import("../../app/src/large-discards.js");
+const { createPhoneDiscards } = await import("../../app/src/phone-discards.js");
 // @ts-expect-error - a plain browser module without type declarations
 const { createTileNumbers } = await import("../../app/src/tile-numbers.js");
 // @ts-expect-error - a plain browser module without type declarations
@@ -42,7 +42,7 @@ describe("reset settings", () => {
       { make: createPace, change: (p: any) => p.set("faster"), read: (p: any) => p.id, fallback: "normal" },
       { make: createHintStyle, change: (p: any) => p.set("discovery"), read: (p: any) => p.id, fallback: "mixed" },
       { make: createOpeningPref, change: (p: any) => p.set(false), read: (p: any) => p.enabled, fallback: true },
-      { make: createLargeDiscards, change: (p: any) => p.set(false), read: (p: any) => p.on, fallback: true },
+      { make: createPhoneDiscards, change: (p: any) => p.set("large"), read: (p: any) => p.id, fallback: "zoom" },
       { make: createTileNumbers, change: (p: any) => p.set(false), read: (p: any) => p.on, fallback: true },
       { make: createDiscardLayout, change: (p: any) => p.set("pile"), read: (p: any) => p.id, fallback: "rows" },
       { make: createSortPref, change: (p: any) => p.set(false), read: (p: any) => p.on, fallback: true },

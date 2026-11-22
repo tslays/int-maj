@@ -236,7 +236,7 @@ describe("the player's settings in a report", () => {
     hintStyle: "mixed",
     animations: true,
     sound: true,
-    largeDiscards: true,
+    phoneDiscards: "zoom",
     tileNumbers: true,
     discards: "rows",
     hints: true,
@@ -252,7 +252,7 @@ describe("the player's settings in a report", () => {
     hintStyle: "discovery",
     animations: false,
     sound: false,
-    largeDiscards: false,
+    phoneDiscards: "off",
     tileNumbers: false,
     discards: "pile",
     hints: false,
@@ -269,7 +269,7 @@ describe("the player's settings in a report", () => {
     const text = buildReport(session, { ...INFO, settings: CHOSEN });
     assert.match(
       text,
-      /^Settings: bot level hard, pace faster, hint style discovery, animations off, sound off, large discards off, tile numbers off, discards pile, hints off, tips off, sort off, look felt navy, backs crimson, fronts bone, room walnut, buttons rose, faces chinese$/m,
+      /^Settings: bot level hard, pace faster, hint style discovery, animations off, sound off, phone discards off, tile numbers off, discards pile, hints off, tips off, sort off, look felt navy, backs crimson, fronts bone, room walnut, buttons rose, faces chinese$/m,
     );
     assert.match(text, /^Pinned hands: a-hand, b-hand$/m);
     assert.match(
