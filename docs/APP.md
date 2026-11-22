@@ -188,8 +188,9 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   once your throw's claim window has closed without a call (someone is about
   to draw) the table swings into the pond zoom; zooming at the throw itself
   would swing straight back when a bot calls the tile a beat later. It
-  swings back to your hand before your turn's draw, for a call offered to
-  you (any choice shown), for a call anyone makes, for a new deal and at the
+  swings back to your hand for your turn and for a call offered to you
+  (any choice shown) once the throw before it has landed and been seen from
+  above for 0.9 s (`ZOOM_HOLD`, scaled by the pace), for a call anyone makes, for a new deal and at the
   end of a hand. After another player's call it goes down again once the
   caller has thrown and that window has closed; after your own call it
   waits for your throw; a Pass on an offered call goes down the same way.

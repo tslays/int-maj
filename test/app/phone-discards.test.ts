@@ -128,8 +128,8 @@ describe("auto zoom", () => {
     assert.equal(zoom.step(payload({ turn: "S", phase: "claim", others: 1 }), payload({ turn: "W", phase: "draw", others: 1 })), "in");
   });
 
-  it("brings your hand back for your turn", () => {
-    assert.deepEqual(run(payload({ turn: "N", phase: "claim", mine: 1 }), payload({ turn: "E", phase: "draw", mine: 1 })), ["out"]);
+  it("brings your hand back for your turn, once the throw before it has been seen", () => {
+    assert.deepEqual(run(payload({ turn: "N", phase: "claim", mine: 1 }), payload({ turn: "E", phase: "draw", mine: 1 })), ["late"]);
   });
 
   it("brings your hand back for a new deal and the end of a hand", () => {

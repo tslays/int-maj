@@ -39,7 +39,9 @@ export function createAutoZoom() {
     },
     /**
      * Where a move from `before` to `next` takes the view: "out" to the table
-     * and your hand, "in" to the ponds from above, or null to leave it.
+     * and your hand at once, "late" to it once the move has played and the
+     * last throw has been seen from above (your turn coming round), "in" to
+     * the ponds from above, or null to leave it.
      */
     step(before, next) {
       if (before === null || before.game !== next.game || before.view.handNumber !== next.view.handNumber || next.outcome !== null) {
@@ -62,7 +64,7 @@ export function createAutoZoom() {
       if (mine !== null && was !== null && mine.discards.length > was.discards.length) waiting = true;
       if (yourTurn(next) && !yourTurn(before)) {
         waiting = false;
-        return "out";
+        return "late";
       }
       // Anything more than a Pass or a draw asks for your hand (a call offered to you, Fishing): keep waiting.
       const asked = next.legalActions.some((action) => action.type !== "Pass" && action.type !== "Draw");

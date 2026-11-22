@@ -34,7 +34,7 @@ import { firstVisit, hideTip, tipForChoices } from "./tips.js";
 import { hideStart, installStart, showStart, startOpen } from "./start.js";
 import { installPractice, openPractice, practiceOpen } from "./practice.js";
 import { ALL_FACES, initTiles, preloadFaces, tileOrder } from "./tiles.js";
-import { mountStage, renderer, requestRender, screenPoint, setConsoleShown, setPondZoom, sleep, updateConsole, viewport } from "./stage.js";
+import { mountStage, pondZoomed, renderer, requestRender, screenPoint, setConsoleShown, setPondZoom, sleep, updateConsole, viewport } from "./stage.js";
 import { createAutoZoom } from "./auto-zoom.js";
 import { phoneDiscards } from "./phone-discards.js";
 import { roundLayersWanted } from "./layout.js";
@@ -47,6 +47,8 @@ import { hideRoundBadge, showRoundBadge } from "./round-badge.js";
 const CALL_WORD = { pung: "Pung", kong: "Kong", chow: "Chow", mahjong: "Mah Jong" };
 const BEAT_AFTER_THROW = 320;
 const BEAT_AFTER_DRAW = 140;
+/** Auto zoom: how long the last throw before your turn (or a call offered to you) stays seen from above. */
+const ZOOM_HOLD = 900;
 
 /** `litView`: the view whose turn the light shows (kept back while a move still animates). */
 function refreshConsole(litView = state.payload.view) {
@@ -133,7 +135,8 @@ async function apply(next, { animated = true, opening = false } = {}) {
   const open = opening && openingPref.enabled;
   // Scores and wall update at once; the turn light waits for the move to finish.
   if (!open) refreshConsole(before?.view ?? next.view);
-  // Auto zoom (phones): back to your hand before a call or your turn plays, down onto the ponds once a throw's claim window has closed.
+  // Auto zoom (phones): back to your hand before a call plays, and after the throw before your turn (or one you may call) has
+  // been seen from above; down onto the ponds once a throw's claim window has closed.
   const zoomTo = autoZoomWanted() ? autoZoom.step(before, next) : null;
   if (zoomTo === "out") setPondZoom(false);
   const calls = open ? await playOpening(next, { onSeated: () => refreshConsole() }) : await board.reconcile(next, { animated });
@@ -160,6 +163,11 @@ async function apply(next, { animated = true, opening = false } = {}) {
   previousFishing = fishing;
   void refreshHints();
   if (zoomTo === "in") setPondZoom(true);
+  const offered = next.view.phase === "claim" && next.legalActions.some((action) => action.type !== "Pass");
+  if (autoZoomWanted() && (zoomTo === "late" || offered) && pondZoomed()) {
+    if (animated) await sleep(pace.scale(ZOOM_HOLD));
+    setPondZoom(false);
+  }
   if (announcements.length > 0) await sleep(pace.scale(650));
   return before;
 }
