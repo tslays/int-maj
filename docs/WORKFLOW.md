@@ -111,7 +111,7 @@ it is given (`claude/...`), so delivery is a pull request:
      owner pushes it. Nothing is bumped first: the build reads its version
      from the tag (`scripts/build.ts`), and `package.json` stays at
      `0.1.0-dev`. The tag's own run repeats the tests, the build and
-     `Smoke (browser)`; `Deploy testers (int)` waits for all three, so a red
+     the three smoke parts; `Deploy testers (int)` waits for all of them, so a red
      commit never reaches testers. In the release form, tick **Set as a
      pre-release** while the version is alpha, beta or rc, so GitHub does not
      show it as the stable latest release. The 300-hand soak only runs
@@ -130,9 +130,10 @@ it is given (`claude/...`), so delivery is a pull request:
 6. Report what shipped. A session on `main` directly skips steps 2 and 4.
 
 Owner settings this relies on: **Allow auto-merge** (Settings > General) and a
-ruleset on `main` that requires the `Tests and build` check. Without the
-first, sessions fall back to merging by hand; without the second, auto-merge
-would merge at once without waiting for tests.
+ruleset on `main` that requires the checks `Tests and build`, `Release-notes
+label` and `No book text`. Without the first, sessions fall back to merging by
+hand; without the second, auto-merge would merge at once without waiting for
+them. The smoke parts are deliberately not required (see below).
 
 Stop and ask only for: a failing check you cannot fix, merge conflicts that
 need a product decision, or anything outside the ordinary (force-push,
@@ -163,9 +164,14 @@ deleting branches or history, changing the Cloudflare token or secrets).
 - One build per run: the `Tests and build` job type-checks, tests, builds
   `dist/` and uploads it; the deploy and preview jobs publish exactly that
   folder through `.github/actions/deploy`.
-- `Smoke (browser)` runs `npm run smoke` beside it on pull requests, on
-  `main` and on release tags. It is not a required check on pull requests;
-  look at it after changing `app/`. On a tag, the tester deploy waits for it.
+- `Smoke (boards)`, `Smoke (play)` and `Smoke (screens)` run `npm run smoke`
+  beside it on pull requests, on `main` and on release tags, one part each
+  (`npm run smoke -- --part boards|play|screens`; with no `--part`, all
+  three in a row), so the whole smoke takes about 5 minutes instead of 9.
+  They are not required checks on pull requests (auto-merge does not wait
+  for them, so the run on `main` is the one that catches a broken app); look
+  at them after changing `app/`. On a tag, the tester deploy waits for all
+  three. The Chromium download is cached per Playwright version.
 - `No book text` (`.github/workflows/book-text.yml`) runs `check-quotes.py`
   from `tslays/int-maj-rules` on the code and docs of every pull request and
   push to `main`, and nightly on the issues, pull requests and comments too.
@@ -184,6 +190,17 @@ deleting branches or history, changing the Cloudflare token or secrets).
   deploy to `int-dev` on green CI, and not force-pushes or rewriting shared history.
 - `npm run deploy` publishes the tester site `int` by hand from a machine logged in with
   `npx wrangler login`; with no local copy it is not used.
+
+### Rolling back
+
+Running the `test` workflow by hand on an older tag (Actions › test › Run
+workflow, pick the tag) re-deploys that release to the testers, but it
+repeats the tests and the smoke first: about 5 minutes. In an emergency, roll
+back at once in Cloudflare instead: Workers & Pages › `int` › Deployments ›
+Rollback on the previous version (or `npx wrangler@4.158.0 rollback` with the
+token). That brings back the earlier build without CI; the next tag or run by
+hand deploys over it as usual. The rooms Worker (`int-rooms`) is separate: roll it back too
+only if the bad release changed it.
 
 ## What is not in the repository
 
