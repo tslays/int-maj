@@ -149,8 +149,9 @@ The full workflow is `docs/WORKFLOW.md`. The rules every session follows:
     notes, PDF or WhatsApp message (public beta: fixes ship as they are
     ready), so a PR title says what a player sees, and each PR gets one label
     for the notes (`.github/release.yml`): `enhancement`, `change`, `bug` or
-    `internal`. The required check `Release-notes label` fails without one;
-    add it when opening the PR.
+    `internal`. Name it in the template's `Label (release notes):` line:
+    the required check `Release-notes label` adds it from there when the PR
+    opens without one, and fails only if no single label can be read.
     Sessions cannot push tags (403); asked for the next tag, give it from
     `npm run release-prep`. The build takes its version from the tag, so
     there is nothing to bump: `package.json` stays at `0.1.0-dev`.
