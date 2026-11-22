@@ -119,13 +119,14 @@ export function initTiles(renderer, painted) {
   });
 }
 
-/** Corner index: the rank for suits, the wind's letter. Flowers and seasons
- * print their own number and character, as on a real set. None at all when
- * the player has turned tile numbers off. */
+/** Corner index: the rank for suits, the wind's letter, the dragon's letter (R, G or W).
+ * Flowers and seasons print their own number and character, as on a real set.
+ * None at all when the player has turned tile numbers off. */
 function indexFor(key) {
   if (!tileNumbers.on) return null;
   if (/^[bco][1-9]$/.test(key)) return { text: key[1], colour: faceSet.index };
   if (key.startsWith("w")) return { text: key[1], colour: faceSet.winds ?? faceSet.index };
+  if (/^d[RGW]$/.test(key)) return { text: key[1], colour: faceSet.index };
   return null;
 }
 
@@ -151,9 +152,9 @@ async function paintFace(canvas, key) {
   context.setTransform(faceScale, 0, 0, faceScale, 0, 0);
   const index = indexFor(key);
   // The art is always centred on the face. With numbers on it shrinks about its
-  // centre to leave the top-left corner to a large index; flowers, seasons and
-  // dragons print no index and fill the face.
-  const clean = !tileNumbers.on || key.startsWith("d") || key.startsWith("f") || key.startsWith("s");
+  // centre to leave the top-left corner to a large index, the same for every
+  // tile that has one; flowers and seasons print no index and fill the face.
+  const clean = !tileNumbers.on || key.startsWith("f") || key.startsWith("s");
   const box = clean ? { x: 6, y: 6, w: 288, h: 384 } : { x: 38, y: 50, w: 224, h: 300 };
   context.clearRect(0, 0, FACE_W, FACE_H);
   if (image === null) {

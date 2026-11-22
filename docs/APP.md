@@ -109,7 +109,7 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   pins the order and proves no meld touches a wall.
 - `app/src/tiles.js` models a tile: a rounded front and a lacquered back in
   the Style colours, and the face printed on it with a large corner index
-  (suits and winds; flowers and seasons print their own number) when the
+  (suits, winds and dragons; flowers and seasons print their own number) when the
   **Tile numbers** setting is on (default; `app/src/tile-numbers.js`, key
   `int-maj.tile-numbers`), or the plain art alone when it is off. The art
   stays centred on the tile either way, shrinking about its centre to leave
