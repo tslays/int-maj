@@ -37,6 +37,24 @@ export function readingBarred(reading, excludedHands) {
   );
 }
 
+/**
+ * True when the bar leaves out the exposed scoring of a reading the book
+ * allows exposed at half limit, while its concealed scoring stays: Dragonfly
+ * is limit concealed and half limit exposed, so in such a Goulash it is
+ * concealed only, and a called pung ends it (#295).
+ */
+export function exposedBarred(reading, excludedHands) {
+  return halfLimitBarred(excludedHands) && reading.exposedTier === "half" && reading.concealedTier !== "half";
+}
+
+/** The sheet's line for a hand the bar makes concealed only: why calling a discard ends it. */
+export function exposedBarredNote() {
+  return (
+    "Concealed only in this Goulash: exposed, this hand pays half limit, and half-limit hands are barred here " +
+    "(Companion p. 55). Call Pung, Kong or Chow for it and it can neither win nor fish. You may still win on a discard."
+  );
+}
+
 /** The quiet marker row of a Goulash hand: a whole row under the figures. */
 export function goulashRow(barred) {
   return `<span class="badge-goulash">Goulash${barred ? "<br>No half limit" : ""}</span>`;

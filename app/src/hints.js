@@ -8,7 +8,7 @@
 
 import { bandOdds, bandRank, chanceBand, chanceWords, needGroups } from "./chance.js";
 import { familiar } from "./familiar.js";
-import { readingBarred } from "./goulash-bar.js";
+import { exposedBarred, exposedBarredNote, readingBarred } from "./goulash-bar.js";
 import { barredNote, nearerNote, versionNote } from "./nearer.js";
 import { hintStyle } from "./hint-style.js";
 import { bookPages, visibleSamples } from "./pages.js";
@@ -602,6 +602,16 @@ export async function openHandDetail(pattern, progress = null) {
     });
   };
 
+  // In a Goulash with the half-limit bar a scoring the bar leaves out is not offered (C p. 55): Big Robert pays only its limit.
+  const excluded = state.payload?.view?.excludedHands ?? [];
+  const inPlay = detail.readings.filter((reading) => !readingBarred(reading, excluded));
+  const readings = inPlay.length > 0 ? inPlay : detail.readings;
+  const barred = detail.readings.filter((reading) => !readings.includes(reading));
+  const one = readings[0] ?? detail;
+  // The bar can leave out only the exposed scoring (Dragonfly): the hand is then concealed only here (#295).
+  const exposedOut = !detail.concealedOnly && readings.length > 0 && readings.every((reading) => exposedBarred(reading, excluded));
+  const concealedOnly = detail.concealedOnly || exposedOut;
+
   // How it is played and what it pays, in one row of chips. The play chip
   // opens the long explanation, which a player needs once and then knows.
   const rule = document.createElement("button");
@@ -612,13 +622,13 @@ export async function openHandDetail(pattern, progress = null) {
   const ruleChevron = document.createElement("span");
   ruleChevron.className = "rule-chevron";
   ruleChevron.setAttribute("aria-hidden", "true");
-  rule.append(playWord(detail.concealedOnly), ruleChevron);
+  rule.append(playWord(concealedOnly), ruleChevron);
   const ruleNote = document.createElement("p");
   ruleNote.className = "detail-note";
   ruleNote.id = "hand-rule-note";
   ruleNote.hidden = true;
   ruleNote.textContent =
-    (detail.concealedOnly
+    (concealedOnly
       ? "Build it entirely from your own tiles. Do not call Pung, Kong or Chow on a discard: " +
         "one exposed meld and this hand is gone. You may still win on a discard."
       : "You may call discards to make exposed melds and still win this hand, " +
@@ -708,14 +718,8 @@ export async function openHandDetail(pattern, progress = null) {
       facts.append(far);
     }
   }
-  // In a Goulash with the half-limit bar a scoring the bar leaves out is not offered (C p. 55): Big Robert pays only its limit.
-  const excluded = state.payload?.view?.excludedHands ?? [];
-  const inPlay = detail.readings.filter((reading) => !readingBarred(reading, excluded));
-  const readings = inPlay.length > 0 ? inPlay : detail.readings;
-  const barred = detail.readings.filter((reading) => !readings.includes(reading));
-  const one = readings[0] ?? detail;
   const concealedWorth = worth(one.concealedTier, one.concealedPoints);
-  const exposedWorth = detail.concealedOnly || one.exposedTier === null ? null : worth(one.exposedTier, one.exposedPoints);
+  const exposedWorth = concealedOnly || one.exposedTier === null ? null : worth(one.exposedTier, one.exposedPoints);
   // A hand with more than one scoring gets a "Pays" chip over the range; it opens each scoring and when it applies.
   const scorings = readings.length > 1;
   let paysNote = null;
@@ -768,6 +772,13 @@ export async function openHandDetail(pattern, progress = null) {
     const bar = document.createElement("p");
     bar.className = "detail-muted detail-barred";
     bar.textContent = barredNote();
+    card.append(bar);
+  }
+  if (exposedOut) {
+    // Said in the open, not only behind the play chip: the panel showed this hand exposed before (#295).
+    const bar = document.createElement("p");
+    bar.className = "detail-muted detail-barred";
+    bar.textContent = exposedBarredNote();
     card.append(bar);
   }
   if (barred.length > 0) {

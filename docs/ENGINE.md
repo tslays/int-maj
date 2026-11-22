@@ -64,6 +64,16 @@ this is an assumption. If it comes up again:
 3. If it was not a Goulash, or the bar was off, replay the report
    (`npm run replay -- report.txt`) and treat it as a real fishing bug.
 
+A hand that is limit concealed but half limit exposed (Dragonfly, Sunrise and
+ten more: every pattern with `exposedTier: "half"` above a higher `tier`) is
+concealed only under the bar: once a meld is exposed it would score half limit,
+which the bar leaves out. Report #295 called two pungs for Dragonfly because
+the hints said "Exposed". The closest-hands entry now carries
+`exposedBarred` and `concealedOnly: true` for such a hand, and its odds claim
+only the winning tile. The hand's sheet and All hands say "Concealed", and
+the sheet explains why (`exposedBarred` in `app/src/goulash-bar.js`).
+`test/core/closest-goulash-exposed.test.ts` checks all twelve.
+
 Older reports wrap the replay as `-----BEGIN REPLAY GZIP-----`, which the
 replay CLI does not read. Decode the base64 and gunzip it to JSON, then wrap
 the JSON in the plain `-----BEGIN REPLAY-----` markers before replaying.
