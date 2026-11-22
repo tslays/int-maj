@@ -97,7 +97,10 @@ it is given (`claude/...`), so delivery is a pull request:
      enough has merged. There is no release session, no release-notes pull
      request, no PDF and no WhatsApp message: since the public beta, fixes
      ship as soon as they are ready. Those notes are the pull request titles,
-     so a title says what a player sees, not code words. Sessions
+     so a title says what a player sees, not code words, grouped by label
+     (`.github/release.yml`): every pull request gets exactly one of
+     `enhancement` (New), `change` (Changed), `bug` (Fixed) or `internal`
+     (docs, CI, tests, workflow: left out of the notes). Sessions
      cannot push tags (the push gets a 403); asked for the next tag, a session
      gives it (`npm run release-prep` prints it with the `main` commit) and the
      owner pushes it. Nothing is bumped first: the build reads its version

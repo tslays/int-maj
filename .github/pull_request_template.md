@@ -8,6 +8,7 @@ Closes #
 ## Kind
 
 Visual: yes / no
+Label (release notes): enhancement / change / bug / internal
 Preview: https://pr-<number>-int-dev.mah-jong.workers.dev (live / not yet)
 
 ## Rules

@@ -12,5 +12,6 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+    labels: [internal]
     commit-message:
       prefix: "CI"
