@@ -62,7 +62,7 @@
         "REPORT_REPO": "tslays/int-maj",
             "APP_SHORT_NAME": "int-dev",
         "STATS_ACCOUNT_ID": "8dff3ba1767be52478763587743e143b",
-        "WEB_ANALYTICS_TOKEN": ""
+        "WEB_ANALYTICS_TOKEN": "bb81c576053b49a38864fdc0866eb4a2"
       },
       "ratelimits": [
         { "name": "REPORT_LIMIT", "namespace_id": "1002", "simple": { "limit": 5, "period": 60 } },
