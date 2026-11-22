@@ -2,13 +2,23 @@ name: labels
 
 # Every pull request carries exactly one release-notes label, so the notes
 # GitHub generates for a release land in the right section
-# (.github/release.yml). Runs again when a label is added or removed; no
-# checkout and no secrets, it only reads the event.
+# (.github/release.yml). Runs again when a label is added or removed, or the
+# description is edited; no checkout and no secrets, it only reads the event.
+#
+# A pull request opened without a label gets one here, from the
+# "Label (release notes): ..." line of its description
+# (.github/pull_request_template.md) when that line names exactly one of the
+# four. So a pull request is labelled the moment it opens, and the check does
+# not go red first while the label is still being added. Only when nothing can
+# be read (no such line, or the template's line left unedited) does it fail.
+# A label added with this run's token starts no new run, which is why the
+# check itself passes once the label is on.
 on:
   pull_request:
-    types: [opened, reopened, synchronize, labeled, unlabeled]
+    types: [opened, reopened, synchronize, edited, labeled, unlabeled]
 
-permissions: {}
+permissions:
+  pull-requests: write
 
 concurrency:
   group: labels-${{ github.event.pull_request.number }}
@@ -23,13 +33,28 @@ jobs:
       - name: Exactly one of enhancement, change, bug, internal
         env:
           LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          BODY: ${{ github.event.pull_request.body }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          found=$(jq -r '[.[] | select(. == "enhancement" or . == "change" or . == "bug" or . == "internal")] | join(", ")' <<<"$LABELS")
-          count=$(jq '[.[] | select(. == "enhancement" or . == "change" or . == "bug" or . == "internal")] | length' <<<"$LABELS")
+          kinds='enhancement|change|bug|internal'
+          found=$(jq -r --arg k "^($kinds)$" '[.[] | select(test($k))] | join(", ")' <<<"$LABELS")
+          count=$(jq --arg k "^($kinds)$" '[.[] | select(test($k))] | length' <<<"$LABELS")
           if [ "$count" -eq 1 ]; then echo "Release-notes label: $found"; exit 0; fi
-          if [ "$count" -eq 0 ]; then
-            echo "::error::Add one label for the release notes: enhancement (New), change (Changed), bug (Fixed) or internal (left out)."
-          else
+          if [ "$count" -gt 1 ]; then
             echo "::error::Only one release-notes label, please; this pull request has: $found."
+            exit 1
           fi
+          # No label yet: take it from the description's template line.
+          line=$(printf '%s\n' "$BODY" | tr -d '\r' | grep -iE '^\s*label \(release notes\):' | head -1 || true)
+          named=$(printf '%s\n' "${line#*:}" | grep -oiwE "$kinds" | tr 'A-Z' 'a-z' | sort -u || true)
+          if [ -n "$named" ] && [ "$(wc -l <<<"$named")" -eq 1 ]; then
+            if gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$NUMBER/labels" -f "labels[]=$named" >/dev/null; then
+              echo "Release-notes label: $named (added from the description)"
+              exit 0
+            fi
+            echo "::error::Could not add the label $named (a pull request from a fork has no write token); add it by hand."
+            exit 1
+          fi
+          echo "::error::Add one label for the release notes: enhancement (New), change (Changed), bug (Fixed) or internal (left out), or name exactly one in the description's line \"Label (release notes): ...\"."
           exit 1

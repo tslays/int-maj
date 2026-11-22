@@ -101,8 +101,11 @@ it is given (`claude/...`), so delivery is a pull request:
      (`.github/release.yml`): every pull request gets exactly one of
      `enhancement` (New), `change` (Changed), `bug` (Fixed) or `internal`
      (docs, CI, tests, workflow: left out of the notes). The required check
-     `Release-notes label` (`.github/workflows/labels.yml`) stays red, and
-     auto-merge waits, until a pull request has exactly one. Sessions
+     `Release-notes label` (`.github/workflows/labels.yml`) adds the label
+     itself when a pull request opens without one, taking it from the
+     description's `Label (release notes):` line when that names exactly
+     one; otherwise it stays red, and auto-merge waits, until a pull request
+     has exactly one. Sessions
      cannot push tags (the push gets a 403); asked for the next tag, a session
      gives it (`npm run release-prep` prints it with the `main` commit) and the
      owner pushes it. Nothing is bumped first: the build reads its version
