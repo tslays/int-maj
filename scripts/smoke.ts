@@ -4,6 +4,7 @@
  *
  *   npm run smoke
  *   npm run smoke -- --shots some/dir     # also save a screenshot per board
+ *   npm run smoke -- --part play          # only one part (CI runs the three side by side)
  *
  * `npm test` covers the engine, the table service and the app's pure modules,
  * but nothing there runs `main.ts`, `input.ts`, `hints.ts` or `result.ts`.
@@ -19,6 +20,11 @@
  *    a tile is dragged while the bots play (arranged, never thrown),
  *    the hints and the help sheet open, some turns are played against the
  *    bots, and a reload resumes the same hand from the save.
+ *
+ * The run is in three parts, each a few minutes, which CI runs as three jobs
+ * side by side: `boards` (1), `play` (3, with the auto zoom) and `screens`
+ * (2, the opening of a hand and the first visit on a phone). With no
+ * `--part`, all three run one after another.
  *
  * It needs Playwright (a dev dependency: `npm ci`) and a Chromium for it
  * (`npx playwright install chromium`; cloud sessions have one already). It is
@@ -1037,6 +1043,30 @@ function option(argv: readonly string[], name: string): string | undefined {
   return index >= 0 ? argv[index + 1] : undefined;
 }
 
+type Step = readonly [title: string, run: (browser: Browser, origin: string, shots: string | null) => Promise<void>];
+
+/** The three parts of the run, each one CI job (`.github/workflows/test.yml`). */
+const PARTS = {
+  boards: [["Review boards", reviewBoards]],
+  play: [
+    ["A game, as a player", playThrough],
+    ["Auto zoom", (browser, origin) => autoZoomCheck(browser, origin)],
+  ],
+  screens: [
+    ["Loading", (browser, origin) => loadTiming(browser, origin)],
+    ["The opening of a hand", opening],
+    ["The first visit on a phone", startScreen],
+  ],
+} satisfies Record<string, readonly Step[]>;
+type PartName = keyof typeof PARTS;
+
+const partOption = option(process.argv.slice(2), "--part");
+if (partOption !== undefined && !Object.hasOwn(PARTS, partOption)) {
+  console.error(`Unknown --part ${partOption}: one of ${Object.keys(PARTS).join(", ")}.`);
+  process.exit(1);
+}
+const parts: readonly PartName[] = partOption === undefined ? (Object.keys(PARTS) as PartName[]) : [partOption as PartName];
+
 const shotsOption = option(process.argv.slice(2), "--shots");
 const shots = shotsOption === undefined ? null : resolve(shotsOption);
 if (shots !== null) await mkdir(shots, { recursive: true });
@@ -1056,18 +1086,13 @@ const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 const browser = await chromium.launch();
 let failed = false;
 try {
-  console.log("Review boards");
-  await reviewBoards(browser, origin, shots);
-  console.log("Loading");
-  await loadTiming(browser, origin);
-  console.log("A game, as a player");
-  await playThrough(browser, origin, shots);
-  await autoZoomCheck(browser, origin);
-  console.log("The opening of a hand");
-  await opening(browser, origin, shots);
-  console.log("The first visit on a phone");
-  await startScreen(browser, origin, shots);
-  console.log("Smoke test passed.");
+  for (const name of parts) {
+    for (const [title, run] of PARTS[name]) {
+      console.log(title);
+      await run(browser, origin, shots);
+    }
+  }
+  console.log(`Smoke test passed (${parts.join(", ")}).`);
 } catch (error) {
   failed = true;
   console.error(error);
