@@ -1,16 +1,11 @@
 # Testing the beta
 
-What testers get with each test version: the **tester guide** (sent as a PDF,
-built from this file and `CHANGELOG.md` by `npm run tester-guide`) and a
-short **WhatsApp message**. How to play is not here: the app teaches itself
-(Help, the first-game tips and the start screen). This file only says what
-is new, what to try, how to report and what the app cannot do yet.
+The tester guide as it was sent with beta.1, the last closed-group release.
+The public beta ships by tag alone, with release notes that GitHub generates
+from the merged pull requests (docs/WORKFLOW.md), so this file is no longer
+updated per version. How to play is not here: the app teaches itself (Help,
+the first-game tips and the start screen).
 
-Kept up to beta.1, the last closed-group release. The public beta ships by
-tag alone, without a guide or message; `npm run tester-guide` still builds
-both from this file if they are wanted again.
-
-<!-- guide:start -->
 # Mah Jong — test version beta.1
 
 **Play here:** https://int.mah-jong.workers.dev
@@ -83,18 +78,3 @@ connection it offers to share the report as a message instead.
 - Crazy Chows is a common way for the bots to win, unless you play Rare.
 - Closest hands are ranked by chance, so a hand that can only be won from the
   wall, such as Seven Twins, can drop out of the top three.
-
-<!-- guide:end -->
-
-## WhatsApp message
-
-<!-- whatsapp:start -->
-🀄 **Mah Jong test version beta.1 is out!**
-
-This is the beta: the game is feature-complete, so we want bugs and rough edges now, not new features.
-
-Play: https://int.mah-jong.workers.dev
-
-Reload the link once; the label under the menu should read beta.1. New: Riichi, Riichi Dark and Classic Chinese tile faces in Settings › Style, and a Modern theme. A landing page at www.mah-jong.workers.dev now shows the game with Play buttons. Fixed: the large discard card on Midnight keeps its contrast, and the start screen shows no blue focus ring until you press a key. Thanks for testing. Found something odd? Options › Report a problem.
-
-<!-- whatsapp:end -->

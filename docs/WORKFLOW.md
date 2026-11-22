@@ -107,7 +107,13 @@ it is given (`claude/...`), so delivery is a pull request:
      gives it (`npm run release-prep` prints it with the `main` commit) and the
      owner pushes it. Nothing is bumped first: the build reads its version
      from the tag (`scripts/build.ts`), and `package.json` stays at
-     `0.1.0-dev`.
+     `0.1.0-dev`. The tag's own run repeats the tests, the build and
+     `Smoke (browser)`; `Deploy testers (int)` waits for all three, so a red
+     commit never reaches testers. In the release form, tick **Set as a
+     pre-release** while the version is alpha, beta or rc, so GitHub does not
+     show it as the stable latest release. The 300-hand soak only runs
+     nightly: after a large engine change, run it by hand (Actions › test ›
+     Run workflow on `main`) before tagging.
 4. Waiting for green by hand: `Tests and build` red means reproduce, fix, push
    again; never skip or disable a test to get green. Green and no unresolved
    review comments: squash-merge into `main` (one commit per pull request; no
@@ -154,8 +160,15 @@ deleting branches or history, changing the Cloudflare token or secrets).
 - One build per run: the `Tests and build` job type-checks, tests, builds
   `dist/` and uploads it; the deploy and preview jobs publish exactly that
   folder through `.github/actions/deploy`.
-- `Smoke (browser)` runs `npm run smoke` beside it on pull requests and on
-  `main`. It is not a required check; look at it after changing `app/`.
+- `Smoke (browser)` runs `npm run smoke` beside it on pull requests, on
+  `main` and on release tags. It is not a required check on pull requests;
+  look at it after changing `app/`. On a tag, the tester deploy waits for it.
+- `No book text` (`.github/workflows/book-text.yml`) runs `check-quotes.py`
+  from `tslays/int-maj-rules` on the code and docs of every pull request and
+  push to `main`, and nightly on the issues, pull requests and comments too.
+  It needs the secret `RULES_REPO_TOKEN` (a fine-grained token, contents read
+  on `tslays/int-maj-rules` only); without it the job passes with a notice.
+  Its log names where a match is, never the words.
 - A failing test means nothing is published.
 - Dependabot (`.github/dependabot.yml`) opens at most one pull request a
   month that moves the workflow's actions to their current versions; the
@@ -273,4 +286,6 @@ books, and the rule documents that quote them, live only in the private
 `tslays/int-maj-rules`; they were moved there and removed from this
 repository's history. Never copy book text, page images or OCR text back into
 this repository, its issues or its pull requests. The build never ships rule
-documents or images of pages (`test/table/offline.test.ts` checks it).
+documents or images of pages (`test/table/offline.test.ts` checks it), and
+the `No book text` check compares the repository and its GitHub text with the
+books (see "Going live" above).
