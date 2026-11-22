@@ -80,6 +80,7 @@ jobs:
           report-token: ${{ secrets.REPORT_GITHUB_TOKEN }}
           photo-token: ${{ secrets.REPORT_PHOTO_TOKEN }}
           stats-token: ${{ secrets.STATS_API_TOKEN }}
+          stats-view-token: ${{ secrets.STATS_VIEW_TOKEN }}
           rooms: deploy -c wrangler.rooms.jsonc --env dev
           command: deploy --env dev
 
@@ -125,6 +126,7 @@ jobs:
           report-token: ${{ secrets.REPORT_GITHUB_TOKEN }}
           photo-token: ${{ secrets.REPORT_PHOTO_TOKEN }}
           stats-token: ${{ secrets.STATS_API_TOKEN }}
+          stats-view-token: ${{ secrets.STATS_VIEW_TOKEN }}
           rooms: deploy -c wrangler.rooms.jsonc
           command: deploy
 
@@ -150,6 +152,7 @@ jobs:
           report-token: ${{ secrets.REPORT_GITHUB_TOKEN }}
           photo-token: ${{ secrets.REPORT_PHOTO_TOKEN }}
           stats-token: ${{ secrets.STATS_API_TOKEN }}
+          stats-view-token: ${{ secrets.STATS_VIEW_TOKEN }}
           command: versions upload --env dev --preview-alias pr-${{ github.event.pull_request.number }} --message PR-${{ github.event.pull_request.number }}-${{ github.sha }}
       - name: Show the preview link in the run summary
         run: |

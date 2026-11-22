@@ -3,13 +3,14 @@
  *
  * `GET /api/stats?site=int-maj&days=30` answers the figures as JSON, read from
  * Workers Analytics Engine through Cloudflare's SQL API. Like the photo route
- * it opens only with the maintainer token (`REPORT_PHOTO_TOKEN`) as a bearer
- * token and answers 404 to everything else; it needs the secret
+ * it opens only with a bearer token, either the owner's stats password
+ * (`STATS_VIEW_TOKEN`) or the maintainer token (`REPORT_PHOTO_TOKEN`, which
+ * sessions hold), and answers 404 to everything else; it needs the secret
  * `STATS_API_TOKEN` (a Cloudflare API token with Account Analytics: Read) and
  * the var `STATS_ACCOUNT_ID`.
  *
  * `GET /stats` is the page that shows them. It holds no data of its own: it
- * asks for the maintainer token once, keeps it in that browser, and calls the
+ * asks for the stats password once, keeps it in that browser, and calls the
  * route above.
  */
 
@@ -17,6 +18,8 @@ import { STATS_PAGE } from "./stats-page.ts";
 
 export interface StatsViewEnv {
   readonly REPORT_PHOTO_TOKEN?: string;
+  /** The owner's password for the stats page; a Worker secret. */
+  readonly STATS_VIEW_TOKEN?: string;
   readonly STATS_API_TOKEN?: string;
   readonly STATS_ACCOUNT_ID?: string;
 }
@@ -158,10 +161,12 @@ export async function handleStats(request: Request, env: StatsViewEnv, send: typ
       },
     });
   }
-  const expected = env.REPORT_PHOTO_TOKEN;
-  if (request.method !== "GET" || !expected) return NOT_FOUND();
+  const accepted = [env.STATS_VIEW_TOKEN, env.REPORT_PHOTO_TOKEN].filter((token): token is string => !!token);
+  if (request.method !== "GET" || accepted.length === 0) return NOT_FOUND();
   const bearer = /^Bearer (.+)$/.exec(request.headers.get("authorization") ?? "")?.[1] ?? "";
-  if (!sameToken(bearer, expected)) return NOT_FOUND();
+  // Both are compared, so the answer takes as long whichever one matches.
+  const matches = accepted.map((token) => sameToken(bearer, token));
+  if (!matches.includes(true)) return NOT_FOUND();
   if (!env.STATS_API_TOKEN || !env.STATS_ACCOUNT_ID) return json(503, { error: "the STATS_API_TOKEN secret is not set on this site" });
   const site = url.searchParams.get("site") ?? "int-maj";
   const days = Number(url.searchParams.get("days") ?? "30");

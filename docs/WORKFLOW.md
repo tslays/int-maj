@@ -268,8 +268,8 @@ the photo is missing.
 
 Play statistics (owner-set, once): `docs/ANALYTICS.md`. The repository
 secret `STATS_API_TOKEN` (a Cloudflare token with Account Analytics: Read)
-lets `/stats` and `GET /api/stats` read them; the latter opens with the same
-maintainer token as the photo route.
+lets `/stats` and `GET /api/stats` read them; the latter opens with the
+owner's password `STATS_VIEW_TOKEN` or the maintainer token of the photo route.
 
 ## Private material
 

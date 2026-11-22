@@ -30,6 +30,15 @@ describe("stats view", () => {
     assert.equal((await handleStats(get("/api/stats", "secret-1"), { ...ENV, REPORT_PHOTO_TOKEN: undefined }, never)).status, 404);
   });
 
+  it("opens with the owner's stats password as well as the maintainer token", async () => {
+    const empty: typeof fetch = async () => new Response(JSON.stringify({ data: [] }));
+    const env = { ...ENV, STATS_VIEW_TOKEN: "owner-pass" };
+    assert.equal((await handleStats(get("/api/stats", "owner-pass"), env, empty)).status, 200);
+    assert.equal((await handleStats(get("/api/stats", "secret-1"), env, empty)).status, 200);
+    assert.equal((await handleStats(get("/api/stats", "owner-pass"), { ...env, REPORT_PHOTO_TOKEN: undefined }, empty)).status, 200);
+    assert.equal((await handleStats(get("/api/stats", "nope"), env, empty)).status, 404);
+  });
+
   it("checks the site and range before they reach the SQL", async () => {
     const never: typeof fetch = async () => assert.fail("must not query");
     assert.equal((await handleStats(get("/api/stats?site=x'%20OR%201=1", "secret-1"), ENV, never)).status, 400);

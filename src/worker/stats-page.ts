@@ -2,7 +2,7 @@
  * The page at `/stats` (`stats-view.ts`): the owner's play statistics. It is
  * served by the Worker, not built into the app, so players never download it
  * and the offline cache never holds it. It carries no data: it asks for the
- * maintainer token, keeps it in this browser only, and reads `/api/stats`.
+ * stats password, keeps it in this browser only, and reads `/api/stats`.
  */
 
 export const STATS_PAGE = String.raw`<!doctype html>
@@ -74,10 +74,10 @@ export const STATS_PAGE = String.raw`<!doctype html>
   <p class="sub">Anonymous: no cookies, no player ids, nothing kept on players' phones. One visit = the game opened once. Times count only while the game is on screen.</p>
 
   <section class="card login" id="login" hidden>
-    <h2>Maintainer token</h2>
-    <p class="muted">The repository secret <code>REPORT_PHOTO_TOKEN</code>. It is kept in this browser only.</p>
+    <h2>Stats password</h2>
+    <p class="muted">The repository secret <code>STATS_VIEW_TOKEN</code>. It is kept in this browser only.</p>
     <form id="login-form">
-      <input id="token" type="password" autocomplete="off" aria-label="Maintainer token" />
+      <input id="token" type="password" autocomplete="off" aria-label="Stats password" />
       <button type="submit">Open stats</button>
     </form>
   </section>
@@ -87,7 +87,7 @@ export const STATS_PAGE = String.raw`<!doctype html>
       <label>Site <select id="site"><option value="int-maj">int (testers)</option><option value="int-dev">int-dev</option></select></label>
       <label>Range <select id="days"><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select></label>
       <span class="spacer"></span>
-      <button id="forget" type="button">Forget token</button>
+      <button id="forget" type="button">Forget password</button>
     </div>
     <p id="status" class="muted"></p>
     <div class="tiles" id="tiles"></div>
@@ -319,7 +319,7 @@ export const STATS_PAGE = String.raw`<!doctype html>
     var url = "/api/stats?site=" + encodeURIComponent($("site").value) + "&days=" + encodeURIComponent($("days").value);
     fetch(url, { headers: { authorization: "Bearer " + memoryToken } })
       .then(function (response) {
-        if (response.status === 404) { setToken(null); memoryToken = null; showLogin("That token did not open the stats."); return null; }
+        if (response.status === 404) { setToken(null); memoryToken = null; showLogin("That password did not open the stats."); return null; }
         return response.json().then(function (body) {
           if (!response.ok) throw new Error(body.error || ("HTTP " + response.status));
           return body;

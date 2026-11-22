@@ -50,6 +50,8 @@ Engine keeps three months and samples at high volume; the stats multiply by
    account. Save it as the repository secret `STATS_API_TOKEN` (GitHub,
    *Settings*, *Secrets and variables*, *Actions*). Every deploy hands it to
    its Worker, like the report tokens.
+   Add one more secret, `STATS_VIEW_TOKEN`: a long password of your own
+   choosing, which opens the `/stats` page.
 3. **Web Analytics.** *Analytics & Logs*, *Web Analytics*, *Add a site*:
    the hostname `int.mah-jong.workers.dev`, with the manual JavaScript
    snippet. The snippet holds `"token": "<32 hex characters>"`; put that
@@ -57,8 +59,10 @@ Engine keeps three months and samples at high volume; the stats multiply by
    Again for `int-dev.mah-jong.workers.dev`, into `env.dev.vars`. The token is
    public (it is in every page), so it lives in the repository.
 
-The `/stats` page asks once for the maintainer token, the repository secret
-`REPORT_PHOTO_TOKEN`, and keeps it in that browser only. Either site's page
+The `/stats` page asks once for the stats password, the repository secret
+`STATS_VIEW_TOKEN` (any long string the owner picks), and keeps it in that
+browser only. The route also opens with the maintainer token
+`REPORT_PHOTO_TOKEN`. Either site's page
 can show either site's figures: both write to the one dataset
 `int_maj_play`, and each event names its site (`int-maj` for testers,
 `int-dev`).
