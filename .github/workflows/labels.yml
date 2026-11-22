@@ -1,0 +1,35 @@
+name: labels
+
+# Every pull request carries exactly one release-notes label, so the notes
+# GitHub generates for a release land in the right section
+# (.github/release.yml). Runs again when a label is added or removed; no
+# checkout and no secrets, it only reads the event.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+
+permissions: {}
+
+concurrency:
+  group: labels-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  label:
+    name: Release-notes label
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Exactly one of enhancement, change, bug, internal
+        env:
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          found=$(jq -r '[.[] | select(. == "enhancement" or . == "change" or . == "bug" or . == "internal")] | join(", ")' <<<"$LABELS")
+          count=$(jq '[.[] | select(. == "enhancement" or . == "change" or . == "bug" or . == "internal")] | length' <<<"$LABELS")
+          if [ "$count" -eq 1 ]; then echo "Release-notes label: $found"; exit 0; fi
+          if [ "$count" -eq 0 ]; then
+            echo "::error::Add one label for the release notes: enhancement (New), change (Changed), bug (Fixed) or internal (left out)."
+          else
+            echo "::error::Only one release-notes label, please; this pull request has: $found."
+          fi
+          exit 1
