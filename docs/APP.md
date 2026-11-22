@@ -557,6 +557,14 @@ browser runs the same engine, bots and API routes as the tests. It strips the
 3D table's modules the same way and copies its library and the tile faces
 beside them.
 
+- **Preloading.** The page lists every module it loads, app, engine and
+  Three.js, as a `<link rel="modulepreload">` right after its import map
+  (`modulePreloads` in the build, which follows the static imports from the
+  page's own scripts). Without them a first visit learns of each module only
+  once the one importing it has arrived, a round trip per level of imports;
+  with them the browser asks for all of them at once. A module the page
+  imports that the build did not write stops the build.
+
 - **Saving.** After every move the game is written to `localStorage` as its
   seed, its decisions and a checkpoint at the start of the current hand. A
   reload, a closed tab or iOS evicting the page resumes the same hand;
