@@ -83,7 +83,8 @@ src/core/     the rules engine: pure and deterministic
                 and deal working on the draft copy
 src/table/    the table service: sessions, bots, saving, `routeApi`
 src/worker/   the Cloudflare Workers: files a problem report as a GitHub issue,
-              and hosts online rooms (room-object, in its own Worker)
+              hosts online rooms (room-object, in its own Worker), and keeps
+              the anonymous play statistics (docs/ANALYTICS.md)
 src/cli/      the console table
 bin/          command-line entry points: check, play, replay
 scripts/      build, preview, smoke test, release tools (release-prep,
@@ -91,7 +92,7 @@ scripts/      build, preview, smoke test, release tools (release-prep,
 site/         the landing page (www): one static page and its screenshots,
               built by scripts/build-site.ts into dist-site/
 test/         core/, table/, cli/, app/, scripts/, site/, helpers/ - mirroring the source
-docs/         PLAN, APP and ENGINE references
+docs/         PLAN, APP, ENGINE and ANALYTICS references
 ```
 
 Layers only call downwards: `app` -> `src/table` -> `src/core`; `src/worker`
