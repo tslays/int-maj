@@ -91,10 +91,13 @@ it is given (`claude/...`), so delivery is a pull request:
      and leave the pull request open. The owner looks at it on their phone
      and sends corrections into the same session; merge only when the owner
      says so.
-   - **Release to testers:** the owner pushes a tag `v*` on a `main` commit
-     whose CI is green, whenever enough has merged. There is no release
-     session, no release-notes pull request, no PDF and no WhatsApp message:
-     since the public beta, fixes ship as soon as they are ready. Sessions
+   - **Release to testers:** the owner creates a GitHub release on a `main`
+     commit whose CI is green, typing a new tag `v*` and letting GitHub
+     generate the release notes from the merged pull requests, whenever
+     enough has merged. There is no release session, no release-notes pull
+     request, no PDF and no WhatsApp message: since the public beta, fixes
+     ship as soon as they are ready. Those notes are the pull request titles,
+     so a title says what a player sees, not code words. Sessions
      cannot push tags (the push gets a 403); asked for the next tag, a session
      gives it (`npm run release-prep` prints it with the `main` commit) and the
      owner pushes it. Nothing is bumped first: the build reads its version
