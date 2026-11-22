@@ -11,7 +11,7 @@ import { describe, it } from "node:test";
 // @ts-expect-error - a plain browser module without type declarations
 const { createPhoneDiscards, PHONE_DISCARDS_KEY, LARGE_DISCARDS_KEY } = await import("../../app/src/phone-discards.js");
 // @ts-expect-error - a plain browser module without type declarations
-const { autoZoomStep } = await import("../../app/src/auto-zoom.js");
+const { createAutoZoom } = await import("../../app/src/auto-zoom.js");
 
 function memory(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));
@@ -70,43 +70,72 @@ describe("phone discards", () => {
   });
 });
 
-type Seat = { seat: string; isYou: boolean; discards: string[]; melds: { kind: string; tiles: string[] }[] };
-function payload({ turn = "S", phase = "discard", mine = 0, others = 0, melds = [] as Seat["melds"], legal = [] as { type: string }[], hand = 1, outcome = null as unknown } = {}) {
+type Meld = { kind: string; tiles: string[] };
+type Seat = { seat: string; isYou: boolean; discards: string[]; melds: Meld[] };
+const PUNG: Meld = { kind: "pung", tiles: ["B1", "B1", "B1"] };
+function payload({ turn = "S", phase = "discard", mine = 0, others = 0, myMelds = [] as Meld[], theirMelds = [] as Meld[], legal = [] as { type: string }[], hand = 1, outcome = null as unknown } = {}) {
   const table: Seat[] = [
-    { seat: "E", isYou: true, discards: Array(mine).fill("B1"), melds },
-    { seat: "S", isYou: false, discards: Array(others).fill("C1"), melds: [] },
+    { seat: "E", isYou: true, discards: Array(mine).fill("B1"), melds: myMelds },
+    { seat: "S", isYou: false, discards: Array(others).fill("C1"), melds: theirMelds },
     { seat: "W", isYou: false, discards: [], melds: [] },
     { seat: "N", isYou: false, discards: [], melds: [] },
   ];
   return { game: "g", seat: "E", view: { turn, phase, handNumber: hand }, table, legalActions: legal, outcome };
 }
 
+/** The views a run of payloads gives, one per move after the first. */
+function run(...payloads: ReturnType<typeof payload>[]) {
+  const zoom = createAutoZoom();
+  return payloads.slice(1).map((next, index) => zoom.step(payloads[index], next));
+}
+
 describe("auto zoom", () => {
-  it("looks down on the ponds once your throw is down", () => {
-    assert.equal(autoZoomStep(payload({ turn: "E", mine: 0 }), payload({ turn: "E", phase: "claim", mine: 1 })), "in");
+  const yourThrow = payload({ turn: "E", mine: 0 });
+  const window = payload({ turn: "E", phase: "claim", mine: 1 });
+
+  it("looks down on the ponds once your throw's claim window closes without a call", () => {
+    assert.deepEqual(run(yourThrow, window, payload({ turn: "S", phase: "draw", mine: 1 })), [null, "in"]);
+  });
+
+  it("shows another player's call of your throw, then the ponds once the caller has thrown", () => {
+    const called = payload({ turn: "S", mine: 0, theirMelds: [PUNG] });
+    const callerThrew = payload({ turn: "S", phase: "claim", mine: 0, others: 1, theirMelds: [PUNG] });
+    const nextDraw = payload({ turn: "W", phase: "draw", mine: 0, others: 1, theirMelds: [PUNG] });
+    assert.deepEqual(run(yourThrow, window, called, callerThrew, nextDraw), [null, "out", null, "in"]);
+  });
+
+  it("keeps your hand after your own call, until your throw", () => {
+    const before = payload({ turn: "S", phase: "claim", others: 1 });
+    const yourCall = payload({ turn: "E", phase: "discard", others: 0, myMelds: [PUNG] });
+    const later = payload({ turn: "W", phase: "draw", mine: 0, others: 0, myMelds: [PUNG] });
+    assert.deepEqual(run(before, yourCall, later), ["out", null]);
   });
 
   it("keeps your hand when your throw at once asks more of you", () => {
-    assert.equal(autoZoomStep(payload({ turn: "E" }), payload({ turn: "E", mine: 1, phase: "announce", legal: [{ type: "DeclareFishing" }, { type: "Pass" }] })), null);
+    const fishing = payload({ turn: "E", phase: "announce", mine: 1, legal: [{ type: "DeclareFishing" }, { type: "Pass" }] });
+    assert.deepEqual(run(yourThrow, fishing), [null]);
   });
 
   it("leaves the view alone while the others draw and throw", () => {
-    assert.equal(autoZoomStep(payload({ turn: "S", mine: 1 }), payload({ turn: "S", mine: 1, others: 1, phase: "claim" })), null);
+    const zoom = createAutoZoom();
+    assert.equal(zoom.step(payload({ turn: "S", mine: 1 }), payload({ turn: "S", mine: 1, others: 1, phase: "claim" })), null);
+    assert.equal(zoom.step(payload({ turn: "S", mine: 1, others: 1, phase: "claim" }), payload({ turn: "W", mine: 1, others: 1, phase: "draw" })), null);
+  });
+
+  it("goes back to the ponds after you pass on an offered call", () => {
+    const zoom = createAutoZoom();
+    zoom.want();
+    assert.equal(zoom.step(payload({ turn: "S", phase: "claim", others: 1 }), payload({ turn: "W", phase: "draw", others: 1 })), "in");
   });
 
   it("brings your hand back for your turn", () => {
-    assert.equal(autoZoomStep(payload({ turn: "N", phase: "claim", mine: 1 }), payload({ turn: "E", phase: "draw", mine: 1 })), "out");
-  });
-
-  it("brings your hand back for a call, anyone's", () => {
-    const before = payload({ turn: "S", mine: 1, others: 1, phase: "claim" });
-    const after = payload({ turn: "W", mine: 1, others: 0, melds: [{ kind: "pung", tiles: ["C1", "C1", "C1"] }] });
-    assert.equal(autoZoomStep(before, after), "out");
+    assert.deepEqual(run(payload({ turn: "N", phase: "claim", mine: 1 }), payload({ turn: "E", phase: "draw", mine: 1 })), ["out"]);
   });
 
   it("brings your hand back for a new deal and the end of a hand", () => {
-    assert.equal(autoZoomStep(null, payload()), "out");
-    assert.equal(autoZoomStep(payload({ mine: 2 }), payload({ hand: 2 })), "out");
-    assert.equal(autoZoomStep(payload({ mine: 2 }), payload({ mine: 2, outcome: { kind: "win" } })), "out");
+    const zoom = createAutoZoom();
+    assert.equal(zoom.step(null, payload()), "out");
+    assert.equal(zoom.step(payload({ mine: 2 }), payload({ hand: 2 })), "out");
+    assert.equal(zoom.step(payload({ mine: 2 }), payload({ mine: 2, outcome: { kind: "win" } })), "out");
   });
 });
