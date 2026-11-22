@@ -141,12 +141,12 @@ The full workflow is `docs/WORKFLOW.md`. The rules every session follows:
   - *Visual* (anything the player sees or hears): report the preview link and
     leave the PR open; the owner checks it on their phone and sends
     corrections into the same session. Merge only when the owner says so.
-  - *Release to testers:* sessions cannot push tags (the push gets a 403).
-    Tell the owner the next tag (`/release` counts on in the current stage; `/release beta.1`, `rc.1` or `v0.1.0` moves it) and the `main` commit to tag;
-    the owner pushes the tag. It is the only way testers get a new build.
-    The build takes its version from the tag, so there is nothing to bump:
-    `package.json` stays at `0.1.0-dev`. The owner starts a release with
-    `/release` (`.claude/skills/release/SKILL.md`).
+  - *Release to testers:* the owner pushes a tag `v*` on a green `main`
+    commit; it is the only way testers get a new build. No release notes,
+    PDF or WhatsApp message (public beta: fixes ship as they are ready).
+    Sessions cannot push tags (403); asked for the next tag, give it from
+    `npm run release-prep`. The build takes its version from the tag, so
+    there is nothing to bump: `package.json` stays at `0.1.0-dev`.
   Sites: green pushes to `main` deploy to https://int-dev.mah-jong.workers.dev
   (`Deploy dev (int-dev)`); testers are on https://int.mah-jong.workers.dev,
   which changes only on a `v*` tag (`Deploy testers (int)`). The landing page

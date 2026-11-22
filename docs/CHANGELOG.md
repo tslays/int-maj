@@ -4,6 +4,10 @@ Newest first. Written for players: what you will see, what was fixed, and
 what now works differently. Each version is a tag (`v0.1.0-alpha.N`, then `-beta.N`, `-rc.N`, and finally `v0.1.0`) on `main`;
 testers get it at https://int.mah-jong.workers.dev.
 
+Kept up to beta.1. Since the public beta (beta.2 on) a release is just a tag
+pushed on `main`, with no notes here; what each tag holds is the merged pull
+requests since the one before.
+
 ## beta.1
 
 **New**

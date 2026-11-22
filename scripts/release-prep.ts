@@ -11,8 +11,9 @@
  * whether `docs/CHANGELOG.md` and `docs/TESTING.md` on `main` already name the
  * next version, and every commit since the last tag with its pull request number.
  * CI and open report issues are not here: sessions read them with the GitHub
- * tools (see `.claude/skills/release/SKILL.md`). A dev tool: nothing the game
- * runs imports it.
+ * tools. Since the public beta a release is just the owner's tag; the
+ * CHANGELOG and TESTING lines only matter for the old tester-guide flow. A dev
+ * tool: nothing the game runs imports it.
  */
 
 import { execFileSync } from "node:child_process";
@@ -65,7 +66,7 @@ export function isLater(a: Tag, b: Tag): boolean {
 }
 
 /**
- * The tag to release after `last`, from what the owner typed after `/release`:
+ * The tag to release after `last`, from the argument to `npm run release-prep`:
  *   (nothing)    the next count in the same stage: alpha.20 -> alpha.21
  *   beta.1, rc.2 that version of the current base (it must come later)
  *   v0.1.0       a final release (also 0.1.0)
