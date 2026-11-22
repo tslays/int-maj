@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 // @ts-expect-error - a plain browser module without type declarations
-const { installGuide, offerInstall, phoneKind } = await import("../../app/src/install.js");
+const { askInstallFirst, installGuide, offerInstall, phoneKind } = await import("../../app/src/install.js");
 
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)";
 const UA = {
@@ -76,5 +76,25 @@ describe("offerInstall", () => {
     assert.equal(offerInstall(installGuide({ userAgent: UA.chromeWindows, platform: "Win32", maxTouchPoints: 0 })), false);
     assert.equal(offerInstall(installGuide({ userAgent: UA.ipad, platform: "MacIntel", maxTouchPoints: 0 })), false);
     assert.equal(offerInstall(installGuide({ userAgent: UA.safari, platform: "iPhone", maxTouchPoints: 5, standalone: true })), false);
+  });
+});
+
+describe("askInstallFirst", () => {
+  const store = (value: string | null) => ({ read: () => value, write: () => {} });
+  const phone = installGuide({ userAgent: UA.safari, platform: "iPhone", maxTouchPoints: 5 });
+
+  it("opens the sheet by itself on a phone's first visit", () => {
+    assert.equal(askInstallFirst(phone, store(null)), true);
+    assert.equal(askInstallFirst(installGuide({ userAgent: UA.instagramIos, maxTouchPoints: 5 }), store(null)), true);
+  });
+
+  it("does it only once on a device", () => {
+    assert.equal(askInstallFirst(phone, store("yes")), false);
+  });
+
+  it("never on a computer, or once installed", () => {
+    assert.equal(askInstallFirst(installGuide({ userAgent: UA.chromeWindows, platform: "Win32" }), store(null)), false);
+    const installed = installGuide({ userAgent: UA.safari, platform: "iPhone", maxTouchPoints: 5, standalone: true });
+    assert.equal(askInstallFirst(installed, store(null)), false);
   });
 });

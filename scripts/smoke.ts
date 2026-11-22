@@ -842,8 +842,8 @@ async function opening(browser: Browser, origin: string, shots: string | null): 
 
 /**
  * A first visit on an iPhone, held upright: the start screen shows (it needs
- * no table), How to play marked, and Practice works upright too. Turned
- * sideways it stays. Play vs bots deals; Main menu brings it back with
+ * no table), the install steps open over it once, How to play marked, and
+ * Practice works upright too. Turned sideways it stays. Play vs bots deals; Main menu brings it back with
  * Continue, and so does a reload. Practice: all three drills, Escape back.
  */
 async function startScreen(browser: Browser, origin: string, shots: string | null): Promise<void> {
@@ -858,6 +858,17 @@ async function startScreen(browser: Browser, origin: string, shots: string | nul
   await page.waitForSelector("#start", { state: "visible", timeout: READY_MS });
   assert.equal(await page.locator("#start-continue").isVisible(), false, "start: nothing to continue on a first visit");
   assert.equal(await page.locator("#start-guide.start-first").count(), 1, "start: How to play is marked on a first visit");
+  // The first visit opens the install steps by itself, with a way to put them off.
+  await page.waitForSelector("#install-sheet:not([hidden])", { timeout: READY_MS });
+  assert.equal(await page.locator("#install-later").isVisible(), true, "install: the first ask can be put off");
+  if (shots !== null) await page.screenshot({ path: join(shots, "install-first.png") });
+  await page.click("#install-later");
+  await page.waitForSelector("#install-sheet", { state: "hidden", timeout: READY_MS });
+  // Show me how opens the same steps, without the put-off button.
+  await page.click("#start-app-how");
+  await page.waitForSelector("#install-sheet:not([hidden])", { timeout: READY_MS });
+  assert.equal(await page.locator("#install-later").isVisible(), false, "install: Show me how has only the close");
+  await page.click("#install-close");
   if (shots !== null) await page.screenshot({ path: join(shots, "start-upright.png") });
 
   // Practice needs no table: it works upright, and the phone's back returns to the menu.
@@ -944,6 +955,7 @@ async function startScreen(browser: Browser, origin: string, shots: string | nul
   await page.reload();
   await page.waitForSelector("#start-continue", { state: "visible", timeout: READY_MS });
   assert.equal(await page.locator("#start-guide.start-first").count(), 0, "start: How to play is marked only once");
+  assert.equal(await page.locator("#install-sheet").isVisible(), false, "install: the steps open by themselves only once");
   if (shots !== null) await page.screenshot({ path: join(shots, "start-continue.png") });
   await page.click("#start-friends");
   await page.waitForSelector("#room-sheet", { state: "visible", timeout: READY_MS });
