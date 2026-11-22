@@ -1,38 +1,38 @@
 /**
  * The result card's account of the points: who pays whom and why, and why
- * nothing moved when nothing did. The wording lives in `app/src/settlement.js`
+ * nothing moved when nothing did. The wording lives in `app/src/settlement.ts`
  * (plain words from the tagged ledger), tried here on real engine hands.
  */
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { ledgerTotals, type GameState } from "../../src/core/game/index.ts";
+import { ledgerTotals, type GameState, type LedgerEntry, type Seat } from "../../src/core/game/index.ts";
 import { fixture, play } from "../helpers/game-fixture.ts";
 
-// @ts-expect-error - a plain browser module without type declarations
-const { explainSettlement, paidSummary } = await import("../../app/src/settlement.js");
+const { explainSettlement, paidSummary } = await import("../../app/src/settlement.ts");
 
-const NAMES: Record<string, string> = { E: "East", S: "South", W: "West", N: "North" };
+const NAMES: Record<Seat, string> = { E: "East", S: "South", W: "West", N: "North" };
 const FILLER = {
   S: "b1 b1 b1 b3 b3 b3 b4 b4 b4 b6 b6 b6 b7",
   W: "c1 c1 c1 c2 c2 c2 c3 c3 c3 c4 c4 c4 c5",
   N: "o1 o1 o1 o2 o2 o2 o3 o3 o3 o4 o4 o4 o5",
 };
 
-function account(state: GameState, you = "E", cite = true) {
+function account(state: GameState, you: Seat = "E", cite = true) {
   const result = state.result!;
+  const outcome = {
+    kind: result.kind,
+    winner: result.winner,
+    from: result.from,
+    selfDrawn: result.selfDrawn,
+    ledger: state.ledger,
+  };
   return explainSettlement({
-    outcome: {
-      kind: result.kind,
-      winner: result.winner,
-      from: result.from,
-      selfDrawn: result.selfDrawn,
-      ledger: state.ledger,
-    },
+    outcome,
     you,
     dealer: state.dealer,
-    name: (seat: string) => NAMES[seat],
+    name: (seat: Seat) => NAMES[seat],
     fishing: state.fishing.map((entry) => entry.seat),
     cite,
   }) as Record<string, { dir: string; text: string; why: string; points: number }[]>;
@@ -206,11 +206,11 @@ describe("the result card's account of the points", () => {
 });
 
 describe("the Paid line (#245)", () => {
-  const win = (from: string, to: string, points: number) => ({ from, to, points, kind: "win" });
-  const name = (seat: string) => NAMES[seat];
+  const win = (from: Seat, to: Seat, points: number): LedgerEntry => ({ from, to, points, kind: "win", reason: "" });
+  const name = (seat: Seat) => NAMES[seat];
 
   it("says each loser paid, East receiving double", () => {
-    const ledger = ["S", "W", "N"].map((from) => win(from, "E", 1200));
+    const ledger = (["S", "W", "N"] as const).map((from) => win(from, "E", 1200));
     assert.equal(paidSummary({ outcome: { ledger }, dealer: "E", name }), "1,200 each (East receives double)");
   });
 

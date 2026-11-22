@@ -1,5 +1,5 @@
 /**
- * A report's photos (`app/src/photo.js`): a picture is drawn at most 1024
+ * A report's photos (`app/src/photo.ts`): a picture is drawn at most 1024
  * pixels along its longer side, never enlarged, and the limit the app keeps
  * to is the Worker's own, so a prepared photo is always accepted.
  */
@@ -9,8 +9,7 @@ import { describe, it } from "node:test";
 
 import { MAX_PHOTO, MAX_PHOTOS as WORKER_MAX_PHOTOS } from "../../src/worker/photo.ts";
 
-// @ts-expect-error - a plain browser module without type declarations
-const { LONGEST, MAX_BYTES, MAX_PHOTOS, scaledSize } = await import("../../app/src/photo.js");
+const { LONGEST, MAX_BYTES, MAX_PHOTOS, scaledSize } = await import("../../app/src/photo.ts");
 
 describe("report photo size", () => {
   it("draws a large landscape picture at 1024 pixels wide, keeping its shape", () => {

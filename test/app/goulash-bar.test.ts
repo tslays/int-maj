@@ -6,12 +6,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-// @ts-expect-error - a plain browser module without type declarations
+import type { Tier } from "../../src/table/app-types.ts";
+
 // prettier-ignore
-const { barredInGoulash, exposedBarred, exposedBarredNote, halfLimitBarred, readingBarred } = await import("../../app/src/goulash-bar.js");
+const { barredInGoulash, exposedBarred, exposedBarredNote, halfLimitBarred, readingBarred } = await import("../../app/src/goulash-bar.ts");
 
 const BAR = ["tier:half"];
-const reading = (concealedTier: string, exposedTier: string | null) => ({ concealedTier, exposedTier });
+const reading = (concealedTier: Tier, exposedTier: Tier | null) => ({ concealedTier, exposedTier });
 
 describe("the Goulash bar in All hands", () => {
   it("is on only while the view carries the half-limit token", () => {

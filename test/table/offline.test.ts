@@ -412,14 +412,19 @@ describe("the offline build", () => {
   });
 
   it("emits JavaScript only, with no TypeScript imports left", async () => {
-    const engine = join(outDir, "engine");
-    const files = (await readdir(engine, { recursive: true })).filter((name) => name.endsWith(".js"));
-    assert.ok(files.length > 10);
-    for (const name of files) {
-      const code = await readFile(join(engine, name), "utf8");
-      assert.doesNotMatch(code, /from\s*["'][^"']+\.ts["']/, name);
-      assert.doesNotMatch(code, /from\s*["']node:/, name);
+    for (const dir of ["engine", "src"]) {
+      const files = (await readdir(join(outDir, dir), { recursive: true })).filter((name) => name.endsWith(".js"));
+      assert.ok(files.length > 10, `${dir} has its modules`);
+      for (const name of files) {
+        const code = await readFile(join(outDir, dir, name), "utf8");
+        assert.doesNotMatch(code, /from\s*["'][^"']+\.ts["']/, `${dir}/${name}`);
+        assert.doesNotMatch(code, /from\s*["']node:/, `${dir}/${name}`);
+        // The app's own types are gone too: no `import type`, no annotations on its declarations.
+        assert.doesNotMatch(code, /^\s*import type /m, `${dir}/${name}`);
+        assert.doesNotMatch(code, /^\s*(?:export )?interface \w+/m, `${dir}/${name}`);
+      }
     }
+    assert.equal((await readdir(join(outDir, "src"))).filter((name) => name.endsWith(".ts")).length, 0, "no TypeScript is shipped");
   });
 
   it("never ships the private book pages or rule documents", async () => {

@@ -1,5 +1,5 @@
 /**
- * The chance bands and the grouped needed tiles (`app/src/chance.js`): where
+ * The chance bands and the grouped needed tiles (`app/src/chance.ts`): where
  * the cuts fall, and that a tile needed several times shows once with its
  * count against the copies still unseen.
  */
@@ -7,8 +7,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-// @ts-expect-error - a plain browser module without type declarations
-const { BANDS, bandOdds, bandRank, chanceBand, chanceWords, needGroups } = await import("../../app/src/chance.js");
+const { BANDS, bandOdds, bandRank, chanceBand, chanceWords, needGroups } = await import("../../app/src/chance.ts");
 
 describe("chance bands", () => {
   it("cuts at 2, 10, 25 and 50 percent", () => {

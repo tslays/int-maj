@@ -12,9 +12,10 @@
  *    turns each TypeScript file into plain JavaScript with Node's own type
  *    stripper, rewriting `./x.ts` imports to `./x.js`. The engine is the same
  *    source the tests run; nothing is reimplemented for the browser.
- * 2. Copies the 3D table (`app/index.html`, `app/src/`), its library and its
- *    assets next to it, and adds the install metadata an iPhone needs for
- *    "Add to Home Screen".
+ * 2. Strips the types from the 3D table (`app/src/*.ts`, the same way and with
+ *    the same import rewriting as the engine), and copies its page, its
+ *    library and its assets next to it, and adds the install metadata an
+ *    iPhone needs for "Add to Home Screen".
  * 3. Writes a service worker that pre-caches every file under a cache named
  *    after the content hash, so the installed app opens in airplane mode and
  *    a new deploy replaces the old files in one step.
@@ -36,10 +37,9 @@ const APP_FILES = ["styles.css"] as const;
 
 /** Folders of the app copied as they are, keeping their paths. */
 const APP_DIRS = [
-  { dir: "src", pattern: /\.js$/ },
   { dir: "vendor/three", pattern: /\.(js|md)$|^LICENSE$/ },
   { dir: "assets/faces", pattern: /\.md$/ },
-  // One folder per face set (Settings, Style); app/src/appearance.js lists them.
+  // One folder per face set (Settings, Style); app/src/appearance.ts lists them.
   { dir: "assets/faces/riichi", pattern: /\.(svg|md)$/ },
   { dir: "assets/faces/riichi-dark", pattern: /\.(svg|md)$/ },
   { dir: "assets/faces/chinese", pattern: /\.(svg|md)$/ },
@@ -103,6 +103,26 @@ async function buildEngine(outDir: string): Promise<string[]> {
     await writeFile(join(outDir, target), code);
     written.push(target);
     for (const specifier of imports) queue.push(resolve(dirname(file), specifier));
+  }
+  return written;
+}
+
+/**
+ * The 3D table's modules, `app/src/*.ts`, stripped to `src/*.js`. The app is
+ * TypeScript throughout: a stray `.js` there would be shipped unchecked, so it
+ * stops the build.
+ */
+async function buildApp(outDir: string): Promise<string[]> {
+  const written: string[] = [];
+  const dir = join(APP, "src");
+  await mkdir(join(outDir, "src"), { recursive: true });
+  for (const name of (await readdir(dir)).sort()) {
+    if (name.endsWith(".js")) throw new Error(`app/src/${name} is JavaScript; the app is TypeScript (rename it to .ts)`);
+    if (!name.endsWith(".ts")) continue;
+    const { code } = transpile(await readFile(join(dir, name), "utf8"));
+    const target = `src/${name.replace(/\.ts$/, ".js")}`;
+    await writeFile(join(outDir, target), code);
+    written.push(target);
   }
   return written;
 }
@@ -198,7 +218,7 @@ export function buildVersion(env: NodeJS.ProcessEnv, packageVersion: string): st
   return /^v\d/.test(tag) ? tag.slice(1) : packageVersion;
 }
 
-/** `app/src/build-info.js` with the real version and build id. */
+/** The built `src/build-info.js` (from `app/src/build-info.ts`) with the real version and build id. */
 async function writeBuildInfo(outDir: string, contentHash: string): Promise<string> {
   const pkg = JSON.parse(await readFile(join(ROOT, "package.json"), "utf8")) as { version: string };
   const version = buildVersion(process.env, pkg.version);
@@ -251,6 +271,7 @@ export async function build(outDir: string): Promise<BuildResult> {
   await rm(outDir, { recursive: true, force: true });
   await mkdir(outDir, { recursive: true });
   const files = [
+    ...(await buildApp(outDir)),
     ...(await copyApp(outDir)),
     ...(await buildEngine(outDir)),
   ];

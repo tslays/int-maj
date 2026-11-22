@@ -71,7 +71,7 @@ which the bar leaves out. Report #295 called two pungs for Dragonfly because
 the hints said "Exposed". The closest-hands entry now carries
 `exposedBarred` and `concealedOnly: true` for such a hand, and its odds claim
 only the winning tile. The hand's sheet and All hands say "Concealed", and
-the sheet explains why (`exposedBarred` in `app/src/goulash-bar.js`).
+the sheet explains why (`exposedBarred` in `app/src/goulash-bar.ts`).
 `test/core/closest-goulash-exposed.test.ts` checks all twelve.
 
 Older reports wrap the replay as `-----BEGIN REPLAY GZIP-----`, which the

@@ -1,5 +1,5 @@
 /**
- * The counter sticks on the result card (`app/src/sticks.js`): the
+ * The counter sticks on the result card (`app/src/sticks.ts`): the
  * Illustrated's Western counters (p. 23) in the Companion's colours (p. 55),
  * a payment shown in the fewest sticks, and the exchange planned from a real
  * engine hand's ledger.
@@ -11,8 +11,7 @@ import { describe, it } from "node:test";
 import { ledgerTotals } from "../../src/core/game/index.ts";
 import { fixture, play } from "../helpers/game-fixture.ts";
 
-// @ts-expect-error - a plain browser module without type declarations
-const { STICKS, exchangePlan, stickColor, sticksFor } = await import("../../app/src/sticks.js");
+const { STICKS, exchangePlan, stickColor, sticksFor } = await import("../../app/src/sticks.ts");
 
 type Stick = { value: number; color: string; count: number };
 type Phase = { kind: string; transfers: { from: string; to: string; points: number; sticks: number[] }[] };
@@ -29,7 +28,7 @@ describe("the counter sticks", () => {
       ],
     );
     const start = (STICKS as Stick[]).reduce((sum, stick) => sum + stick.value * stick.count, 0);
-    // A player's starting points (STARTING_POINTS in app/src/shared.js).
+    // A player's starting points (STARTING_POINTS in app/src/shared.ts).
     assert.equal(start, 16000);
     assert.equal(stickColor(500), "green");
     assert.throws(() => stickColor(200));

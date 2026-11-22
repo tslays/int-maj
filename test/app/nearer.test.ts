@@ -6,8 +6,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-// @ts-expect-error - a plain browser module without type declarations
-const { barredNote, nearerNote, versionNote, listWords } = await import("../../app/src/nearer.js");
+const { barredNote, nearerNote, versionNote, listWords } = await import("../../app/src/nearer.ts");
 
 const name = (key: string): string => ({ c2: "2 character", o6: "6 circle", o1: "1 circle" })[key] ?? key;
 
@@ -25,20 +24,20 @@ describe("the nearer-version note", () => {
       },
       name,
     );
-    assert.match(words, /lacks only the 2 character: the half-limit version, when the three runs do not all use the same numbers/);
-    assert.match(words, /Half-limit hands are barred in this Goulash \(Companion p\. 55\)/);
-    assert.match(words, /neither a win nor a fishing hand/);
+    assert.match(words ?? "", /lacks only the 2 character: the half-limit version, when the three runs do not all use the same numbers/);
+    assert.match(words ?? "", /Half-limit hands are barred in this Goulash \(Companion p\. 55\)/);
+    assert.match(words ?? "", /neither a win nor a fishing hand/);
   });
 
   it("says a nearer version is out of tiles when every copy is in sight (#211)", () => {
     const words = nearerNote({ nearer: { away: 1, need: ["o6"], dead: ["o6"], barred: null, scoringWhen: null } }, name);
-    assert.match(words, /lacks only the 6 circle, but every copy of the 6 circle is already in sight/);
-    assert.match(words, /can no longer be built/);
+    assert.match(words ?? "", /lacks only the 6 circle, but every copy of the 6 circle is already in sight/);
+    assert.match(words ?? "", /can no longer be built/);
   });
 
   it("names a tile needed twice once", () => {
     const words = nearerNote({ nearer: { away: 2, need: ["o1", "o1"], dead: ["o1"], barred: null, scoringWhen: null } }, name);
-    assert.match(words, /lacks only the 1 circle twice,/);
+    assert.match(words ?? "", /lacks only the 1 circle twice,/);
   });
 
   it("says nothing when the hand shown is the nearest", () => {

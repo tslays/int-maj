@@ -1,17 +1,17 @@
 /**
- * Phone discards (`app/src/phone-discards.js`) and auto zoom
- * (`app/src/auto-zoom.js`): one choice of three, Large by default, carried over
+ * Phone discards (`app/src/phone-discards.ts`) and auto zoom
+ * (`app/src/auto-zoom.ts`): one choice of three, Large by default, carried over
  * from the earlier Large discards switch, safe with any storage; and the moves
  * that swing the view down onto the ponds or back to your hand.
  */
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { StatePayload } from "../../src/table/app-types.ts";
+import { stub } from "../helpers/stub.ts";
 
-// @ts-expect-error - a plain browser module without type declarations
-const { createPhoneDiscards, PHONE_DISCARDS_KEY, LARGE_DISCARDS_KEY } = await import("../../app/src/phone-discards.js");
-// @ts-expect-error - a plain browser module without type declarations
-const { createAutoZoom } = await import("../../app/src/auto-zoom.js");
+const { createPhoneDiscards, PHONE_DISCARDS_KEY, LARGE_DISCARDS_KEY } = await import("../../app/src/phone-discards.ts");
+const { createAutoZoom } = await import("../../app/src/auto-zoom.ts");
 
 function memory(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));
@@ -80,13 +80,13 @@ function payload({ turn = "S", phase = "discard", mine = 0, others = 0, myMelds 
     { seat: "W", isYou: false, discards: [], melds: [] },
     { seat: "N", isYou: false, discards: [], melds: [] },
   ];
-  return { game: "g", seat: "E", view: { turn, phase, handNumber: hand }, table, legalActions: legal, outcome };
+  return stub<StatePayload>({ game: "g", seat: "E", view: { turn, phase, handNumber: hand }, table, legalActions: legal, outcome });
 }
 
 /** The views a run of payloads gives, one per move after the first. */
 function run(...payloads: ReturnType<typeof payload>[]) {
   const zoom = createAutoZoom();
-  return payloads.slice(1).map((next, index) => zoom.step(payloads[index], next));
+  return payloads.slice(1).map((next, index) => zoom.step(payloads[index]!, next));
 }
 
 describe("auto zoom", () => {

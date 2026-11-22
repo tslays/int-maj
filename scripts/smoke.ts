@@ -6,7 +6,7 @@
  *   npm run smoke -- --shots some/dir     # also save a screenshot per board
  *
  * `npm test` covers the engine, the table service and the app's pure modules,
- * but nothing there runs `main.js`, `input.js`, `hints.js` or `result.js`.
+ * but nothing there runs `main.ts`, `input.ts`, `hints.ts` or `result.ts`.
  * This builds the app, serves it and drives headless Chromium through it:
  *
  * 1. Every review board (`/?state=...`) opens without an error, draws the
@@ -34,6 +34,7 @@ import { newGame } from "../src/core/game/index.ts";
 import type { Seat } from "../src/core/game/index.ts";
 import { SCENARIO_NAMES, type ScenarioName } from "../src/table/scenarios.ts";
 import { build } from "./build.ts";
+import type { TablePayload } from "../src/table/app-types.ts";
 import { serve } from "./preview.ts";
 
 /** A phone on its side: the layout the testers use. */
@@ -46,45 +47,8 @@ const READY_MS = 20_000;
  */
 const ROUND_MS = 45_000;
 
-/** What the page's debug handle (`window.mahjong`) answers; see app/src/main.js. */
-interface Payload {
-  readonly seat: string;
-  readonly legalActions: readonly { readonly type: string; readonly kind?: string }[];
-  readonly outcome: { readonly kind: string } | null;
-  readonly wall: { readonly remaining: number };
-  readonly table: readonly {
-    readonly seat: string;
-    readonly discards: readonly string[];
-    readonly flowers: readonly string[];
-    readonly seasons: readonly string[];
-    readonly melds: readonly { readonly tiles: readonly string[] }[];
-  }[];
-  readonly view: {
-    readonly phase: string;
-    readonly turn: string;
-    readonly handNumber: number;
-    readonly dealer: string;
-    readonly player: { readonly hand: readonly string[] };
-    readonly fishingDrawOnly: readonly string[];
-  };
-  readonly fishingDiscards: readonly { readonly tile: string; readonly hand: string }[];
-}
-
-declare global {
-  interface Window {
-    mahjong?: {
-      state(): Payload | null;
-      busy(): boolean;
-      lifted(): string | null;
-      hand(): string[];
-      received(): string[];
-      fishing(): string[];
-      pile(): boolean;
-      act(action: unknown): Promise<void>;
-      sound: { readonly samplesLoaded: number };
-    };
-  }
-}
+/** What the page's debug handle (`window.mahjong`, `app/src/main.ts`) answers about the table. */
+type Payload = TablePayload;
 
 /** What each review board must show, beyond opening cleanly. */
 const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page) => Promise<void>>> = {
@@ -739,7 +703,7 @@ async function playThrough(browser: Browser, origin: string, shots: string | nul
         actions.find((action) => action.type === "Draw") ??
         actions.find((action) => action.type === "Pass") ??
         actions.find((action) => action.type === "Discard") ??
-        actions[0];
+        actions[0]!;
       await handle.act(pick);
     });
     payload = await yourMove(page);

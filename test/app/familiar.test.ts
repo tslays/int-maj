@@ -1,5 +1,5 @@
 /**
- * What the player has met (`app/src/familiar.js`): hands shown as a discovery
+ * What the player has met (`app/src/familiar.ts`): hands shown as a discovery
  * and hands built, kept on the device, halved with every new game, and sent
  * to the table as a small `seen` query. Safe with any storage.
  */
@@ -7,8 +7,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-// @ts-expect-error - a plain browser module without type declarations
-const { createFamiliar, FAMILIAR_KEY, BUILT_WEIGHT } = await import("../../app/src/familiar.js");
+const { createFamiliar, FAMILIAR_KEY, BUILT_WEIGHT } = await import("../../app/src/familiar.ts");
 
 function memory(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));

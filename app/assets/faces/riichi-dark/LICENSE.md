@@ -4,7 +4,7 @@
 
 The 34 play-tile faces in this directory are the dark variant of
 **riichi-mahjong-tiles** by FluffyStuff: light ink drawn for a dark tile face.
-The 3D table (`app/src/tiles.js`) models the tile body and prints each face,
+The 3D table (`app/src/tiles.ts`) models the tile body and prints each face,
 with a corner index, onto a dark front.
 
 - Source: <https://github.com/FluffyStuff/riichi-mahjong-tiles>

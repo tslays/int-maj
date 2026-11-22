@@ -3,8 +3,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-// @ts-expect-error - a plain browser module without type declarations
-const { goulashRow, isGoulashView } = await import("../../app/src/goulash-bar.js");
+const { goulashRow, isGoulashView } = await import("../../app/src/goulash-bar.ts");
 
 describe("the round badge's Goulash marker", () => {
   it("is on during the exchanges and after them, off in an ordinary hand", () => {

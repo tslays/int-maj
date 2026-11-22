@@ -6,8 +6,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-// @ts-expect-error - a plain browser module without type declarations
-const { createPins, MAX_PINS, PINS_KEY } = await import("../../app/src/pins.js");
+const { createPins, MAX_PINS, PINS_KEY } = await import("../../app/src/pins.ts");
 
 function memory() {
   const items = new Map<string, string>();

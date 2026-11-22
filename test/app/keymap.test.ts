@@ -1,5 +1,5 @@
 /**
- * The table's keys (`app/src/keymap.js`): arrows, Enter or Space, and Esc,
+ * The table's keys (`app/src/keymap.ts`): arrows, Enter or Space, and Esc,
  * read by where you are (your hand or the buttons above it). Pure, so it
  * needs no browser; `keys.js` carries the commands out.
  */
@@ -7,12 +7,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-// @ts-expect-error - a plain browser module without type declarations
-const { SHORTCUTS, commandFor, wrap } = await import("../../app/src/keymap.js");
+const { SHORTCUTS, commandFor, wrap } = await import("../../app/src/keymap.ts");
 
 describe("the table's keys", () => {
   it("moves along the hand or the buttons with ← →", () => {
-    for (const zone of ["hand", "buttons"]) {
+    for (const zone of ["hand", "buttons"] as const) {
       assert.deepEqual(commandFor({ key: "ArrowLeft" }, zone), { type: "move", step: -1 });
       assert.deepEqual(commandFor({ key: "ArrowRight" }, zone), { type: "move", step: 1 });
     }
@@ -49,7 +48,7 @@ describe("the table's keys", () => {
   });
 
   it("lists every key it uses in the guide", () => {
-    const listed = SHORTCUTS.map(([keys]: [string, string]) => keys).join(" ");
+    const listed = SHORTCUTS.map(([keys]) => keys).join(" ");
     for (const key of ["←", "→", "↑", "↓", "Enter", "Space", "Esc"]) assert.ok(listed.includes(key), key);
   });
 });

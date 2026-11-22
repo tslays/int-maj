@@ -76,7 +76,7 @@ Review boards show one screen without playing up to it:
 ## Project layout
 
 ```
-app/              the 3D table (browser, plain ES modules, Three.js 0.170 vendored)
+app/              the 3D table (browser, TypeScript ES modules, Three.js 0.170 vendored)
 src/
   core/             the rules engine: pure, deterministic, no dependencies
   table/            the table service: games, bots, saving, the API the app calls

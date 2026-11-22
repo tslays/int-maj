@@ -1,5 +1,5 @@
 /**
- * Tile numbers (`app/src/tile-numbers.js`): on by default, remembered on
+ * Tile numbers (`app/src/tile-numbers.ts`): on by default, remembered on
  * the device, safe with missing, refusing or garbled storage, and telling the
  * table at once when it changes.
  */
@@ -7,8 +7,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-// @ts-expect-error - a plain browser module without type declarations
-const { createTileNumbers, TILE_NUMBERS_KEY } = await import("../../app/src/tile-numbers.js");
+const { createTileNumbers, TILE_NUMBERS_KEY } = await import("../../app/src/tile-numbers.ts");
 
 function memory(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));

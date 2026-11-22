@@ -7,9 +7,17 @@
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type {
+  AccentSwatch,
+  BackSwatch,
+  FaceSetSwatch,
+  FeltSwatch,
+  FrontSwatch,
+  RoomSwatch,
+  Swatch,
+} from "../../app/src/appearance.ts";
 
-// @ts-expect-error - a plain browser module without type declarations
-const { ACCENTS, ASPECTS, BACKS, BUNDLES, FACE_SETS, FELTS, FRONTS, ROOMS, createAppearance, createChoice, frontsFor } = await import("../../app/src/appearance.js");
+const { ACCENTS, ASPECTS, BACKS, BUNDLES, FACE_SETS, FELTS, FRONTS, ROOMS, createAppearance, createChoice, frontsFor } = await import("../../app/src/appearance.ts");
 
 function memory(seed: Record<string, string> = {}) {
   const data = new Map<string, string>(Object.entries(seed));
@@ -31,28 +39,31 @@ const refusing = {
 
 const HEX = /^#[0-9a-f]{6}$/;
 
+/** Any swatch, every aspect's colours optional: the test reads whichever it has. */
+type AnySwatch = Swatch & Partial<FeltSwatch & BackSwatch & FrontSwatch & FaceSetSwatch & RoomSwatch & AccentSwatch>;
+
 describe("the look's swatches", () => {
   it("keeps today's table as the first, default swatch of each", () => {
-    assert.deepEqual(FELTS[0].stops, ["#1f716d", "#185a59", "#0b3334"]);
-    assert.equal(BACKS[0].tile, "#7fc2e4");
-    assert.equal(BACKS[0].chip, "#8ccbea");
-    assert.equal(FRONTS[0].tile, "#f1efe9");
-    assert.equal(ROOMS[0].rail, "#2a3236");
-    assert.equal(ROOMS[0].floor, "#11191c");
-    assert.deepEqual(ACCENTS[0].gold, ["#ffe08a", "#e5a12f"]);
-    assert.equal(FACE_SETS[0].id, "riichi");
+    assert.deepEqual(FELTS[0]!.stops, ["#1f716d", "#185a59", "#0b3334"]);
+    assert.equal(BACKS[0]!.tile, "#7fc2e4");
+    assert.equal(BACKS[0]!.chip, "#8ccbea");
+    assert.equal(FRONTS[0]!.tile, "#f1efe9");
+    assert.equal(ROOMS[0]!.rail, "#2a3236");
+    assert.equal(ROOMS[0]!.floor, "#11191c");
+    assert.deepEqual(ACCENTS[0]!.gold, ["#ffe08a", "#e5a12f"]);
+    assert.equal(FACE_SETS[0]!.id, "riichi");
   });
 
   it("offers fronts of both grounds, and every face set at least one front", () => {
     for (const front of FRONTS) assert.ok(front.ground === "light" || front.ground === "dark", front.id);
     for (const faces of FACE_SETS) assert.ok(frontsFor(faces).length > 0, faces.id);
-    assert.deepEqual(frontsFor(FACE_SETS.find((set: any) => set.id === "riichi-dark")).map((front: any) => front.id), ["obsidian", "slate"]);
+    assert.deepEqual(frontsFor(FACE_SETS.find((set: any) => set.id === "riichi-dark")!).map((front: any) => front.id), ["obsidian", "slate"]);
   });
 
   it("gives every theme a front that suits its faces", () => {
     for (const bundle of BUNDLES) {
       const faces = FACE_SETS.find((set: any) => set.id === bundle.faces);
-      assert.ok(frontsFor(faces).some((front: any) => front.id === bundle.front), bundle.id);
+      assert.ok(frontsFor(faces!).some((front: any) => front.id === bundle.front), bundle.id);
     }
   });
 
@@ -60,7 +71,8 @@ describe("the look's swatches", () => {
     for (const { swatches } of ASPECTS) {
       const ids = swatches.map((swatch: any) => swatch.id);
       assert.equal(new Set(ids).size, ids.length);
-      for (const swatch of swatches) {
+      for (const item of swatches) {
+        const swatch = item as AnySwatch;
         assert.ok(swatch.name.length > 0);
         const colours = [
           ...(swatch.stops ?? []),
@@ -88,7 +100,7 @@ describe("the look's swatches", () => {
         assert.ok(swatches.some((swatch: any) => swatch.id === bundle[aspect]), `${bundle.id}.${aspect}`);
       }
     }
-    for (const { aspect, swatches } of ASPECTS) assert.equal(BUNDLES[0][aspect], swatches[0].id);
+    for (const { aspect, swatches } of ASPECTS) assert.equal(BUNDLES[0]![aspect], swatches[0]!.id);
   });
 });
 

@@ -1,5 +1,5 @@
 /**
- * The bot level (`app/src/level.js`): easy, medium and hard, Medium by default
+ * The bot level (`app/src/level.ts`): easy, medium and hard, Medium by default
  * (most players found Hard too strong), remembered on the device and safe with
  * missing, refusing or garbled storage. The table checks the same three ids.
  */
@@ -9,8 +9,7 @@ import { describe, it } from "node:test";
 
 import { BOT_LEVELS } from "../../src/core/game/bot.ts";
 
-// @ts-expect-error - a plain browser module without type declarations
-const { createLevel, LEVELS, LEVEL_KEY } = await import("../../app/src/level.js");
+const { createLevel, LEVELS, LEVEL_KEY } = await import("../../app/src/level.ts");
 
 function memory(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));

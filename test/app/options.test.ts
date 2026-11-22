@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 const html = readFileSync(new URL("../../app/index.html", import.meta.url), "utf8");
-const code = readFileSync(new URL("../../app/src/options.js", import.meta.url), "utf8");
+const code = readFileSync(new URL("../../app/src/options.ts", import.meta.url), "utf8");
 
 const section = (open: string, close: string): string => {
   const start = html.indexOf(open);
