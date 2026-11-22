@@ -135,6 +135,9 @@ The full workflow is `docs/WORKFLOW.md`. The rules every session follows:
     MCP `enable_pr_auto_merge`, squash) and end the session; do not poll for
     CI or deploy. If auto-merge cannot be enabled, wait for green and
     squash-merge as before.
+  - *Rule documents* (a pull request in `tslays/int-maj-rules`, e.g. an owner
+    ruling written down): that repository has no CI, so squash-merge it
+    yourself straight after opening it (owner ruling 2026-11-22).
   - *Visual* (anything the player sees or hears): report the preview link and
     leave the PR open; the owner checks it on their phone and sends
     corrections into the same session. Merge only when the owner says so.
