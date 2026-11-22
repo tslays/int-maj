@@ -6,6 +6,10 @@ short **WhatsApp message**. How to play is not here: the app teaches itself
 (Help, the first-game tips and the start screen). This file only says what
 is new, what to try, how to report and what the app cannot do yet.
 
+Kept up to beta.1, the last closed-group release. The public beta ships by
+tag alone, without a guide or message; `npm run tester-guide` still builds
+both from this file if they are wanted again.
+
 <!-- guide:start -->
 # Mah Jong — test version beta.1
 

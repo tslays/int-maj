@@ -87,11 +87,15 @@ it is given (`claude/...`), so delivery is a pull request:
      and leave the pull request open. The owner looks at it on their phone
      and sends corrections into the same session; merge only when the owner
      says so.
-   - **Release to testers:** sessions cannot push tags (the push gets a 403).
-     Tell the owner the next tag (`/release` counts on in the current stage; `/release beta.1`, `rc.1` or `v0.1.0` moves it) and the `main` commit to tag;
-     the owner pushes the tag. This is the only way testers get a new build.
-     Nothing is bumped first: the build reads its version from the tag
-     (`scripts/build.ts`), and `package.json` stays at `0.1.0-dev`.
+   - **Release to testers:** the owner pushes a tag `v*` on a `main` commit
+     whose CI is green, whenever enough has merged. There is no release
+     session, no release-notes pull request, no PDF and no WhatsApp message:
+     since the public beta, fixes ship as soon as they are ready. Sessions
+     cannot push tags (the push gets a 403); asked for the next tag, a session
+     gives it (`npm run release-prep` prints it with the `main` commit) and the
+     owner pushes it. Nothing is bumped first: the build reads its version
+     from the tag (`scripts/build.ts`), and `package.json` stays at
+     `0.1.0-dev`.
 4. Waiting for green by hand: `Tests and build` red means reproduce, fix, push
    again; never skip or disable a test to get green. Green and no unresolved
    review comments: squash-merge into `main` (one commit per pull request; no
@@ -199,21 +203,14 @@ Testers send reports in batches. The way that worked for alpha.7 (#118-#122):
    go, before any code.
 3. **Plan the wave** (plan mode): one step and one pull request per report, in
    order, non-visual and rule changes first, the largest layout change last.
-   The plan is the release: nothing else joins it.
+   Other work may merge alongside it.
 4. **One step at a time.** Restart the branch from `main`, build, test, open
    the pull request with `Closes #N`; a visual one waits for the owner's phone
    check and "merge". Draft the reply to the tester; post it only when the
    owner agrees.
-5. **Release.** The owner types `/release` (`.claude/skills/release/SKILL.md`).
-   `npm run release-prep` lists what changed since the last tag;
-   `docs/CHANGELOG.md` gets the version's New, Changed, Fixed and "What works
-   differently now", each item with its PR number; `docs/TESTING.md` gets the
-   guide and the WhatsApp message. `npm run tester-guide` builds the PDF, the
-   GitHub release notes and the message from those two files alone, and
-   checks its own output, so no session reads a previous PDF or opens the new
-   one. After CI is green on `main`, the session hands the owner the tag,
-   the commit, the release notes and the message, each ready to copy, and
-   the owner creates the release.
+5. **Release.** When the wave has merged and CI is green on `main`, the
+   owner pushes the next tag. Answering a report, say which tag carries the
+   fix, or that it is on `main` and goes out with the next tag.
 
 The Worker needs a GitHub token, set up once by the owner:
 
