@@ -43,6 +43,7 @@ import { installAppearance } from "./appearance-apply.js";
 import { openClaims, refreshClaims } from "./claims.js";
 import { halfLimitBarred, isGoulashView } from "./goulash-bar.js";
 import { hideRoundBadge, showRoundBadge } from "./round-badge.js";
+import { statsGame, statsVisit } from "./stats.js";
 
 const CALL_WORD = { pung: "Pung", kong: "Kong", chow: "Chow", mahjong: "Mah Jong" };
 const BEAT_AFTER_THROW = 320;
@@ -450,7 +451,9 @@ async function newGame() {
   try {
     const seed = pinnedSeed ?? `g-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`;
     pinnedSeed = null;
-    await apply(await request("/api/new", { seed, houseRules: houseRules() }), { animated: false, opening: true });
+    const dealt = await request("/api/new", { seed, houseRules: houseRules() });
+    statsGame("bots");
+    await apply(dealt, { animated: false, opening: true });
   } catch (error) {
     toast(error.message);
   } finally {
@@ -505,6 +508,7 @@ async function boot() {
   initTiles(renderer, requestRender);
   preloadFaces(ALL_FACES);
   state.api = createLocalApi(storage());
+  statsVisit();
   // Build the index of all hands once the table is up, so "All hands" opens at once.
   setTimeout(() => ("requestIdleCallback" in window ? window.requestIdleCallback(warmIndex) : setTimeout(warmIndex, 0)), 1000);
   // Review states: `?state=claim|win|result|...` opens one fixed board.
@@ -521,7 +525,11 @@ async function boot() {
     }
   }
   // Back in a room after a reload: the room sends the table.
-  if (installOnline({ apply, run, enterRoom: clearTable, leftRoom })) return;
+  const enterRoom = () => {
+    clearTable();
+    statsGame("online");
+  };
+  if (installOnline({ apply, run, enterRoom, leftRoom })) return;
   // A game in progress is dealt under the start screen, to be continued from there.
   const resumed = state.api.resume();
   if (resumed !== null) {

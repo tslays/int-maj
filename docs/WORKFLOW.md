@@ -279,6 +279,11 @@ say so rather than sorting from the note alone. The `int` site uses the same
 route and needs its own `REPORT_PHOTO_TOKEN`; a 404 from `int` is not proof
 the photo is missing.
 
+Play statistics (owner-set, once): `docs/ANALYTICS.md`. The repository
+secret `STATS_API_TOKEN` (a Cloudflare token with Account Analytics: Read)
+lets `/stats` and `GET /api/stats` read them; the latter opens with the
+owner's password `STATS_VIEW_TOKEN` or the maintainer token of the photo route.
+
 ## Private material
 
 This repository is public (2026-11). The owner's copies of the copyrighted

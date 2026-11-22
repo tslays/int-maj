@@ -39,6 +39,19 @@ inputs:
       secret as it is.
     required: false
     default: ""
+  stats-token:
+    description: >-
+      The Cloudflare API token (Account Analytics: Read) the Worker reads the
+      play statistics with for /stats (pass the repository secret
+      STATS_API_TOKEN). Empty leaves the Worker's secret as it is.
+    required: false
+    default: ""
+  stats-view-token:
+    description: >-
+      The owner's password for the /stats page (pass the repository secret
+      STATS_VIEW_TOKEN). Empty leaves the Worker's secret as it is.
+    required: false
+    default: ""
 runs:
   using: composite
   steps:
@@ -72,17 +85,19 @@ runs:
         WRANGLER_ARGS: ${{ inputs.command }}
         REPORT_GITHUB_TOKEN: ${{ inputs.report-token }}
         REPORT_PHOTO_TOKEN: ${{ inputs.photo-token }}
+        STATS_API_TOKEN: ${{ inputs.stats-token }}
+        STATS_VIEW_TOKEN: ${{ inputs.stats-view-token }}
       run: |
         set -o pipefail
         secrets=()
         # Written outside the checkout and removed again; never printed. Only
         # the secrets that are set are sent; the others stay as the Worker has them.
         file="$RUNNER_TEMP/worker-secrets.json"
-        node -e 'const o = {}; for (const n of ["REPORT_GITHUB_TOKEN", "REPORT_PHOTO_TOKEN"]) if (process.env[n]) o[n] = process.env[n]; if (Object.keys(o).length) require("fs").writeFileSync(process.argv[1], JSON.stringify(o))' "$file"
+        node -e 'const o = {}; for (const n of ["REPORT_GITHUB_TOKEN", "REPORT_PHOTO_TOKEN", "STATS_API_TOKEN", "STATS_VIEW_TOKEN"]) if (process.env[n]) o[n] = process.env[n]; if (Object.keys(o).length) require("fs").writeFileSync(process.argv[1], JSON.stringify(o))' "$file"
         if [ -f "$file" ]; then
           secrets=(--secrets-file "$file")
           trap 'rm -f "$file"' EXIT
         else
-          echo "::notice::No REPORT_GITHUB_TOKEN or REPORT_PHOTO_TOKEN secret, so the Worker's secrets are left as they are."
+          echo "::notice::No REPORT_GITHUB_TOKEN, REPORT_PHOTO_TOKEN, STATS_API_TOKEN or STATS_VIEW_TOKEN secret, so the Worker's secrets are left as they are."
         fi
         npx --yes wrangler@4.158.0 $WRANGLER_ARGS "${secrets[@]}" | tee wrangler.log

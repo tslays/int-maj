@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { handleShortName, withShortName, type ShortNameEnv } from "../../src/worker/short-name.ts";
+import { handleShortName, withAnalytics, withShortName, type ShortNameEnv } from "../../src/worker/short-name.ts";
 
 const PAGE = `<head>
     <title>International Mahjong</title>
@@ -70,5 +70,36 @@ describe("home-screen name", () => {
     const missing = await handleShortName(get("/index.html"), { APP_SHORT_NAME: "int-dev", ASSETS: assets({}) });
     assert.equal(missing.status, 404);
     assert.equal(await missing.text(), "missing");
+  });
+});
+
+describe("analytics tags in the page", () => {
+  const TOKEN = "0123456789abcdef0123456789abcdef";
+
+  it("adds the Web Analytics beacon and the play-stats tag before </head>", () => {
+    const page = withAnalytics(PAGE, { beaconToken: TOKEN, playStats: true });
+    assert.match(page, /<meta name="int-maj-stats" content="on" \/>\n.*<script defer src="https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js" data-cf-beacon='\{"token": "0123456789abcdef0123456789abcdef"\}'><\/script>\n\s*<\/head>/s);
+  });
+
+  it("leaves the page alone without a token or dataset, and never writes a malformed token", () => {
+    assert.equal(withAnalytics(PAGE, { playStats: false }), PAGE);
+    assert.equal(withAnalytics(PAGE, { beaconToken: "", playStats: false }), PAGE);
+    assert.equal(withAnalytics(PAGE, { beaconToken: `x'><script>alert(1)</script>`, playStats: false }), PAGE);
+  });
+
+  it("serves the tags through the Worker on the page, never in the manifest", async () => {
+    const env = { APP_SHORT_NAME: "int-dev", WEB_ANALYTICS_TOKEN: TOKEN, PLAY_STATS: {}, ASSETS };
+    const page = await (await handleShortName(get("/"), env)).text();
+    assert.match(page, /content="int-dev"/);
+    assert.match(page, /int-maj-stats/);
+    assert.match(page, /cloudflareinsights/);
+    const manifest = await (await handleShortName(get("/manifest.webmanifest"), env)).text();
+    assert.doesNotMatch(manifest, /cloudflareinsights|int-maj-stats/);
+  });
+
+  it("switches the play stats on even on a site with no name set", async () => {
+    const page = await (await handleShortName(get("/index.html"), { PLAY_STATS: {}, ASSETS })).text();
+    assert.match(page, /int-maj-stats/);
+    assert.match(page, /content="int-maj"/);
   });
 });

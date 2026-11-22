@@ -12,6 +12,7 @@ import { openingPref } from "./opening.js";
 import { pace } from "./pace.js";
 import { explainSettlement, paidSummary } from "./settlement.js";
 import { sound } from "./sound.js";
+import { statsHand } from "./stats.js";
 import { stickColor, sticksFor } from "./sticks.js";
 import { showTip } from "./tips.js";
 import { discardFrom, rankSeats, winnerLine } from "./standings.js";
@@ -40,6 +41,12 @@ export async function showOutcome() {
     renderStandings();
     return;
   }
+  statsHand({
+    mode: state.online ? "online" : "bots",
+    result: outcome.kind !== "win" || outcome.winner === null ? "drawn" : outcome.winner === state.payload.seat ? "you" : "other",
+    gameOver: outcome.gameOver === true,
+    hands: state.payload.view.handNumber,
+  });
   if (outcome.kind === "win" && outcome.winner !== null) {
     sound.cue(outcome.winner === state.payload.seat ? "win" : "lose");
     await callOut(outcome.winner, "Mah Jong", 1100);
