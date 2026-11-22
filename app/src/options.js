@@ -49,8 +49,8 @@ const HAND_SET_TEXT = {
 
 /** What each Phone discards choice does, under its buttons. */
 const PHONE_DISCARDS_TEXT = {
-  zoom: "After your throw the table turns to look down on the discards; your hand comes back when it's your turn or there's a call.",
   large: "The latest discard shows at twice the size; the view stays where you put it.",
+  zoom: "After your throw the table turns to look down on the discards; your hand comes back when it's your turn or there's a call.",
   off: "The plain table. A tap on the middle still looks down on the discards.",
 };
 
@@ -141,7 +141,7 @@ const TAB_RESETS = {
   },
   table: {
     label: "Table settings reset",
-    isDefault: () => !sound.muted && tileNumbers.on && phoneDiscards.id === "zoom" && discardLayout.id === "rows",
+    isDefault: () => !sound.muted && tileNumbers.on && phoneDiscards.id === "large" && discardLayout.id === "rows",
     reset() {
       sound.setMuted(false);
       tileNumbers.reset();
@@ -357,7 +357,7 @@ export function installOptions({ mainMenu }) {
     tileNumbers.set(!tileNumbers.on);
     showTileNumbers();
   });
-  /* Phone discards: auto zoom by default; the table follows at once, mid-round too. */
+  /* Phone discards: large discards by default; the table follows at once, mid-round too. */
   $("#phone-discards").addEventListener("click", (event) => {
     const button = event.target.closest("[data-phone]");
     if (button === null) return;

@@ -179,17 +179,17 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   another choice hides the layer at once.
 - Phone discards (`app/src/phone-discards.js`, Settings › Table, shown only
   on a phone and kept on the device): one choice of three ways to follow the
-  discards. **Zoom** (the default; the players it helps most are the least
-  likely to look for a setting) is auto zoom (`app/src/auto-zoom.js`,
+  discards. **Large** (the default: the least surprising, and the players it
+  helps most are the least likely to look for a setting) is the large
+  discard above with the view left alone. **Zoom** (opt-in) is auto zoom (`app/src/auto-zoom.js`,
   `autoZoomStep`, applied in `main.js` `apply`): once your throw has landed
   the table swings into the pond zoom, and it swings back to your hand
   before your turn's draw, for a call offered to you (any choice shown), for
   a call anyone makes, for a new deal and at the end of a hand; a Pass on an
   offered call goes back to the ponds. While the others only draw and throw
-  the view stays as it is, so a tap still toggles it. **Large** is the large
-  discard above with the view left alone; **Off** is the plain table. It
-  replaces the earlier Large discards switch: a stored "off" reads as Off,
-  a stored "on" as Large, nothing stored as Zoom.
+  the view stays as it is, so a tap still toggles it. **Off** is the plain
+  table. It replaces the earlier Large discards switch: a stored "off" reads
+  as Off, anything else as Large.
   `test/app/layout.test.ts` proves a layer lies above
   its tile's face, and a later one above an earlier one, at every size.
 - The turn light (`stage.js`, `updateConsole`): the console is painted in three

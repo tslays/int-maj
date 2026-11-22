@@ -2,17 +2,17 @@
  * Phone discards: how a phone helps you follow the discards, one choice of
  * three (on phones only; tablets and computers keep the plain table).
  *
- * - `zoom` (the default): auto zoom. Your throw swings the table into the
- *   top-down view of the ponds, and your hand comes back when the table
- *   needs you (`auto-zoom.js`).
- * - `large`: large discards. The latest discard shows its face at twice the
- *   size, and the view stays where you put it (`board-round.js`).
+ * - `large` (the default, the least surprising): large discards. The latest
+ *   discard shows its face at twice the size, and the view stays where you
+ *   put it (`board-round.js`).
+ * - `zoom`: auto zoom. Your throw swings the table into the top-down view of
+ *   the ponds, and your hand comes back when the table needs you
+ *   (`auto-zoom.js`).
  * - `off`: neither; the plain table, as on a tablet.
  *
  * A preference kept on the device, safe with missing, refusing or garbled
  * storage. It replaces the earlier Large discards switch: a player who had
- * turned that off keeps it off, one who had turned it back on keeps large
- * discards, and everyone else gets the new default.
+ * turned that off keeps it off; everyone else keeps large discards.
  */
 
 import { browserStorage, storedString } from "./prefs.js";
@@ -20,14 +20,14 @@ import { browserStorage, storedString } from "./prefs.js";
 export const PHONE_DISCARDS_KEY = "int-maj.phone-discards";
 /** The earlier Large discards switch ("on" or "off"), read once to carry the choice over. */
 export const LARGE_DISCARDS_KEY = "int-maj.large-discards";
-export const PHONE_DISCARDS = ["zoom", "large", "off"];
-const DEFAULT = "zoom";
+export const PHONE_DISCARDS = ["large", "zoom", "off"];
+const DEFAULT = "large";
 
 export function createPhoneDiscards({ storage = browserStorage } = {}) {
   const stored = storedString(PHONE_DISCARDS_KEY, storage);
   const read = stored.read();
   const earlier = storedString(LARGE_DISCARDS_KEY, storage).read();
-  let id = PHONE_DISCARDS.includes(read) ? read : earlier === "off" ? "off" : earlier === "on" ? "large" : DEFAULT;
+  let id = PHONE_DISCARDS.includes(read) ? read : earlier === "off" ? "off" : DEFAULT;
   const listeners = [];
 
   return {
@@ -49,7 +49,7 @@ export function createPhoneDiscards({ storage = browserStorage } = {}) {
       stored.write(id);
       for (const listener of listeners) listener(id);
     },
-    /** Back to auto zoom, the default. */
+    /** Back to large discards, the default. */
     reset() {
       this.set(DEFAULT);
     },
