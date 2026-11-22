@@ -180,7 +180,7 @@ describe("drawn hands", () => {
     assert.equal(result.result?.nextDealer, "E");
   });
 
-  it("does not offer a chow claim in a Goulash hand", () => {
+  it("offers the right-hand player a chow in a Goulash; the finished hand decides (R-102)", () => {
     const state = fixture({
       goulash: true,
       hands: {
@@ -193,9 +193,10 @@ describe("drawn hands", () => {
       phase: "discard",
       turn: "E",
     });
-    assert.ok(
-      claimOptions(state, "S", "o5", "E").every((option) => option.kind !== "chow"),
-    );
+    // A chow may still be part of a specialty hand, so the claim is offered;
+    // the matcher bars it from an Ordinary hand (test/core/goulash-chows.test.ts).
+    assert.ok(claimOptions(state, "S", "o5", "E").some((option) => option.kind === "chow"));
+    assert.ok(claimOptions(state, "W", "o5", "E").every((option) => option.kind !== "chow"));
     assert.equal(legalActions(state, "E").some((action) => action.type === "Discard"), true);
   });
 });

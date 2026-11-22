@@ -403,7 +403,7 @@ describe("claims", () => {
     assert.ok(!handOf(won.state, "E").includes("b1"));
   });
 
-  it("refuses a chow to a right-hand player who already has an exposed meld", () => {
+  it("offers a chow to a right-hand player who already has an exposed meld (R-060; #285)", () => {
     const state = fixture({
       hands: {
         E: "b1 b1 b1 c1 c2 c3 c7 c8 c9 wE wS wW o5 o9",
@@ -421,7 +421,7 @@ describe("claims", () => {
     const discarded = play(state, { type: "Discard", seat: "E", tile: "o5" });
     const sActions = legalActions(discarded.state, "S");
     assert.ok(
-      !sActions.some((action) => action.type === "Claim" && action.kind === "chow"),
+      sActions.some((action) => action.type === "Claim" && action.kind === "chow"),
     );
   });
 
