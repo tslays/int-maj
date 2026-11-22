@@ -5,15 +5,12 @@
  *
  * With no version it counts on in the last tag's stage (alpha.20 -> alpha.21);
  * `-- beta.1`, `-- rc.2` or `-- v0.1.0` (a final) name it, and it must come
- * later: alpha, beta, rc, final only move forward. It fetches `main` and the tags, then prints: the last tester tag and its
- * date (the date that version gets in the CHANGELOG), the next version, the
+ * later: alpha, beta, rc, final only move forward. It fetches `main` and the
+ * tags, then prints: the last tester tag and its date, the next tag, the
  * `main` commit to tag, whether this checkout is clean and level with `main`,
- * whether `docs/CHANGELOG.md` and `docs/TESTING.md` on `main` already name the
- * next version, and every commit since the last tag with its pull request number.
- * CI and open report issues are not here: sessions read them with the GitHub
- * tools. Since the public beta a release is just the owner's tag; the
- * CHANGELOG and TESTING lines only matter for the old tester-guide flow. A dev
- * tool: nothing the game runs imports it.
+ * and every commit since the last tag with its pull request number. The owner
+ * types that tag into a GitHub release (docs/WORKFLOW.md). A dev tool: nothing
+ * the game runs imports it.
  */
 
 import { execFileSync } from "node:child_process";
@@ -47,7 +44,7 @@ export function formatTag(t: Tag): string {
   return t.stage === "final" ? `v${t.base}` : `v${t.base}-${t.stage}.${t.n}`;
 }
 
-/** What the app, the CHANGELOG and the guide call a version: `beta.2`, or `0.1.0` for a final. */
+/** What the app calls a version: `beta.2`, or `0.1.0` for a final. */
 export function versionLabel(tag: string): string {
   const t = parseTag(tag);
   return t.stage === "final" ? t.base : `${t.stage}.${t.n}`;
@@ -117,20 +114,15 @@ function main(): void {
   }
   const last = git("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*.[0-9]*.[0-9]*", "origin/main");
   const next = resolveTag(last, arg);
-  const stage = versionLabel(next);
   const head = git("rev-parse", "--short", "origin/main");
   const dirty = git("status", "--porcelain") !== "";
   const behind = Number(git("rev-list", "--count", "HEAD..origin/main"));
-  // The label as a whole word: alpha.2 is not in alpha.20, 0.1.0 is not in 0.1.0-beta.1.
-  const named = new RegExp(`(?<![\\w.])${stage.replaceAll(".", "\\.")}(?![\\w-])`);
-  const docs = (file: string) => named.test(git("show", `origin/main:${file}`));
   const commits = parseLog(git("log", "--format=%h %s", `${last}..origin/main`));
   const lines = [
     `last tag   ${last} (${git("log", "-1", "--format=%cs", last)})`,
     `next tag   ${next}`,
     `to tag     origin/main ${head}`,
     `checkout   ${dirty ? "uncommitted changes" : "clean"}, ${behind === 0 ? "level with" : `${behind} behind`} origin/main`,
-    `docs       CHANGELOG ${docs("docs/CHANGELOG.md") ? "has" : "lacks"} ${stage}, TESTING ${docs("docs/TESTING.md") ? "has" : "lacks"} ${stage}`,
     `prs        ${commits.flatMap((c) => (c.pr === null ? [] : [`#${c.pr}`])).join(" ") || "none"}`,
     `commits    ${commits.length} since ${last}:`,
     ...commits.map((c) => `  ${c.hash} ${c.pr === null ? "     " : `#${String(c.pr).padEnd(4)}`} ${c.subject}`),

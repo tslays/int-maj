@@ -1,0 +1,65 @@
+name: book-text
+
+# No book text in this public repository: the code and docs on every pull
+# request and push to main, and nightly also the issues, pull requests and
+# comments, are compared with the OCR'd book pages in the private repository
+# tslays/int-maj-rules (rules/tools/check-quotes.py there).
+#
+# Needs the secret RULES_REPO_TOKEN: a fine-grained token with read access to
+# the contents of tslays/int-maj-rules only. Without it (not set yet, or a
+# pull request from a fork) the job says so and passes.
+#
+# The log shows only where a match is, never its words: these logs are public.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "41 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+concurrency:
+  group: book-text-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: No book text
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      HAS_TOKEN: ${{ secrets.RULES_REPO_TOKEN != '' }}
+    steps:
+      - name: Token
+        if: env.HAS_TOKEN != 'true'
+        run: echo "::notice::RULES_REPO_TOKEN is not set, so the book text check is skipped."
+      - if: env.HAS_TOKEN == 'true'
+        uses: actions/checkout@v7
+        with:
+          path: int-maj
+      - if: env.HAS_TOKEN == 'true'
+        uses: actions/checkout@v7
+        with:
+          repository: tslays/int-maj-rules
+          token: ${{ secrets.RULES_REPO_TOKEN }}
+          path: int-maj-rules
+          persist-credentials: false
+      - name: Code and docs
+        if: env.HAS_TOKEN == 'true'
+        run: |
+          set -o pipefail
+          python3 -I int-maj-rules/rules/tools/check-quotes.py int-maj \
+            | sed -E 's/: ([0-9]+) words: .*$/: \1 words of book text (words hidden)/'
+      - name: Issues, pull requests and comments
+        if: env.HAS_TOKEN == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          python3 -I int-maj-rules/rules/tools/check-quotes.py int-maj --github "$GITHUB_REPOSITORY" \
+            | sed -E 's/: (quoted, )?([0-9]+) words: .*$/: \1\2 words of book text (words hidden)/'

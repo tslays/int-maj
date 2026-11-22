@@ -104,10 +104,12 @@ jobs:
 
   # The tester site (int) changes only when a tag v* is pushed, or when this
   # workflow is run by hand against a tag (to re-deploy or roll back). The
-  # build takes its version from the tag (scripts/build.ts).
+  # build takes its version from the tag (scripts/build.ts). It waits for the
+  # browser smoke test on the tagged commit too, since smoke is not a required
+  # check on pull requests.
   deploy-testers:
     name: Deploy testers (int)
-    needs: test
+    needs: [test, smoke]
     if: >-
       github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
       && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
@@ -184,10 +186,15 @@ jobs:
 
   # The built app in a real browser: every review board opens and draws, and
   # a game is played by touch (scripts/smoke.ts). Software rendering makes it
-  # take a few minutes, so it runs beside the tests. Not a required check.
+  # take a few minutes, so it runs beside the tests. Not a required check on
+  # pull requests, but a release (a tag v*) deploys only when it passes.
   smoke:
     name: Smoke (browser)
-    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    if: >-
+      github.event_name == 'pull_request'
+      || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+      || (github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+          && (github.event_name == 'push' || github.event_name == 'workflow_dispatch'))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

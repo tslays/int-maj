@@ -86,8 +86,8 @@ src/worker/   the Cloudflare Workers: files a problem report as a GitHub issue,
               and hosts online rooms (room-object, in its own Worker)
 src/cli/      the console table
 bin/          command-line entry points: check, play, replay
-scripts/      build, preview, smoke test, release tools (release-prep,
-              tester-guide) and art generators (scripts/art/)
+scripts/      build, preview, smoke test, the next release tag
+              (release-prep) and art generators (scripts/art/)
 site/         the landing page (www): one static page and its screenshots,
               built by scripts/build-site.ts into dist-site/
 test/         core/, table/, cli/, app/, scripts/, site/, helpers/ - mirroring the source
