@@ -564,6 +564,12 @@ beside them.
   once the one importing it has arrived, a round trip per level of imports;
   with them the browser asks for all of them at once. A module the page
   imports that the build did not write stops the build.
+- **Load timing.** `window.mahjong.timing()` in the console (and the
+  `int-maj:faces` and `int-maj:first-frame` entries in the browser's
+  performance timeline) says when the table was first drawn and how long
+  the 42 tile faces took to fetch, decode and paint into their textures.
+  `npm run smoke` prints it for a cold load. It is there to decide whether
+  the faces are worth packing into one texture atlas at build time.
 
 - **Saving.** After every move the game is written to `localStorage` as its
   seed, its decisions and a checkpoint at the start of the current hand. A

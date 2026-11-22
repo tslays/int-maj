@@ -117,6 +117,20 @@ const FACE_W = 300;
 const FACE_H = Math.round(FACE_W * (H / W));
 /** How much larger than FACE_W x FACE_H the faces are painted on this screen (`face-scale.ts`). */
 let faceScale = 1;
+
+/**
+ * How long the faces take: each face is an SVG fetched,
+ * decoded and painted into its own canvas texture. `requested` and `painted`
+ * count faces; `firstAt` and `lastAt` are page times (ms since navigation) of
+ * the first request and the last face painted; `paintMs` adds up the time each
+ * face spent from its request to painted, so it counts overlapping work twice.
+ */
+const faceTiming = { requested: 0, painted: 0, firstAt: null as number | null, lastAt: null as number | null, paintMs: 0 };
+
+/** What the faces have cost so far (the debug handle shows it; `scripts/smoke.ts` prints it). */
+export function faceStats(): Readonly<typeof faceTiming> {
+  return { ...faceTiming };
+}
 const faceMaterials = new Map<string, THREE.MeshPhysicalMaterial>();
 const faceCanvases = new Map<string, { canvas: HTMLCanvasElement; texture: THREE.CanvasTexture }>();
 let anisotropy = 1;
@@ -226,8 +240,22 @@ function faceMaterial(key: string): THREE.MeshPhysicalMaterial {
   });
   faceMaterials.set(key, material);
   faceCanvases.set(key, { canvas, texture });
+  const asked = performance.now();
+  faceTiming.requested += 1;
+  if (faceTiming.firstAt === null) {
+    faceTiming.firstAt = asked;
+    performance.mark("int-maj:faces-asked");
+  }
   void paintFace(canvas, key).then(() => {
     texture.needsUpdate = true;
+    const now = performance.now();
+    faceTiming.painted += 1;
+    faceTiming.paintMs += now - asked;
+    faceTiming.lastAt = now;
+    if (faceTiming.painted === faceTiming.requested) {
+      performance.mark("int-maj:faces-painted");
+      performance.measure("int-maj:faces", "int-maj:faces-asked", "int-maj:faces-painted");
+    }
     onFacePainted();
   });
   return material;

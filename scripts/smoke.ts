@@ -11,7 +11,10 @@
  *
  * 1. Every review board (`/?state=...`) opens without an error, draws the
  *    table and shows what that board is for.
- * 2. A fresh game is played like a player would: a tile is tapped and thrown
+ * 2. A cold load of a fresh game: how long the tile faces took to load and
+ *    paint, and when the table was first drawn, printed for the record (not
+ *    asserted: software rendering on a CI runner makes the figures noisy).
+ * 3. A fresh game is played like a player would: a tile is tapped and thrown
  *    with the pointer, a tile is dragged into your own order and sorted back,
  *    a tile is dragged while the bots play (arranged, never thrown),
  *    the hints and the help sheet open, some turns are played against the
@@ -318,6 +321,37 @@ async function autoZoomCheck(browser: Browser, origin: string): Promise<void> {
   assert.deepEqual(errors, [], "auto zoom: no errors");
   await page.context().close();
   console.log("  ok  auto zoom: down onto the ponds after your throw, back to your hand on your turn");
+}
+
+/**
+ * A cold load of a fresh game, in a new browser context: when the table was
+ * first drawn and what the tile faces cost (`timing` on the debug handle).
+ * The figures are printed, never asserted: they tell whether the faces are
+ * worth packing into one texture atlas.
+ */
+async function loadTiming(browser: Browser, origin: string): Promise<void> {
+  const errors: string[] = [];
+  const page = await openPage(browser, errors);
+  await page.goto(`${origin}/?seed=${seedWithDealer("E")}`);
+  await yourMove(page);
+  await page.waitForFunction(
+    () => {
+      const faces = window.mahjong?.timing().faces;
+      return faces !== undefined && faces.requested > 0 && faces.painted === faces.requested;
+    },
+    undefined,
+    { timeout: READY_MS },
+  );
+  const { faces, firstFrameAt } = await page.evaluate(() => window.mahjong!.timing());
+  const ready = await page.evaluate(() => performance.getEntriesByName("int-maj:faces")[0]?.duration ?? null);
+  const preloaded = await page.evaluate(() => document.querySelectorAll('link[rel="modulepreload"]').length);
+  const ms = (value: number | null) => (value === null ? "?" : `${Math.round(value)} ms`);
+  console.log(
+    `  --  ${faces.painted} faces painted ${ms(ready)} after the first was asked for (${ms(faces.paintMs / faces.painted)} each on average, overlapping); ` +
+      `first table frame at ${ms(firstFrameAt)}, last face at ${ms(faces.lastAt)}; ${preloaded} modules preloaded`,
+  );
+  assert.deepEqual(errors, [], "the page loads without errors");
+  await page.context().close();
 }
 
 async function playThrough(browser: Browser, origin: string, shots: string | null): Promise<void> {
@@ -1024,6 +1058,8 @@ let failed = false;
 try {
   console.log("Review boards");
   await reviewBoards(browser, origin, shots);
+  console.log("Loading");
+  await loadTiming(browser, origin);
   console.log("A game, as a player");
   await playThrough(browser, origin, shots);
   await autoZoomCheck(browser, origin);

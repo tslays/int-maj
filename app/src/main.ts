@@ -34,8 +34,8 @@ import { sound } from "./sound.ts";
 import { firstVisit, hideTip, tipForChoices } from "./tips.ts";
 import { hideStart, installStart, showStart, startOpen } from "./start.ts";
 import { installPractice, openPractice, practiceOpen } from "./practice.ts";
-import { ALL_FACES, initTiles, preloadFaces, tileOrder } from "./tiles.ts";
-import { mountStage, pondZoomed, renderer, requestRender, screenPoint, setConsoleShown, setPondZoom, sleep, updateConsole, viewport } from "./stage.ts";
+import { ALL_FACES, faceStats, initTiles, preloadFaces, tileOrder } from "./tiles.ts";
+import { firstFrameAt, mountStage, pondZoomed, renderer, requestRender, screenPoint, setConsoleShown, setPondZoom, sleep, updateConsole, viewport } from "./stage.ts";
 import { createAutoZoom } from "./auto-zoom.ts";
 import { phoneDiscards } from "./phone-discards.ts";
 import { roundLayersWanted } from "./layout.ts";
@@ -596,6 +596,8 @@ export interface DebugHandle {
   online(): boolean;
   next(): void;
   sound: typeof sound;
+  /** What loading cost: the tile faces (`faceStats`) and when the table was first drawn. */
+  timing(): { faces: ReturnType<typeof faceStats>; firstFrameAt: number | null };
 }
 
 declare global {
@@ -617,6 +619,7 @@ window.mahjong = {
   online: () => state.online === true,
   next: () => $maybe("#result .result-next")?.click(),
   sound,
+  timing: () => ({ faces: faceStats(), firstFrameAt: firstFrameAt() }),
 };
 
 installInput({ act });

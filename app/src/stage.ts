@@ -754,6 +754,13 @@ function faceHandCamera() {
 }
 
 let renderQueued = false;
+let firstFrame: number | null = null;
+
+/** When the table was first drawn (ms since navigation), or null before. */
+export function firstFrameAt(): number | null {
+  return firstFrame;
+}
+
 export function requestRender() {
   if (renderQueued) return;
   renderQueued = true;
@@ -778,6 +785,10 @@ function render(now: number): void {
     faceHandCamera();
     renderer.render(handScene, handCamera);
     renderer.setScissorTest(false);
+  }
+  if (firstFrame === null) {
+    firstFrame = performance.now();
+    performance.mark("int-maj:first-frame");
   }
   if (tweens.length > 0) requestRender();
 }
