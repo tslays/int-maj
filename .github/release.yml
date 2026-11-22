@@ -1,0 +1,18 @@
+# How GitHub groups the release notes it generates from the merged pull
+# requests (Releases > Draft a new release > Generate release notes). Each
+# pull request carries one of these labels (docs/WORKFLOW.md); one without a
+# label lands under "Other changes".
+changelog:
+  exclude:
+    # Docs, CI, tests and workflow: nothing a player sees.
+    labels: [internal]
+    authors: ["dependabot[bot]"]
+  categories:
+    - title: New
+      labels: [enhancement]
+    - title: Changed
+      labels: [change]
+    - title: Fixed
+      labels: [bug]
+    - title: Other changes
+      labels: ["*"]
