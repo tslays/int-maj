@@ -11,7 +11,7 @@
 
 import { chanceBadge, chanceWords, isPinned, onPinsChange, openHandDetail, pinIcon, playWord, TIER_LABEL } from "./hints.js";
 import { bookPages } from "./pages.js";
-import { barredInGoulash } from "./goulash-bar.js";
+import { barredInGoulash, exposedBarred } from "./goulash-bar.js";
 import { $, companionRules, faceChip, handSetInForce, request, state } from "./shared.js";
 
 let catalogue = null; // { set, groups, hands }: the hands in play, fetched again when the hand set changes
@@ -48,11 +48,22 @@ function haystack(hand) {
   );
 }
 
+/**
+ * True when the hand is played concealed only at this table now: printed so,
+ * or a Goulash bar leaves out its exposed scoring (Dragonfly, #295).
+ */
+function playsConcealed(hand) {
+  if (hand.concealedOnly) return true;
+  const excluded = state.payload?.view?.excludedHands ?? [];
+  const readings = Array.isArray(hand.readings) && hand.readings.length > 0 ? hand.readings : [hand];
+  return readings.every((reading) => exposedBarred(reading, excluded));
+}
+
 function matches(hand) {
   if (filter.group !== "all" && !hand.groups.includes(filter.group)) return false;
   if (filter.tier !== "all" && hand.concealedTier !== filter.tier) return false;
-  if (filter.play === "concealed" && !hand.concealedOnly) return false;
-  if (filter.play === "exposed" && hand.concealedOnly) return false;
+  if (filter.play === "concealed" && !playsConcealed(hand)) return false;
+  if (filter.play === "exposed" && playsConcealed(hand)) return false;
   if (filter.book === "illustrated" && hand.pages.illustrated.length === 0) return false;
   if (filter.book === "companion" && hand.pages.illustrated.length > 0) return false;
   const words = plain(filter.text).split(/\s+/).filter((word) => word.length > 0);
@@ -114,7 +125,7 @@ function card(hand) {
   foot.className = "index-foot";
   const play = document.createElement("span");
   play.className = "index-play";
-  play.textContent = playWord(hand.concealedOnly);
+  play.textContent = playWord(playsConcealed(hand));
   foot.append(play);
 
   // Every card has the same rows; a hand with two scorings shows both in its corner, and its sheet lists each.
@@ -283,8 +294,8 @@ function renderFilters() {
     ]),
     choices("Play", "play", [
       ["all", "Either"],
-      ["concealed", "Concealed", count((hand) => hand.concealedOnly)],
-      ["exposed", "Exposed", count((hand) => !hand.concealedOnly)],
+      ["concealed", "Concealed", count((hand) => playsConcealed(hand))],
+      ["exposed", "Exposed", count((hand) => !playsConcealed(hand))],
     ]),
     // The Companion sets know only one book, so there is nothing to filter by.
     ...(companionRules()

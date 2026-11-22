@@ -7,7 +7,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 // @ts-expect-error - a plain browser module without type declarations
-const { barredInGoulash, halfLimitBarred, readingBarred } = await import("../../app/src/goulash-bar.js");
+// prettier-ignore
+const { barredInGoulash, exposedBarred, exposedBarredNote, halfLimitBarred, readingBarred } = await import("../../app/src/goulash-bar.js");
 
 const BAR = ["tier:half"];
 const reading = (concealedTier: string, exposedTier: string | null) => ({ concealedTier, exposedTier });
@@ -51,5 +52,25 @@ describe("the Goulash bar in All hands", () => {
     assert.equal(readingBarred(same, BAR), false);
     assert.equal(readingBarred(reading("limit", "half"), BAR), false, "half only exposed: the concealed limit stays");
     assert.equal(readingBarred(mixed, []), false, "a normal round keeps both");
+  });
+});
+
+describe("a hand the bar makes concealed only (#295)", () => {
+  it("bars Dragonfly's exposed half limit but keeps its concealed limit", () => {
+    assert.equal(exposedBarred(reading("limit", "half"), BAR), true);
+    assert.equal(barredInGoulash({ readings: [reading("limit", "half")] }, BAR), false);
+  });
+
+  it("leaves it open outside the bar, and leaves other hands alone", () => {
+    assert.equal(exposedBarred(reading("limit", "half"), []), false);
+    assert.equal(exposedBarred(reading("limit", null), BAR), false);
+    assert.equal(exposedBarred(reading("limit", "limit"), BAR), false);
+    // A hand half limit both ways is barred whole, not made concealed only.
+    assert.equal(exposedBarred(reading("half", "half"), BAR), false);
+  });
+
+  it("tells the player that a call ends it", () => {
+    assert.match(exposedBarredNote(), /Concealed only in this Goulash/);
+    assert.match(exposedBarredNote(), /Companion p\. 55/);
   });
 });

@@ -58,9 +58,17 @@ export interface ClosestHand {
   readonly pages: PageRefs;
   /**
    * True when the hand exists only concealed: any exposed meld (a called
-   * pung, kong or chow) rules it out. Most special hands are like this.
+   * pung, kong or chow) rules it out. Most special hands are like this, and
+   * so is one whose exposed scoring a house rule bars (`exposedBarred`).
    */
   readonly concealedOnly: boolean;
+  /**
+   * The tier the hand would score at exposed when a house rule bars it (the
+   * Goulash half-limit bar, C p. 55): the book allows the hand exposed, this
+   * table only concealed, so calling a discard for it ends it (#295). Null
+   * otherwise.
+   */
+  readonly exposedBarred: Tier | null;
   /** True when every tile, the winning one included, must come from the wall. */
   readonly requiresSelfDrawn: boolean;
   /** Tiles still to collect; 0 means the hand in front of you is complete. */
@@ -153,10 +161,20 @@ const QUICK_TRIALS = 300;
  */
 const SIMULATED_VERSIONS = 200;
 
-/** Which discards a hand may be built from (`OddsTarget.claims`). */
-function claimRule(pattern: HandPattern): ClaimRule {
+/**
+ * The exposed tier of a hand that a house rule bars (the Goulash half-limit
+ * bar), or null when the hand cannot be exposed or its exposed scoring is
+ * open to the table.
+ */
+function exposedBarredOf(pattern: HandPattern, excluded: readonly string[]): Tier | null {
+  const tier = pattern.exposedTier;
+  return tier !== null && isExcluded(excluded, pattern.id, tier) ? tier : null;
+}
+
+/** Which discards a hand may be built from (`OddsTarget.claims`): none exposed when its exposed scoring is barred. */
+function claimRule(pattern: HandPattern, excluded: readonly string[]): ClaimRule {
   if (pattern.requiresSelfDrawn) return "none";
-  return pattern.exposedTier === null ? "win" : "any";
+  return pattern.exposedTier === null || exposedBarredOf(pattern, excluded) !== null ? "win" : "any";
 }
 
 /** Unseen copies of each needed key. */
@@ -268,14 +286,15 @@ function exactVersion(
     versions: reach.wants,
     flex: reach.wants.length,
     widen,
-    claims: claimRule(pattern),
+    claims: claimRule(pattern, situation.excluded ?? []),
     hand: {
       pattern: pattern.id,
       name: pattern.name,
       tier,
       points: TIER_POINTS[tier],
       pages: pattern.pages,
-      concealedOnly: pattern.exposedTier === null,
+      concealedOnly: pattern.exposedTier === null || exposedBarredOf(pattern, situation.excluded ?? []) !== null,
+      exposedBarred: exposedBarredOf(pattern, situation.excluded ?? []),
       requiresSelfDrawn: pattern.requiresSelfDrawn,
       away: reach.missing,
       need,
@@ -456,14 +475,15 @@ function search(view: GameView, limit: number, pinned: ReadonlySet<string>): { f
       rank,
       versions: [],
       flex: 1,
-      claims: claimRule(pattern),
+      claims: claimRule(pattern, situation.excluded ?? []),
       hand: {
         pattern: pattern.id,
         name: pattern.name,
         tier,
         points: TIER_POINTS[tier],
         pages: pattern.pages,
-        concealedOnly: pattern.exposedTier === null,
+        concealedOnly: pattern.exposedTier === null || exposedBarredOf(pattern, situation.excluded ?? []) !== null,
+        exposedBarred: exposedBarredOf(pattern, situation.excluded ?? []),
         requiresSelfDrawn: pattern.requiresSelfDrawn,
         away: need.length,
         need,
