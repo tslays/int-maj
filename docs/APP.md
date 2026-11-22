@@ -681,7 +681,14 @@ browser runs the same engine, bots and API routes as the tests. It copies the
   device, the install sheet opens over it by itself, once (`int-maj.install-asked`
   in `localStorage`), with an extra I'll do that later button; most players tap
   straight into a game, and in the browser the table looks small. Its Show me
-  how and Install app in Settings › More open the same sheet without that button: Share steps on iOS, a one-tap Install button on
+  how and Install app in Settings › More open the same sheet without that button.
+  After the first finished hand against the bots it opens once more, before the
+  next deal (`int-maj.install-asked-again`). The sheet says how much more room
+  full screen gives on this screen (measured, shown from 10%), points an iPhone
+  or iPad at Safari's bar (down on an upright iPhone, up otherwise; a guess, as
+  a page cannot see where the bar is), and inside another app's browser offers
+  Open in Safari/Chrome (`x-safari-https:` / an Android intent link) and Copy
+  link. Its steps: Share steps on iOS, a one-tap Install button on
   Android once the browser offers it (`beforeinstallprompt`) and the menu
   steps until then, and "open in Safari/Chrome" inside another app's browser.
   A computer, with the browser's own full screen and room enough, gets no

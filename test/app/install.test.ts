@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 // @ts-expect-error - a plain browser module without type declarations
-const { askInstallFirst, installGuide, offerInstall, phoneKind } = await import("../../app/src/install.js");
+const { askInstallFirst, fullScreenGain, installGuide, offerInstall, openInBrowserUrl, phoneKind } = await import("../../app/src/install.js");
 
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)";
 const UA = {
@@ -96,5 +96,33 @@ describe("askInstallFirst", () => {
     assert.equal(askInstallFirst(installGuide({ userAgent: UA.chromeWindows, platform: "Win32" }), store(null)), false);
     const installed = installGuide({ userAgent: UA.safari, platform: "iPhone", maxTouchPoints: 5, standalone: true });
     assert.equal(askInstallFirst(installed, store(null)), false);
+  });
+});
+
+describe("fullScreenGain", () => {
+  it("says how much room the browser's bars take, rounded to fives", () => {
+    // An iPhone held sideways in Safari: 844 by 390 points, 340 high under the bars.
+    assert.equal(fullScreenGain({ innerWidth: 750, innerHeight: 340, screenWidth: 390, screenHeight: 844 }), 30);
+  });
+
+  it("says nothing when the gain is small or the size unknown", () => {
+    assert.equal(fullScreenGain({ innerWidth: 390, innerHeight: 800, screenWidth: 390, screenHeight: 844 }), null);
+    assert.equal(fullScreenGain({ innerWidth: 0, innerHeight: 0, screenWidth: 390, screenHeight: 844 }), null);
+  });
+});
+
+describe("openInBrowserUrl", () => {
+  const href = "https://int.mah-jong.workers.dev/?room=ABCD#x";
+  it("opens Chrome from an Android app's browser", () => {
+    assert.equal(
+      openInBrowserUrl("android-webview", href),
+      "intent://int.mah-jong.workers.dev/?room=ABCD#Intent;scheme=https;package=com.android.chrome;end",
+    );
+  });
+  it("opens Safari from an iPhone app's browser", () => {
+    assert.equal(openInBrowserUrl("ios-webview", href), `x-safari-${href}`);
+  });
+  it("has nowhere to send a real browser", () => {
+    assert.equal(openInBrowserUrl("ios", href), null);
   });
 });
