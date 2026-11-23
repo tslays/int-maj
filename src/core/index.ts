@@ -1,5 +1,6 @@
 export * from "./tiles.ts";
 export * from "./rng.ts";
+export * from "./style.ts";
 export * from "./wall.ts";
 export * from "./hand.ts";
 export * from "./shape.ts";

@@ -7,11 +7,35 @@ rules it follows are `rules/RULES.md`; this page describes its code.
 | Module | What it holds |
 | --- | --- |
 | `tiles.ts`, `rng.ts`, `wall.ts` | tile keys, the seeded RNG, the wall and the deal |
+| `style.ts` | the styles (`western` only so far) and `styleOf(state)` |
 | `hand.ts`, `shape.ts`, `decompose.ts` | hands, tile counts, standard decompositions |
 | `patterns/` | the hand catalogue as data (`table.ts`), its predicates and types, and the sample hand each book pictures (`samples.ts`) |
 | `match.ts`, `score.ts`, `fishing.ts` | matching a hand, ground score and doubles, fishing |
 | `check.ts` | the table-side checker behind `npm run check` |
 | `game/` | the turn engine: state, actions, events, legal moves, reducer, replay, bot, text (modules below) |
+
+## Styles
+
+A **style** is a whole family of mahjong rules with its own source material.
+The engine plays one style, **Western**: the game of *The Game of Mah Jong
+Illustrated* and its *Companion* (`rules/RULES.md`). The books' description of
+"the Chinese game" is not part of it and is not implemented (owner ruling,
+2026-11-23). Singapore, Hong Kong and other styles will follow, each with its
+own rule documents.
+
+- `src/core/style.ts` lists the styles (`STYLES`, today only `"western"`).
+  `styleOf(state)` reads a game's style; a state without the optional
+  `style` field is Western, so every earlier save stays a Western game.
+  `newGame(seed, { style })` records it and refuses an unknown one.
+- Say *style* for this, never *variant*: the catalogue already uses
+  "variant" for a hand's second scoring (`variantOf`) and for the chows a
+  discard can complete.
+- The engine is being split into a shared kernel and one module per style,
+  one behaviour-preserving step at a time: `src/core/kernel/` and
+  `src/core/styles/western/`, then a `Style` interface the kernel calls
+  through. Every step must leave `npm run golden` unchanged.
+  `docs/WORKFLOW.md` ("Hotfixes while the engine is being restructured")
+  says how fixes reach testers meanwhile.
 
 ## Catalogue
 

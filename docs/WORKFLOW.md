@@ -191,6 +191,28 @@ deleting branches or history, changing the Cloudflare token or secrets).
 - `npm run deploy` publishes the tester site `int` by hand from a machine logged in with
   `npx wrangler login`; with no local copy it is not used.
 
+### Hotfixes while the engine is being restructured
+
+The engine is being split into a shared kernel and one module per style
+(Western today; Singapore and others later, see `docs/ENGINE.md` "Styles").
+Testers keep getting Western fixes the usual way throughout:
+
+- **`main` stays releasable.** Every restructuring step changes no behaviour
+  and proves it: `npm run golden` (the recorded games and saved-game
+  fixtures in `test/core/golden-traces.test.ts`) must pass unchanged. A new
+  style's code can live on `main` only while no player can reach it: no style
+  picker and no default other than `western` until the owner says the style
+  is ready.
+- **Normal hotfix:** an ordinary pull request on `main`, then a tag on `main`
+  as usual. The release also carries whatever restructuring merged since the
+  last tag, which plays identically.
+- **Emergency exit, only if `main` is ever not releasable:** the owner makes
+  `release/<last tag>` from the last tag (sessions can push only their own
+  `claude/...` branch). The fix lands on `main` first as a pull request, so it
+  is never lost, and is then cherry-picked onto the release branch. The owner
+  creates the release with its tag on that branch: `Deploy testers (int)`
+  fires on any `v*` tag, whatever branch the commit is on.
+
 ### Rolling back
 
 Running the `test` workflow by hand on an older tag (Actions › test › Run

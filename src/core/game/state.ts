@@ -24,6 +24,7 @@
 import type { MeldKind } from "../hand.ts";
 import type { Tier } from "../patterns/types.ts";
 import type { ScoreItem } from "../score.ts";
+import type { StyleId } from "../style.ts";
 import { WINDS, type Wind } from "../tiles.ts";
 import type { ClaimKind } from "./actions.ts";
 
@@ -193,6 +194,8 @@ export interface GameState {
   readonly drawRepeatUsed?: boolean;
   /** Ground bonus (d), I p. 24: the seat that claimed East's first discard. */
   readonly firstDiscardClaimedBy?: Seat;
+  /** The style this game is played in (`styleOf`); absent means Western. */
+  readonly style?: StyleId;
   /** The next hand is a Goulash: no chow claims, no no-chow double. */
   readonly goulash?: boolean;
   /** Dice roll and East's chosen seat for the game, when the deal selected it. */
