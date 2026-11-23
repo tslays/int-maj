@@ -32,6 +32,8 @@
  * it was dealt with, so a change shows from the next deal.
  */
 
+// Registers the styles: this module runs the turn engine directly.
+import "../core/styles/index.ts";
 import { handDetail, handIndex, HINT_STYLES, type HintStyle } from "../core/styles/western/game/closest.ts";
 import { HAND_SET_EXCLUDED, HAND_SETS } from "../core/styles/western/patterns/table.ts";
 import { isPracticeKind, practiceQuestion, PRACTICE_KINDS } from "./practice.ts";

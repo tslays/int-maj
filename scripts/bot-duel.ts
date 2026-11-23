@@ -12,6 +12,8 @@
  * Defaults: 400 hands, hard against hard, prefix "duel", on every core.
  */
 
+// Registers the styles: this module runs the turn engine directly.
+import "../src/core/styles/index.ts";
 import { availableParallelism } from "node:os";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 

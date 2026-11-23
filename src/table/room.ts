@@ -17,6 +17,8 @@
  * Undo and retry are not offered: they would take back other players' turns.
  */
 
+// Registers the styles: this module runs the turn engine directly.
+import "../core/styles/index.ts";
 import type { Action } from "../core/kernel/game/actions.ts";
 import { chooseAction, DEFAULT_BOT_LEVEL, isBotLevel, type BotLevel } from "../core/styles/western/game/bot.ts";
 import { describeEventFor } from "../core/styles/western/game/describe.ts";

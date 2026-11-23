@@ -21,8 +21,7 @@ import type {
 import type { Action } from "./actions.ts";
 import { seatIndex, tilesLeft, wallRemaining } from "./state.ts";
 import { legalActions } from "./legal.ts";
-import { goulashPartner } from "./reduce.ts";
-import { drawOnlyWaits, exclusionsOf, fishingDeclarationFor, hasRule, WIN_NEEDS_FISH } from "../../styles/western/game/hands.ts";
+import { styleFor } from "../style.ts";
 
 export interface PlayerView {
   readonly seat: Seat;
@@ -115,13 +114,6 @@ export interface GameView {
   readonly winNeedsFish: boolean;
 }
 
-/** The draw-only tiles of the wait this seat may announce now, else none. */
-function drawOnlyOffer(state: GameState, seat: Seat): string[] {
-  if (state.phase !== "announce" || state.turn !== seat) return [];
-  const declaration = fishingDeclarationFor(state, seat);
-  return declaration === null ? [] : drawOnlyWaits(state, seat, declaration.wait);
-}
-
 function copyMelds(melds: readonly MeldState[]): MeldState[] {
   return melds.map((meld) => ({
     kind: meld.kind,
@@ -132,6 +124,7 @@ function copyMelds(melds: readonly MeldState[]): MeldState[] {
 
 export function viewFor(state: GameState, seat: Seat): GameView {
   seatIndex(seat);
+  const extras = styleFor(state).viewExtras(state, seat);
   const own = state.players[seatIndex(seat)]!;
   const opponents: OpponentView[] = [];
   for (const player of state.players) {
@@ -186,16 +179,13 @@ export function viewFor(state: GameState, seat: Seat): GameView {
     result: state.result === null ? null : { ...state.result },
     legalActions: legalActions(state, seat),
     fishingTier: state.fishing.find((entry) => entry.seat === seat)?.tier ?? null,
-    fishingDrawOnly: drawOnlyOffer(state, seat),
-    goulash:
-      state.phase === "exchange"
-        ? { stage: state.goulashStage ?? 0, partner: goulashPartner(state.goulashStage ?? 0, seat) }
-        : null,
+    fishingDrawOnly: [...extras.fishingDrawOnly],
+    goulash: extras.goulash,
     goulashReceived:
       state.goulashLast === undefined
         ? null
         : { stage: state.goulashLast.stage, tiles: [...(state.goulashLast.received[seat] ?? [])] },
-    excludedHands: [...exclusionsOf(state)],
-    winNeedsFish: hasRule(state, WIN_NEEDS_FISH),
+    excludedHands: [...extras.excludedHands],
+    winNeedsFish: extras.winNeedsFish,
   };
 }

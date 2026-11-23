@@ -7,7 +7,7 @@ import { isBonus, parseTile } from "../tiles.ts";
 import type { Event } from "./events.ts";
 import type { Seat } from "./state.ts";
 import { type Draft, type Emit, draftPlayer } from "./draft.ts";
-import { finishDrawn } from "../../styles/western/game/settle.ts";
+import { styleFor } from "../style.ts";
 
 /** Refill the loose pair from the replacement end of the wall. */
 export function refillLoose(draft: Draft): void {
@@ -46,6 +46,7 @@ function addBonus(draft: Draft, seat: Seat, key: string): void {
  * Bonus tiles are drawn and replaced immediately. The replacement comes from
  * the loose end (back), like a kong replacement (R-039).
  * Returns the play tile finally held, or null when the wall ran out.
+ * `dealt` when `tile` came in the opening deal (its replacements did not).
  */
 export function replaceBonus(
   draft: Draft,
@@ -53,16 +54,21 @@ export function replaceBonus(
   tile: string,
   events: Event[],
   emit: Emit,
+  dealt = false,
 ): string | null {
+  const style = styleFor(draft);
   let current = tile;
+  let fromDeal = dealt;
   while (isBonus(parseTile(current))) {
     // Keep the bonus even when no replacement exists: the tile has been
     // turned over, so it belongs to the pool. Dropping it here made the
     // final bonus tile vanish from the 144-tile census.
     addBonus(draft, seat, current);
+    style.onBonusExposed(draft, seat, current, fromDeal, emit);
+    fromDeal = false;
     const replacement = drawFrom(draft, "loose");
     if (replacement === null) {
-      finishDrawn(draft, "wall exhausted while replacing a bonus tile", emit);
+      style.finishDrawn(draft, "wall exhausted while replacing a bonus tile", emit);
       return null;
     }
     emit({ type: "FlowerReplaced", seat, tile: current, replacement });

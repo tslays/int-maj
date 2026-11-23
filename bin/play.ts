@@ -12,6 +12,8 @@
  *   npm run play -- --bot --events --seed table-7
  */
 
+// Registers the styles: this module runs the turn engine directly.
+import "../src/core/styles/index.ts";
 import { createInterface } from "node:readline";
 import { stdin, stdout } from "node:process";
 

@@ -13,6 +13,13 @@
  * before styles existed reads that way.
  */
 
+import type { Tile } from "./tiles.ts";
+import type { Action } from "./game/actions.ts";
+import type { ClaimRecord, GameState, Seat } from "./game/state.ts";
+import type { ApplyError, Draft, Emit } from "./game/draft.ts";
+import type { Event } from "./game/events.ts";
+import type { NewGameOptions } from "./game/deal.ts";
+
 export const STYLES = ["western"] as const;
 export type StyleId = (typeof STYLES)[number];
 
@@ -25,4 +32,119 @@ export function isStyleId(value: unknown): value is StyleId {
 /** The style a game is played in; absent means Western. */
 export function styleOf(state: { readonly style?: StyleId }): StyleId {
   return state.style ?? DEFAULT_STYLE;
+}
+
+// ---------------------------------------------------------------------------
+// The style contract. The kernel (deal, draws, reducer, legality, view) knows
+// the shared mechanics of a turn; everything a rule family decides it asks
+// the game's style through these hooks. Hooks are only what every planned
+// style needs (Western today, Singapore next: rules/singapore/RULES.md in
+// tslays/int-maj-rules). A style's own mechanics, such as Western fishing and
+// the Goulash, live in its module behind the "extras" hooks.
+//
+// The kernel never imports a style's code: `src/core/styles/index.ts`
+// registers every style, and the public surfaces (`src/core/index.ts`,
+// `src/core/game/index.ts`) import it. Any entry point that reaches the turn
+// engine some other way imports `src/core/styles/index.ts` itself.
+// ---------------------------------------------------------------------------
+
+/** What a style adds to a seat's view; shaped like the Western fields until the types step. */
+export interface StyleViewExtras {
+  readonly fishingDrawOnly: readonly string[];
+  readonly goulash: { readonly stage: 0 | 1 | 2; readonly partner: Seat } | null;
+  readonly excludedHands: readonly string[];
+  readonly winNeedsFish: boolean;
+}
+
+export type KongKind = "concealed" | "added" | "claimed";
+
+export interface Style {
+  readonly id: StyleId;
+
+  // Setup -------------------------------------------------------------------
+  /** Refuses options the style cannot play (throws). */
+  checkOptions(options: NewGameOptions): void;
+  /** The style's own fields of a new game's state, in their stored order. */
+  initialState(options: NewGameOptions): Record<string, unknown>;
+  /** Fields set after the shared ones of a new game (house rules and the like). */
+  configureGame(draft: Draft, options: NewGameOptions): void;
+  /** Every tile the wall is built from, before shuffling. */
+  tileSet(draft: Draft): Tile[];
+  /** Clear the style's per-hand fields before a deal. */
+  resetHand(draft: Draft): void;
+  /** After the deal and the opening bonus replacements. */
+  afterDeal(draft: Draft, events: Event[], emit: Emit): void;
+  /** Carry the finished hand into the next deal (before it is dealt). */
+  beforeNextDeal(draft: Draft, finished: GameState): void;
+
+  // Bonus tiles and kongs ---------------------------------------------------
+  /** A bonus tile was set out; `dealt` when it came in the opening deal. */
+  onBonusExposed(draft: Draft, seat: Seat, tile: string, dealt: boolean, emit: Emit): void;
+  /** A kong was made (after the rob window, before its replacement draw). */
+  onKong(draft: Draft, seat: Seat, tile: string, kind: KongKind, from: Seat | null, emit: Emit): void;
+
+  // Claims and winning ------------------------------------------------------
+  /** Every claim `seat` may make on `tile`, in one deterministic order. */
+  claimOptions(state: GameState, seat: Seat, tile: string, discarder: Seat, source?: "discard" | "kong"): ClaimRecord[];
+  /** True when claiming `chow` (holding `handKeys`, giving up `needed`) wins. */
+  completesAsChow(
+    state: GameState,
+    seat: Seat,
+    handKeys: readonly string[],
+    chow: readonly string[],
+    needed: readonly string[],
+  ): boolean;
+  /** True when `seat` may win on another player's `tile` (a discard or a robbed kong). */
+  winsOnDiscard(state: GameState, seat: Seat, tile: string): boolean;
+  /** True when the seat's 14 tiles, `winningTile` drawn last, are a win. */
+  isWinningHand(state: GameState, seat: Seat, winningTile: string): boolean;
+  /** Every tile that would complete the seat's 13 tiles. */
+  waitsOf(state: GameState, seat: Seat): string[];
+
+  // Settlement and progression ---------------------------------------------
+  /** Score and pay a win; sets `result` (including `nextDealer`). */
+  finishWin(
+    draft: Draft,
+    seat: Seat,
+    from: Seat | null,
+    selfDrawn: boolean,
+    winningTile: string,
+    emit: Emit,
+    robbedKong?: boolean,
+  ): ApplyError | null;
+  /** End the hand without a winner; sets `result` (including `nextDealer`). */
+  finishDrawn(draft: Draft, reason: string, emit: Emit): void;
+
+  // Extras: the style's own actions and phases ------------------------------
+  /** After a discard: true when the style took the turn (no claim window yet). */
+  afterDiscard(draft: Draft, seat: Seat, events: Event[], emit: Emit): boolean;
+  /** Actions of the style's own, appended to the shared ones for this phase. */
+  extraActions(state: GameState, seat: Seat): Action[];
+  /** Apply a style action; undefined when the action is not the style's. */
+  applyExtra(draft: Draft, action: Action, events: Event[], emit: Emit): ApplyError | null | undefined;
+  /** The style's fields of a seat's view. */
+  viewExtras(state: GameState, seat: Seat): StyleViewExtras;
+}
+
+const registry = new Map<StyleId, Style>();
+
+/** Make a style playable. Called once per style by `src/core/styles/index.ts`. */
+export function registerStyle(style: Style): void {
+  registry.set(style.id, style);
+}
+
+/** The rules of style `id`. Throws if its module was never loaded. */
+export function getStyle(id: StyleId): Style {
+  const style = registry.get(id);
+  if (style === undefined) {
+    throw new Error(
+      `style "${id}" is not registered: import src/core/styles/index.ts (or src/core/game/index.ts) before playing`,
+    );
+  }
+  return style;
+}
+
+/** The rules a game is played by. */
+export function styleFor(state: { readonly style?: StyleId }): Style {
+  return getStyle(styleOf(state));
 }

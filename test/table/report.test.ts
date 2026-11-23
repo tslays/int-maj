@@ -3,6 +3,8 @@
  * identical state, and it holds only the seed and the decisions.
  */
 
+// Registers the styles: this module runs the turn engine directly.
+import "../../src/core/styles/index.ts";
 import assert from "node:assert/strict";
 import { GOULASH_NO_HALF_LIMIT } from "../../src/core/styles/western/game/hands.ts";
 import { describe, it } from "node:test";
