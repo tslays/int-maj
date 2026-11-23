@@ -270,7 +270,7 @@ export function finishDrawn(draft: Draft, reason: string, emit: Emit): void {
           ? nextSeat(draft.dealer)
           : draft.dealer,
     reason,
-    goulash: draft.tournament === true ? false : draft.variant !== "chinese",
+    goulash: draft.tournament !== true,
   };
   if (draft.goulash === true && (draft.goulashPool ?? 0) > 0) {
     draft.goulashPool = (draft.goulashPool ?? 0) * 2;
@@ -280,7 +280,6 @@ export function finishDrawn(draft: Draft, reason: string, emit: Emit): void {
     draft.ledger.push(...penalties);
     emit({ type: "Payments", entries: penalties });
   }
-  if (draft.variant === "chinese") draft.kitty = (draft.kitty ?? 0) + 1;
   emit({ type: "DrawnHand", reason, dealer: draft.dealer });
 }
 

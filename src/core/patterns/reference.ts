@@ -406,5 +406,4 @@ export const EXAMPLES: Readonly<Record<string, string>> = {
   "buried-treasure": "b1 b2 b3 b2 b3 b4 b4 b5 b6 b7 b8 b9 b5 b5",
   "all-kong": "b1 b1 b1 b1 b2 b2 b2 b2 b3 b3 b3 b3 b4 b4 b4 b4 wE wE",
   "mixed-pung": "b1 b1 b1 c2 c2 c2 o3 o3 o3 wE wE wE dR dR",
-  "chinese-ordinary": "b1 b2 b3 c1 c2 c3 o1 o2 o3 o4 o5 o6 b5 b5",
 };

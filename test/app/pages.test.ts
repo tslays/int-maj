@@ -32,9 +32,9 @@ describe("page citations", () => {
     }
   });
 
-  it("keeps the two catalogues apart: 54 Illustrated hands, 35 Companion-only", () => {
+  it("keeps the two catalogues apart: 53 Illustrated hands, 35 Companion-only", () => {
     const illustrated = PATTERNS.filter((pattern) => pattern.pages.illustrated.length > 0);
-    assert.equal(illustrated.length, 54);
+    assert.equal(illustrated.length, 53);
     assert.equal(PATTERNS.length - illustrated.length, 35);
   });
 });
@@ -61,8 +61,7 @@ describe("a Companion-only table's page references and pictures", () => {
     // The pictured hand set is built from the Companion's "N/I" marks; the sample data is
     // read tile by tile from the pages. The two must name the same hands.
     const noCompanionPicture = PATTERNS.filter(
-      (pattern) =>
-        pattern.id !== "chinese-ordinary" && !(SAMPLES[pattern.id] ?? []).some((sample) => sample.book === "companion"),
+      (pattern) => !(SAMPLES[pattern.id] ?? []).some((sample) => sample.book === "companion"),
     ).map((pattern) => pattern.id);
     assert.deepEqual(noCompanionPicture.sort(), [...ILLUSTRATED_ONLY_HANDS, ...COMPANION_UNILLUSTRATED_HANDS].sort());
   });

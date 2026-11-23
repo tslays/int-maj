@@ -138,8 +138,7 @@ function assertTileCensus(state: GameState, seed: string, step: number): void {
 /**
  * The Wall counter (#204): the figure every seat sees must equal the tiles
  * still undrawn, counted from the tiles themselves. Those are the set less
- * every tile in a hand, meld, discard or bonus pool, less the Chinese dead
- * wall. The counter once showed 0 with the loose pair still to be drawn.
+ * every tile in a hand, meld, discard or bonus pool. The counter once showed 0 with the loose pair still to be drawn.
  */
 function assertDrawsLeft(state: GameState, seed: string, step: number): void {
   let held = 0;
@@ -147,7 +146,7 @@ function assertDrawsLeft(state: GameState, seed: string, step: number): void {
     held += player.hand.length + player.flowers.length + player.seasons.length + player.discards.length;
     for (const meld of player.melds) held += meld.tiles.length;
   }
-  const undrawn = state.wall.tiles.length - held - (state.wall.dead?.length ?? 0);
+  const undrawn = state.wall.tiles.length - held;
   for (const seat of SEATS) {
     const shown = viewFor(state, seat).drawsLeft;
     assert.equal(shown, undrawn, `${seed} step ${step}: the Wall counter shows ${shown} for ${seat}, but ${undrawn} tiles are undrawn`);

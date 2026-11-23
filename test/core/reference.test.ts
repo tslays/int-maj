@@ -28,7 +28,7 @@ describe("hand index", () => {
     const variants = PATTERNS.filter((pattern) => pattern.variantOf !== undefined).length;
     assert.equal(hands.length, PATTERNS.length - variants, "a scoring variant shares its hand's card");
     for (const hand of hands) assert.ok(hand.groups.length > 0, `${hand.pattern} has no heading`);
-    assert.deepEqual(groups.at(-1), { id: "other", name: "Other", hands: ["buried-treasure", "chinese-ordinary"] });
+    assert.deepEqual(groups.at(-1), { id: "other", name: "Other", hands: ["buried-treasure"] });
     assert.deepEqual(
       groups.map((group) => group.name).slice(0, 4),
       ["Runs", "Chows", "Pairs", "Pungs & Kongs"],
@@ -37,10 +37,12 @@ describe("hand index", () => {
     assert.equal(bamboo.hands[0], "sparrows-sanctuary", "book order within a heading");
   });
 
-  it("splits the catalogue between the books as the framework counts it: 54 and 34 cards", () => {
+  it("splits the catalogue between the books as the framework counts it: 53 and 34 cards", () => {
+    // The framework's 54 Illustrated entries less the Chinese Ordinary Hand, which belongs to the
+    // book's Chinese game, not the Western game this table plays (owner ruling, 2026-11-23).
     // The framework's 35 Companion-only entries are 34 printed hands: Big Robert's two scorings share a card.
     const { hands } = handIndex();
-    assert.equal(hands.filter((hand) => hand.pages.illustrated.length > 0).length, 54);
+    assert.equal(hands.filter((hand) => hand.pages.illustrated.length > 0).length, 53);
     assert.equal(hands.filter((hand) => hand.pages.illustrated.length === 0).length, 34);
     for (const hand of hands) {
       const printed = hand.pages.illustrated.length > 0 || hand.pages.companion.length > 0;

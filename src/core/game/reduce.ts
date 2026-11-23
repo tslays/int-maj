@@ -5,10 +5,9 @@
  * `hands.ts` (what a seat's tiles make), `draws.ts` (the wall), `settle.ts`
  * (results and payments) and `deal.ts` (dealing and rounds), all working on
  * the `draft.ts` copy. The turn itself is here:
- *   - the 144-tile Western deal or 136-tile Chinese deal; East starts at 14
- *     and discards first
+ *   - the 144-tile deal; East starts at 14 and discards first
  *   - flowers/seasons are bonuses replaced immediately; kong and bonus
- *     replacements come from the loose tiles (Western) or dead wall (Chinese)
+ *     replacements come from the loose tiles
  *   - claim precedence win > pung/kong > chow; a chow comes from the
  *     discarder's right or completes the hand
  *   - fishing is the announced state of needing one tile; it does not restrict

@@ -40,19 +40,17 @@ function arrangementsOf(id: string, groups: string[][]): { won: boolean; shown: 
   const pattern = PATTERNS.find((entry) => entry.id === id)!;
   const tiles = groups.flat();
   const shown: string[][][] = [];
-  for (const variant of ["western", "chinese"] as const) {
-    for (const seatWind of WINDS) {
-      let hand;
-      try {
-        hand = createHand({ concealed: tiles.join(" "), selfDrawn: true, seatWind, variant });
-      } catch {
-        return { won: false, shown }; // a fifth copy of a tile
-      }
-      const context = { shape: normalizeHand(hand), hand, isConcealed: isConcealed(hand), isSelfDrawn: true };
-      if (!pattern.match(context)) continue;
-      const arranged = arrangeConcealed(hand, pattern);
-      if (arranged !== null) shown.push(arranged);
+  for (const seatWind of WINDS) {
+    let hand;
+    try {
+      hand = createHand({ concealed: tiles.join(" "), selfDrawn: true, seatWind });
+    } catch {
+      return { won: false, shown }; // a fifth copy of a tile
     }
+    const context = { shape: normalizeHand(hand), hand, isConcealed: isConcealed(hand), isSelfDrawn: true };
+    if (!pattern.match(context)) continue;
+    const arranged = arrangeConcealed(hand, pattern);
+    if (arranged !== null) shown.push(arranged);
   }
   return { won: shown.length > 0, shown };
 }

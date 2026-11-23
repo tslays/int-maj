@@ -61,7 +61,6 @@ export function buildHand(
       selfDrawn: options.selfDrawn ?? false,
       seatWind: seatWindOf(state, seat),
       prevailingWind: state.prevailingWind,
-      variant: state.variant ?? "western",
     });
   } catch {
     return null;
@@ -127,7 +126,7 @@ export function exclusionsOf(state: GameState): readonly string[] {
 }
 
 /** Tournament/agreed special-hand filter (R105(7)-(8), R106). */
-export const ORDINARY_PATTERNS = new Set(["ordinary-mahjong", "chinese-ordinary"]);
+export const ORDINARY_PATTERNS = new Set(["ordinary-mahjong"]);
 
 export function allowedPattern(state: GameState, patternId: string, tier: Tier): boolean {
   if (isExcluded(exclusionsOf(state), patternId, tier)) return false;

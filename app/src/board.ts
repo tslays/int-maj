@@ -436,10 +436,10 @@ export class Board {
 
     // The wall first: where it stands decides how much lane the melds have.
     // Ordinary draws leave the open end; replacements leave the dead wall's
-    // end column, the one touching the break, and go on away from it. `used` is what the loose end has given up (a Chinese set
-    // also lacks its eight bonus tiles, and keeps a dead wall instead).
+    // end column, the one touching the break, and go on away from it. `used` is what the loose end has given up (a tournament
+    // set also lacks its eight bonus tiles).
     const w = payload.wall;
-    const used = Math.max(0, w.size - w.front - (w.remaining + w.loose + w.dead)) + (144 - w.size);
+    const used = Math.max(0, w.size - w.front - (w.remaining + w.loose)) + (144 - w.size);
     work.push(...this.setWall(w.front, used, w.loose, animated));
     this.lastPayload = payload;
     this.pilePoses = this.layoutPile(payload);

@@ -143,9 +143,7 @@ export function scoreHand(hand: Hand, options: ScoreOptions = {}): ScoreResult {
     // Buried Treasure with a pung is scored on the ground and doubles like any
     // calculated hand (I p. 32); only its all-chow form is the 10-point hand.
     const route = calculated.find((match) => match.pattern.id !== "buried-treasure") ?? buried;
-    if (route !== undefined && route.pattern.id === "chinese-ordinary" && nonScoring) {
-      candidates.push({ winning: route, ...miss, points: 10 });
-    } else if (route !== undefined) {
+    if (route !== undefined) {
       const score = calculateHand(hand, options);
       if (score !== null) {
         candidates.push({
@@ -291,7 +289,6 @@ function readingsOf(hand: Hand): Reading[] {
     sets: [...fixed, ...decomposition.sets.map(decompositionSet)],
     pair: decomposition.pair,
   }));
-  if (hand.variant === "chinese") return all;
   const legal = all.filter(
     (reading) => reading.sets.filter((set) => set.kind === "chow").length <= 1,
   );

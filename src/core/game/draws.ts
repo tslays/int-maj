@@ -1,6 +1,6 @@
 /**
- * Taking tiles from the wall: the live end, the loose tiles (Western) or the
- * dead wall (Chinese), and the immediate replacement of flowers and seasons.
+ * Taking tiles from the wall: the live end, the loose tiles, and the
+ * immediate replacement of flowers and seasons.
  */
 
 import { isBonus, parseTile } from "../tiles.ts";
@@ -11,7 +11,6 @@ import { finishDrawn } from "./settle.ts";
 
 /** Refill the loose pair from the replacement end of the wall. */
 export function refillLoose(draft: Draft): void {
-  if (draft.variant === "chinese") return;
   while (draft.wall.loose.length < 2 && draft.wall.front <= draft.wall.back) {
     draft.wall.loose.push(draft.wall.tiles[draft.wall.back]!);
     draft.wall.back -= 1;
@@ -21,17 +20,13 @@ export function refillLoose(draft: Draft): void {
 export function drawFrom(draft: Draft, end: "front" | "loose"): string | null {
   if (end === "front") {
     if (draft.wall.front > draft.wall.back) {
-      // The live wall is gone: the Western loose pair is drawn down last, so
-      // no tile is left over when the hand is drawn (I p. 21).
-      if (draft.variant === "chinese") return null;
+      // The live wall is gone: the loose pair is drawn down last, so no tile
+      // is left over when the hand is drawn (I p. 21).
       return draft.wall.loose.shift() ?? null;
     }
     const key = draft.wall.tiles[draft.wall.front]!;
     draft.wall.front += 1;
     return key;
-  }
-  if (draft.variant === "chinese") {
-    return draft.wall.dead?.pop() ?? null;
   }
   if (draft.wall.loose.length === 0) refillLoose(draft);
   const key = draft.wall.loose.shift();

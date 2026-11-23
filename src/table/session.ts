@@ -342,20 +342,17 @@ export interface StatePayload {
   readonly pond: readonly PondEntry[];
   /**
    * What is left of the wall. Counts only - the faces stay hidden: the live
-   * wall (ordinary draws), the loose pair lifted at the break and, in the
-   * Chinese game, the dead wall kept for kong replacements.
+   * wall (ordinary draws) and the loose pair lifted at the break.
    */
   readonly wall: {
     readonly remaining: number;
     readonly loose: number;
-    readonly dead: number;
     /** Tiles taken so far from the open end (the deal and ordinary draws). */
     readonly front: number;
-    /** Tiles in the whole set this hand: 144, or 136 in the Chinese game. */
+    /** Tiles in the whole set this hand: 144, or 136 at a tournament (no bonus tiles). */
     readonly size: number;
     /**
-     * Tiles still to be drawn by anyone: the live wall plus, in the Western
-     * game, the loose pair (I p. 21: a hand is drawn only once the wall is
+     * Tiles still to be drawn by anyone: the live wall plus the loose pair (I p. 21: a hand is drawn only once the wall is
      * used up, loose pair and all). The table's Wall counter shows this figure.
      */
     readonly draws: number;
@@ -621,7 +618,6 @@ export function statePayload(session: WebSession): StatePayload {
     wall: {
       remaining: view.wallRemaining,
       loose: session.state.wall.loose.length,
-      dead: session.state.wall.dead?.length ?? 0,
       front: session.state.wall.front,
       size: session.state.wall.tiles.length,
       draws: view.drawsLeft,

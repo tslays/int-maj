@@ -27,18 +27,16 @@ function fillings(sample: BookSample): string[][] {
 
 function matches(id: string, tiles: string[]): boolean {
   const pattern = PATTERN_BY_ID.get(id)!;
-  // "Own Wind" hands depend on the seat, the Chinese hand on the game played.
-  for (const variant of ["western", "chinese"] as const) {
-    for (const seatWind of WINDS) {
-      let hand;
-      try {
-        hand = createHand({ concealed: tiles.join(" "), selfDrawn: true, seatWind, variant });
-      } catch {
-        return false; // a fifth copy of a tile
-      }
-      const context = { shape: normalizeHand(hand), hand, isConcealed: isConcealed(hand), isSelfDrawn: true };
-      if (pattern.match(context)) return true;
+  // "Own Wind" hands depend on the seat.
+  for (const seatWind of WINDS) {
+    let hand;
+    try {
+      hand = createHand({ concealed: tiles.join(" "), selfDrawn: true, seatWind });
+    } catch {
+      return false; // a fifth copy of a tile
     }
+    const context = { shape: normalizeHand(hand), hand, isConcealed: isConcealed(hand), isSelfDrawn: true };
+    if (pattern.match(context)) return true;
   }
   return false;
 }
