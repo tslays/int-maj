@@ -360,13 +360,6 @@ export const SAMPLES: Readonly<Record<string, readonly BookSample[]>> = Object.f
   "buried-treasure": [I(38, "c2 c3 c4 | c3 c4 c5 | c6 c7 c8 | c6 c7 c8 | c9 c9")],
   "all-kong": [],
   "mixed-pung": [],
-  "chinese-ordinary": [
-    I(29, "dG dG dG | b2 b2 b2 | o2 o3 o4 | c6 c7 c8 | wN wN", {
-      note:
-        "The book's example of a completed hand held by North: the Green Dragon pung is exposed, " +
-        "and the middle 2 Bamboo is printed face down to mark a concealed pung.",
-    }),
-  ],
 });
 
 /** The pictures of one hand, primary book first; empty when neither book pictures it. */

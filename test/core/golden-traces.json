@@ -53,33 +53,6 @@
       "W robin self-drawn 500"
     ]
   },
-  "chinese-0": {
-    "hash": "c53145acc239fec50464b9730ae618e41d9b738ac00daf3c05bccd7d9aa0dc66",
-    "hands": 3,
-    "results": [
-      "N crazy-chows self-drawn 500",
-      "drawn",
-      "drawn"
-    ]
-  },
-  "chinese-1": {
-    "hash": "b376ebec130cfc3066e289dce87af45c02b552f8b3fff5e5496608ddeaeeb372",
-    "hands": 3,
-    "results": [
-      "drawn",
-      "drawn",
-      "E triple-knitting off S 500"
-    ]
-  },
-  "chinese-2": {
-    "hash": "890d666c43d89dd8b68b6bcd61e75cc80fb8acbe59675cdfba63900e139b0691",
-    "hands": 3,
-    "results": [
-      "drawn",
-      "drawn",
-      "S three-philosophers off E 1000"
-    ]
-  },
   "beginner-0": {
     "hash": "89be77a390aebb191393f3e3d597df18849111646a4b26fd859c29864967a46a",
     "hands": 3,

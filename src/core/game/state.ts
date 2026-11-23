@@ -10,16 +10,14 @@
  * is derived from the dealer rather than stored on each player.
  *
  * Wall layout (rules/RULES.md): `tiles` is the shuffled set. Ordinary draws
- * take `tiles[front++]`; Western replacements take `loose` (refilled from
- * `back`), Chinese kong replacements take `dead`. The live wall is exhausted
- * when `front > back`.
+ * take `tiles[front++]`; replacements take `loose` (refilled from `back`).
+ * The live wall is exhausted when `front > back`.
  *
  * Every field encodes a rule from rules/RULES.md:
  *   dealer / prevailingWind  round wind and dealer rotation
- *   wall.front / wall.back   live wall; loose pairs and the Chinese dead wall
+ *   wall.front / wall.back   live wall and loose pairs
  *   fishing                  announced state of needing one tile
  *   ledger                   payments that sum to zero
- *   variant                  Western (default) or Chinese
  *   eventSeq                 next event number for replay ordering
  */
 
@@ -191,14 +189,10 @@ export interface GameState {
     readonly stage: 0 | 1 | 2;
     readonly received: Partial<Record<Seat, readonly string[]>>;
   };
-  /** A drawn Western hand repeats the dealer only once. */
+  /** A drawn hand repeats the dealer only once. */
   readonly drawRepeatUsed?: boolean;
   /** Ground bonus (d), I p. 24: the seat that claimed East's first discard. */
   readonly firstDiscardClaimedBy?: Seat;
-  /** Western by default; the Chinese drawn hand keeps East and adds a kitty. */
-  readonly variant?: "western" | "chinese";
-  /** Stakes accumulated in the Chinese kitty. */
-  readonly kitty?: number;
   /** The next hand is a Goulash: no chow claims, no no-chow double. */
   readonly goulash?: boolean;
   /** Dice roll and East's chosen seat for the game, when the deal selected it. */
@@ -223,8 +217,6 @@ export interface GameState {
     readonly back: number;
     /** The loose tiles lifted at the break; replacements come from here. */
     readonly loose: readonly string[];
-    /** Chinese game: the last 14 tiles, used only for kong replacements. */
-    readonly dead?: readonly string[];
   };
   readonly turn: Seat;
   readonly phase: Phase;
@@ -274,13 +266,11 @@ export function wallRemaining(state: GameState): number {
 }
 
 /**
- * Tiles still to be drawn by anyone. In the Western game the loose pair is
- * part of the wall ("all tiles have been drawn", I p. 21), so it counts and is
- * drawn last; the Chinese game never uses its dead wall for ordinary draws.
+ * Tiles still to be drawn by anyone. The loose pair is part of the wall ("all
+ * tiles have been drawn", I p. 21), so it counts and is drawn last.
  */
 export function tilesLeft(state: GameState): number {
-  const loose = state.variant === "chinese" ? 0 : state.wall.loose.length;
-  return wallRemaining(state) + loose;
+  return wallRemaining(state) + state.wall.loose.length;
 }
 
 /** Effective tile count: physical tiles minus one per declared kong. */

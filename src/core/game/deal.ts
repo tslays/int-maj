@@ -2,9 +2,9 @@
  * Dealing: the first hand of a game, the next hand after a finished one, and
  * when a round and the game end.
  *
- *   - the 144-tile Western deal or 136-tile Chinese deal; East starts at 14
- *     and discards first
- *   - the Wind of the Round advances when East passes; a drawn Western hand
+ *   - the 144-tile deal (136 at a tournament, without the bonus tiles); East
+ *     starts at 14 and discards first
+ *   - the Wind of the Round advances when East passes; a drawn hand
  *     repeats East once and makes the next hand a Goulash with three chosen
  *     three-tile exchanges (R100-R104)
  */
@@ -34,7 +34,7 @@ export function dealHand(
   const rng = createRng(seed);
   for (let step = 0; step < rngSteps; step++) rng.next();
   const set =
-    draft.variant === "chinese" || draft.tournament === true
+    draft.tournament === true
       ? createTileSet().filter((tile) => !isBonus(tile))
       : createTileSet();
   const tiles = rng.shuffle(set).map(tileKey);
@@ -52,19 +52,8 @@ export function dealHand(
     seasons: [],
     discards: [],
   }));
-  if (draft.variant === "chinese") {
-    const dead = tiles.slice(tiles.length - 14);
-    draft.wall = {
-      tiles,
-      front: 0,
-      back: tiles.length - 14 - 1,
-      loose: [],
-      dead,
-    };
-  } else {
-    draft.wall = { tiles, front: 0, back: tiles.length - 1, loose: [] };
-    refillLoose(draft);
-  }
+  draft.wall = { tiles, front: 0, back: tiles.length - 1, loose: [] };
+  refillLoose(draft);
   draft.turn = dealer;
   draft.phase = "discard";
   draft.lastDiscard = null;
@@ -126,7 +115,6 @@ export function dealHand(
 
 export interface NewGameOptions {
   readonly dealer?: Seat;
-  readonly variant?: "western" | "chinese";
   readonly limit?: number;
   readonly settlement?: SettlementLevel;
   readonly tournament?: boolean;
@@ -191,8 +179,6 @@ export function newGame(seed: string | number, options: NewGameOptions = {}): Ap
     goulash: options.goulash === true,
     goulashPool: options.goulashPool ?? 0,
     drawRepeatUsed: false,
-    variant: options.variant ?? "western",
-    kitty: 0,
     players: [],
     wall: { tiles: [], front: 0, back: -1 },
     turn: dealer,

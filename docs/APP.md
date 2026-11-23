@@ -417,8 +417,7 @@ applies. The rail on the left filters by:
   hand the book files under several headings is under each. The transcription
   is `src/core/patterns/reference.ts`. All Kong and Mixed Pung (Illustrated
   p. 30, not in the synopsis) are filed under Pungs & Kongs by composition;
-  Buried Treasure and the Chinese ordinary hand have no heading and sit under
-  "Other". A hand with two scorings (Big Robert: limit or half limit by its
+  Buried Treasure has no heading and sits under "Other". A hand with two scorings (Big Robert: limit or half limit by its
   numbers) is one card, whose corner gives both values; its sheet has a line
   per scoring. The closest-hands panel reports it once, at the scoring it is
   nearest to.

@@ -4,10 +4,10 @@
  *
  * A fixed set of seeded games is played by the table bots (`chooseAction`
  * over each seat's own `viewFor`, as on the web table), three hands per game,
- * across the house rules that change the engine's path: Standard and Chinese
- * mode, the settlement levels, tournament play and the Goulash. Each game's
- * full event stream, final ledger and hand results are hashed and compared
- * with `golden-traces.json`. (A random policy is cheaper, but its hands all
+ * across the house rules that change the engine's path: the settlement
+ * levels, tournament play and the Goulash. Each game's full event stream,
+ * final ledger and hand results are hashed and compared with
+ * `golden-traces.json`. (A random policy is cheaper, but its hands all
  * end drawn and never reach scoring, so it would prove little.)
  *
  * The bots take about a second a hand, so `npm test` plays only the QUICK
@@ -49,7 +49,7 @@ import { GameStore, statePayload, type SessionSnapshot, type StatePayload } from
 const UPDATE = process.env["UPDATE_GOLDEN"] === "1";
 /** `npm run golden` (or an update) plays every game; `npm test` only QUICK. */
 const ALL = UPDATE || process.env["GOLDEN_ALL"] === "1";
-const QUICK = new Set(["standard-0", "chinese-0"]);
+const QUICK = new Set(["standard-0", "goulash-0"]);
 const GOLDEN = new URL("./golden-traces.json", import.meta.url);
 const SAVE_FIXTURE = new URL("./fixtures/save-v1.json", import.meta.url);
 const ROOM_FIXTURE = new URL("./fixtures/room-v1.json", import.meta.url);
@@ -65,11 +65,6 @@ interface GoldenGame {
 
 const GAMES: readonly GoldenGame[] = [
   ...[0, 1, 2, 3, 4, 5].map((n) => ({ name: `standard-${n}`, seed: `golden-standard-${n}`, options: {} })),
-  ...[0, 1, 2].map((n) => ({
-    name: `chinese-${n}`,
-    seed: `golden-chinese-${n}`,
-    options: { variant: "chinese" } as NewGameOptions,
-  })),
   ...[0, 1].map((n) => ({
     name: `beginner-${n}`,
     seed: `golden-beginner-${n}`,

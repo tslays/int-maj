@@ -129,7 +129,7 @@ The reducer is six modules, each importing only the ones above it:
 | `draft.ts` | the mutable working copy `apply` changes, the result types, tile-key helpers |
 | `hands.ts` | what a seat's tiles make: allowed patterns, complete hands, waits, fishing values, the claims a discard opens |
 | `settle.ts` | ending a hand: the result, payments at each settlement level, penalties, `ledgerTotals` |
-| `draws.ts` | taking tiles: the live end, the loose tiles or dead wall, bonus replacement |
+| `draws.ts` | taking tiles: the live end, the loose tiles, bonus replacement |
 | `deal.ts` | `newGame`, `nextHand`, the deal itself, when a round and the game end |
 | `reduce.ts` | `apply` and one handler per action; claim resolution; the Goulash exchange |
 
@@ -153,7 +153,7 @@ Actions, one decision by one seat:
   full meld in `tiles` so each chow variant is distinct.
 - `DeclareFishing` — announce the wait when one tile from mah jong.
 - `ConcealedKong` — four copies from your hand, replacement from the loose
-  tiles (Western) or the dead wall (Chinese).
+  tiles.
 - `AddedKong` — the fourth tile onto your own exposed or concealed pung.
 - `Pass` — decline a claim or a fishing announcement.
 - `Win` — `self-drawn`, or `on-discard` (sugar for the mahjong claim).

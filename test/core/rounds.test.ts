@@ -165,21 +165,6 @@ describe("drawn hands", () => {
     assert.equal(next.goulash, true);
   });
 
-  it("adds to the kitty and keeps East in the Chinese drawn hand", () => {
-    const drawn = fixture({
-      dealer: "E",
-      variant: "chinese",
-      kitty: 2,
-      wall: [],
-      phase: "draw",
-      turn: "S",
-    });
-    const result = play(drawn, { type: "Draw", seat: "S" }).state;
-    assert.equal(result.kitty, 3);
-    assert.equal(result.result?.goulash, false);
-    assert.equal(result.result?.nextDealer, "E");
-  });
-
   it("offers the right-hand player a chow in a Goulash; the finished hand decides (R-102)", () => {
     const state = fixture({
       goulash: true,
