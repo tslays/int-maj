@@ -9,7 +9,7 @@
  * session untouched.
  *
  * The bots are driven by the same pure policy as the console table
- * (`chooseAction` over `viewFor`), so the web table introduces no new game
+ * (the style's bot over `viewFor`), so the web table introduces no new game
  * logic. Every action, human or bot, is recorded as a replay step; undo drops
  * the previous human decision and replays from the seed, exactly like
  * the console table (`src/cli/console.ts`).
@@ -19,9 +19,9 @@
 import "../core/styles/index.ts";
 import { checkHand, summarizeMatch, type MatchSummary } from "../core/styles/western/check.ts";
 import { tileKey } from "../core/kernel/tiles.ts";
-import { DEFAULT_STYLE, isStyleId, styleOf, type StyleId } from "../core/kernel/style.ts";
+import { DEFAULT_STYLE, isStyleId, styleFor, styleOf, type StyleId } from "../core/kernel/style.ts";
 import { decisionOf, type Action } from "../core/kernel/game/actions.ts";
-import { chooseAction, DEFAULT_BOT_LEVEL, type BotLevel } from "../core/styles/western/game/bot.ts";
+import { DEFAULT_BOT_LEVEL, type BotLevel } from "../core/kernel/game/bot-level.ts";
 import { closestWithPins, handIndex, type ClosestHand, type HintOptions, type PinnedHand } from "../core/styles/western/game/closest.ts";
 import type { Event } from "../core/kernel/game/events.ts";
 import { isApplyError } from "../core/kernel/game/draft.ts";
@@ -443,7 +443,7 @@ function botStep(
   if (session.state.phase === "finished") return null;
   if (humans.some((seat) => viewFor(session.state, seat).legalActions.length > 0)) return null;
   const actor = session.state.turn;
-  const action = chooseAction(viewFor(session.state, actor), actor, level);
+  const action = styleFor(session.state).bot(viewFor(session.state, actor), actor, level);
   if (action === null) return null;
   const result = apply(session.state, action);
   if (isApplyError(result)) {

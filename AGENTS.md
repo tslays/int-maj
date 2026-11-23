@@ -98,6 +98,10 @@ src/core/     the rules engine: pure and deterministic; index.ts and
       game/     hands, settle, extras (fishing, Goulash, reshuffle, false
                 Mah Jong), closest and odds (hints), describe, bot and
                 bot/ (plan, targets)
+    singapore/  the Singapore style (not yet offered to players): index.ts
+                (`singaporeStyle`), options (house rules), hand-state, tai,
+                play (claims, wins, settlement), payments (instant),
+                liability (paying for all), bot
 src/table/    the table service: sessions, bots, saving, `routeApi`
 src/worker/   the Cloudflare Workers: files a problem report as a GitHub issue,
               hosts online rooms (room-object, in its own Worker), and keeps

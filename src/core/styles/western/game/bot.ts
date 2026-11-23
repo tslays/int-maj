@@ -34,6 +34,7 @@
  * stays deterministic: the same view at the same level gives the same action.
  */
 
+import { BOT_LEVELS, DEFAULT_BOT_LEVEL, isBotLevel, type BotLevel } from "../../../kernel/game/bot-level.ts";
 import type { Action } from "../../../kernel/game/actions.ts";
 import { seatIndex, SEATS, type Seat } from "../../../kernel/game/state.ts";
 import type { GameView } from "../../../kernel/game/view.ts";
@@ -81,14 +82,7 @@ export function temperamentOf(seat: Seat): Temperament {
   return TEMPERAMENTS[seatIndex(seat)]!;
 }
 
-/** How well the bots play. A table preference, never a rule. */
-export const BOT_LEVELS = ["easy", "medium", "hard"] as const;
-export type BotLevel = (typeof BOT_LEVELS)[number];
-export const DEFAULT_BOT_LEVEL: BotLevel = "hard";
-
-export function isBotLevel(value: unknown): value is BotLevel {
-  return typeof value === "string" && (BOT_LEVELS as readonly string[]).includes(value);
-}
+export { BOT_LEVELS, DEFAULT_BOT_LEVEL, isBotLevel, type BotLevel };
 
 /** What a level changes on top of a seat's temperament. */
 interface Skill {

@@ -19,6 +19,8 @@ import type { ClaimRecord, GameState, Seat } from "./game/state.ts";
 import type { ApplyError, Draft, Emit } from "./game/draft.ts";
 import type { Event } from "./game/events.ts";
 import type { NewGameOptions } from "./game/deal.ts";
+import type { GameView } from "./game/view.ts";
+import type { BotLevel } from "./game/bot-level.ts";
 
 export const STYLES = ["western", "singapore"] as const;
 export type StyleId = (typeof STYLES)[number];
@@ -153,6 +155,10 @@ export interface Style {
   applyExtra(draft: Draft, action: Action, events: Event[], emit: Emit): ApplyError | null | undefined;
   /** The style's fields of a seat's view. */
   viewExtras(state: GameState, seat: Seat): StyleViewExtras;
+
+  // Advisory ------------------------------------------------------------------
+  /** The bot's choice for `seat`, from its own view only; null when it has no action. */
+  bot(view: GameView, seat: Seat, level?: BotLevel): Action | null;
 }
 
 const registry = new Map<StyleId, Style>();

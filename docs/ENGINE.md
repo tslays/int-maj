@@ -106,6 +106,14 @@ the whole win; a fresh tile konged with 7 or fewer left pays the whole kong.
 Eight flowers win at once, and seven win on the eighth (S-035); the kernel
 lets `onBonusExposed` end the hand.
 
+Bots (`bot.ts`, `Style.bot`): a greedy policy from the seat's own view. It
+always wins and kongs; it pongs dragons, winds of value and tiles a triplets
+or one-suit plan wants, and chows sparingly. It throws the tile its hand needs
+least. Medium and hard also avoid discards that complete an opponent's
+high-risk display; hard also avoids fresh tiles with 7 or fewer left. The
+table, rooms and scenarios ask `styleFor(state).bot`; `npm run bot-duel --
+<hands> <challenger> <field> <prefix> --style=singapore` measures it.
+
 Not yet modelled: the paying-for-all cases measured in exposed tai, the
 hidden eighth flower (S-036), a Thirteen Wonders robbing a concealed kong,
 the Heavenly Hand, and the H-6 option to kong the last tile. Singapore is not
