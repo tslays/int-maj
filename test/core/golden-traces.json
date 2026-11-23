@@ -1,0 +1,164 @@
+{
+  "standard-0": {
+    "hash": "0e9382d7551999aeaf341fd7bbc67e9f32eead3ff43d50e1d4151baf6f4330c6",
+    "hands": 3,
+    "results": [
+      "E dragons-run self-drawn 1500",
+      "drawn (goulash)",
+      "E crazy-chows off W 500"
+    ]
+  },
+  "standard-1": {
+    "hash": "c63ff557848fe577d6948071b6400ceb92d7ee86c5394e14f0d3cd88840342d5",
+    "hands": 3,
+    "results": [
+      "S windy-chow off E 500",
+      "drawn (goulash)",
+      "E apple-blossom off N 1000"
+    ]
+  },
+  "standard-2": {
+    "hash": "b438423c7ed0e70cb7300f54aef6b81ca8301d7b0f9ae50ff7adb595e9076e2d",
+    "hands": 3,
+    "results": [
+      "drawn (goulash)",
+      "S professors off E 500",
+      "W five-odd-honours self-drawn 500"
+    ]
+  },
+  "standard-3": {
+    "hash": "8c0f64f48ce6ad69b0c1c3a6a5eb4c1118bf2b4014651960135598875f0b23f4",
+    "hands": 3,
+    "results": [
+      "drawn (goulash)",
+      "N crazy-chows off S 500",
+      "drawn (goulash)"
+    ]
+  },
+  "standard-4": {
+    "hash": "4726bddc44b054f1d5bd2373e99237b8e132311b0507e532bb6f679b821d4fe7",
+    "hands": 3,
+    "results": [
+      "drawn (goulash)",
+      "drawn (goulash)",
+      "E crazy-chows off W 500"
+    ]
+  },
+  "standard-5": {
+    "hash": "83b983371471d225e773247b1dd8a3508cc37f010492f5a390488a36b87ce2b4",
+    "hands": 3,
+    "results": [
+      "S crazy-chows off N 500",
+      "S crazy-chows off W 500",
+      "W robin self-drawn 500"
+    ]
+  },
+  "chinese-0": {
+    "hash": "c53145acc239fec50464b9730ae618e41d9b738ac00daf3c05bccd7d9aa0dc66",
+    "hands": 3,
+    "results": [
+      "N crazy-chows self-drawn 500",
+      "drawn",
+      "drawn"
+    ]
+  },
+  "chinese-1": {
+    "hash": "b376ebec130cfc3066e289dce87af45c02b552f8b3fff5e5496608ddeaeeb372",
+    "hands": 3,
+    "results": [
+      "drawn",
+      "drawn",
+      "E triple-knitting off S 500"
+    ]
+  },
+  "chinese-2": {
+    "hash": "890d666c43d89dd8b68b6bcd61e75cc80fb8acbe59675cdfba63900e139b0691",
+    "hands": 3,
+    "results": [
+      "drawn",
+      "drawn",
+      "S three-philosophers off E 1000"
+    ]
+  },
+  "beginner-0": {
+    "hash": "89be77a390aebb191393f3e3d597df18849111646a4b26fd859c29864967a46a",
+    "hands": 3,
+    "results": [
+      "drawn (goulash)",
+      "E crazy-chows off S 500",
+      "drawn (goulash)"
+    ]
+  },
+  "beginner-1": {
+    "hash": "237616e4300fdee40c89813fd62484f35a158b16575d706f407fd9e22af9cb7b",
+    "hands": 3,
+    "results": [
+      "drawn (goulash)",
+      "S crazy-chows off N 500",
+      "E crazy-chows off W 500"
+    ]
+  },
+  "advanced-0": {
+    "hash": "9d5394a9a01334ed86a0ff7482f1b95fcbc44dde8a7ade7d3e6e735f66caf5e5",
+    "hands": 3,
+    "results": [
+      "W big-robert off E 1000",
+      "N crazy-chows self-drawn 500",
+      "drawn (goulash)"
+    ]
+  },
+  "advanced-1": {
+    "hash": "cfd3861c5da853ecde25d41da5d41007292ca414f8d058efdd3509437ec91392",
+    "hands": 3,
+    "results": [
+      "drawn (goulash)",
+      "N little-brother off E 500",
+      "E robin self-drawn 500"
+    ]
+  },
+  "tournament-0": {
+    "hash": "c2c447da22a7e042014af0e4286d872dc841b3b46f67f74299227b3949090410",
+    "hands": 3,
+    "results": [
+      "W windy-chow off N 500",
+      "E crazy-chows off N 500",
+      "N three-philosophers off S 1000"
+    ]
+  },
+  "tournament-1": {
+    "hash": "0af6a18648c898819e6e8f3496bc8b9ba96cdfead43bf1f216956c0a7116d63d",
+    "hands": 3,
+    "results": [
+      "drawn",
+      "S triple-knitting self-drawn 500",
+      "E crazy-chows off S 500"
+    ]
+  },
+  "goulash-0": {
+    "hash": "d2287191520541188cf2180d92105c689587c2b42e83bb7ff82c55e7ed0ce854",
+    "hands": 3,
+    "results": [
+      "S crazy-chows off N 500",
+      "W windy-chow self-drawn 500",
+      "W windy-chow off E 500"
+    ]
+  },
+  "goulash-1": {
+    "hash": "cc1f3f6cb326914b0a8b0f3a371882d831e7779b2d0decc95555cd36e1a99954",
+    "hands": 3,
+    "results": [
+      "S five-odd-honours off W 500",
+      "drawn (goulash)",
+      "E three-philosophers off N 1000"
+    ]
+  },
+  "goulash-2": {
+    "hash": "07577df8c60c33d4a5fbf1807724ec2cf70551b3a95901e2043f06dfd7059adc",
+    "hands": 3,
+    "results": [
+      "drawn (goulash)",
+      "N professors off W 500",
+      "drawn (goulash)"
+    ]
+  }
+}

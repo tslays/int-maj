@@ -1,0 +1,641 @@
+{
+  "note": "A v1 online room snapshot made before the kernel/style split; it must keep restoring.",
+  "snapshot": {
+    "version": 1,
+    "code": "GOLD",
+    "settings": {
+      "houseRules": {
+        "handSet": "all",
+        "goulashNoHalfLimit": true,
+        "winNeedsFish": false
+      },
+      "botLevel": "hard",
+      "turnSeconds": 15
+    },
+    "players": {
+      "E": {
+        "name": "East",
+        "token": "golden-token-east"
+      }
+    },
+    "ready": [
+      "E"
+    ],
+    "game": {
+      "version": 1,
+      "seed": "golden-save",
+      "steps": [
+        {
+          "type": "Discard",
+          "seat": "E",
+          "tile": "b3"
+        },
+        {
+          "type": "Draw",
+          "seat": "S"
+        },
+        {
+          "type": "Discard",
+          "seat": "S",
+          "tile": "wW"
+        },
+        {
+          "type": "Draw",
+          "seat": "W"
+        },
+        {
+          "type": "Discard",
+          "seat": "W",
+          "tile": "o8"
+        },
+        {
+          "type": "Draw",
+          "seat": "N"
+        },
+        {
+          "type": "Discard",
+          "seat": "N",
+          "tile": "c2"
+        },
+        {
+          "type": "Draw",
+          "seat": "E"
+        },
+        {
+          "type": "Discard",
+          "seat": "E",
+          "tile": "o9"
+        },
+        {
+          "type": "Draw",
+          "seat": "S"
+        },
+        {
+          "type": "Discard",
+          "seat": "S",
+          "tile": "wN"
+        },
+        {
+          "type": "Draw",
+          "seat": "W"
+        },
+        {
+          "type": "Discard",
+          "seat": "W",
+          "tile": "c8"
+        },
+        {
+          "type": "Pass",
+          "seat": "E"
+        },
+        {
+          "type": "Draw",
+          "seat": "N"
+        },
+        {
+          "type": "Discard",
+          "seat": "N",
+          "tile": "b6"
+        },
+        {
+          "type": "Draw",
+          "seat": "E"
+        },
+        {
+          "type": "Discard",
+          "seat": "E",
+          "tile": "c1"
+        },
+        {
+          "type": "Draw",
+          "seat": "S"
+        },
+        {
+          "type": "Discard",
+          "seat": "S",
+          "tile": "c3"
+        },
+        {
+          "type": "Draw",
+          "seat": "W"
+        },
+        {
+          "type": "Discard",
+          "seat": "W",
+          "tile": "c9"
+        },
+        {
+          "type": "Draw",
+          "seat": "N"
+        },
+        {
+          "type": "Discard",
+          "seat": "N",
+          "tile": "o7"
+        },
+        {
+          "type": "Pass",
+          "seat": "E"
+        },
+        {
+          "type": "Draw",
+          "seat": "E"
+        },
+        {
+          "type": "Discard",
+          "seat": "E",
+          "tile": "c8"
+        },
+        {
+          "type": "Pass",
+          "seat": "S"
+        },
+        {
+          "type": "Draw",
+          "seat": "S"
+        },
+        {
+          "type": "Discard",
+          "seat": "S",
+          "tile": "o7"
+        },
+        {
+          "type": "Pass",
+          "seat": "W"
+        },
+        {
+          "type": "Draw",
+          "seat": "W"
+        },
+        {
+          "type": "Discard",
+          "seat": "W",
+          "tile": "c9"
+        },
+        {
+          "type": "Draw",
+          "seat": "N"
+        },
+        {
+          "type": "Discard",
+          "seat": "N",
+          "tile": "o5"
+        },
+        {
+          "type": "Pass",
+          "seat": "E"
+        },
+        {
+          "type": "Draw",
+          "seat": "E"
+        },
+        {
+          "type": "Discard",
+          "seat": "E",
+          "tile": "b3"
+        },
+        {
+          "type": "Draw",
+          "seat": "S"
+        },
+        {
+          "type": "Discard",
+          "seat": "S",
+          "tile": "b5"
+        },
+        {
+          "type": "Draw",
+          "seat": "W"
+        },
+        {
+          "type": "Discard",
+          "seat": "W",
+          "tile": "wS"
+        },
+        {
+          "type": "Draw",
+          "seat": "N"
+        },
+        {
+          "type": "Discard",
+          "seat": "N",
+          "tile": "wN"
+        },
+        {
+          "type": "Draw",
+          "seat": "E"
+        },
+        {
+          "type": "Discard",
+          "seat": "E",
+          "tile": "c8"
+        },
+        {
+          "type": "Pass",
+          "seat": "S"
+        },
+        {
+          "type": "Draw",
+          "seat": "S"
+        },
+        {
+          "type": "Discard",
+          "seat": "S",
+          "tile": "wS"
+        },
+        {
+          "type": "Draw",
+          "seat": "W"
+        },
+        {
+          "type": "Discard",
+          "seat": "W",
+          "tile": "b7"
+        },
+        {
+          "type": "Pass",
+          "seat": "S"
+        },
+        {
+          "type": "Draw",
+          "seat": "N"
+        },
+        {
+          "type": "Discard",
+          "seat": "N",
+          "tile": "dW"
+        },
+        {
+          "type": "Draw",
+          "seat": "E"
+        },
+        {
+          "type": "Discard",
+          "seat": "E",
+          "tile": "c1"
+        },
+        {
+          "type": "Draw",
+          "seat": "S"
+        },
+        {
+          "type": "Discard",
+          "seat": "S",
+          "tile": "b9"
+        },
+        {
+          "type": "Draw",
+          "seat": "W"
+        },
+        {
+          "type": "Discard",
+          "seat": "W",
+          "tile": "b8"
+        }
+      ],
+      "humanSteps": [
+        0,
+        7,
+        8,
+        13,
+        16,
+        17,
+        24,
+        25,
+        26,
+        35,
+        36,
+        37,
+        44,
+        45,
+        54,
+        55
+      ],
+      "excludedHands": [
+        "rule:goulash-no-half-limit"
+      ],
+      "firstDealer": "E",
+      "dealtByDice": true,
+      "handStart": {
+        "step": 0,
+        "state": {
+          "version": 1,
+          "seed": "golden-save",
+          "rngSteps": 143,
+          "handNumber": 1,
+          "dealer": "E",
+          "prevailingWind": "E",
+          "roundDealer": "E",
+          "gameOver": false,
+          "limit": 1000,
+          "settlement": "intermediate",
+          "tournament": false,
+          "recentSpecialHands": [],
+          "goulash": false,
+          "goulashPool": 0,
+          "drawRepeatUsed": false,
+          "variant": "western",
+          "kitty": 0,
+          "players": [
+            {
+              "seat": "E",
+              "hand": [
+                "b3",
+                "b3",
+                "b6",
+                "c1",
+                "c1",
+                "c5",
+                "c6",
+                "c8",
+                "c9",
+                "o4",
+                "o6",
+                "o9",
+                "dG",
+                "dW"
+              ],
+              "melds": [],
+              "flowers": [
+                "f4"
+              ],
+              "seasons": [
+                "s4"
+              ],
+              "discards": []
+            },
+            {
+              "seat": "S",
+              "hand": [
+                "b7",
+                "b7",
+                "b7",
+                "b8",
+                "b9",
+                "c3",
+                "c6",
+                "c7",
+                "o2",
+                "o4",
+                "o5",
+                "wW",
+                "wN"
+              ],
+              "melds": [],
+              "flowers": [],
+              "seasons": [],
+              "discards": []
+            },
+            {
+              "seat": "W",
+              "hand": [
+                "b2",
+                "b4",
+                "b7",
+                "b8",
+                "c3",
+                "c9",
+                "o8",
+                "o8",
+                "o9",
+                "wE",
+                "wE",
+                "dR",
+                "dW"
+              ],
+              "melds": [],
+              "flowers": [],
+              "seasons": [
+                "s1"
+              ],
+              "discards": []
+            },
+            {
+              "seat": "N",
+              "hand": [
+                "b1",
+                "b2",
+                "b3",
+                "b6",
+                "c1",
+                "c2",
+                "c2",
+                "c4",
+                "o5",
+                "o7",
+                "wW",
+                "dR",
+                "dR"
+              ],
+              "melds": [],
+              "flowers": [],
+              "seasons": [],
+              "discards": []
+            }
+          ],
+          "wall": {
+            "tiles": [
+              "c1",
+              "b3",
+              "dW",
+              "c8",
+              "o5",
+              "wN",
+              "b8",
+              "b7",
+              "dW",
+              "b8",
+              "b2",
+              "c9",
+              "c2",
+              "c1",
+              "b3",
+              "c4",
+              "o4",
+              "o6",
+              "c6",
+              "s4",
+              "b7",
+              "wW",
+              "c6",
+              "c7",
+              "dR",
+              "wE",
+              "wE",
+              "b7",
+              "b1",
+              "dR",
+              "dR",
+              "wW",
+              "f4",
+              "b3",
+              "dG",
+              "c9",
+              "b7",
+              "o4",
+              "o2",
+              "c3",
+              "o8",
+              "o9",
+              "s1",
+              "b4",
+              "o5",
+              "b6",
+              "c2",
+              "o7",
+              "b6",
+              "b9",
+              "o8",
+              "b2",
+              "c1",
+              "b5",
+              "wE",
+              "o3",
+              "c8",
+              "o3",
+              "c8",
+              "o1",
+              "o8",
+              "c8",
+              "wS",
+              "b4",
+              "c4",
+              "o7",
+              "c9",
+              "wW",
+              "o6",
+              "c5",
+              "dG",
+              "wN",
+              "b8",
+              "wS",
+              "c4",
+              "dW",
+              "dR",
+              "f1",
+              "o1",
+              "o2",
+              "c7",
+              "b4",
+              "dG",
+              "c7",
+              "dG",
+              "s2",
+              "o9",
+              "c7",
+              "b5",
+              "o1",
+              "wN",
+              "c6",
+              "b6",
+              "b1",
+              "o8",
+              "c1",
+              "b8",
+              "f2",
+              "wW",
+              "c3",
+              "o3",
+              "o4",
+              "s3",
+              "o1",
+              "o2",
+              "b1",
+              "c5",
+              "b5",
+              "f3",
+              "c4",
+              "b2",
+              "c9",
+              "b9",
+              "o7",
+              "c5",
+              "o6",
+              "o2",
+              "o5",
+              "c2",
+              "b9",
+              "b6",
+              "o5",
+              "c3",
+              "wS",
+              "dW",
+              "b5",
+              "b4",
+              "b3",
+              "o9",
+              "wS",
+              "c2",
+              "b2",
+              "b1",
+              "wN",
+              "o7",
+              "wE",
+              "o6",
+              "o4",
+              "c6",
+              "o3",
+              "b9",
+              "c3",
+              "c5",
+              "o9"
+            ],
+            "front": 53,
+            "back": 139,
+            "loose": [
+              "b9"
+            ]
+          },
+          "turn": "E",
+          "phase": "discard",
+          "lastDiscard": null,
+          "claimWindow": null,
+          "fishing": [],
+          "ledger": [],
+          "eventSeq": 7,
+          "lastDraw": null,
+          "result": null,
+          "seatSelection": {
+            "rolls": {
+              "E": 8,
+              "S": 4,
+              "W": 5,
+              "N": 7
+            },
+            "dealer": "E",
+            "throws": [
+              {
+                "E": [
+                  4,
+                  4
+                ],
+                "S": [
+                  2,
+                  2
+                ],
+                "W": [
+                  4,
+                  1
+                ],
+                "N": [
+                  6,
+                  1
+                ]
+              }
+            ]
+          },
+          "excludedHands": [
+            "rule:goulash-no-half-limit"
+          ]
+        },
+        "scoresBefore": {
+          "E": 0,
+          "S": 0,
+          "W": 0,
+          "N": 0
+        }
+      }
+    }
+  },
+  "payload": "eff7a9e2b5f8ea90cfb4188d3d6949fe50911989da7dbc605ef740f22869746e"
+}
