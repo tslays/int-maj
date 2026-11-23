@@ -15,6 +15,8 @@
  * the console table (`src/cli/console.ts`).
  */
 
+// Registers the styles: this module runs the turn engine directly.
+import "../core/styles/index.ts";
 import { checkHand, summarizeMatch, type MatchSummary } from "../core/styles/western/check.ts";
 import { tileKey } from "../core/kernel/tiles.ts";
 import { decisionOf, type Action } from "../core/kernel/game/actions.ts";

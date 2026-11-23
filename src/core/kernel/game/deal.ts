@@ -2,18 +2,15 @@
  * Dealing: the first hand of a game, the next hand after a finished one, and
  * when a round and the game end.
  *
- *   - the 144-tile deal (136 at a tournament, without the bonus tiles); East
- *     starts at 14 and discards first
- *   - the Wind of the Round advances when East passes; a drawn hand
- *     repeats East once and makes the next hand a Goulash with three chosen
- *     three-tile exchanges (R100-R104)
+ *   - the style's tile set is shuffled and dealt; East starts at 14 and
+ *     discards first; bonus tiles dealt are replaced at once
+ *   - the Wind of the Round advances when the deal returns to the seat that
+ *     opened the round; who deals next is the style's (`result.nextDealer`)
  */
 
-import { isStyleId, type StyleId } from "../style.ts";
-import { DEFAULT_LIMIT } from "../../styles/western/score.ts";
+import { DEFAULT_STYLE, getStyle, isStyleId, styleFor, type StyleId } from "../style.ts";
 import { isBonus, parseTile, WINDS, tileKey, type Wind } from "../tiles.ts";
 import { createRng } from "../rng.ts";
-import { createTileSet } from "../tiles.ts";
 import type { Event } from "./events.ts";
 import { SEATS, type SettlementLevel, type GameState, type Seat } from "./state.ts";
 import { type ApplyOk, type Draft, type Emit, draftOf, draftPlayer, sortKeys } from "./draft.ts";
@@ -32,12 +29,10 @@ export function dealHand(
   events: Event[],
   emit: Emit,
 ): void {
+  const style = styleFor(draft);
   const rng = createRng(seed);
   for (let step = 0; step < rngSteps; step++) rng.next();
-  const set =
-    draft.tournament === true
-      ? createTileSet().filter((tile) => !isBonus(tile))
-      : createTileSet();
+  const set = style.tileSet(draft);
   const tiles = rng.shuffle(set).map(tileKey);
   const stepsAfter = rngSteps + (tiles.length - 1);
 
@@ -59,12 +54,10 @@ export function dealHand(
   draft.phase = "discard";
   draft.lastDiscard = null;
   draft.claimWindow = null;
-  draft.fishing = [];
-  delete draft.fishOffered;
+  style.resetHand(draft);
   draft.ledger = [];
   draft.lastDraw = null;
   draft.result = null;
-  delete draft.goulashLast;
 
   // Four tiles at a time for three rounds (12 each), then one each, then
   // East's extra tile: East starts at 14 and discards first (I p. 18).
@@ -97,7 +90,7 @@ export function dealHand(
         continue;
       }
       player.hand.splice(index, 1);
-      const replacement = replaceBonus(draft, seat, key, events, emit);
+      const replacement = replaceBonus(draft, seat, key, events, emit, true);
       if (replacement === null) return;
       player.hand.push(replacement);
       player.hand.splice(0, player.hand.length, ...sortKeys(player.hand));
@@ -105,13 +98,7 @@ export function dealHand(
     }
   }
 
-  if (draft.goulash === true) {
-    draft.phase = "exchange";
-    draft.turn = dealer;
-    draft.goulashStage = 0;
-    draft.goulashPicks = {};
-    draft.lastDraw = null;
-  }
+  style.afterDeal(draft, events, emit);
 }
 
 export interface NewGameOptions {
@@ -158,9 +145,8 @@ export function newGame(seed: string | number, options: NewGameOptions = {}): Ap
   if (options.style !== undefined && !isStyleId(options.style)) {
     throw new Error(`unknown style: ${String(options.style)}`);
   }
-  if (options.specialHands !== undefined && options.specialHands.length > 14) {
-    throw new Error("at most fourteen special hands may be selected");
-  }
+  const style = getStyle(options.style ?? DEFAULT_STYLE);
+  style.checkOptions(options);
   const selected = options.dealer === undefined ? rollForSeats(seed) : null;
   const dealer = options.dealer ?? selected!.dealer;
   const events: Event[] = [];
@@ -178,13 +164,7 @@ export function newGame(seed: string | number, options: NewGameOptions = {}): Ap
     prevailingWind: "E" as Wind,
     roundDealer: dealer,
     gameOver: false,
-    limit: options.tournament === true ? 1000 : (options.limit ?? DEFAULT_LIMIT),
-    settlement: options.settlement ?? "intermediate",
-    tournament: options.tournament === true,
-    recentSpecialHands: [],
-    goulash: options.goulash === true,
-    goulashPool: options.goulashPool ?? 0,
-    drawRepeatUsed: false,
+    ...style.initialState(options),
     players: [],
     wall: { tiles: [], front: 0, back: -1 },
     turn: dealer,
@@ -199,11 +179,7 @@ export function newGame(seed: string | number, options: NewGameOptions = {}): Ap
   } as unknown as Draft;
   if (selected !== null) draft.seatSelection = selected;
   if (options.style !== undefined) draft.style = options.style;
-  if (options.specialHands !== undefined) draft.specialHands = [...options.specialHands];
-  if (options.excludedHands !== undefined && options.excludedHands.length > 0) {
-    draft.excludedHands = [...options.excludedHands];
-  }
-  if (options.goulashJokers !== undefined) draft.goulashJokers = options.goulashJokers;
+  style.configureGame(draft, options);
   dealHand(draft, seed, 0, dealer, 1, events, emit);
   draft.eventSeq = seq;
   return { state: draft as GameState, events };
@@ -233,8 +209,7 @@ export function nextHand(state: GameState, options: NextHandOptions = {}): Apply
     draft.prevailingWind = WINDS[WINDS.indexOf(state.prevailingWind) + 1]!;
     draft.roundDealer = dealer;
   }
-  draft.drawRepeatUsed = state.result.kind === "drawn" && dealer === state.dealer;
-  draft.goulash = state.result.goulash === true;
+  styleFor(state).beforeNextDeal(draft, state);
   const events: Event[] = [];
   let seq = state.eventSeq;
   const emit: Emit = (event) => {

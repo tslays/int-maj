@@ -16,6 +16,8 @@
  * Nothing here changes a game: East plays as a bot and only looks.
  */
 
+// Registers the styles: this module runs the turn engine directly.
+import "../src/core/styles/index.ts";
 import { availableParallelism } from "node:os";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 

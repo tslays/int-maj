@@ -7,6 +7,8 @@
  *   - `npm run build` emits plain JavaScript that plays a game on its own
  */
 
+// Registers the styles: this module runs the turn engine directly.
+import "../../src/core/styles/index.ts";
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";

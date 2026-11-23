@@ -87,13 +87,16 @@ app/          the 3D table: TypeScript modules, type-checked with the engine;
 src/core/     the rules engine: pure and deterministic; index.ts and
               game/index.ts are its public surface (re-exports only)
   kernel/       shared by every style: tiles, rng, wall, hand, shape,
-                decompose, style (the style list)
+                decompose, style (the style list, the `Style` contract and
+                its registry); never imports a style's code
     game/       the turn engine: reduce (apply), with deal, draws, legal,
                 view and replay working on the draft copy (state, events,
-                actions)
-  styles/western/  the Western style: patterns/ (the catalogue), match,
-                score, fishing, check, arrange
-    game/       hands, settle, closest and odds (hints), describe, bot and
+                actions); asks the game's style through `styleFor(state)`
+  styles/       index.ts registers every style with the kernel
+    western/    the Western style: index.ts (`westernStyle`), patterns/
+                (the catalogue), match, score, fishing, check, arrange
+      game/     hands, settle, extras (fishing, Goulash, reshuffle, false
+                Mah Jong), closest and odds (hints), describe, bot and
                 bot/ (plan, targets)
 src/table/    the table service: sessions, bots, saving, `routeApi`
 src/worker/   the Cloudflare Workers: files a problem report as a GitHub issue,

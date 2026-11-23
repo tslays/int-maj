@@ -30,15 +30,45 @@ own rule documents.
 - Say *style* for this, never *variant*: the catalogue already uses
   "variant" for a hand's second scoring (`variantOf`) and for the chows a
   discard can complete.
-- The engine is being split into a shared kernel and one module per style,
-  one behaviour-preserving step at a time. The files now sit in
-  `src/core/kernel/` (tiles, RNG, wall, a hand and its shape, the style
-  list, and the turn engine's state, reducer, deal, draws, legality and
-  view) and `src/core/styles/western/` (the patterns, matching, scoring,
-  fishing, settlement, hints and bots); `src/core/index.ts` and
-  `src/core/game/index.ts` stay the public surface. Next is a `Style`
-  interface the kernel calls through. Every step must leave `npm run golden`
-  unchanged.
+- The engine is split into a shared kernel and one module per style.
+  `src/core/kernel/` holds tiles, RNG, wall, a hand and its shape, the
+  style contract, and the turn engine's state, reducer, deal, draws,
+  legality and view. `src/core/styles/western/` holds the Western patterns,
+  matching, scoring, fishing, settlement, extras, hints and bots.
+  `src/core/index.ts` and `src/core/game/index.ts` stay the public surface.
+  Every restructuring step must leave `npm run golden` unchanged.
+
+### The style contract
+
+The kernel plays the shared turn (draw, discard, the claim window and its
+precedence, kongs and the rob window, bonus replacement, dealing, rounds) and
+asks the game's style for everything a rule family decides, through
+`styleFor(state)` (`interface Style` in `src/core/kernel/style.ts`):
+
+| Hook family | Hooks | Western | Singapore (rules/singapore/RULES.md) |
+|---|---|---|---|
+| Setup | `checkOptions`, `initialState`, `configureGame`, `tileSet`, `resetHand`, `afterDeal`, `beforeNextDeal` | limit, settlement level, Goulash flags; 144 tiles (136 tournament); a drawn hand repeats East once and starts a Goulash | 148 tiles with animals (S-001); house rules H-1-H-6 |
+| Bonus tiles and kongs | `onBonusExposed(…, dealt)`, `onKong(…, kind, from)` | no-ops: paid at the end of the hand | instant payments: bites, flower sets, kongs, concealed (dealt) double (S-031-S-041) |
+| Claims and winning | `claimOptions`, `completesAsChow`, `winsOnDiscard`, `isWinningHand`, `waitsOf` | catalogue hands; chow from the right or to win | missed and sacred discards, Thirteen Wonders priority (S-026-S-028); minimum 1 tai (S-051) |
+| Settlement and progression | `finishWin`, `finishDrawn` (each sets `result.nextDealer`) | payments, fishing, settlement levels (R94) | tai to payment table, cap 5, shooter rule H-5, paying for all (S-100-S-114); a drawn hand passes the deal only after a kong (S-130) |
+| Extras | `afterDiscard`, `extraActions`, `applyExtra`, `viewExtras` | fishing (announce phase), Goulash (exchange phase), reshuffle, false Mah Jong | none planned |
+
+Rounds and the end of the game (`endsRound`, `endsGame`) stay in the kernel:
+a round ends when the deal returns to the seat that opened it, which is true
+of both styles. Still Western-shaped, for the types step: the `Tier` and
+`ScoreItem` types in state and events, the ledger kinds (no payments during a
+hand yet), the bonus tile kinds (no animals), and the tiles left unplayed at
+the end of the wall (Singapore keeps 15, S-017).
+
+The kernel never imports a style's code: `src/core/styles/index.ts` registers
+every style with `registerStyle`, the public surfaces import it, and any
+other module that runs the turn engine imports it too.
+`test/core/kernel/style-boundary.test.ts` enforces both.
+
+**Adding a style:** add its id to `STYLES`, write its rule documents in
+tslays/int-maj-rules (`rules/<style>/`), implement `Style` in
+`src/core/styles/<style>/index.ts`, register it in `src/core/styles/index.ts`,
+and run the soak test against it.
   `docs/WORKFLOW.md` ("Hotfixes while the engine is being restructured")
   says how fixes reach testers meanwhile.
 

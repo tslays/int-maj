@@ -15,6 +15,8 @@
  * next request rebuilds from the seed.
  */
 
+// Registers the styles: this module runs the turn engine directly.
+import "../core/styles/index.ts";
 import { decisionOf, type Action } from "../core/kernel/game/actions.ts";
 import { fishingDiscards } from "../core/styles/western/game/hands.ts";
 import { chooseAction } from "../core/styles/western/game/bot.ts";

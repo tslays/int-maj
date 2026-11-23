@@ -5,6 +5,8 @@
  * score them.
  */
 
+// Registers the styles: this module runs the turn engine directly.
+import "../../../../src/core/styles/index.ts";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 

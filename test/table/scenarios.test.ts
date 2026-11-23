@@ -8,6 +8,8 @@
  *   - the route serves it by name and reuses the board until it is played
  */
 
+// Registers the styles: this module runs the turn engine directly.
+import "../../src/core/styles/index.ts";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 

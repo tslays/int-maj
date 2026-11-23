@@ -17,6 +17,8 @@
  * seed gives the same question.
  */
 
+// Registers the styles: this module runs the turn engine directly.
+import "../core/styles/index.ts";
 import { arrangeConcealed } from "../core/styles/western/arrange.ts";
 import { checkHand, type CheckWin } from "../core/styles/western/check.ts";
 import { closestHands, handIndex, type HandDetail } from "../core/styles/western/game/closest.ts";

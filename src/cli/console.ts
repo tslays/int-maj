@@ -16,6 +16,8 @@
  * cannot drift from the engine.
  */
 
+// Registers the styles: this module runs the turn engine directly.
+import "../core/styles/index.ts";
 import type { Action } from "../core/kernel/game/actions.ts";
 import type { Event } from "../core/kernel/game/events.ts";
 import { isApplyError } from "../core/kernel/game/draft.ts";
