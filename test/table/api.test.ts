@@ -18,11 +18,11 @@ import {
   serialize,
   type Action,
 } from "../../src/core/game/index.ts";
-import { checkHand, type WaitReport } from "../../src/core/check.ts";
-import { tileKey } from "../../src/core/tiles.ts";
+import { checkHand, type WaitReport } from "../../src/core/styles/western/check.ts";
+import { tileKey } from "../../src/core/kernel/tiles.ts";
 import { createApiContext, routeApi, type ApiContext } from "../../src/table/api.ts";
 import { GameStore, type StatePayload, type WaitPanelEntry } from "../../src/table/session.ts";
-import { viewFor } from "../../src/core/game/view.ts";
+import { viewFor } from "../../src/core/kernel/game/view.ts";
 import { seedWithDealer, seedYouDeal } from "../helpers/seeds.ts";
 
 interface ApiPayload extends StatePayload {

@@ -6,8 +6,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { chooseAction } from "../../src/core/game/bot.ts";
-import { viewFor } from "../../src/core/game/view.ts";
+import { chooseAction } from "../../src/core/styles/western/game/bot.ts";
+import { viewFor } from "../../src/core/kernel/game/view.ts";
 import { buildReport, parseReport, replayReport } from "../../src/table/report.ts";
 import { GameStore } from "../../src/table/session.ts";
 import { PACKED_BEGIN, packReport, unpackReport } from "../../src/worker/pack.ts";

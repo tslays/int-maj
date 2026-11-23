@@ -151,7 +151,7 @@ npm run replay -- <ISSUE_DIR>/N/report.txt > <ISSUE_DIR>/N/replay.txt 2>&1; tail
 
 The replay is long (every draw and discard), so never print it whole: use
 `tail`, or `grep -n` for a tile or word. The tester sits at seat **E** (the
-bottom of the screen); bots are S, W, N. Tiles are short codes (`src/core/tiles.ts`): `b1`-`b9`
+bottom of the screen); bots are S, W, N. Tiles are short codes (`src/core/kernel/tiles.ts`): `b1`-`b9`
 Bamboo, `c1`-`c9` Characters, `o1`-`o9` Circles, `wE wS wW wN` winds,
 `dR dG dW` dragons, `f1`-`f4` flowers, `s1`-`s4` seasons. If replay prints an error, the block was copied
 wrong: copy it again rather than giving up.

@@ -14,7 +14,7 @@
  */
 
 import { replaySteps, type ApplyOk, type ReplayStep } from "../core/game/index.ts";
-import { SEATS, type GameState, type Seat } from "../core/game/state.ts";
+import { SEATS, type GameState, type Seat } from "../core/kernel/game/state.ts";
 import { houseRulesOf, type HouseRules, type WebSession } from "./session.ts";
 
 export const REPORT_FORMAT = "int-maj-report/1";

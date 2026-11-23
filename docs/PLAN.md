@@ -45,7 +45,7 @@ session can attach (`tslays/int-maj-rules` since the code went public,
 any task without the Mac (`docs/WORKFLOW.md`).
 
 **Bots that plan (2026-11-08).** The bots aim at concrete target hands
-(`src/core/game/bot/plan.ts`) and call only when it raises the hand's value.
+(`src/core/styles/western/game/bot/plan.ts`) and call only when it raises the hand's value.
 `npm run bot-soak` over 400 bot-only hands: 35 % drawn, against about 80 %
 before; 98 % of wins are special hands. The same plan powers the "closest
 hands" helper (the Hints panel).

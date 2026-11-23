@@ -8,14 +8,14 @@
 import type { StatePayload } from "./session.ts";
 import type { practiceQuestion } from "./practice.ts";
 import type { closestForView, houseRulesPayload } from "./session.ts";
-import type { handIndex } from "../core/game/closest.ts";
+import type { handIndex } from "../core/styles/western/game/closest.ts";
 
-export type { Seat } from "../core/game/state.ts";
-export type { LedgerEntry, MeldState, Phase, HandResult } from "../core/game/state.ts";
-export type { Wind, Tile } from "../core/tiles.ts";
-export type { Action, ActionType, ClaimKind, WinKind } from "../core/game/actions.ts";
-export type { GameView, PlayerView, OpponentView, FishingView, ClaimWindowView } from "../core/game/view.ts";
-export type { BotLevel } from "../core/game/bot.ts";
+export type { Seat } from "../core/kernel/game/state.ts";
+export type { LedgerEntry, MeldState, Phase, HandResult } from "../core/kernel/game/state.ts";
+export type { Wind, Tile } from "../core/kernel/tiles.ts";
+export type { Action, ActionType, ClaimKind, WinKind } from "../core/kernel/game/actions.ts";
+export type { GameView, PlayerView, OpponentView, FishingView, ClaimWindowView } from "../core/kernel/game/view.ts";
+export type { BotLevel } from "../core/styles/western/game/bot.ts";
 export type {
   ClosestHand,
   HandDetail,
@@ -24,9 +24,9 @@ export type {
   HandSample,
   HintStyle,
   PinnedHand,
-} from "../core/game/closest.ts";
-export type { Tier, PageRefs } from "../core/patterns/types.ts";
-export type { HandSet } from "../core/patterns/table.ts";
+} from "../core/styles/western/game/closest.ts";
+export type { Tier, PageRefs } from "../core/styles/western/patterns/types.ts";
+export type { HandSet } from "../core/styles/western/patterns/table.ts";
 export type {
   CheckerPayload,
   HouseRules,

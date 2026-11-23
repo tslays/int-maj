@@ -32,13 +32,13 @@
  * it was dealt with, so a change shows from the next deal.
  */
 
-import { handDetail, handIndex, HINT_STYLES, type HintStyle } from "../core/game/closest.ts";
-import { HAND_SET_EXCLUDED, HAND_SETS } from "../core/patterns/table.ts";
+import { handDetail, handIndex, HINT_STYLES, type HintStyle } from "../core/styles/western/game/closest.ts";
+import { HAND_SET_EXCLUDED, HAND_SETS } from "../core/styles/western/patterns/table.ts";
 import { isPracticeKind, practiceQuestion, PRACTICE_KINDS } from "./practice.ts";
-import { describeEventFor } from "../core/game/describe.ts";
-import { BOT_LEVELS, DEFAULT_BOT_LEVEL, isBotLevel } from "../core/game/bot.ts";
-import type { Action } from "../core/game/actions.ts";
-import { viewFor, type GameView } from "../core/game/view.ts";
+import { describeEventFor } from "../core/styles/western/game/describe.ts";
+import { BOT_LEVELS, DEFAULT_BOT_LEVEL, isBotLevel } from "../core/styles/western/game/bot.ts";
+import type { Action } from "../core/kernel/game/actions.ts";
+import { viewFor, type GameView } from "../core/kernel/game/view.ts";
 import {
   closestForView,
   DEFAULT_HOUSE_RULES,

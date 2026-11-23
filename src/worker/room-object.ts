@@ -21,9 +21,9 @@
  * Nobody connected: no bot plays on, and after `EXPIRE_MS` the room is deleted.
  */
 
-import type { Action } from "../core/game/actions.ts";
-import type { Seat } from "../core/game/state.ts";
-import type { Event } from "../core/game/events.ts";
+import type { Action } from "../core/kernel/game/actions.ts";
+import type { Seat } from "../core/kernel/game/state.ts";
+import type { Event } from "../core/kernel/game/events.ts";
 import { isRoomError, isRoomSnapshot, Room, type RoomSettings, type RoomSnapshot } from "../table/room.ts";
 
 /** What the object keeps: the room, and which deadline its alarm is for. */

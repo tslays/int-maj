@@ -7,8 +7,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { bookPages, citePages, visibleSamples } from "../../app/src/pages.ts";
-import { COMPANION_UNILLUSTRATED_HANDS, ILLUSTRATED_ONLY_HANDS, PATTERNS } from "../../src/core/patterns/table.ts";
-import { BOOK_TITLE, SAMPLES } from "../../src/core/patterns/samples.ts";
+import { COMPANION_UNILLUSTRATED_HANDS, ILLUSTRATED_ONLY_HANDS, PATTERNS } from "../../src/core/styles/western/patterns/table.ts";
+import { BOOK_TITLE, SAMPLES } from "../../src/core/styles/western/patterns/samples.ts";
 
 describe("page citations", () => {
   it("names the book and counts the pages", () => {

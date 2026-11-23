@@ -15,16 +15,16 @@
  * next request rebuilds from the seed.
  */
 
-import { decisionOf, type Action } from "../core/game/actions.ts";
-import { fishingDiscards } from "../core/game/hands.ts";
-import { chooseAction } from "../core/game/bot.ts";
-import type { Event } from "../core/game/events.ts";
-import { isApplyError } from "../core/game/draft.ts";
-import { newGame } from "../core/game/deal.ts";
-import { apply } from "../core/game/reduce.ts";
-import type { ReplayStep } from "../core/game/replay.ts";
-import type { GameState, Seat } from "../core/game/state.ts";
-import { viewFor, type GameView } from "../core/game/view.ts";
+import { decisionOf, type Action } from "../core/kernel/game/actions.ts";
+import { fishingDiscards } from "../core/styles/western/game/hands.ts";
+import { chooseAction } from "../core/styles/western/game/bot.ts";
+import type { Event } from "../core/kernel/game/events.ts";
+import { isApplyError } from "../core/kernel/game/draft.ts";
+import { newGame } from "../core/kernel/game/deal.ts";
+import { apply } from "../core/kernel/game/reduce.ts";
+import type { ReplayStep } from "../core/kernel/game/replay.ts";
+import type { GameState, Seat } from "../core/kernel/game/state.ts";
+import { viewFor, type GameView } from "../core/kernel/game/view.ts";
 import { GameStore, handCheck, ZERO_SCORES, type WebSession } from "./session.ts";
 
 /** Review boards are dealt to you at East, so each one opens on your move. */

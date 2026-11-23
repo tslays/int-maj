@@ -23,7 +23,7 @@ Illustrated* and its *Companion* (`rules/RULES.md`). The books' description of
 2026-11-23). Singapore, Hong Kong and other styles will follow, each with its
 own rule documents.
 
-- `src/core/style.ts` lists the styles (`STYLES`, today only `"western"`).
+- `src/core/kernel/style.ts` lists the styles (`STYLES`, today only `"western"`).
   `styleOf(state)` reads a game's style; a state without the optional
   `style` field is Western, so every earlier save stays a Western game.
   `newGame(seed, { style })` records it and refuses an unknown one.
@@ -31,9 +31,14 @@ own rule documents.
   "variant" for a hand's second scoring (`variantOf`) and for the chows a
   discard can complete.
 - The engine is being split into a shared kernel and one module per style,
-  one behaviour-preserving step at a time: `src/core/kernel/` and
-  `src/core/styles/western/`, then a `Style` interface the kernel calls
-  through. Every step must leave `npm run golden` unchanged.
+  one behaviour-preserving step at a time. The files now sit in
+  `src/core/kernel/` (tiles, RNG, wall, a hand and its shape, the style
+  list, and the turn engine's state, reducer, deal, draws, legality and
+  view) and `src/core/styles/western/` (the patterns, matching, scoring,
+  fishing, settlement, hints and bots); `src/core/index.ts` and
+  `src/core/game/index.ts` stay the public surface. Next is a `Style`
+  interface the kernel calls through. Every step must leave `npm run golden`
+  unchanged.
   `docs/WORKFLOW.md` ("Hotfixes while the engine is being restructured")
   says how fixes reach testers meanwhile.
 
@@ -53,13 +58,13 @@ either: how many chows a hand may hold is checked on the finished hand (one in
 Ordinary, Purity, Imperial Jade and Three Great Scholars; a whole run in
 Dragon's Tail, Dragon's Gates, Dragon's Teeth and Red Lantern; none outside a
 specialty hand in a Goulash). Report #285, owner ruling 2026-11-22;
-`test/core/chow-claims.test.ts`.
+`test/core/styles/western/chow-claims.test.ts`.
 
 ## Fishing
 
 Fishing is the **state** of needing one tile, announced. It does not restrict
 claims: a fishing player may still pung, chow or kong, and may take any discard
-to win. `src/core/fishing.ts` models the announcement and settlement
+to win. `src/core/styles/western/fishing.ts` models the announcement and settlement
 independent of the winner. The Illustrated figures are fractions of the limit:
 half 200, limit 400, double 500; Companion-only middle hands use 600 and a
 Companion double hand keeps its printed 800. An ordinary/Purity/All Honour
@@ -96,7 +101,7 @@ the hints said "Exposed". The closest-hands entry now carries
 `exposedBarred` and `concealedOnly: true` for such a hand, and its odds claim
 only the winning tile. The hand's sheet and All hands say "Concealed", and
 the sheet explains why (`exposedBarred` in `app/src/goulash-bar.ts`).
-`test/core/closest-goulash-exposed.test.ts` checks all twelve.
+`test/core/styles/western/closest-goulash-exposed.test.ts` checks all twelve.
 
 Older reports wrap the replay as `-----BEGIN REPLAY GZIP-----`, which the
 replay CLI does not read. Decode the base64 and gunzip it to JSON, then wrap
@@ -139,7 +144,9 @@ own line for a wait. With no arguments the checker reads stdin.
 
 ## Turn engine
 
-`src/core/game/` is one pure, deterministic reducer:
+The turn engine (`src/core/kernel/game/` with the Western parts in
+`src/core/styles/western/game/`, re-exported by `src/core/game/index.ts`) is
+one pure, deterministic reducer:
 `apply(state, action)` returns `{ state, events }`, or `{ error, state }` with
 the input untouched when the move is illegal. `newGame(seed)` deals hand 1;
 `nextHand(state)` deals the next one after a finished hand. No clock and no
@@ -256,8 +263,8 @@ options and changes nothing.
 The console prints the numbered hand, the public table, the legal options and
 the reducer events; the first turn is East's discard, with East holding 14.
 
-The bot (`src/core/game/bot.ts`) prices every decision with the hand planner
-(`src/core/game/bot/plan.ts`). For each hand it could still build - a special
+The bot (`src/core/styles/western/game/bot.ts`) prices every decision with the hand planner
+(`src/core/styles/western/game/bot/plan.ts`). For each hand it could still build - a special
 hand from the generated target table `bot/targets.ts`, or an ordinary or
 seven-pair hand assembled around its own tiles and priced by `scoreHand` - it
 counts the missing tiles and the copies it has not seen, and estimates the
@@ -298,7 +305,7 @@ level against three at another) and confirmed on fresh deals: one seat at the
 new Hard against three at the old one won 157 of 800 hands to 134 and netted
 +34,600 to the old Hard's -30,100 in the same seat (2026-11-13). The bot never sees another seat's hand. `node scripts/bot-targets.ts` regenerates the
 target table from the catalogue fixtures; every target is re-checked against
-its pattern in `test/core/bot-targets.test.ts`.
+its pattern in `test/core/styles/western/bot-targets.test.ts`.
 
 `node scripts/bot-soak.ts [hands] [workers] [--exclude=id,...]` (`npm run bot-soak`) plays
 bot-only hands, optionally with hands left out, seeded `bots-0`, `bots-1`, ..., and prints the drawn rate, the
@@ -308,12 +315,12 @@ wins special hands, 1.1 calls and 1.2 fishing declarations per hand, about
 9 ms per decision. Which hands the bots win with, and what leaving the easy
 ones out does: `docs/BALANCE.md`.
 
-The player's "closest hands" helper (`src/core/game/closest.ts`):
+The player's "closest hands" helper (`src/core/styles/western/game/closest.ts`):
 `closestHands(view)` names the catalogue hands a seat is likeliest to
 complete, with the missing tiles, and drops a version whose missing copies
 are all in sight. It reads only that seat's `GameView`. Candidates are found
 by distance (below); the nearest eight and every pinned hand then get their
-chance from `src/core/game/odds.ts`, which deals the tiles the seat cannot see
+chance from `src/core/styles/western/game/odds.ts`, which deals the tiles the seat cannot see
 (the wall and the opponents' hands) at random many times and plays each deal
 out: the seat plays only for the hand, re-planning among its versions, and
 claims what the rules let the hand claim; opponents keep pairs and neighbours
@@ -327,13 +334,13 @@ of hands. A hand declared as groups (`HandPattern.groups`: a partition into
 "a mixed chow", "a pung of a dragon", "a pair of the own wind", ...; `match`
 is derived from the same declaration for the hands that are only that, and
 `predicates.ts` has `groupPattern` and `standardPattern` for the two forms) is
-searched exactly by `src/core/patterns/reach.ts`: the partition nearest to the
+searched exactly by `src/core/styles/western/patterns/reach.ts`: the partition nearest to the
 seat's tiles, pruned only by a tile budget, with declared melds as fixed
 groups and only tiles that can still arrive. The other hands (a handful of
 rigid ones, the wriggly and knitting families) use the bots' plan as before.
 Sampling was the bug behind a player's report that Crazy Chows said "4 to go"
 with one tile missing: the sample (`scripts/bot-targets.ts` stops at 160 hands
 per pattern) held far fewer than the hand's versions, so the seat's own was
-usually not in it. `test/core/reach.test.ts` therefore compares the search with
+usually not in it. `test/core/styles/western/reach.test.ts` therefore compares the search with
 brute force through every declared pattern's own matcher, and fails any
 pattern whose sample reached the cap without declaring groups.

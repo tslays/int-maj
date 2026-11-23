@@ -41,8 +41,8 @@ import {
   type Event,
   type GameState,
 } from "../../src/core/game/index.ts";
-import { createRng } from "../../src/core/rng.ts";
-import { createTileSet, PLAY_TILE_KEYS, tileKey } from "../../src/core/tiles.ts";
+import { createRng } from "../../src/core/kernel/rng.ts";
+import { createTileSet, PLAY_TILE_KEYS, tileKey } from "../../src/core/kernel/tiles.ts";
 
 export interface SoakStats {
   hands: number;

@@ -19,13 +19,13 @@
 import { availableParallelism } from "node:os";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 
-import type { Action } from "../src/core/game/actions.ts";
-import { chooseAction } from "../src/core/game/bot.ts";
-import { closestHands, closestWithPins, handIndex, type HintStyle } from "../src/core/game/closest.ts";
-import { newGame } from "../src/core/game/deal.ts";
-import { isApplyError } from "../src/core/game/draft.ts";
-import { apply } from "../src/core/game/reduce.ts";
-import { viewFor } from "../src/core/game/view.ts";
+import type { Action } from "../src/core/kernel/game/actions.ts";
+import { chooseAction } from "../src/core/styles/western/game/bot.ts";
+import { closestHands, closestWithPins, handIndex, type HintStyle } from "../src/core/styles/western/game/closest.ts";
+import { newGame } from "../src/core/kernel/game/deal.ts";
+import { isApplyError } from "../src/core/kernel/game/draft.ts";
+import { apply } from "../src/core/kernel/game/reduce.ts";
+import { viewFor } from "../src/core/kernel/game/view.ts";
 
 const EAST = "E";
 

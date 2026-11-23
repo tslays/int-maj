@@ -5,7 +5,7 @@
  *   npm run check -- "b1 b2 b3 (b4 b5 b6) c7 c8 c9 wE wE"
  *   echo "b1 ..." | npm run check
  *
- * This is the only place that reads stdin: src/core/check.ts stays pure.
+ * This is the only place that reads stdin: src/core/styles/western/check.ts stays pure.
  */
 
 import {
@@ -15,8 +15,8 @@ import {
   type CheckResult,
   type MatchSummary,
   type ParsedTiles,
-} from "../src/core/check.ts";
-import { tileKey, type PlayTile } from "../src/core/tiles.ts";
+} from "../src/core/styles/western/check.ts";
+import { tileKey, type PlayTile } from "../src/core/kernel/tiles.ts";
 
 const USAGE = `Usage: npm run check -- "b1 b2 b3 (b4 b5 b6) c7 c8 c9 wE wE"
        echo "b1 b2 b3" | npm run check

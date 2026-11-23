@@ -3,7 +3,7 @@
  * text and the undo-capable session. No I/O lives here, so the terminal loop
  * in bin/play.ts stays a thin readline wrapper and every parser is testable.
  * The one-line action and event texts live in the engine
- * (`src/core/game/describe.ts`), shared with the table service.
+ * (`src/core/styles/western/game/describe.ts`), shared with the table service.
  *
  * The table is rendered from `viewFor` only. That is what stops the console
  * from accidentally showing another seat's hand and keeps it identical to
@@ -16,14 +16,14 @@
  * cannot drift from the engine.
  */
 
-import type { Action } from "../core/game/actions.ts";
-import type { Event } from "../core/game/events.ts";
-import { isApplyError } from "../core/game/draft.ts";
-import { newGame } from "../core/game/deal.ts";
-import { apply } from "../core/game/reduce.ts";
-import { replaySteps } from "../core/game/replay.ts";
-import { SEATS, type GameState, type LedgerEntry, type Seat } from "../core/game/state.ts";
-import type { GameView } from "../core/game/view.ts";
+import type { Action } from "../core/kernel/game/actions.ts";
+import type { Event } from "../core/kernel/game/events.ts";
+import { isApplyError } from "../core/kernel/game/draft.ts";
+import { newGame } from "../core/kernel/game/deal.ts";
+import { apply } from "../core/kernel/game/reduce.ts";
+import { replaySteps } from "../core/kernel/game/replay.ts";
+import { SEATS, type GameState, type LedgerEntry, type Seat } from "../core/kernel/game/state.ts";
+import type { GameView } from "../core/kernel/game/view.ts";
 
 export interface PlayOptions {
   readonly seed: string;

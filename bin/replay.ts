@@ -9,7 +9,7 @@
  *
  * The input is JSON: { "seed": ..., "actions": [...] } for an action list,
  * or { "seed": ..., "events": [...] } with --events. The tool only prints;
- * the reducer in src/core/game stays pure and I/O-free.
+ * the reducer in src/core/kernel/game stays pure and I/O-free.
  */
 
 import { readFileSync } from "node:fs";

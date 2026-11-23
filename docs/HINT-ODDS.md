@@ -14,10 +14,10 @@ percentage.
 
 ## 1. What is wrong with "N to go"
 
-`closestHands` (`src/core/game/closest.ts`) finds, for each catalogue hand,
+`closestHands` (`src/core/styles/western/game/closest.ts`) finds, for each catalogue hand,
 its nearest version and reports `away`, the number of missing tiles. It
 already computes a `chance` too, from the bots' planner
-(`completion` in `src/core/game/bot/plan.ts`), but that figure is
+(`completion` in `src/core/styles/western/game/bot/plan.ts`), but that figure is
 used only to break ties and never shown, and it is crude:
 
 | Today | Why it misleads |
@@ -142,7 +142,7 @@ bots think, which a human at a real table cannot.
 
 ### 3.5 Determinism and purity
 
-`src/core` stays pure: the RNG is the existing seeded one (`src/core/rng.ts`),
+`src/core` stays pure: the RNG is the existing seeded one (`src/core/kernel/rng.ts`),
 seeded from a hash of the view (as `slip` in `bot.ts` already does). The same
 view always gives the same percentage, so tests are stable and the number does
 not flicker when the panel redraws.
@@ -240,15 +240,15 @@ every visual change.
 
 | Layer | Change |
 | --- | --- |
-| `src/core/game/view.ts` | Add the loose-tile count to `GameView` (the loose tiles sit on top of the wall, visible to all). Check opponents' concealed kongs: if the book shows them face down, the view must not give their tiles (today `copyMelds` copies them; verify against the page before relying on them). |
-| `src/core/game/odds.ts` (new) | `handChance(view, target, options)`: hidden pool, sampler, target policy, keeper model, claim rules. Pure, seeded, no hand-specific code. |
-| `src/core/game/closest.ts` | Candidates as today; shortlist; `chance` from `handChance`; sort by chance. `ClosestHand` gains `live` (unseen copies per needed key) and `trend` is computed in the app from the last value. The bot's `haste` stops reaching the player's figure. |
-| `src/core/game/bot/plan.ts` | The quick estimate gets the correct draw count (turn order, loose tiles, bonus tiles) and pung/chow claims. The bots keep using it; that is a separate gain, to be checked with the existing bot benchmark so they do not get worse. |
+| `src/core/kernel/game/view.ts` | Add the loose-tile count to `GameView` (the loose tiles sit on top of the wall, visible to all). Check opponents' concealed kongs: if the book shows them face down, the view must not give their tiles (today `copyMelds` copies them; verify against the page before relying on them). |
+| `src/core/styles/western/game/odds.ts` (new) | `handChance(view, target, options)`: hidden pool, sampler, target policy, keeper model, claim rules. Pure, seeded, no hand-specific code. |
+| `src/core/styles/western/game/closest.ts` | Candidates as today; shortlist; `chance` from `handChance`; sort by chance. `ClosestHand` gains `live` (unseen copies per needed key) and `trend` is computed in the app from the last value. The bot's `haste` stops reaching the player's figure. |
+| `src/core/styles/western/game/bot/plan.ts` | The quick estimate gets the correct draw count (turn order, loose tiles, bonus tiles) and pung/chow claims. The bots keep using it; that is a separate gain, to be checked with the existing bot benchmark so they do not get worse. |
 | `src/table/session.ts`, `api.ts` | Payload carries the new fields; no new endpoint. |
 | `app/src/hints.ts`, `styles.css` | Ring gauge, percentage, trend tick, "left" counts on the sheet, aria text. |
 | `scripts/calibrate-odds.ts` (new) | The calibration run of §5. |
 | `docs/APP.md`, `docs/ENGINE.md` | Describe the figure and its meaning. |
-| `test/core/odds.test.ts`, `test/core/closest.test.ts`, `test/app/…` | §5 tests; existing closest tests updated where the order changes. |
+| `test/core/styles/western/odds.test.ts`, `test/core/styles/western/closest.test.ts`, `test/app/…` | §5 tests; existing closest tests updated where the order changes. |
 
 Rules used by the claim simulation are the framework's (R-024, R-060,
 R-061, the card's concealed/self-drawn flags); none is new. If writing it
@@ -294,14 +294,14 @@ Each phase is one pull request.
 Phases 1 to 3 went into one pull request: as soon as the chance is computed,
 the panel's order changes, which is a visible change anyway.
 
-- `src/core/game/odds.ts`: the simulation of §3. The seat's discard rule is
+- `src/core/styles/western/game/odds.ts`: the simulation of §3. The seat's discard rule is
   "throw the tile the nearest open versions need least", which re-plans as
   tiles arrive (not "follow one leading version"). Opponents use the keeper
   rule of §3.4. An estimate stops once its standard error is under 2.5 points
   (200 to 2,000 trials).
 - `GameView` gained `looseRemaining` and `drawsLeft`. Opponents' concealed
   kongs needed nothing: their end tiles are shown face up (R-057).
-- `src/core/patterns/reach.ts` gained `slack`: besides the nearest versions it
+- `src/core/styles/western/patterns/reach.ts` gained `slack`: besides the nearest versions it
   can return those a tile further. `closest.ts` simulates up to 200 of each.
 - `ClosestHand.chance` is the simulated figure and `ClosestHand.unseen` the
   copies out of sight per needed tile; the panel orders by chance. Hands past

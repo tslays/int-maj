@@ -3,7 +3,7 @@
  *
  * This module is the only place the server touches a `GameState`. Everything
  * it hands to the browser is built from `viewFor` plus the table-side checker
- * in `src/core/check.ts`; a raw `GameState` never leaves the process. The
+ * in `src/core/styles/western/check.ts`; a raw `GameState` never leaves the process. The
  * reducer stays the authority on legality: a human action is applied through
  * `apply`, and an illegal one returns the reducer's own wording with the
  * session untouched.
@@ -15,17 +15,17 @@
  * the console table (`src/cli/console.ts`).
  */
 
-import { checkHand, summarizeMatch, type MatchSummary } from "../core/check.ts";
-import { tileKey } from "../core/tiles.ts";
-import { decisionOf, type Action } from "../core/game/actions.ts";
-import { chooseAction, DEFAULT_BOT_LEVEL, type BotLevel } from "../core/game/bot.ts";
-import { closestWithPins, handIndex, type ClosestHand, type HintOptions, type PinnedHand } from "../core/game/closest.ts";
-import type { Event } from "../core/game/events.ts";
-import { isApplyError } from "../core/game/draft.ts";
-import { ledgerTotals } from "../core/game/settle.ts";
-import { endsGame, newGame, nextHand } from "../core/game/deal.ts";
-import { apply } from "../core/game/reduce.ts";
-import { replayFrom, replaySteps, type ReplayStep } from "../core/game/replay.ts";
+import { checkHand, summarizeMatch, type MatchSummary } from "../core/styles/western/check.ts";
+import { tileKey } from "../core/kernel/tiles.ts";
+import { decisionOf, type Action } from "../core/kernel/game/actions.ts";
+import { chooseAction, DEFAULT_BOT_LEVEL, type BotLevel } from "../core/styles/western/game/bot.ts";
+import { closestWithPins, handIndex, type ClosestHand, type HintOptions, type PinnedHand } from "../core/styles/western/game/closest.ts";
+import type { Event } from "../core/kernel/game/events.ts";
+import { isApplyError } from "../core/kernel/game/draft.ts";
+import { ledgerTotals } from "../core/styles/western/game/settle.ts";
+import { endsGame, newGame, nextHand } from "../core/kernel/game/deal.ts";
+import { apply } from "../core/kernel/game/reduce.ts";
+import { replayFrom, replaySteps, type ReplayStep } from "../core/kernel/game/replay.ts";
 import {
   deserialize,
   SEATS,
@@ -34,14 +34,14 @@ import {
   type LedgerEntry,
   type MeldState,
   type Seat,
-} from "../core/game/state.ts";
-import { viewFor, type GameView, type PlayerView } from "../core/game/view.ts";
-import type { Wind } from "../core/tiles.ts";
-import type { PageRefs, Tier } from "../core/patterns/types.ts";
-import type { ScoreItem } from "../core/score.ts";
-import { HAND_SET_EXCLUDED, HAND_SETS, PATTERNS, type HandSet } from "../core/patterns/table.ts";
-import { GOULASH_NO_HALF_LIMIT, WIN_NEEDS_FISH, buildHand, fishingDiscards, type FishingDiscard } from "../core/game/hands.ts";
-import { arrangeConcealed } from "../core/arrange.ts";
+} from "../core/kernel/game/state.ts";
+import { viewFor, type GameView, type PlayerView } from "../core/kernel/game/view.ts";
+import type { Wind } from "../core/kernel/tiles.ts";
+import type { PageRefs, Tier } from "../core/styles/western/patterns/types.ts";
+import type { ScoreItem } from "../core/styles/western/score.ts";
+import { HAND_SET_EXCLUDED, HAND_SETS, PATTERNS, type HandSet } from "../core/styles/western/patterns/table.ts";
+import { GOULASH_NO_HALF_LIMIT, WIN_NEEDS_FISH, buildHand, fishingDiscards, type FishingDiscard } from "../core/styles/western/game/hands.ts";
+import { arrangeConcealed } from "../core/styles/western/arrange.ts";
 
 /**
  * Your fixed place at the table (the bottom of the screen). It is a position,

@@ -11,8 +11,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { PATTERNS } from "../../src/core/patterns/table.ts";
-import { viewFor } from "../../src/core/game/view.ts";
+import { PATTERNS } from "../../src/core/styles/western/patterns/table.ts";
+import { viewFor } from "../../src/core/kernel/game/view.ts";
 import { createApiContext, routeApi } from "../../src/table/api.ts";
 import {
   GameStore,

@@ -13,18 +13,18 @@
  * (docs/BALANCE.md uses it).
  *
  * This is a measurement, not a test: `npm test` keeps to the fast coverage
- * soak (test/core/soak.test.ts). Defaults: 200 hands on every core.
+ * soak (test/core/kernel/soak.test.ts). Defaults: 200 hands on every core.
  */
 
 import { availableParallelism } from "node:os";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 
-import { chooseAction } from "../src/core/game/bot.ts";
-import { isApplyError } from "../src/core/game/draft.ts";
-import { newGame } from "../src/core/game/deal.ts";
-import { apply } from "../src/core/game/reduce.ts";
-import { viewFor } from "../src/core/game/view.ts";
-import { PATTERNS } from "../src/core/patterns/table.ts";
+import { chooseAction } from "../src/core/styles/western/game/bot.ts";
+import { isApplyError } from "../src/core/kernel/game/draft.ts";
+import { newGame } from "../src/core/kernel/game/deal.ts";
+import { apply } from "../src/core/kernel/game/reduce.ts";
+import { viewFor } from "../src/core/kernel/game/view.ts";
+import { PATTERNS } from "../src/core/styles/western/patterns/table.ts";
 
 interface Tally {
   hands: number;

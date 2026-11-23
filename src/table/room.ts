@@ -17,12 +17,12 @@
  * Undo and retry are not offered: they would take back other players' turns.
  */
 
-import type { Action } from "../core/game/actions.ts";
-import { chooseAction, DEFAULT_BOT_LEVEL, isBotLevel, type BotLevel } from "../core/game/bot.ts";
-import { describeEventFor } from "../core/game/describe.ts";
-import type { Event } from "../core/game/events.ts";
-import { SEATS, type Seat } from "../core/game/state.ts";
-import { viewFor } from "../core/game/view.ts";
+import type { Action } from "../core/kernel/game/actions.ts";
+import { chooseAction, DEFAULT_BOT_LEVEL, isBotLevel, type BotLevel } from "../core/styles/western/game/bot.ts";
+import { describeEventFor } from "../core/styles/western/game/describe.ts";
+import type { Event } from "../core/kernel/game/events.ts";
+import { SEATS, type Seat } from "../core/kernel/game/state.ts";
+import { viewFor } from "../core/kernel/game/view.ts";
 import {
   DEFAULT_HOUSE_RULES,
   GameStore,

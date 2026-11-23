@@ -5,7 +5,7 @@ table in the browser against three bots or friends. Today it plays one style,
 **Western** mahjong, by the rules of *The Game of Mah Jong Illustrated*; that
 is what "the rules" and "the books" mean below. Other styles (Singapore, Hong
 Kong, ...) will come later, each with its own dedicated source material. Say
-*style* for these, never *variant*; `src/core/style.ts` and `docs/ENGINE.md`
+*style* for these, never *variant*; `src/core/kernel/style.ts` and `docs/ENGINE.md`
 ("Styles") hold the concept and the restructuring plan. Goal and phases: `docs/PLAN.md`.
 
 ## Rule authority — the owner-designated primary scan
@@ -84,9 +84,17 @@ app/          the 3D table: TypeScript modules, type-checked with the engine;
                 tiles (tile models), layout (table geometry)
   assets/       tile faces and icons
   vendor/three/ Three.js 0.170
-src/core/     the rules engine: pure and deterministic
-  game/         the turn engine: reduce (apply), with hands, draws, settle
-                and deal working on the draft copy
+src/core/     the rules engine: pure and deterministic; index.ts and
+              game/index.ts are its public surface (re-exports only)
+  kernel/       shared by every style: tiles, rng, wall, hand, shape,
+                decompose, style (the style list)
+    game/       the turn engine: reduce (apply), with deal, draws, legal,
+                view and replay working on the draft copy (state, events,
+                actions)
+  styles/western/  the Western style: patterns/ (the catalogue), match,
+                score, fishing, check, arrange
+    game/       hands, settle, closest and odds (hints), describe, bot and
+                bot/ (plan, targets)
 src/table/    the table service: sessions, bots, saving, `routeApi`
 src/worker/   the Cloudflare Workers: files a problem report as a GitHub issue,
               hosts online rooms (room-object, in its own Worker), and keeps
@@ -97,7 +105,8 @@ scripts/      build, preview, smoke test, the next release tag
               (release-prep) and art generators (scripts/art/)
 site/         the landing page (www): one static page and its screenshots,
               built by scripts/build-site.ts into dist-site/
-test/         core/, table/, cli/, app/, scripts/, site/, helpers/ - mirroring the source
+test/         core/ (kernel/, styles/western/), table/, cli/, app/, scripts/,
+              site/, helpers/ - mirroring the source
 docs/         PLAN, APP, ENGINE and ANALYTICS references
 ```
 
@@ -131,7 +140,7 @@ The full workflow is `docs/WORKFLOW.md`. The rules every session follows:
   commit; Node only strips types, so the type check is the only thing that
   reads them. After restructuring `src/core/` (the kernel / style split),
   also run `npm run golden` (under two minutes): its recorded games and the
-  saved-game fixtures in `test/core/golden-traces.test.ts` must pass
+  saved-game fixtures in `test/core/kernel/golden-traces.test.ts` must pass
   unchanged. After changing anything under `app/`, also run `npm run smoke`
   (the built app in headless Chromium, a few minutes). `npm run dev` builds
   and serves the app; review boards

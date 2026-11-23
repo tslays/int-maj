@@ -21,7 +21,7 @@ East committed to one special hand from the deal and played only for it, in
 
 - **Run 1** (East aims with the engine's planner, `handTarget`) is invalid for
   most hands: the planner tracks only hands within `MAX_MISSING = 6` missing
-  tiles (`src/core/game/bot/plan.ts`), so most hands were never pursued.
+  tiles (`src/core/styles/western/game/bot/plan.ts`), so most hands were never pursued.
   For the hands it did engage: Crazy Chows 67.5 %, Three Philosophers 42.5 %,
   Robin 33.3 %, Little Robert 27.5 %, Big Robert 10.0 %.
 - **Run 2** (East discards towards the versions in `bot/targets.ts` and never
@@ -115,7 +115,7 @@ changes the balance picture.
   chow Bamboo-Circles-Characters, so a mixed chow's suit order is free.
 
 The stale notes and the `provisional` flag on Crazy Chows are corrected in
-`src/core/patterns/table.ts`.
+`src/core/styles/western/patterns/table.ts`.
 
 ## 6. The Rare hand set
 
@@ -134,9 +134,9 @@ fishing figure changes. A bots-only version would make one seat's legal win
 illegal, which is a rule of play; it is not offered.
 
 **In the code:** `easyMixed` on the five patterns, `EASY_MIXED_HANDS` and
-`HAND_SET_EXCLUDED.rare` in `src/core/patterns/table.ts`; `houseRulesOf` reads
+`HAND_SET_EXCLUDED.rare` in `src/core/styles/western/patterns/table.ts`; `houseRulesOf` reads
 it back (`src/table/session.ts`), and the left-out list names the variant
-"Big Robert (half limit)". Tests: `test/core/house-rules.test.ts` (the
+"Big Robert (half limit)". Tests: `test/core/styles/western/house-rules.test.ts` (the
 printed examples score nothing under Rare, and the hands are no wait, hint or
 bot plan), `test/table/report.test.ts`, `test/table/api.test.ts`.
 
