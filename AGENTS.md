@@ -1,7 +1,10 @@
 # AGENTS.md — int-maj
 
-International mahjong, by the rules of *The Game of Mah Jong Illustrated*, on a
-3D table in the browser against three bots. Goal and phases: `docs/PLAN.md`.
+International Mahjong: all your favourite mahjong styles in one place, on a 3D
+table in the browser against three bots or friends. Today it plays one style,
+**Western** mahjong, by the rules of *The Game of Mah Jong Illustrated*; that
+is what "the rules" and "the books" mean below. Other styles (Singapore, Hong
+Kong, ...) will come later, each with its own dedicated source material. Goal and phases: `docs/PLAN.md`.
 
 ## Rule authority — the owner-designated primary scan
 
@@ -200,5 +203,6 @@ The full workflow is `docs/WORKFLOW.md`. The rules every session follows:
 
 ## Interpretation discipline
 
-The source is for international mahjong; do not substitute another variant's
-rules. Interface references may guide presentation only, never rule semantics.
+The source is for the Western style; do not substitute another style's
+rules, and never use the books' description of "the Chinese game" (owner
+ruling 2026-11-23: not part of the Western game). Interface references may guide presentation only, never rule semantics.

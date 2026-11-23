@@ -1,8 +1,10 @@
 # Plan
 
-**Goal:** the best-looking international mahjong app, played by the rules of
-*The Game of Mah Jong Illustrated* (see `rules/SOURCE.md`), with Riichi City's
-table as the quality bar and the game's own look - never another app's art,
+**Goal:** the best-looking mahjong app, International Mahjong: all your
+favourite mahjong styles in one place. The first style is **Western**, played
+by the rules of *The Game of Mah Jong Illustrated* (see `rules/SOURCE.md`);
+each later style gets its own dedicated source material. Riichi City's table
+is the quality bar, and the look is the game's own - never another app's art,
 tiles, characters or sounds.
 
 **First milestone: alpha-1 (`v0.1.0-alpha.1`), the tester release** - an

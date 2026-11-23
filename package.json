@@ -4,7 +4,7 @@
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
-  "description": "International mahjong (The Game of Mah Jong Illustrated) on a 3D table, played offline against bots.",
+  "description": "International Mahjong: all your favourite mahjong styles in one place, on a 3D table. Today: the Western style (The Game of Mah Jong Illustrated).",
   "engines": {
     "node": ">=24"
   },

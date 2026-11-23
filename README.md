@@ -1,7 +1,10 @@
 # International Mahjong
 
-International mahjong, on a 3D table in the browser: against three bots, or
-with friends in an online room. It runs offline, saves after every move and
+All your favourite mahjong styles in one place, on a 3D table in the browser:
+against three bots, or with friends in an online room. The first style is
+**Western** mahjong, by the rules of *The Game of Mah Jong Illustrated* and
+*The Mah Jong Player's Companion*; more styles will follow, each from its own
+source. It runs offline, saves after every move and
 installs on a phone's home screen.
 
 **Play:** https://int.mah-jong.workers.dev (landscape; add `?phone` to see the
