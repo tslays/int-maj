@@ -124,7 +124,10 @@ The full workflow is `docs/WORKFLOW.md`. The rules every session follows:
   the preview job deploys it.
 - Run `npm test` (under a minute) and `npm run typecheck` before every
   commit; Node only strips types, so the type check is the only thing that
-  reads them. After changing anything under `app/`, also run `npm run smoke`
+  reads them. After restructuring `src/core/` (the kernel / style split),
+  also run `npm run golden` (under two minutes): its recorded games and the
+  saved-game fixtures in `test/core/golden-traces.test.ts` must pass
+  unchanged. After changing anything under `app/`, also run `npm run smoke`
   (the built app in headless Chromium, a few minutes). `npm run dev` builds
   and serves the app; review boards
   (`/?state=turn|claim|wait|fishing|botfishing|announce|selfdraw|ron|win|drawn|result|goulash|claims`) and
