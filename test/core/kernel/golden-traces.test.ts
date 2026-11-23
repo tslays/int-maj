@@ -2,10 +2,11 @@
  * Golden traces: the safety net for the kernel / style refactor
  * (docs/ENGINE.md, "Styles").
  *
- * A fixed set of seeded games is played by the table bots (`chooseAction`
+ * A fixed set of seeded games is played by the table bots (each style's `bot`
  * over each seat's own `viewFor`, as on the web table), three hands per game,
  * across the house rules that change the engine's path: the settlement
- * levels, tournament play and the Goulash. Each game's full event stream,
+ * levels, tournament play and the Goulash, and a few Singapore games, each
+ * seat played by its style's own bot. Each game's full event stream,
  * final ledger and hand results are hashed and compared with
  * `golden-traces.json`. (A random policy is cheaper, but its hands all
  * end drawn and never reach scoring, so it would prove little.)
@@ -43,13 +44,14 @@ import {
   type HandResult,
   type NewGameOptions,
 } from "../../../src/core/game/index.ts";
+import { styleFor } from "../../../src/core/kernel/style.ts";
 import { Room, type RoomSnapshot } from "../../../src/table/room.ts";
 import { GameStore, statePayload, type SessionSnapshot, type StatePayload } from "../../../src/table/session.ts";
 
 const UPDATE = process.env["UPDATE_GOLDEN"] === "1";
 /** `npm run golden` (or an update) plays every game; `npm test` only QUICK. */
 const ALL = UPDATE || process.env["GOLDEN_ALL"] === "1";
-const QUICK = new Set(["standard-0", "goulash-0"]);
+const QUICK = new Set(["standard-0", "goulash-0", "singapore-0"]);
 const GOLDEN = new URL("./golden-traces.json", import.meta.url);
 const SAVE_FIXTURE = new URL("./fixtures/save-v1.json", import.meta.url);
 const ROOM_FIXTURE = new URL("./fixtures/room-v1.json", import.meta.url);
@@ -85,6 +87,11 @@ const GAMES: readonly GoldenGame[] = [
     seed: `golden-goulash-${n}`,
     options: { goulash: true } as NewGameOptions,
   })),
+  ...[0, 1, 2].map((n) => ({
+    name: `singapore-${n}`,
+    seed: `golden-singapore-${n}`,
+    options: { style: "singapore" } as NewGameOptions,
+  })),
 ];
 
 interface Trace {
@@ -107,7 +114,7 @@ function play(game: GoldenGame): Trace {
   for (let hand = 0; hand < HANDS; hand++) {
     for (let step = 0; step < 4000 && state.phase !== "finished"; step++) {
       const actor = state.turn;
-      const action = chooseAction(viewFor(state, actor), actor);
+      const action = styleFor(state).bot(viewFor(state, actor), actor);
       assert.ok(action !== null, `${game.name}: ${actor} has no action in ${state.phase}`);
       const applied = apply(state, action);
       if (isApplyError(applied)) assert.fail(`${game.name}: ${applied.error}`);

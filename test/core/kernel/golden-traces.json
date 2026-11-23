@@ -133,5 +133,32 @@
       "N professors off W 500",
       "drawn (goulash)"
     ]
+  },
+  "singapore-0": {
+    "hash": "5a5d323808563127711fe150b816f983efe5004eb0794d6e3b4daa7be20cf1b5",
+    "hands": 3,
+    "results": [
+      "E singapore self-drawn 1",
+      "drawn",
+      "N triplets off E 2"
+    ]
+  },
+  "singapore-1": {
+    "hash": "eb26fc6f1aa5c0239a93c3f4df657bb7b6a0c63e61d7d17df7df7eef1a04b14b",
+    "hands": 3,
+    "results": [
+      "W singapore off N 2",
+      "S singapore self-drawn 1",
+      "E singapore self-drawn 2"
+    ]
+  },
+  "singapore-2": {
+    "hash": "0aa2807096655ceb0ed3e77b8d58d05448c55fea26df5f90cab1939ec99625cb",
+    "hands": 3,
+    "results": [
+      "S singapore off N 1",
+      "drawn",
+      "E singapore self-drawn 1"
+    ]
   }
 }
