@@ -29,6 +29,7 @@ import {
   parseTile,
   tileKey,
   PLAY_TILE_KEYS,
+  type BonusTile as KernelBonusTile,
   type FlowerTile,
   type PlayTile,
   type SeasonTile,
@@ -43,7 +44,8 @@ import {
 } from "../../kernel/hand.ts";
 import { matchHand, type PatternMatch } from "./match.ts";
 
-export type BonusTile = FlowerTile | SeasonTile;
+/** Western reads flowers and seasons only (`resolveToken` never makes an animal). */
+export type BonusTile = KernelBonusTile;
 
 export interface ParsedTiles {
   /** Every play tile in input order, including tiles inside exposed melds. */
@@ -321,7 +323,7 @@ function splitBonuses(parsed: ParsedTiles): { flowers: FlowerTile[]; seasons: Se
   const seasons: SeasonTile[] = [];
   for (const tile of parsed.bonuses) {
     if (tile.kind === "flower") flowers.push(tile);
-    else seasons.push(tile);
+    else if (tile.kind === "season") seasons.push(tile);
   }
   return { flowers, seasons };
 }

@@ -31,6 +31,13 @@ describe("styles", () => {
     assert.equal(styleOf(deserialize(serialize(state))), "western");
   });
 
+  it("keeps a style's own table options on the state, and none by default", () => {
+    assert.equal("styleOptions" in newGame("style-4").state, false);
+    const { state } = newGame("style-4", { styleOptions: { scale: "half" } });
+    assert.deepEqual(state.styleOptions, { scale: "half" });
+    assert.deepEqual(deserialize(serialize(state)).styleOptions, { scale: "half" });
+  });
+
   it("refuses a style it does not know", () => {
     assert.throws(() => newGame("style-3", { style: "chinese" } as unknown as NewGameOptions), /unknown style/);
   });

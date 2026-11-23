@@ -9,8 +9,11 @@
  *   dR dG dW     dragons (red, green, white)
  *   f1..f4       flowers
  *   s1..s4       seasons
+ *   a1..a4       animals (Singapore: cat, mouse, rooster, centipede; S-005)
  *
- * Flowers and seasons are bonus tiles: they are never part of a hand shape.
+ * Flowers, seasons and animals are bonus tiles: they are never part of a hand
+ * shape. A style picks the tiles it plays with (`Style.tileSet`); the
+ * Western set below has no animals.
  */
 
 export const SUITS = ["bamboo", "characters", "circles"] as const;
@@ -51,7 +54,13 @@ export interface SeasonTile {
   readonly index: BonusIndex;
 }
 
-export type Tile = SuitedTile | WindTile | DragonTile | FlowerTile | SeasonTile;
+export interface AnimalTile {
+  readonly kind: "animal";
+  readonly index: BonusIndex;
+}
+
+export type BonusTile = FlowerTile | SeasonTile | AnimalTile;
+export type Tile = SuitedTile | WindTile | DragonTile | BonusTile;
 export type PlayTile = SuitedTile | WindTile | DragonTile;
 export type HonourTile = WindTile | DragonTile;
 
@@ -103,6 +112,10 @@ export function season(index: number): SeasonTile {
   return { kind: "season", index: checkBonusIndex(index) };
 }
 
+export function animal(index: number): AnimalTile {
+  return { kind: "animal", index: checkBonusIndex(index) };
+}
+
 function checkBonusIndex(index: number): BonusIndex {
   if (!Number.isInteger(index) || index < 1 || index > 4) {
     throw new RangeError(`Bad bonus index: ${index}`);
@@ -127,6 +140,8 @@ export function tileKey(tile: Tile): string {
       return `f${tile.index}`;
     case "season":
       return `s${tile.index}`;
+    case "animal":
+      return `a${tile.index}`;
   }
 }
 
@@ -146,6 +161,9 @@ export function parseTile(key: string): Tile {
   if (/^s[1-4]$/.test(key)) {
     return season(Number(key[1]));
   }
+  if (/^a[1-4]$/.test(key)) {
+    return animal(Number(key[1]));
+  }
   throw new Error(`Bad tile key: ${key}`);
 }
 
@@ -157,8 +175,8 @@ export function parseTiles(spec: string): Tile[] {
     .map(parseTile);
 }
 
-export function isBonus(tile: Tile): tile is FlowerTile | SeasonTile {
-  return tile.kind === "flower" || tile.kind === "season";
+export function isBonus(tile: Tile): tile is BonusTile {
+  return tile.kind === "flower" || tile.kind === "season" || tile.kind === "animal";
 }
 
 export function isPlayTile(tile: Tile): tile is PlayTile {
@@ -204,6 +222,8 @@ export function formatTile(tile: Tile): string {
       return `flower ${tile.index}`;
     case "season":
       return `season ${tile.index}`;
+    case "animal":
+      return `animal ${tile.index}`;
   }
 }
 

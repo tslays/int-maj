@@ -55,15 +55,33 @@ asks the game's style for everything a rule family decides, through
 
 Rounds and the end of the game (`endsRound`, `endsGame`) stay in the kernel:
 a round ends when the deal returns to the seat that opened it, which is true
-of both styles. Still Western-shaped, for the types step: the `Tier` and
-`ScoreItem` types in state and events, the ledger kinds (no payments during a
-hand yet), the bonus tile kinds (no animals), and the tiles left unplayed at
-the end of the wall (Singapore keeps 15, S-017).
+of both styles.
+
+What the shared types leave room for:
+
+- **Tiles:** the bonus tiles are flowers, seasons and animals (`a1`-`a4`,
+  `BonusTile`); a style's `tileSet` decides which it plays, and the Western set
+  has no animals. An animal set out goes to `PlayerState.animals`.
+- **Payments:** a style's own ledger kinds are named `<style>:<kind>`
+  (`StyleLedgerKind`); an entry paid during play carries `during: true`. Every
+  hand's ledger still sums to zero.
+- **Results:** `HandResult.details` holds a style's own account of a hand (tai
+  and their sources); the Western fields stay as they are. `Tier` and
+  `ScoreItem` live in `kernel/game/result-types.ts` and Western re-exports them.
+- **Options:** a style other than Western takes its table options as
+  `NewGameOptions.styleOptions`, kept on the state as `styleOptions`; Western's
+  options stay at the top level.
+
+Not yet there, for the Singapore engine: the tiles left undrawn at the end of
+the wall (Singapore keeps 15, S-017), which changes `tilesLeft` and the
+exhaustion checks; and the view of animals (`viewFor` shows flowers and
+seasons only).
 
 The kernel never imports a style's code: `src/core/styles/index.ts` registers
 every style with `registerStyle`, the public surfaces import it, and any
 other module that runs the turn engine imports it too.
-`test/core/kernel/style-boundary.test.ts` enforces both.
+`test/core/kernel/style-boundary.test.ts` enforces both, type imports
+included.
 
 **Adding a style:** add its id to `STYLES`, write its rule documents in
 tslays/int-maj-rules (`rules/<style>/`), implement `Style` in
