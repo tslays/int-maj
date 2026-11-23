@@ -17,7 +17,7 @@ import {
   nextSeat,
   playerOf,
   seatWindOf,
-  wallRemaining,
+  tilesLeft,
   type ClaimRecord,
   type GameState,
   type PlayerState,
@@ -401,7 +401,7 @@ export function claimOptions(
 
   const copies = countOf(player.hand, tile);
   if (copies >= 2) options.push({ seat, kind: "pung", tiles: [tile, tile, tile] });
-  if (copies >= 3 && (wallRemaining(state) > 0 || state.wall.loose.length > 0)) {
+  if (copies >= 3 && tilesLeft(state) > 0) {
     options.push({ seat, kind: "kong", tiles: [tile, tile, tile, tile] });
   }
 

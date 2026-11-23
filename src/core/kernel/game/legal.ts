@@ -13,7 +13,7 @@
  * Western announce and exchange phases are entirely the style's.
  */
 
-import { wallRemaining, type GameState, type Seat } from "./state.ts";
+import { tilesLeft, type GameState, type Seat } from "./state.ts";
 import type { Action } from "./actions.ts";
 import { styleFor } from "../style.ts";
 
@@ -40,7 +40,7 @@ function sharedActions(state: GameState, seat: Seat): Action[] {
       tile,
     }));
 
-    if (wallRemaining(state) > 0 || state.wall.loose.length > 0) {
+    if (tilesLeft(state) > 0) {
       for (const tile of distinct(player.hand)) {
         const copies = player.hand.filter((key) => key === tile).length;
         if (copies === 4) actions.push({ type: "ConcealedKong", seat, tile });

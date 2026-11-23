@@ -8,15 +8,19 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { DEFAULT_STYLE, isStyleId, STYLES, styleOf } from "../../../src/core/kernel/style.ts";
+import { DEFAULT_STYLE, isPlayableStyle, isStyleId, PLAYABLE_STYLES, STYLES, styleOf } from "../../../src/core/kernel/style.ts";
 import { deserialize, newGame, serialize, type GameState, type NewGameOptions } from "../../../src/core/game/index.ts";
 
 describe("styles", () => {
-  it("has Western and nothing else yet", () => {
-    assert.deepEqual([...STYLES], ["western"]);
+  it("knows Western and Singapore, and offers only Western to players yet", () => {
+    assert.deepEqual([...STYLES], ["western", "singapore"]);
     assert.equal(DEFAULT_STYLE, "western");
     assert.ok(isStyleId("western"));
-    for (const other of ["chinese", "singapore", "", null, undefined, 1]) assert.ok(!isStyleId(other));
+    assert.ok(isStyleId("singapore"));
+    for (const other of ["chinese", "", null, undefined, 1]) assert.ok(!isStyleId(other));
+    assert.deepEqual([...PLAYABLE_STYLES], ["western"]);
+    assert.ok(isPlayableStyle("western"));
+    assert.ok(!isPlayableStyle("singapore"));
   });
 
   it("reads a game with no style field as Western, and leaves the field out", () => {

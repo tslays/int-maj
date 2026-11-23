@@ -20,10 +20,20 @@ import type { ApplyError, Draft, Emit } from "./game/draft.ts";
 import type { Event } from "./game/events.ts";
 import type { NewGameOptions } from "./game/deal.ts";
 
-export const STYLES = ["western"] as const;
+export const STYLES = ["western", "singapore"] as const;
 export type StyleId = (typeof STYLES)[number];
 
 export const DEFAULT_STYLE: StyleId = "western";
+
+/**
+ * The styles a player may choose (the API and rooms accept only these). A
+ * style joins once its engine and its table are both ready.
+ */
+export const PLAYABLE_STYLES: readonly StyleId[] = ["western"];
+
+export function isPlayableStyle(value: unknown): value is StyleId {
+  return typeof value === "string" && (PLAYABLE_STYLES as readonly string[]).includes(value);
+}
 
 export function isStyleId(value: unknown): value is StyleId {
   return typeof value === "string" && (STYLES as readonly string[]).includes(value);
@@ -70,6 +80,11 @@ export interface Style {
   configureGame(draft: Draft, options: NewGameOptions): void;
   /** Every tile the wall is built from, before shuffling. */
   tileSet(draft: Draft): Tile[];
+  /**
+   * Tiles at the end of the wall that are never drawn: the hand is drawn once
+   * only these are left (Western 0; Singapore 15, S-017).
+   */
+  reservedTiles(state: GameState): number;
   /** Clear the style's per-hand fields before a deal. */
   resetHand(draft: Draft): void;
   /** After the deal and the opening bonus replacements. */
