@@ -25,7 +25,7 @@ import { describeEventFor } from "../core/styles/western/game/describe.ts";
 import type { Event } from "../core/kernel/game/events.ts";
 import { SEATS, type Seat } from "../core/kernel/game/state.ts";
 import { viewFor } from "../core/kernel/game/view.ts";
-import { DEFAULT_STYLE, isStyleId, type StyleId } from "../core/kernel/style.ts";
+import { DEFAULT_STYLE, isPlayableStyle, isStyleId, type StyleId } from "../core/kernel/style.ts";
 import {
   DEFAULT_HOUSE_RULES,
   GameStore,
@@ -215,7 +215,7 @@ export class Room {
     if (settings.style !== undefined && this.started) {
       return { error: "the style is set before the deal" };
     }
-    if (settings.style !== undefined && !isStyleId(settings.style)) {
+    if (settings.style !== undefined && !isPlayableStyle(settings.style)) {
       return { error: `unknown style: ${String(settings.style)}` };
     }
     if (settings.botLevel !== undefined && !isBotLevel(settings.botLevel)) {

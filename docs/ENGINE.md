@@ -72,10 +72,13 @@ What the shared types leave room for:
   `NewGameOptions.styleOptions`, kept on the state as `styleOptions`; Western's
   options stay at the top level.
 
-Not yet there, for the Singapore engine: the tiles left undrawn at the end of
-the wall (Singapore keeps 15, S-017), which changes `tilesLeft` and the
-exhaustion checks; and the view of animals (`viewFor` shows flowers and
-seasons only).
+- **Wall end:** `Style.reservedTiles` is the number of tiles never drawn at
+  the end of the wall (Western 0; Singapore 15, S-017). `tilesLeft` leaves
+  them out, so a hand is drawn and kongs stop once only they remain.
+- **View:** `viewFor` shows a seat's animals (`animals`, only when it has any).
+
+`STYLES` lists every style the engine knows; `PLAYABLE_STYLES` the ones the API
+and rooms accept. Singapore joins it once its table is ready.
 
 The kernel never imports a style's code: `src/core/styles/index.ts` registers
 every style with `registerStyle`, the public surfaces import it, and any

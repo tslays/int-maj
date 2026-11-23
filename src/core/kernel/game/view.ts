@@ -29,6 +29,8 @@ export interface PlayerView {
   readonly melds: readonly MeldState[];
   readonly flowers: readonly string[];
   readonly seasons: readonly string[];
+  /** Animal bonus tiles set out (Singapore); absent when none. */
+  readonly animals?: readonly string[];
   readonly discards: readonly string[];
 }
 
@@ -38,6 +40,8 @@ export interface OpponentView {
   readonly melds: readonly MeldState[];
   readonly flowers: readonly string[];
   readonly seasons: readonly string[];
+  /** Animal bonus tiles set out (Singapore); absent when none. */
+  readonly animals?: readonly string[];
   readonly discards: readonly string[];
 }
 
@@ -135,6 +139,7 @@ export function viewFor(state: GameState, seat: Seat): GameView {
       melds: copyMelds(player.melds),
       flowers: [...player.flowers],
       seasons: [...player.seasons],
+      ...(player.animals === undefined ? {} : { animals: [...player.animals] }),
       discards: [...player.discards],
     });
   }
@@ -152,6 +157,7 @@ export function viewFor(state: GameState, seat: Seat): GameView {
       melds: copyMelds(own.melds),
       flowers: [...own.flowers],
       seasons: [...own.seasons],
+      ...(own.animals === undefined ? {} : { animals: [...own.animals] }),
       discards: [...own.discards],
     },
     opponents,

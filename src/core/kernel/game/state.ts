@@ -23,7 +23,7 @@
 
 import type { MeldKind } from "../hand.ts";
 import type { ScoreItem, Tier } from "./result-types.ts";
-import type { StyleId } from "../style.ts";
+import { styleFor, type StyleId } from "../style.ts";
 import { WINDS, type Wind } from "../tiles.ts";
 import type { ClaimKind } from "./actions.ts";
 
@@ -297,7 +297,7 @@ export function wallRemaining(state: GameState): number {
  * tiles have been drawn", I p. 21), so it counts and is drawn last.
  */
 export function tilesLeft(state: GameState): number {
-  return wallRemaining(state) + state.wall.loose.length;
+  return Math.max(0, wallRemaining(state) + state.wall.loose.length - styleFor(state).reservedTiles(state));
 }
 
 /** Effective tile count: physical tiles minus one per declared kong. */

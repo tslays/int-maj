@@ -56,6 +56,8 @@ export const westernStyle: Style = {
     return draft.tournament === true ? createTileSet().filter((tile) => !isBonus(tile)) : createTileSet();
   },
 
+  reservedTiles: () => 0,
+
   resetHand(draft) {
     draft.fishing = [];
     delete draft.fishOffered;

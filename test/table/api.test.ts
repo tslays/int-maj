@@ -298,6 +298,9 @@ describe("table API", () => {
     const unknown = await post<ApiError>("/api/new", { seed: "api-style", style: "chinese" });
     assert.equal(unknown.status, 400);
     assert.match(unknown.body.error, /style must be one of western/);
+    // Singapore is not offered until its table is ready.
+    const notYet = await post<ApiError>("/api/new", { seed: "api-style", style: "singapore" });
+    assert.equal(notYet.status, 400);
   });
 
   it("rejects an illegal move with the reducer's wording and changes nothing", async () => {

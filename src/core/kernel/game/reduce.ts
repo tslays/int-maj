@@ -26,7 +26,6 @@ import {
   playerOf,
   seatIndex,
   tilesLeft,
-  wallRemaining,
   type ClaimRecord,
   type GameState,
   type Seat,
@@ -355,7 +354,7 @@ function applyKong(
   }
   if (draft.turn !== seat) return { error: `not your turn: ${seat}`, state: draft as GameState };
   const player = draftPlayer(draft, seat);
-  if (wallRemaining(draft as GameState) === 0 && draft.wall.loose.length === 0) {
+  if (tilesLeft(draft as GameState) === 0) {
     return { error: "no replacement tile available for a kong", state: draft as GameState };
   }
 

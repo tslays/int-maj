@@ -42,7 +42,7 @@ import { describeEventFor } from "../core/styles/western/game/describe.ts";
 import { BOT_LEVELS, DEFAULT_BOT_LEVEL, isBotLevel } from "../core/styles/western/game/bot.ts";
 import type { Action } from "../core/kernel/game/actions.ts";
 import { viewFor, type GameView } from "../core/kernel/game/view.ts";
-import { DEFAULT_STYLE, isStyleId, STYLES } from "../core/kernel/style.ts";
+import { DEFAULT_STYLE, isPlayableStyle, PLAYABLE_STYLES } from "../core/kernel/style.ts";
 import {
   closestForView,
   DEFAULT_HOUSE_RULES,
@@ -251,7 +251,7 @@ function routePost(context: ApiContext, request: ApiRequest): ApiResponse | null
       throw new ApiError(400, "seed must be a string or number");
     }
     const style = body.style ?? DEFAULT_STYLE;
-    if (!isStyleId(style)) throw new ApiError(400, `style must be one of ${STYLES.join(", ")}`);
+    if (!isPlayableStyle(style)) throw new ApiError(400, `style must be one of ${PLAYABLE_STYLES.join(", ")}`);
     const update = store.create(seed, optionalHouseRules(body), style);
     return ok({ ...responsePayload(update), replaceLog: true });
   }

@@ -90,6 +90,6 @@ describe("kernel/style boundary", () => {
   });
 
   it("names the module to import when a style is not registered", () => {
-    assert.throws(() => getStyle("singapore" as never), /not registered: import src\/core\/styles\/index\.ts/);
+    assert.throws(() => getStyle("nowhere" as never), /not registered: import src\/core\/styles\/index\.ts/);
   });
 });

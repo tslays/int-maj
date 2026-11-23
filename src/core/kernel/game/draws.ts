@@ -5,7 +5,7 @@
 
 import { isBonus, parseTile } from "../tiles.ts";
 import type { Event } from "./events.ts";
-import type { Seat } from "./state.ts";
+import { tilesLeft, type GameState, type Seat } from "./state.ts";
 import { type Draft, type Emit, draftPlayer } from "./draft.ts";
 import { styleFor } from "../style.ts";
 
@@ -18,6 +18,9 @@ export function refillLoose(draft: Draft): void {
 }
 
 export function drawFrom(draft: Draft, end: "front" | "loose"): string | null {
+  // A style may keep the last tiles of the wall undrawn (Singapore, S-017).
+  const reserved = styleFor(draft).reservedTiles(draft as GameState);
+  if (reserved > 0 && tilesLeft(draft as GameState) === 0) return null;
   if (end === "front") {
     if (draft.wall.front > draft.wall.back) {
       // The live wall is gone: the loose pair is drawn down last, so no tile
