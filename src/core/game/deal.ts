@@ -9,6 +9,7 @@
  *     three-tile exchanges (R100-R104)
  */
 
+import { isStyleId, type StyleId } from "../style.ts";
 import { DEFAULT_LIMIT } from "../score.ts";
 import { isBonus, parseTile, WINDS, tileKey, type Wind } from "../tiles.ts";
 import { createRng } from "../rng.ts";
@@ -114,6 +115,8 @@ export function dealHand(
 }
 
 export interface NewGameOptions {
+  /** The style to play; absent means Western, the only style so far. */
+  readonly style?: StyleId;
   readonly dealer?: Seat;
   readonly limit?: number;
   readonly settlement?: SettlementLevel;
@@ -152,6 +155,9 @@ function rollForSeats(seed: string | number): {
 
 /** Start hand 1 from a seed. East starts at 14 and discards first. */
 export function newGame(seed: string | number, options: NewGameOptions = {}): ApplyOk {
+  if (options.style !== undefined && !isStyleId(options.style)) {
+    throw new Error(`unknown style: ${String(options.style)}`);
+  }
   if (options.specialHands !== undefined && options.specialHands.length > 14) {
     throw new Error("at most fourteen special hands may be selected");
   }
@@ -192,6 +198,7 @@ export function newGame(seed: string | number, options: NewGameOptions = {}): Ap
     result: null,
   } as unknown as Draft;
   if (selected !== null) draft.seatSelection = selected;
+  if (options.style !== undefined) draft.style = options.style;
   if (options.specialHands !== undefined) draft.specialHands = [...options.specialHands];
   if (options.excludedHands !== undefined && options.excludedHands.length > 0) {
     draft.excludedHands = [...options.excludedHands];

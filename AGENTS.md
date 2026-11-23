@@ -4,7 +4,9 @@ International Mahjong: all your favourite mahjong styles in one place, on a 3D
 table in the browser against three bots or friends. Today it plays one style,
 **Western** mahjong, by the rules of *The Game of Mah Jong Illustrated*; that
 is what "the rules" and "the books" mean below. Other styles (Singapore, Hong
-Kong, ...) will come later, each with its own dedicated source material. Goal and phases: `docs/PLAN.md`.
+Kong, ...) will come later, each with its own dedicated source material. Say
+*style* for these, never *variant*; `src/core/style.ts` and `docs/ENGINE.md`
+("Styles") hold the concept and the restructuring plan. Goal and phases: `docs/PLAN.md`.
 
 ## Rule authority — the owner-designated primary scan
 
