@@ -14,8 +14,8 @@
  */
 
 import { createApiContext, routeApi } from "./api.ts";
-import type { GameView } from "../core/game/view.ts";
-import { describeEventFor } from "../core/game/describe.ts";
+import type { GameView } from "../core/kernel/game/view.ts";
+import { describeEventFor } from "../core/styles/western/game/describe.ts";
 import { buildReport, type ReportInfo } from "./report.ts";
 import { isSessionSnapshot, statePayload } from "./session.ts";
 

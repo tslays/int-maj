@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { viewFor } from "../../src/core/game/view.ts";
+import { viewFor } from "../../src/core/kernel/game/view.ts";
 import { buildScenario } from "../../src/table/scenarios.ts";
 import { statePayload } from "../../src/table/session.ts";
 

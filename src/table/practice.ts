@@ -17,16 +17,16 @@
  * seed gives the same question.
  */
 
-import { arrangeConcealed } from "../core/arrange.ts";
-import { checkHand, type CheckWin } from "../core/check.ts";
-import { closestHands, handIndex, type HandDetail } from "../core/game/closest.ts";
-import { newGame } from "../core/game/deal.ts";
-import { viewFor } from "../core/game/view.ts";
-import { createHand } from "../core/hand.ts";
-import type { PatternMatch } from "../core/match.ts";
-import { PATTERNS } from "../core/patterns/table.ts";
-import { createRng, type Rng } from "../core/rng.ts";
-import { parseTile, tileKey, type PlayTile } from "../core/tiles.ts";
+import { arrangeConcealed } from "../core/styles/western/arrange.ts";
+import { checkHand, type CheckWin } from "../core/styles/western/check.ts";
+import { closestHands, handIndex, type HandDetail } from "../core/styles/western/game/closest.ts";
+import { newGame } from "../core/kernel/game/deal.ts";
+import { viewFor } from "../core/kernel/game/view.ts";
+import { createHand } from "../core/kernel/hand.ts";
+import type { PatternMatch } from "../core/styles/western/match.ts";
+import { PATTERNS } from "../core/styles/western/patterns/table.ts";
+import { createRng, type Rng } from "../core/kernel/rng.ts";
+import { parseTile, tileKey, type PlayTile } from "../core/kernel/tiles.ts";
 
 export const PRACTICE_KINDS = ["name", "wait", "aim"] as const;
 export type PracticeKind = (typeof PRACTICE_KINDS)[number];

@@ -15,7 +15,7 @@
 import { createInterface } from "node:readline";
 import { stdin, stdout } from "node:process";
 
-import { chooseAction } from "../src/core/game/bot.ts";
+import { chooseAction } from "../src/core/styles/western/game/bot.ts";
 import {
   commandPrompt,
   parseCommand,
@@ -27,10 +27,10 @@ import {
   undoLastDecision,
   type PlaySession,
 } from "../src/cli/console.ts";
-import { describeEvent, describeEventFor, formatAction } from "../src/core/game/describe.ts";
-import { viewFor } from "../src/core/game/view.ts";
-import type { Event } from "../src/core/game/events.ts";
-import type { Seat } from "../src/core/game/state.ts";
+import { describeEvent, describeEventFor, formatAction } from "../src/core/styles/western/game/describe.ts";
+import { viewFor } from "../src/core/kernel/game/view.ts";
+import type { Event } from "../src/core/kernel/game/events.ts";
+import type { Seat } from "../src/core/kernel/game/state.ts";
 
 const MAX_DECISIONS = 5000;
 

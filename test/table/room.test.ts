@@ -12,8 +12,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { chooseAction } from "../../src/core/game/bot.ts";
-import { SEATS, type Seat } from "../../src/core/game/state.ts";
+import { chooseAction } from "../../src/core/styles/western/game/bot.ts";
+import { SEATS, type Seat } from "../../src/core/kernel/game/state.ts";
 import { isRoomError, Room, type RoomPayload, type RoomResult } from "../../src/table/room.ts";
 
 function ok<T>(result: RoomResult<T> | null): T {

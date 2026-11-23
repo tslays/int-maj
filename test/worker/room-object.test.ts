@@ -11,8 +11,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { chooseAction } from "../../src/core/game/bot.ts";
-import type { Seat } from "../../src/core/game/state.ts";
+import { chooseAction } from "../../src/core/styles/western/game/bot.ts";
+import type { Seat } from "../../src/core/kernel/game/state.ts";
 import { EXPIRE_MS, RoomObject, type RoomObjectState, type RoomRuntime, type RoomSocket, type RoomStorage } from "../../src/worker/room-object.ts";
 import { handleRoom, isRoomCode, newCode, type RoomNamespace } from "../../src/worker/room-route.ts";
 

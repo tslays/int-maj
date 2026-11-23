@@ -310,7 +310,7 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   end on the table's totals; a tap, a key or a reduced-motion setting skips
   straight there, and Settings › Table animations › Skip leaves the throw out. Each payment line under a seat also carries its sticks.
 - `app/src/settlement.ts` words the result card's account of the points from
-  the ledger (every entry is tagged with its kind in `src/core/game/state.ts`).
+  the ledger (every entry is tagged with its kind in `src/core/kernel/game/state.ts`).
   The card shows only the result: each seat's change in green or red and its
   total, which fits a phone held sideways without scrolling (checked down to
   667x375). Tapping a seat opens its payments ("Pays South 1,200") each with
@@ -340,7 +340,7 @@ arrow in the same quiet tone marks a hand that moved a band since your
 previous decision. The panel is worked out once per
 decision (your turn to discard, a claim offered to you) and stays put while
 the bots play. The chance is worked out from what you can see only
-(`src/core/game/odds.ts`, `docs/HINT-ODDS.md`): it is the chance of finishing
+(`src/core/styles/western/game/odds.ts`, `docs/HINT-ODDS.md`): it is the chance of finishing
 the hand before the wall runs out if you play only for it from now on: a
 building chance, not a winning chance (another player going out first is not
 counted), so a player learns what their tiles can make and finds hands they
@@ -364,7 +364,7 @@ button, an icon at the top right beside the close cross (gold and filled while
 pinned; a fourth pin is refused with a one-line message). A pinned hand takes the panel's first place, the next pin the
 second, a third pin the third; what the planner suggests fills the places the
 pins leave (`GET /api/closest?pins=a,b,c`, `closestWithPins` in
-`src/core/game/closest.ts`). A pinned row carries a pin mark and gives your
+`src/core/styles/western/game/closest.ts`). A pinned row carries a pin mark and gives your
 chance of completing the hand, or "Out of reach" when it is more than six away
 or can no longer be made (the copies are in sight, or an exposed meld rules
 out a concealed-only hand). Unpinning gives the place back: the pins behind it
@@ -415,7 +415,7 @@ applies. The rail on the left filters by:
   All Honours, Winds &/or Dragons with Suits, One/Two/Three Suits and the
   Bamboo, Circle and Character suits - with the hands in the book's order. A
   hand the book files under several headings is under each. The transcription
-  is `src/core/patterns/reference.ts`. All Kong and Mixed Pung (Illustrated
+  is `src/core/styles/western/patterns/reference.ts`. All Kong and Mixed Pung (Illustrated
   p. 30, not in the synopsis) are filed under Pungs & Kongs by composition;
   Buried Treasure has no heading and sits under "Other". A hand with two scorings (Big Robert: limit or half limit by its
   numbers) is one card, whose corner gives both values; its sheet has a line
@@ -439,7 +439,7 @@ The **Fishing** button shows the tiles you wait on. A tile that wins only when
 you draw it yourself (a wait on a self-drawn-only hand such as Buried Treasure,
 whose every tile must come from the wall) is faded, with "self-draw only" after
 the tiles, because the same tile thrown by another player is no win
-(`GameView.fishingDrawOnly`, from `drawOnlyWaits` in `src/core/game/hands.ts`;
+(`GameView.fishingDrawOnly`, from `drawOnlyWaits` in `src/core/styles/western/game/hands.ts`;
 tester report #147). An offer with such a wait also carries a small deep-navy
 tab on the button's top edge that reads "self-draw only" ("faded: self-draw
 only" when only some waits are, and only then are the tiles faded), so nobody
@@ -616,7 +616,7 @@ beside them.
   names only what the chosen step adds; and the
   switch "No half-limit hands in a Goulash" (C p. 55, on by default; it rides
   in `excludedHands` as the token `rule:goulash-no-half-limit`, read by
-  `exclusionsOf` in `src/core/game/hands.ts`), and "Announce fishing to win"
+  `exclusionsOf` in `src/core/styles/western/game/hands.ts`), and "Announce fishing to win"
   (off by default; token `rule:win-needs-fish`, read by `mayGoOut`, #118). A
   seat that has shown the fish carries a small fish beside its wind on the
   middle console (`drawFish` in `stage.ts`). For the hand set, see

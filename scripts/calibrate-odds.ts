@@ -30,15 +30,15 @@
 import { availableParallelism } from "node:os";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 
-import type { Action } from "../src/core/game/actions.ts";
-import { chooseAction } from "../src/core/game/bot.ts";
-import { closestHands, handTarget } from "../src/core/game/closest.ts";
-import { newGame } from "../src/core/game/deal.ts";
-import { isApplyError } from "../src/core/game/draft.ts";
-import { handChance, tableOf, targetClaim, targetDiscard, unseenOf } from "../src/core/game/odds.ts";
-import { apply } from "../src/core/game/reduce.ts";
-import { PATTERNS } from "../src/core/patterns/table.ts";
-import { viewFor, type GameView } from "../src/core/game/view.ts";
+import type { Action } from "../src/core/kernel/game/actions.ts";
+import { chooseAction } from "../src/core/styles/western/game/bot.ts";
+import { closestHands, handTarget } from "../src/core/styles/western/game/closest.ts";
+import { newGame } from "../src/core/kernel/game/deal.ts";
+import { isApplyError } from "../src/core/kernel/game/draft.ts";
+import { handChance, tableOf, targetClaim, targetDiscard, unseenOf } from "../src/core/styles/western/game/odds.ts";
+import { apply } from "../src/core/kernel/game/reduce.ts";
+import { PATTERNS } from "../src/core/styles/western/patterns/table.ts";
+import { viewFor, type GameView } from "../src/core/kernel/game/view.ts";
 
 const EAST = "E";
 

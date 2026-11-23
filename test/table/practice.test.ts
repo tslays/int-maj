@@ -7,14 +7,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { checkHand } from "../../src/core/check.ts";
-import type { PatternMatch } from "../../src/core/match.ts";
-import { HAND_SET_EXCLUDED, HAND_SETS, PATTERNS } from "../../src/core/patterns/table.ts";
-import { parseTile, tileKey } from "../../src/core/tiles.ts";
+import { checkHand } from "../../src/core/styles/western/check.ts";
+import type { PatternMatch } from "../../src/core/styles/western/match.ts";
+import { HAND_SET_EXCLUDED, HAND_SETS, PATTERNS } from "../../src/core/styles/western/patterns/table.ts";
+import { parseTile, tileKey } from "../../src/core/kernel/tiles.ts";
 import { createApiContext, routeApi } from "../../src/table/api.ts";
-import { closestHands } from "../../src/core/game/closest.ts";
-import { newGame } from "../../src/core/game/deal.ts";
-import { viewFor } from "../../src/core/game/view.ts";
+import { closestHands } from "../../src/core/styles/western/game/closest.ts";
+import { newGame } from "../../src/core/kernel/game/deal.ts";
+import { viewFor } from "../../src/core/kernel/game/view.ts";
 import { practicePool, practiceQuestion, swapSuits, type PracticeQuestion } from "../../src/table/practice.ts";
 import { GameStore } from "../../src/table/session.ts";
 

@@ -9,17 +9,17 @@
  *   nextHand(state)          deal after a finished hand
  */
 
-export * from "./state.ts";
-export * from "./actions.ts";
-export * from "./events.ts";
-export * from "./legal.ts";
-export * from "./draft.ts";
-export * from "./hands.ts";
-export * from "./settle.ts";
-export * from "./deal.ts";
-export * from "./reduce.ts";
-export * from "./view.ts";
-export * from "./replay.ts";
-export * from "./bot.ts";
-export * from "./closest.ts";
-export * from "./describe.ts";
+export * from "../kernel/game/state.ts";
+export * from "../kernel/game/actions.ts";
+export * from "../kernel/game/events.ts";
+export * from "../kernel/game/legal.ts";
+export * from "../kernel/game/draft.ts";
+export * from "../styles/western/game/hands.ts";
+export * from "../styles/western/game/settle.ts";
+export * from "../kernel/game/deal.ts";
+export * from "../kernel/game/reduce.ts";
+export * from "../kernel/game/view.ts";
+export * from "../kernel/game/replay.ts";
+export * from "../styles/western/game/bot.ts";
+export * from "../styles/western/game/closest.ts";
+export * from "../styles/western/game/describe.ts";

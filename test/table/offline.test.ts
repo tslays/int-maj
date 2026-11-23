@@ -14,10 +14,10 @@ import { join, posix } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { pathToFileURL } from "node:url";
 
-import { chooseAction } from "../../src/core/game/bot.ts";
-import { ledgerTotals } from "../../src/core/game/settle.ts";
-import { SEATS } from "../../src/core/game/state.ts";
-import { viewFor } from "../../src/core/game/view.ts";
+import { chooseAction } from "../../src/core/styles/western/game/bot.ts";
+import { ledgerTotals } from "../../src/core/styles/western/game/settle.ts";
+import { SEATS } from "../../src/core/kernel/game/state.ts";
+import { viewFor } from "../../src/core/kernel/game/view.ts";
 import { createApiContext, routeApi } from "../../src/table/api.ts";
 import {
   GameStore,

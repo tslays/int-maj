@@ -199,7 +199,7 @@ Testers keep getting Western fixes the usual way throughout:
 
 - **`main` stays releasable.** Every restructuring step changes no behaviour
   and proves it: `npm run golden` (the recorded games and saved-game
-  fixtures in `test/core/golden-traces.test.ts`) must pass unchanged. A new
+  fixtures in `test/core/kernel/golden-traces.test.ts`) must pass unchanged. A new
   style's code can live on `main` only while no player can reach it: no style
   picker and no default other than `western` until the owner says the style
   is ready.

@@ -1,5 +1,5 @@
 /**
- * Generates src/core/game/bot/targets.ts: the special hands the bots aim for.
+ * Generates src/core/styles/western/game/bot/targets.ts: the special hands the bots aim for.
  *
  *   node scripts/bot-targets.ts
  *
@@ -9,7 +9,7 @@
  * that list from the engine itself:
  *
  *   1. Seeds: the positive example of every fixed-tier catalogue hand in
- *      test/core/catalogue.test.ts.
+ *      test/core/styles/western/catalogue.test.ts.
  *   2. Symmetry: every seed is re-dealt under suit swaps, rank mirroring and
  *      wind/dragon permutations. A variant is kept only when the pattern's own
  *      predicate still accepts it, so asymmetric hands (one fixed suit, fixed
@@ -19,26 +19,26 @@
  *      pung of any wind"), up to a fixed number of hands per pattern.
  *
  * Every emitted hand is therefore one the engine accepts as that pattern;
- * test/core/bot-targets.test.ts re-checks the whole file against matchHand.
+ * test/core/styles/western/bot-targets.test.ts re-checks the whole file against matchHand.
  * Hands with a kong (more than fourteen tiles) and the "calculate" hands are
  * left out: the bot builds ordinary hands itself.
  */
 
 import { readFileSync, writeFileSync } from "node:fs";
-import { createHand } from "../src/core/hand.ts";
-import { normalizeHand } from "../src/core/shape.ts";
-import { PATTERNS } from "../src/core/patterns/table.ts";
-import { PLAY_TILE_KEYS } from "../src/core/tiles.ts";
+import { createHand } from "../src/core/kernel/hand.ts";
+import { normalizeHand } from "../src/core/kernel/shape.ts";
+import { PATTERNS } from "../src/core/styles/western/patterns/table.ts";
+import { PLAY_TILE_KEYS } from "../src/core/kernel/tiles.ts";
 
 /**
  * Most hands kept per pattern; rigid patterns have far fewer. A flexible hand
  * (Crazy Chows has thousands of versions) is cut off here, so this list is a
  * sample the bots plan from, never a measure: a hand that reaches the cap must
- * declare `groups` (test/core/reach.test.ts), which is what the hints search.
+ * declare `groups` (test/core/styles/western/reach.test.ts), which is what the hints search.
  */
 const CAP = 160;
 
-const catalogue = readFileSync(new URL("../test/core/catalogue.test.ts", import.meta.url), "utf8");
+const catalogue = readFileSync(new URL("../test/core/styles/western/catalogue.test.ts", import.meta.url), "utf8");
 const SEEDS = new Map<string, string>();
 for (const match of catalogue.matchAll(
   /"([a-z-]+)": \{\s*positive: \{\s*concealed:\s*"([^"]+)"/g,
@@ -155,7 +155,7 @@ const output = `/**
  * Concrete winning hands for the bots to aim at: for each fixed-tier
  * catalogue pattern, its hands as concatenated two-character tile keys
  * ("b1b1b2..."), fourteen tiles each, separated by spaces. Every hand is
- * accepted by its pattern's own predicate (test/core/bot-targets.test.ts).
+ * accepted by its pattern's own predicate (test/core/styles/western/bot-targets.test.ts).
  */
 
 export const SPECIAL_TARGETS: readonly (readonly [string, string])[] = [
@@ -163,6 +163,6 @@ ${lines.join("\n")}
 ];
 `;
 
-writeFileSync(new URL("../src/core/game/bot/targets.ts", import.meta.url), output);
+writeFileSync(new URL("../src/core/styles/western/game/bot/targets.ts", import.meta.url), output);
 console.log(report.join("\n"));
 console.log(`${total} hands, ${output.length} bytes`);

@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { BOT_LEVELS } from "../../src/core/game/bot.ts";
+import { BOT_LEVELS } from "../../src/core/styles/western/game/bot.ts";
 
 const { createLevel, LEVELS, LEVEL_KEY } = await import("../../app/src/level.ts");
 

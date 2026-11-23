@@ -4,11 +4,11 @@
  */
 
 import assert from "node:assert/strict";
-import { GOULASH_NO_HALF_LIMIT } from "../../src/core/game/hands.ts";
+import { GOULASH_NO_HALF_LIMIT } from "../../src/core/styles/western/game/hands.ts";
 import { describe, it } from "node:test";
 
-import { chooseAction } from "../../src/core/game/bot.ts";
-import { viewFor } from "../../src/core/game/view.ts";
+import { chooseAction } from "../../src/core/styles/western/game/bot.ts";
+import { viewFor } from "../../src/core/kernel/game/view.ts";
 import { GameStore, houseRulesOf } from "../../src/table/session.ts";
 import { buildReport, isReportText, parseReport, replayReport, type ReportSettings } from "../../src/table/report.ts";
 import { createLocalApi } from "../../src/table/local.ts";
