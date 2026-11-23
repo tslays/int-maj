@@ -474,7 +474,7 @@ async function newGame(): Promise<void> {
     const seed = pinnedSeed ?? `g-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`;
     pinnedSeed = null;
     const dealt = await request("/api/new", { seed, houseRules: houseRules() });
-    statsGame("bots");
+    statsGame("bots", dealt.style);
     await apply(dealt, { animated: false, opening: true });
   } catch (error) {
     toast(errorText(error));

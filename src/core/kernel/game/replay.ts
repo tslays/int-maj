@@ -12,6 +12,7 @@
  * are skipped because the reducer regenerates them.
  */
 
+import type { StyleId } from "../style.ts";
 import type { Action } from "./actions.ts";
 import type { Event } from "./events.ts";
 import { isApplyError, type ApplyOk } from "./draft.ts";
@@ -117,6 +118,8 @@ function autoPass(
 }
 
 export interface ReplayOptions {
+  /** The game's style; absent means Western. */
+  readonly style?: StyleId;
   /** The hand's first dealer, when the caller fixed it rather than the seed. */
   readonly dealer?: Seat;
   /** House rule the game was dealt with: hands the table plays without. */
@@ -129,6 +132,7 @@ export function replaySteps(
   options: ReplayOptions = {},
 ): ApplyOk {
   const start = newGame(seed, {
+    ...(options.style === undefined ? {} : { style: options.style }),
     ...(options.dealer === undefined ? {} : { dealer: options.dealer }),
     ...(options.excludedHands === undefined ? {} : { excludedHands: options.excludedHands }),
   });

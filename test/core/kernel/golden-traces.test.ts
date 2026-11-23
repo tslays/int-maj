@@ -128,8 +128,13 @@ function play(game: GoldenGame): Trace {
 }
 
 /** The payload without its game id, which a restore deliberately renews. */
+/**
+ * The payload as the fixture recorded it: without the session id, and
+ * without `style`, which payloads gained after the fixture was made (a save
+ * from then is a Western game; the tests check that separately).
+ */
 function comparable(payload: StatePayload): string {
-  const { game: _game, ...rest } = payload;
+  const { game: _game, style: _style, ...rest } = payload;
   return createHash("sha256").update(JSON.stringify(rest)).digest("hex");
 }
 
@@ -232,6 +237,7 @@ describe("saved games from before the split", () => {
     const fixture = JSON.parse(readFileSync(SAVE_FIXTURE, "utf8")) as SaveFixture;
     const restored = new GameStore().restore(fixture.snapshot);
     assert.ok(!("error" in restored), "error" in restored ? restored.error : "");
+    assert.equal(statePayload(restored.session).style, "western");
     assert.equal(comparable(statePayload(restored.session)), fixture.payload);
   });
 
@@ -244,6 +250,7 @@ describe("saved games from before the split", () => {
     const store = new GameStore();
     const restored = store.restore(again.game);
     assert.ok(!("error" in restored));
+    assert.equal(statePayload(restored.session).style, "western");
     assert.equal(comparable(statePayload(restored.session)), fixture.payload);
   });
 });

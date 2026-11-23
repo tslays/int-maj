@@ -19,6 +19,7 @@
 import "../core/styles/index.ts";
 import { checkHand, summarizeMatch, type MatchSummary } from "../core/styles/western/check.ts";
 import { tileKey } from "../core/kernel/tiles.ts";
+import { DEFAULT_STYLE, isStyleId, styleOf, type StyleId } from "../core/kernel/style.ts";
 import { decisionOf, type Action } from "../core/kernel/game/actions.ts";
 import { chooseAction, DEFAULT_BOT_LEVEL, type BotLevel } from "../core/styles/western/game/bot.ts";
 import { closestWithPins, handIndex, type ClosestHand, type HintOptions, type PinnedHand } from "../core/styles/western/game/closest.ts";
@@ -328,6 +329,8 @@ export interface TableSeat {
 
 export interface StatePayload {
   readonly game: string;
+  /** The style this game is played in (docs/ENGINE.md, "Styles"). */
+  readonly style: StyleId;
   readonly seat: Seat;
   readonly seed: string | number;
   readonly view: GameView;
@@ -397,12 +400,17 @@ function seatSelectionOf(state: GameState): SeatSelectionPayload | null {
   return { throws: selection.throws, dealer: selection.dealer };
 }
 
-function startSession(id: string, seed: string | number, rules: HouseRules): WebSession {
+/** `newGame`'s style option: left out for Western, so its states keep no `style` field. */
+function styleOption(style: StyleId): { readonly style?: StyleId } {
+  return style === DEFAULT_STYLE ? {} : { style };
+}
+
+function startSession(id: string, seed: string | number, rules: HouseRules, style: StyleId): WebSession {
   // Who is East is thrown for with two dice per seat (I p. 18), seeded by the
   // game's seed. You always sit at the `SEAT` position; the dealer, and so
   // your wind, is whatever the dice made it. A bot East discards first.
   const excludedAtStart = excludedHandsFor(rules);
-  const { state, events } = newGame(seed, { excludedHands: excludedAtStart });
+  const { state, events } = newGame(seed, { ...styleOption(style), excludedHands: excludedAtStart });
   return {
     id,
     seed,
@@ -609,6 +617,7 @@ export function statePayload(session: WebSession): StatePayload {
   const view = viewFor(session.state, session.seat);
   return {
     game: session.id,
+    style: styleOf(session.state),
     seat: session.seat,
     seed: session.seed,
     view,
@@ -675,6 +684,8 @@ export interface GameStoreOptions {
  */
 export interface SessionSnapshot {
   readonly version: 1;
+  /** The game's style; absent means Western (every game saved before styles). */
+  readonly style?: StyleId;
   readonly seed: string | number;
   readonly steps: readonly ReplayStep[];
   readonly humanSteps: readonly number[];
@@ -697,6 +708,7 @@ export function isSessionSnapshot(value: unknown): value is SessionSnapshot {
   const record = value as Record<string, unknown>;
   return (
     record.version === 1 &&
+    (record.style === undefined || isStyleId(record.style)) &&
     (typeof record.seed === "string" || typeof record.seed === "number") &&
     Array.isArray(record.steps) &&
     Array.isArray(record.humanSteps) &&
@@ -739,9 +751,13 @@ export class GameStore {
     this.defaultSeed = options.defaultSeed ?? "web";
   }
 
-  create(seed: string | number = this.defaultSeed, rules: HouseRules = DEFAULT_HOUSE_RULES): SessionUpdate {
+  create(
+    seed: string | number = this.defaultSeed,
+    rules: HouseRules = DEFAULT_HOUSE_RULES,
+    style: StyleId = DEFAULT_STYLE,
+  ): SessionUpdate {
     const id = `g${++this.nextId}`;
-    const session = startSession(id, seed, rules);
+    const session = startSession(id, seed, rules, style);
     this.sessions.set(id, session);
     return { session, events: [...session.events] };
   }
@@ -765,8 +781,10 @@ export class GameStore {
   snapshot(id: string): SessionSnapshot | undefined {
     const session = this.sessions.get(id);
     if (session === undefined) return undefined;
+    const style = styleOf(session.state);
     return {
       version: 1,
+      ...(style === DEFAULT_STYLE ? {} : { style }),
       seed: session.seed,
       steps: session.steps,
       humanSteps: session.humanSteps,
@@ -819,6 +837,7 @@ export class GameStore {
         };
       } else {
         const options = {
+          ...styleOption(snapshot.style ?? DEFAULT_STYLE),
           ...(snapshot.dealtByDice === true ? {} : { dealer: snapshot.firstDealer ?? SEAT }),
           excludedHands: snapshot.excludedHands ?? [],
         };

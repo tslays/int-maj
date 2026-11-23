@@ -25,6 +25,7 @@ import { describeEventFor } from "../core/styles/western/game/describe.ts";
 import type { Event } from "../core/kernel/game/events.ts";
 import { SEATS, type Seat } from "../core/kernel/game/state.ts";
 import { viewFor } from "../core/kernel/game/view.ts";
+import { DEFAULT_STYLE, isStyleId, type StyleId } from "../core/kernel/style.ts";
 import {
   DEFAULT_HOUSE_RULES,
   GameStore,
@@ -38,6 +39,8 @@ import {
 } from "./session.ts";
 
 export interface RoomSettings {
+  /** The style the room plays; absent means Western. Set before the deal. */
+  readonly style?: StyleId;
   readonly houseRules: HouseRules;
   readonly botLevel: BotLevel;
   /** Seconds a human has for each decision; null waits for ever. */
@@ -209,6 +212,12 @@ export class Room {
     if (settings.houseRules !== undefined && this.started) {
       return { error: "house rules are set before the deal" };
     }
+    if (settings.style !== undefined && this.started) {
+      return { error: "the style is set before the deal" };
+    }
+    if (settings.style !== undefined && !isStyleId(settings.style)) {
+      return { error: `unknown style: ${String(settings.style)}` };
+    }
     if (settings.botLevel !== undefined && !isBotLevel(settings.botLevel)) {
       return { error: `unknown bot level: ${String(settings.botLevel)}` };
     }
@@ -224,7 +233,7 @@ export class Room {
   start(seed: string | number): RoomResult {
     if (this.started) return { error: "the game has started" };
     if (this.players.size === 0) return { error: "nobody is seated" };
-    const created = this.store.create(seed, this.settingsNow.houseRules);
+    const created = this.store.create(seed, this.settingsNow.houseRules, this.settingsNow.style ?? DEFAULT_STYLE);
     this.gameId = created.session.id;
     return { events: created.events };
   }
@@ -387,6 +396,8 @@ export function isRoomSnapshot(value: unknown): value is RoomSnapshot {
     typeof record.code === "string" &&
     typeof record.settings === "object" &&
     record.settings !== null &&
+    ((record.settings as Record<string, unknown>).style === undefined ||
+      isStyleId((record.settings as Record<string, unknown>).style)) &&
     typeof players === "object" &&
     players !== null &&
     Object.entries(players).every(

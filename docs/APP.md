@@ -490,6 +490,24 @@ headless Chromium, then plays a fresh game by touch: drag and sort, tap twice
 to throw, hints and help, a few turns, and a reload that resumes the save. It
 is the only test that runs `main.ts`, `input.ts`, `hints.ts` and `result.ts`.
 
+## Western panels
+
+Every game is played in a style (`payload.style`, docs/ENGINE.md "Styles");
+today it is always `western`, and the app shows nothing new for it. These
+modules show Western rules only, and are the ones to hide or replace when
+another style is dealt:
+
+- the catalogue and its help: `handbook.ts`, `nearer.ts`, `pins.ts`,
+  `chance.ts`, `hints.ts`, `hint-style.ts`, `practice.ts`
+- fishing: `fishing-marks.ts`
+- the Goulash: `goulash.ts`, `goulash-bar.ts`, `received.ts`
+- scoring and payment: `breakdown.ts`, `settlement.ts`, `standings.ts`,
+  `sticks.ts`, `exchange.ts` (the Illustrated's counter values)
+- the house-rule options of the start screen (`options.ts`)
+
+`stats.ts` sends the style with each game, hand and finish
+(docs/ANALYTICS.md).
+
 ## The table service
 
 The table never holds a `GameState`. It calls `routeApi` (`src/table/api.ts`)

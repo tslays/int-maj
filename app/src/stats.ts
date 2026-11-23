@@ -101,12 +101,12 @@ export function statsVisit() {
 }
 
 /** A new game started: against the bots, or at an online room. */
-export function statsGame(mode: string): void {
+export function statsGame(mode: string, style = ""): void {
   if (!on) return;
   gamesSince += 1;
   gameStartedAt = activeSeconds();
   handStartedAt = gameStartedAt;
-  send("game", { mode });
+  send("game", { mode, style });
 }
 
 /**
@@ -115,11 +115,14 @@ export function statsGame(mode: string): void {
  */
 export function statsHand({
   mode,
+  style = "",
   result,
   gameOver = false,
   hands = 0,
 }: {
   mode: string;
+  /** The game's style (`payload.style`). */
+  style?: string;
   result: string;
   gameOver?: boolean;
   hands?: number;
@@ -127,11 +130,11 @@ export function statsHand({
   if (!on) return;
   const now = activeSeconds();
   handsSince += 1;
-  send("hand", { mode, result, seconds: Math.round(now - handStartedAt) });
+  send("hand", { mode, style, result, seconds: Math.round(now - handStartedAt) });
   handStartedAt = now;
   if (gameOver) {
     // A game resumed from an earlier visit has no known length: 0, which the stats leave out.
-    send("finish", { mode, hands, seconds: gameStartedAt === null ? 0 : Math.round(now - gameStartedAt) });
+    send("finish", { mode, style, hands, seconds: gameStartedAt === null ? 0 : Math.round(now - gameStartedAt) });
     gameStartedAt = null;
   }
 }

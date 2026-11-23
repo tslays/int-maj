@@ -16,7 +16,8 @@
  *   GET  /api/house-rules     the hand sets on offer and the hands each leaves out
  *   GET  /api/hands?set=      the hands in play (set: all, companion, companion-pictured, rare) with the book's headings, for the index
  *   GET  /api/scenario?state= a fixed review board (turn, claim, win, ...)
- *   POST /api/new             deal a game from `{ seed, houseRules }`
+ *   POST /api/new             deal a game from `{ seed, houseRules, style }`;
+ *                             `style` is optional (Western when absent)
  *   POST /api/move            apply `{ game, action }`, return events as text
  *   POST /api/step            the next single bot decision, or `{ done }`;
  *                             `{ level }` (easy, medium, hard) sets how well
@@ -41,6 +42,7 @@ import { describeEventFor } from "../core/styles/western/game/describe.ts";
 import { BOT_LEVELS, DEFAULT_BOT_LEVEL, isBotLevel } from "../core/styles/western/game/bot.ts";
 import type { Action } from "../core/kernel/game/actions.ts";
 import { viewFor, type GameView } from "../core/kernel/game/view.ts";
+import { DEFAULT_STYLE, isStyleId, STYLES } from "../core/kernel/style.ts";
 import {
   closestForView,
   DEFAULT_HOUSE_RULES,
@@ -248,7 +250,9 @@ function routePost(context: ApiContext, request: ApiRequest): ApiResponse | null
     if (seed !== undefined && typeof seed !== "string" && typeof seed !== "number") {
       throw new ApiError(400, "seed must be a string or number");
     }
-    const update = store.create(seed, optionalHouseRules(body));
+    const style = body.style ?? DEFAULT_STYLE;
+    if (!isStyleId(style)) throw new ApiError(400, `style must be one of ${STYLES.join(", ")}`);
+    const update = store.create(seed, optionalHouseRules(body), style);
     return ok({ ...responsePayload(update), replaceLog: true });
   }
 

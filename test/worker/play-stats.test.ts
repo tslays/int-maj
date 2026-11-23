@@ -34,7 +34,7 @@ describe("play events", () => {
     assert.deepEqual(store.points, [
       {
         indexes: [VISIT],
-        blobs: ["hand", "int-dev", "DE", "Berlin", "touch", "yes", "bots", "you", "dev · abc1234"],
+        blobs: ["hand", "int-dev", "DE", "Berlin", "touch", "yes", "bots", "you", "dev · abc1234", ""],
         doubles: [312, 0, 0],
       },
     ]);
@@ -48,6 +48,7 @@ describe("play events", () => {
       mode: "<b>",
       result: "you",
       build: "x".repeat(80),
+      style: "chinese",
       seconds: 10 ** 9,
       hands: -3,
       games: "7",
@@ -61,10 +62,16 @@ describe("play events", () => {
       mode: "",
       result: "you",
       build: "",
+      style: "",
       seconds: 86_400,
       hands: 0,
       games: 0,
     });
+  });
+
+  it("keeps a known style", () => {
+    const clean = cleanEvent({ event: "hand", visit: VISIT, style: "western" });
+    assert.equal(clean?.style, "western");
   });
 
   it("refuses what is not an event from the app", async () => {
