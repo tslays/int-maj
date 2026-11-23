@@ -23,6 +23,7 @@ import type { Style } from "../../kernel/style.ts";
 import { checkSingaporeOptions } from "./options.ts";
 import { emptyHand } from "./hand-state.ts";
 import { onBonusExposed, onKong } from "./payments.ts";
+import { chooseSingaporeAction } from "./bot.ts";
 import {
   afterDiscard,
   checkEightFlowers,
@@ -79,4 +80,6 @@ export const singaporeStyle: Style = {
   extraActions: () => [],
   applyExtra: () => undefined,
   viewExtras: () => ({ fishingDrawOnly: [], goulash: null, excludedHands: [], winNeedsFish: false }),
+
+  bot: chooseSingaporeAction,
 };

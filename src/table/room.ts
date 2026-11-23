@@ -20,12 +20,12 @@
 // Registers the styles: this module runs the turn engine directly.
 import "../core/styles/index.ts";
 import type { Action } from "../core/kernel/game/actions.ts";
-import { chooseAction, DEFAULT_BOT_LEVEL, isBotLevel, type BotLevel } from "../core/styles/western/game/bot.ts";
+import { DEFAULT_BOT_LEVEL, isBotLevel, type BotLevel } from "../core/kernel/game/bot-level.ts";
 import { describeEventFor } from "../core/styles/western/game/describe.ts";
 import type { Event } from "../core/kernel/game/events.ts";
 import { SEATS, type Seat } from "../core/kernel/game/state.ts";
 import { viewFor } from "../core/kernel/game/view.ts";
-import { DEFAULT_STYLE, isPlayableStyle, isStyleId, type StyleId } from "../core/kernel/style.ts";
+import { DEFAULT_STYLE, isPlayableStyle, isStyleId, styleFor, type StyleId } from "../core/kernel/style.ts";
 import {
   DEFAULT_HOUSE_RULES,
   GameStore,
@@ -136,7 +136,7 @@ export function fallbackAction(session: WebSession, seat: Seat, level: BotLevel)
     const throwDrawn = legal.find((action) => action.type === "Discard" && action.tile === drawn.tile);
     if (throwDrawn !== undefined) return throwDrawn;
   }
-  return chooseAction(view, seat, level);
+  return styleFor(session.state).bot(view, seat, level);
 }
 
 export class Room {

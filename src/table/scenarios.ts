@@ -4,7 +4,7 @@
  * `?state=<name>` must show one fixed board per table state, and it must be
  * the board play actually produces — never a doctored payload or a fake DOM.
  * So a scenario is a seed plus the condition the replay stops at: every seat,
- * including yours, is driven by the same `chooseAction` policy the bots use,
+ * including yours, is driven by the same bot policy the table uses (`Style.bot`),
  * through the same `apply`, and the frozen state is simply where the replay
  * halted. The seed and the policy are the whole recipe, so rebuilding a
  * scenario always gives the same board.
@@ -19,7 +19,6 @@
 import "../core/styles/index.ts";
 import { decisionOf, type Action } from "../core/kernel/game/actions.ts";
 import { fishingDiscards } from "../core/styles/western/game/hands.ts";
-import { chooseAction } from "../core/styles/western/game/bot.ts";
 import type { Event } from "../core/kernel/game/events.ts";
 import { isApplyError } from "../core/kernel/game/draft.ts";
 import { newGame } from "../core/kernel/game/deal.ts";
@@ -28,6 +27,7 @@ import type { ReplayStep } from "../core/kernel/game/replay.ts";
 import type { GameState, Seat } from "../core/kernel/game/state.ts";
 import { viewFor, type GameView } from "../core/kernel/game/view.ts";
 import { GameStore, handCheck, ZERO_SCORES, type WebSession } from "./session.ts";
+import { styleFor } from "../core/kernel/style.ts";
 
 /** Review boards are dealt to you at East, so each one opens on your move. */
 const SEAT: Seat = "E";
@@ -235,7 +235,7 @@ export function buildScenario(name: ScenarioName): Omit<WebSession, "id"> {
     if (state.phase === "finished") break;
 
     const actor = state.turn;
-    const action: Action | null = chooseAction(viewFor(state, actor), actor);
+    const action: Action | null = styleFor(state).bot(viewFor(state, actor), actor);
     if (action === null) {
       throw new Error(`${name}: the replay stalled with no legal action`);
     }
