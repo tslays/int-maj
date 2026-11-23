@@ -151,6 +151,11 @@ export interface HandResult {
   readonly reason: string;
   /** A drawn Western hand is followed by a Goulash. */
   readonly goulash?: boolean;
+  /**
+   * The style's own account of the hand (Singapore: tai and their sources),
+   * shaped by that style; absent for Western, whose fields are above.
+   */
+  readonly details?: Readonly<Record<string, unknown>>;
 }
 
 export interface GameState {
@@ -207,11 +212,6 @@ export interface GameState {
   readonly drawRepeatUsed?: boolean;
   /** Ground bonus (d), I p. 24: the seat that claimed East's first discard. */
   readonly firstDiscardClaimedBy?: Seat;
-  /**
-   * The style's own account of the hand (Singapore: tai and their sources),
-   * shaped by that style; absent for Western, whose fields are above.
-   */
-  readonly details?: Readonly<Record<string, unknown>>;
   /** The style this game is played in (`styleOf`); absent means Western. */
   readonly style?: StyleId;
   /**
@@ -220,6 +220,12 @@ export interface GameState {
    * top level (`limit`, `settlement`, `goulash`, ...).
    */
   readonly styleOptions?: Readonly<Record<string, unknown>>;
+  /**
+   * A style's own record of the hand in play (Singapore: instant payments
+   * made, kongs declared, discards a seat may not claim), shaped by that
+   * style and cleared by it at each deal; absent for Western.
+   */
+  readonly styleHand?: Readonly<Record<string, unknown>>;
   /** The next hand is a Goulash: no chow claims, no no-chow double. */
   readonly goulash?: boolean;
   /** Dice roll and East's chosen seat for the game, when the deal selected it. */

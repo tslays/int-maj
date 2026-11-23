@@ -1,0 +1,253 @@
+/**
+ * Singapore claims, wins and settlement (rules/singapore/RULES.md, Parts I-II):
+ *   - chow only from the player on one's left; pong and kong from anyone
+ *     (S-022-S-024)
+ *   - a missed or sacred discard may not be claimed to win or pong until the
+ *     player's own next turn (S-027, S-028)
+ *   - Thirteen Wonders takes a discard ahead of a nearer winner (S-026)
+ *   - a win needs 1 tai (S-051); payment doubles with each tai, the shooter
+ *     pays double, a self-draw is paid double by all (S-101-S-103)
+ *   - a drawn hand passes the deal only when a kong was declared (S-130)
+ */
+
+import { PLAY_TILE_KEYS } from "../../kernel/tiles.ts";
+import {
+  SEATS,
+  effectiveCount,
+  nextSeat,
+  playerOf,
+  tilesLeft,
+  type ClaimRecord,
+  type GameState,
+  type LedgerEntry,
+  type Seat,
+} from "../../kernel/game/state.ts";
+import { type ApplyError, type Draft, type Emit, countOf, sortKeys } from "../../kernel/game/draft.ts";
+import type { Event } from "../../kernel/game/events.ts";
+import { optionsOf } from "./options.ts";
+import { handOf, updateHand } from "./hand-state.ts";
+import { TAI_CAP, isThirteenWonders, scoreWin, unitFor, type TaiScore } from "./tai.ts";
+
+function barredFor(state: GameState, seat: Seat): readonly string[] {
+  return handOf(state).barred[seat] ?? [];
+}
+
+/** The score `seat` would have winning on another player's `tile`, or null. */
+function discardWin(state: GameState, seat: Seat, tile: string, robbedKong = false): TaiScore | null {
+  const player = playerOf(state, seat);
+  if (effectiveCount(player) !== 13) return null;
+  return scoreWin(state, seat, {
+    concealed: [...player.hand, tile],
+    winningTile: tile,
+    selfDrawn: false,
+    robbedKong,
+  });
+}
+
+export function winsOnDiscard(state: GameState, seat: Seat, tile: string): boolean {
+  if (barredFor(state, seat).includes(tile)) return false;
+  return discardWin(state, seat, tile) !== null;
+}
+
+export function isWinningHand(state: GameState, seat: Seat, winningTile: string): boolean {
+  const player = playerOf(state, seat);
+  if (effectiveCount(player) !== 14) return false;
+  return scoreWin(state, seat, { concealed: player.hand, winningTile, selfDrawn: true }) !== null;
+}
+
+export function waitsOf(state: GameState, seat: Seat): string[] {
+  const player = playerOf(state, seat);
+  if (effectiveCount(player) !== 13) return [];
+  const held = [...player.hand, ...player.melds.flatMap((meld) => meld.tiles)];
+  return PLAY_TILE_KEYS.filter(
+    (key) =>
+      countOf(held, key) < 4 &&
+      scoreWin(state, seat, { concealed: [...player.hand, key], winningTile: key, selfDrawn: true }) !== null,
+  );
+}
+
+function chowsWith(hand: readonly string[], tile: string): string[][] {
+  if (!/^[bco][1-9]$/.test(tile)) return [];
+  const suit = tile[0]!;
+  const rank = Number(tile[1]);
+  const out: string[][] = [];
+  for (const start of [rank - 2, rank - 1, rank]) {
+    if (start < 1 || start > 7) continue;
+    const chow = [start, start + 1, start + 2].map((r) => `${suit}${r}`);
+    const needed = chow.filter((key) => key !== tile);
+    if (needed.length === 2 && needed.every((key) => hand.includes(key))) out.push(sortKeys(chow));
+  }
+  return out;
+}
+
+export function claimOptions(
+  state: GameState,
+  seat: Seat,
+  tile: string,
+  discarder: Seat,
+  source: "discard" | "kong" = "discard",
+): ClaimRecord[] {
+  const player = playerOf(state, seat);
+  if (effectiveCount(player) !== 13) return [];
+  const barred = barredFor(state, seat).includes(tile);
+  const options: ClaimRecord[] = [];
+  if (!barred && discardWin(state, seat, tile, source === "kong") !== null) {
+    options.push({ seat, kind: "mahjong", tiles: [tile] });
+  }
+  if (source === "kong") return options;
+  const copies = countOf(player.hand, tile);
+  if (!barred && copies >= 2) options.push({ seat, kind: "pung", tiles: [tile, tile, tile] });
+  if (copies >= 3 && tilesLeft(state) > 0) options.push({ seat, kind: "kong", tiles: [tile, tile, tile, tile] });
+  if (seat === nextSeat(discarder)) {
+    for (const chow of chowsWith(player.hand, tile)) options.push({ seat, kind: "chow", tiles: chow });
+  }
+  return options;
+}
+
+/** A chow claim is never itself the win: a win on the discard is claimed as Mahjong. */
+export function completesAsChow(): boolean {
+  return false;
+}
+
+/** S-026: Thirteen Wonders takes the discard ahead of any other winner. */
+export function claimRank(state: GameState, claim: ClaimRecord, _discarder: Seat, tile: string): number | undefined {
+  if (claim.kind !== "mahjong") return undefined;
+  const player = playerOf(state, claim.seat);
+  return isThirteenWonders([...player.hand, tile], player.melds) ? 4 : undefined;
+}
+
+/** S-027: passing up a discard one could win on or pong bars that tile until one's own next turn. */
+export function onPass(draft: Draft, seat: Seat, tile: string, _emit?: Emit): void {
+  const window = draft.claimWindow;
+  if (window === null) return;
+  const could = claimOptions(draft as GameState, seat, tile, window.discarder, window.kind ?? "discard");
+  if (!could.some((option) => option.kind === "mahjong" || option.kind === "pung")) return;
+  updateHand(draft, (hand) => ({ barred: { ...hand.barred, [seat]: [...(hand.barred[seat] ?? []), tile] } }));
+}
+
+/**
+ * After a throw: the seat's own turn is over, so its missed tiles are free
+ * again and the tile it threw is sacred (S-028). The last available tile is
+ * never discarded: a throw after it ends the hand drawn (S-131).
+ */
+export function afterDiscard(draft: Draft, seat: Seat, _events: Event[], emit: Emit): boolean {
+  const tile = draft.lastDiscard?.tile;
+  updateHand(draft, (hand) => ({
+    barred: { ...hand.barred, [seat]: tile === undefined ? [] : [tile] },
+    kongRun: { ...hand.kongRun, [seat]: 0 },
+  }));
+  if (tilesLeft(draft as GameState) === 0) {
+    finishDrawn(draft, "the last available tile was drawn with no winner", emit);
+    return true;
+  }
+  return false;
+}
+
+function winEntries(state: GameState, seat: Seat, from: Seat | null, selfDrawn: boolean, score: TaiScore): LedgerEntry[] {
+  const unit = unitFor(score.tai);
+  const losers = SEATS.filter((other) => other !== seat);
+  const entry = (payer: Seat, points: number, reason: string): LedgerEntry => ({ from: payer, to: seat, points, reason, kind: "win" });
+  const words = `${score.handName}, ${score.tai} tai`;
+  // S-102: Thirteen Wonders is paid at the self-draw rate however it is won.
+  if (selfDrawn || from === null || score.thirteenWonders) {
+    return losers.map((payer) => entry(payer, unit * 2, `${words} (self-draw rate)`));
+  }
+  if (optionsOf(state).whoPays === "shooter") {
+    return [entry(from, unit * 4, `${words} (the shooter pays for all)`)];
+  }
+  return losers.map((payer) => (payer === from ? entry(payer, unit * 2, `${words} (shooter)`) : entry(payer, unit, words)));
+}
+
+export function finishWin(
+  draft: Draft,
+  seat: Seat,
+  from: Seat | null,
+  selfDrawn: boolean,
+  winningTile: string,
+  emit: Emit,
+  robbedKong = false,
+): ApplyError | null {
+  const player = playerOf(draft as GameState, seat);
+  const score = scoreWin(draft as GameState, seat, {
+    concealed: player.hand,
+    winningTile,
+    selfDrawn,
+    robbedKong,
+  });
+  if (score === null) return { error: "the hand is not a winning hand with at least 1 tai", state: draft as GameState };
+  const details = {
+    tai: score.tai,
+    raw: score.raw,
+    base: score.base,
+    limit: score.limit,
+    cap: TAI_CAP,
+    unit: unitFor(score.tai),
+    elements: score.elements.map((element) => ({ ...element })),
+  };
+  emit({ type: "WinDeclared", seat, from, selfDrawn, tile: winningTile, patternId: score.handId, tier: null, points: score.tai });
+  emit({
+    type: "HandScored",
+    seat,
+    patternId: score.handId,
+    patternName: score.handName,
+    tier: null,
+    points: score.tai,
+    limit: TAI_CAP,
+    matches: score.elements.map((element) => element.id),
+  });
+  const entries = winEntries(draft as GameState, seat, from, selfDrawn, score);
+  draft.ledger.push(...entries);
+  emit({ type: "Payments", entries });
+
+  draft.phase = "finished";
+  draft.claimWindow = null;
+  draft.lastDiscard = null;
+  draft.lastDraw = null;
+  draft.turn = seat;
+  draft.result = {
+    kind: "win",
+    winner: seat,
+    from,
+    selfDrawn,
+    patternId: score.handId,
+    patternName: score.handName,
+    tier: null,
+    points: score.tai,
+    ground: null,
+    doubles: null,
+    raw: null,
+    items: null,
+    limit: TAI_CAP,
+    // S-121: the dealer keeps the deal on a win; otherwise it passes on.
+    nextDealer: seat === draft.dealer ? draft.dealer : nextSeat(draft.dealer),
+    reason: `win: ${score.handName}, ${score.tai} tai`,
+    details,
+  };
+  return null;
+}
+
+export function finishDrawn(draft: Draft, reason: string, emit: Emit): void {
+  const kongs = handOf(draft as GameState).kongs;
+  draft.phase = "finished";
+  draft.claimWindow = null;
+  draft.lastDraw = null;
+  draft.result = {
+    kind: "drawn",
+    winner: null,
+    from: null,
+    selfDrawn: false,
+    patternId: null,
+    patternName: null,
+    tier: null,
+    points: null,
+    ground: null,
+    doubles: null,
+    raw: null,
+    items: null,
+    limit: TAI_CAP,
+    // S-130: the dealer deals again unless a kong was declared this hand.
+    nextDealer: kongs > 0 ? nextSeat(draft.dealer) : draft.dealer,
+    reason,
+  };
+  emit({ type: "DrawnHand", reason, dealer: draft.dealer });
+}

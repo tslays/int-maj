@@ -114,7 +114,8 @@ export interface WinDeclaredEvent extends EventBase {
   readonly selfDrawn: boolean;
   readonly tile: string;
   readonly patternId: string;
-  readonly tier: Tier;
+  /** The Western tier; null in a style that scores otherwise (`HandResult.details`). */
+  readonly tier: Tier | null;
   readonly points: number | null;
 }
 
@@ -123,7 +124,8 @@ export interface HandScoredEvent extends EventBase {
   readonly seat: Seat;
   readonly patternId: string;
   readonly patternName: string;
-  readonly tier: Tier;
+  /** The Western tier; null in a style that scores otherwise. */
+  readonly tier: Tier | null;
   /** Highest matching tier only; null for a Calculate hand. */
   readonly points: number | null;
   /** Calculated hand: ground, doubles, raw total and the limit used. */

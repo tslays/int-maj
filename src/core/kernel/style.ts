@@ -98,7 +98,15 @@ export interface Style {
   /** A kong was made (after the rob window, before its replacement draw). */
   onKong(draft: Draft, seat: Seat, tile: string, kind: KongKind, from: Seat | null, emit: Emit): void;
 
+  /** `seat` let a discard (or a kong to rob) pass that it could have claimed. */
+  onPass(draft: Draft, seat: Seat, tile: string, emit: Emit): void;
+
   // Claims and winning ------------------------------------------------------
+  /**
+   * Overrides the shared precedence of a claim (win 3, pung/kong 2, chow 1;
+   * then the nearest seat after the discarder). Undefined keeps it.
+   */
+  claimRank?(state: GameState, claim: ClaimRecord, discarder: Seat, tile: string): number | undefined;
   /** Every claim `seat` may make on `tile`, in one deterministic order. */
   claimOptions(state: GameState, seat: Seat, tile: string, discarder: Seat, source?: "discard" | "kong"): ClaimRecord[];
   /** True when claiming `chow` (holding `handKeys`, giving up `needed`) wins. */
