@@ -24,12 +24,15 @@
  *   blob7    mode        bots | online (game, hand, finish)
  *   blob8    result      you | other | drawn (hand: who won it)
  *   blob9    build       the app's version label
+ *   blob10   style       western (game, hand, finish; empty when not sent)
  *   double1  seconds     time on screen (hand, finish: 0 when not known, time)
  *   double2  hands       hands played (finish, time)
  *   double3  games       games started (time)
  */
 
 /** Workers Analytics Engine, bound as `PLAY_STATS`. */
+import { STYLES, type StyleId } from "../core/kernel/style.ts";
+
 export interface PlayStatsDataset {
   writeDataPoint(point: { indexes: string[]; blobs: string[]; doubles: number[] }): void;
 }
@@ -62,6 +65,7 @@ export interface CleanEvent {
   mode: "bots" | "online" | "";
   result: "you" | "other" | "drawn" | "";
   build: string;
+  style: StyleId | "";
   seconds: number;
   hands: number;
   games: number;
@@ -91,6 +95,7 @@ export function cleanEvent(body: unknown): CleanEvent | null {
     mode: pick(raw.mode, ["bots", "online"] as const),
     result: pick(raw.result, ["you", "other", "drawn"] as const),
     build: typeof raw.build === "string" && BUILD.test(raw.build) ? raw.build : "",
+    style: pick(raw.style, STYLES),
     seconds: count(raw.seconds, MAX_SECONDS),
     hands: count(raw.hands, MAX_COUNT),
     games: count(raw.games, MAX_COUNT),
@@ -144,6 +149,7 @@ export async function handleEvent(request: Request, env: PlayStatsEnv): Promise<
         clean.mode,
         clean.result,
         clean.build,
+        clean.style,
       ],
       doubles: [clean.seconds, clean.hands, clean.games],
     });

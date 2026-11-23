@@ -118,6 +118,17 @@ describe("room seats", () => {
     });
     assert.ok(isRoomError(room.configure({ turnSeconds: 2 })));
     assert.equal(ok(room.configure({ turnSeconds: null })).turnSeconds, null);
+    assert.deepEqual(room.configure({ style: "western" }), { error: "the style is set before the deal" });
+  });
+
+  it("plays Western unless told otherwise, and refuses an unknown style", () => {
+    const room = new Room("ABCD");
+    assert.equal(room.settings.style, undefined);
+    assert.ok(isRoomError(room.configure({ style: "chinese" as never })));
+    assert.equal(ok(room.configure({ style: "western" })).style, "western");
+    ok(room.join("Ann", "a"));
+    ok(room.start("x"));
+    assert.equal(room.payloadFor("E").state?.style ?? room.payloadFor("S").state?.style, "western");
   });
 });
 

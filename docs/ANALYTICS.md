@@ -28,7 +28,8 @@ small same-origin `POST /api/event`:
 
 Every event also carries a random visit id made in memory when the page opens
 (gone when it closes; never stored), touch or mouse, whether the game was
-opened from the home screen, and the build label. The Worker adds the site's
+opened from the home screen, and the build label; `game`, `hand` and `finish`
+also carry the game's style (`western`). The Worker adds the site's
 name and Cloudflare's country and region for the request; it never writes an
 IP address. Events sent while offline are lost, not queued.
 

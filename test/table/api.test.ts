@@ -288,6 +288,18 @@ describe("table API", () => {
     }
   });
 
+  it("deals a Western game by default and refuses a style it does not know", async () => {
+    const plain = await post<ApiPayload>("/api/new", { seed: "api-style" });
+    assert.equal(plain.status, 200);
+    assert.equal(plain.body.style, "western");
+    assert.equal("style" in store.state(plain.body.game)!, false);
+    const named = await post<ApiPayload>("/api/new", { seed: "api-style", style: "western" });
+    assert.equal(named.body.style, "western");
+    const unknown = await post<ApiError>("/api/new", { seed: "api-style", style: "chinese" });
+    assert.equal(unknown.status, 400);
+    assert.match(unknown.body.error, /style must be one of western/);
+  });
+
   it("rejects an illegal move with the reducer's wording and changes nothing", async () => {
     const created = await post<ApiPayload>("/api/new", { seed: "api-illegal" });
     const game = created.body.game;

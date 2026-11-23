@@ -56,6 +56,7 @@ export async function showOutcome(): Promise<void> {
   }
   statsHand({
     mode: state.online ? "online" : "bots",
+    style: onTable().style,
     result: outcome.kind !== "win" || outcome.winner === null ? "drawn" : outcome.winner === onTable().seat ? "you" : "other",
     gameOver: outcome.gameOver === true,
     hands: onTable().view.handNumber,
