@@ -114,7 +114,8 @@ function resolveClaims(draft: Draft, events: Event[], emit: Emit): ApplyError | 
     return style.completesAsChow(draft as GameState, claim.seat, claimant.hand, claim.tiles, needed);
   };
   const priority = (claim: ClaimRecord): number =>
-    winsOnClaim(claim) ? 3 : claim.kind === "kong" || claim.kind === "pung" ? 2 : 1;
+    style.claimRank?.(draft as GameState, claim, discarder, tile) ??
+    (winsOnClaim(claim) ? 3 : claim.kind === "kong" || claim.kind === "pung" ? 2 : 1);
   const distance = (seat: Seat): number =>
     (seatIndex(seat) - seatIndex(discarder) + SEATS.length) % SEATS.length;
   claims.sort((a, b) => priority(b) - priority(a) || distance(a.seat) - distance(b.seat));
@@ -294,6 +295,7 @@ function applyPass(draft: Draft, seat: Seat, events: Event[], emit: Emit): Apply
     if (window.pending[0] !== seat || draft.turn !== seat) {
       return { error: `not your claim to answer: ${seat}`, state: draft as GameState };
     }
+    styleFor(draft).onPass(draft, seat, window.tile, emit);
     window.pending.shift();
     if (window.pending.length === 0) return resolveClaims(draft, events, emit);
     draft.turn = window.pending[0]!;

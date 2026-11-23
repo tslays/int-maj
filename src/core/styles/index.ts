@@ -6,7 +6,9 @@
 
 import { registerStyle } from "../kernel/style.ts";
 import { westernStyle } from "./western/index.ts";
+import { singaporeStyle } from "./singapore/index.ts";
 
 registerStyle(westernStyle);
+registerStyle(singaporeStyle);
 
-export { westernStyle };
+export { singaporeStyle, westernStyle };

@@ -84,6 +84,7 @@ export const westernStyle: Style = {
   // Western pays nothing during the hand: bonus tiles and kongs score at the end.
   onBonusExposed() {},
   onKong() {},
+  onPass() {},
 
   claimOptions,
   completesAsChow,

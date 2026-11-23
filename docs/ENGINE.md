@@ -86,6 +86,24 @@ other module that runs the turn engine imports it too.
 `test/core/kernel/style-boundary.test.ts` enforces both, type imports
 included.
 
+### Singapore
+
+`src/core/styles/singapore/` plays rules/singapore/RULES.md (tslays/int-maj-rules):
+148 tiles with four animals, the last 15 never drawn, instant payments for
+bites, flower sets and kongs (`payments.ts`, ledger kinds `singapore:*` with
+`during: true`), chow only from the left, missed and sacred discards barred to
+win or pong until the seat's own next turn, Thirteen Wonders ahead of a nearer
+winner (`play.ts`), tai with a minimum of 1 and a cap of 5 (`tai.ts`), the
+payment table, the dealer keeping the deal on a win or a drawn hand without a
+kong. House rules H-1-H-6 ride in `styleOptions` (`options.ts`); the hand's
+own record (payments made, kongs, barred tiles) in `styleHand`
+(`hand-state.ts`). A win's tai breakdown is `HandResult.details`.
+
+Not yet modelled: paying for all (包, S-110-S-114) and the fresh-tile rules,
+eight flowers (S-035, S-036), a Thirteen Wonders robbing a concealed kong,
+the Heavenly Hand, and the H-6 option to kong the last tile. Singapore is not
+in `PLAYABLE_STYLES` until it has a bot and a table.
+
 **Adding a style:** add its id to `STYLES`, write its rule documents in
 tslays/int-maj-rules (`rules/<style>/`), implement `Style` in
 `src/core/styles/<style>/index.ts`, register it in `src/core/styles/index.ts`,
