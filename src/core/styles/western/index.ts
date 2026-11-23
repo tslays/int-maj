@@ -85,6 +85,7 @@ export const westernStyle: Style = {
   onBonusExposed() {},
   onKong() {},
   onPass() {},
+  onClaimed() {},
 
   claimOptions,
   completesAsChow,

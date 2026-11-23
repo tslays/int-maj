@@ -98,6 +98,12 @@ export interface Style {
   /** A kong was made (after the rob window, before its replacement draw). */
   onKong(draft: Draft, seat: Seat, tile: string, kind: KongKind, from: Seat | null, emit: Emit): void;
 
+  /**
+   * `seat` claimed `from`'s discard for a set (not a win), after the set is
+   * on its rack. A hook may end the hand (`draft.phase = "finished"`) only
+   * from `onBonusExposed`.
+   */
+  onClaimed(draft: Draft, seat: Seat, claim: ClaimRecord, from: Seat, tile: string, emit: Emit): void;
   /** `seat` let a discard (or a kong to rob) pass that it could have claimed. */
   onPass(draft: Draft, seat: Seat, tile: string, emit: Emit): void;
 

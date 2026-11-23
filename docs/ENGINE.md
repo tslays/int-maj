@@ -99,8 +99,15 @@ kong. House rules H-1-H-6 ride in `styleOptions` (`options.ts`); the hand's
 own record (payments made, kongs, barred tiles) in `styleHand`
 (`hand-state.ts`). A win's tai breakdown is `HandResult.details`.
 
-Not yet modelled: paying for all (包, S-110-S-114) and the fresh-tile rules,
-eight flowers (S-035, S-036), a Thirteen Wonders robbing a concealed kong,
+Paying for all (`liability.ts`, S-110-S-114, S-043): a discard that a
+high-risk display wins on, or that completes the display before a self-draw,
+and a fresh tile won on with 5 or fewer tiles left, make the discarder pay
+the whole win; a fresh tile konged with 7 or fewer left pays the whole kong.
+Eight flowers win at once, and seven win on the eighth (S-035); the kernel
+lets `onBonusExposed` end the hand.
+
+Not yet modelled: the paying-for-all cases measured in exposed tai, the
+hidden eighth flower (S-036), a Thirteen Wonders robbing a concealed kong,
 the Heavenly Hand, and the H-6 option to kong the last tile. Singapore is not
 in `PLAYABLE_STYLES` until it has a bot and a table.
 

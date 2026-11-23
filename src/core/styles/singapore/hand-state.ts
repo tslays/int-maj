@@ -19,10 +19,14 @@ export interface SingaporeHand {
   readonly lastLoose: { readonly seat: Seat; readonly why: "bonus" | "kong" } | null;
   /** Kongs a seat has made since its last discard (Kong on Kong, S-096). */
   readonly kongRun: Partial<Record<Seat, number>>;
+  /** Who pays for all if the seat wins by self-draw: the discard that completed its display (S-111). */
+  readonly liable: Partial<Record<Seat, Seat>>;
+  /** A fresh discard konged inside the 5-tile zone: its discarder pays a win on the replacement (S-043). */
+  readonly freshKong: { readonly seat: Seat; readonly from: Seat } | null;
 }
 
 export function emptyHand(): SingaporeHand {
-  return { paid: [], dealt: {}, kongs: 0, barred: {}, lastLoose: null, kongRun: {} };
+  return { paid: [], dealt: {}, kongs: 0, barred: {}, lastLoose: null, kongRun: {}, liable: {}, freshKong: null };
 }
 
 export function handOf(state: Pick<GameState, "styleHand">): SingaporeHand {

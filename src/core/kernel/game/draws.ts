@@ -69,6 +69,8 @@ export function replaceBonus(
     // final bonus tile vanish from the 144-tile census.
     addBonus(draft, seat, current);
     style.onBonusExposed(draft, seat, current, fromDeal, emit);
+    // A style may end the hand on a bonus tile (Singapore: eight flowers).
+    if (draft.phase === "finished") return null;
     fromDeal = false;
     const replacement = drawFrom(draft, "loose");
     if (replacement === null) {

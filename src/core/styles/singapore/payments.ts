@@ -5,11 +5,12 @@
  */
 
 import { WINDS } from "../../kernel/tiles.ts";
-import { SEATS, playerOf, seatWindOf, type GameState, type LedgerEntry, type Seat } from "../../kernel/game/state.ts";
+import { SEATS, playerOf, seatWindOf, tilesLeft, type GameState, type LedgerEntry, type Seat } from "../../kernel/game/state.ts";
 import type { Draft, Emit } from "../../kernel/game/draft.ts";
 import type { KongKind } from "../../kernel/style.ts";
 import { optionsOf } from "./options.ts";
 import { handOf, updateHand } from "./hand-state.ts";
+import { FRESH_KONG_ZONE, FRESH_WIN_ZONE, isFresh, liableForFourthKong } from "./liability.ts";
 
 interface BonusEvent {
   readonly id: string;
@@ -78,13 +79,33 @@ export function onBonusExposed(draft: Draft, seat: Seat, tile: string, dealt: bo
   }
 }
 
-/** A kong was made: exposed 2 u, a revealed concealed kong 4 u (S-040, S-041). */
-export function onKong(draft: Draft, seat: Seat, _tile: string, kind: KongKind, _from: Seat | null, emit: Emit): void {
+/**
+ * A kong was made: exposed 2 u, a revealed concealed kong 4 u (S-040,
+ * S-041). A fresh discard konged with 7 or fewer tiles left is paid in full
+ * by its discarder (S-043, S-113).
+ */
+export function onKong(draft: Draft, seat: Seat, tile: string, kind: KongKind, from: Seat | null, emit: Emit): void {
+  const state = draft as GameState;
+  const fresh = kind === "claimed" && from !== null && isFresh(state, tile, seat);
+  const left = tilesLeft(state);
   updateHand(draft, (hand) => ({
     kongs: hand.kongs + 1,
     lastLoose: { seat, why: "kong" },
     kongRun: { ...hand.kongRun, [seat]: (hand.kongRun[seat] ?? 0) + 1 },
+    ...(fresh && left <= FRESH_WIN_ZONE ? { freshKong: { seat, from: from! } } : {}),
+    ...(from !== null && kind === "claimed" && liableForFourthKong(state, playerOf(state, seat).melds, tile, seat)
+      ? { liable: { ...hand.liable, [seat]: from } }
+      : {}),
   }));
-  const standard = kind === "concealed" ? 4 : 2;
-  payAll(draft, seat, amount(draft as GameState, standard), "singapore:kong", `${kind === "concealed" ? "concealed" : "exposed"} kong`, emit);
+  const each = amount(state, kind === "concealed" ? 4 : 2);
+  const words = `${kind === "concealed" ? "concealed" : "exposed"} kong`;
+  if (fresh && left <= FRESH_KONG_ZONE) {
+    const entries: LedgerEntry[] = [
+      { from: from!, to: seat, points: each * 3, reason: `${words} on a fresh tile (paid for all)`, kind: "singapore:kong", during: true },
+    ];
+    draft.ledger.push(...entries);
+    emit({ type: "Payments", entries });
+    return;
+  }
+  payAll(draft, seat, each, "singapore:kong", words, emit);
 }

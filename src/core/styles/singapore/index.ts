@@ -9,9 +9,13 @@
  *   - tai, a minimum of 1 and a cap of 5; payment doubles with each tai
  *     (Part II)
  *
- * Not yet modelled: paying for all (包, S-110-S-114) and the fresh-tile rules,
- * eight flowers (S-035, S-036), a Thirteen Wonders robbing a concealed kong
- * (S-042), the Heavenly Hand (S-090), and kongs on the last tile (H-6 option).
+ *   - paying for all (包) on high-risk displays and fresh tiles (S-110-S-114)
+ *   - eight flowers and Robbing the Eighth (S-035)
+ *
+ * Not yet modelled: the paying-for-all cases measured in exposed tai, the
+ * hidden eighth flower (S-036, which needs a held bonus tile), a Thirteen
+ * Wonders robbing a concealed kong (S-042), the Heavenly Hand (S-090), and
+ * kongs on the last tile (the H-6 option).
  */
 
 import { animal, createTileSet } from "../../kernel/tiles.ts";
@@ -21,12 +25,14 @@ import { emptyHand } from "./hand-state.ts";
 import { onBonusExposed, onKong } from "./payments.ts";
 import {
   afterDiscard,
+  checkEightFlowers,
   claimOptions,
   claimRank,
   completesAsChow,
   finishDrawn,
   finishWin,
   isWinningHand,
+  onClaimed,
   onPass,
   waitsOf,
   winsOnDiscard,
@@ -51,9 +57,13 @@ export const singaporeStyle: Style = {
   afterDeal() {},
   beforeNextDeal() {},
 
-  onBonusExposed,
+  onBonusExposed(draft, seat, tile, dealt, emit) {
+    onBonusExposed(draft, seat, tile, dealt, emit);
+    checkEightFlowers(draft, seat, tile, emit);
+  },
   onKong,
   onPass,
+  onClaimed,
 
   claimOptions,
   claimRank,
