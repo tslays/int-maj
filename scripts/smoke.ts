@@ -574,7 +574,7 @@ async function playThrough(browser: Browser, origin: string, shots: string | nul
   }
   // Rare: the narrowest step names the easy mixed-suit hands and counts what stays.
   await page.click('#hand-set [data-set="rare"]');
-  await page.waitForFunction(() => document.querySelector("#hand-count")?.textContent?.startsWith("73 of"), null, { timeout: 5000 });
+  await page.waitForFunction(() => document.querySelector("#hand-count")?.textContent?.startsWith("72 of"), null, { timeout: 5000 });
   if ((await page.textContent("#hand-set-note"))!.includes("Crazy Chows") === false) {
     throw new Error("the Rare hand set does not name the easy hands it leaves out");
   }
@@ -664,8 +664,8 @@ async function playThrough(browser: Browser, origin: string, shots: string | nul
   // The index of all hands: opens, filters by a book heading, searches, opens a hand's sheet.
   await page.click("#index-open");
   await page.waitForSelector("#hand-index:not([hidden]) .index-card", { timeout: READY_MS });
-  // 89 catalogue entries; Big Robert's two scorings share one card.
-  assert.equal(await page.locator(".index-card").count(), 88, "every catalogue hand is listed");
+  // 88 catalogue entries; Big Robert's two scorings share one card.
+  assert.equal(await page.locator(".index-card").count(), 87, "every catalogue hand is listed");
   // Big Robert's card has the same rows as the others: its corner gives both scorings, its sheet says when each applies.
   const robert = page.locator('.index-card[data-pattern="big-robert"]');
   assert.equal(await robert.locator(".index-value").textContent(), "500/1,000", "the corner gives both scorings, lowest first");
@@ -697,7 +697,7 @@ async function playThrough(browser: Browser, origin: string, shots: string | nul
   assert.equal(await page.isEnabled(".index-reset"), true, "the reset is on while a heading and a search are set");
   await page.click(".index-reset");
   assert.equal(await page.inputValue("#index-search"), "", "reset clears the search");
-  assert.equal(await page.locator(".index-card").count(), 88, "reset lists every hand again");
+  assert.equal(await page.locator(".index-card").count(), 87, "reset lists every hand again");
   assert.equal(await page.getAttribute('.index-chip:has-text("All hands")', "aria-pressed"), "true", "reset chooses All hands");
   assert.equal(await page.isDisabled(".index-reset"), true, "the reset is off at the start");
   await page.fill("#index-search", "wriggly");
