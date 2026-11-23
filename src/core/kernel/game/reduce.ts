@@ -178,6 +178,7 @@ function resolveClaims(draft: Draft, events: Event[], emit: Emit): ApplyError | 
     kind: claim.kind,
     tiles: claim.tiles,
   });
+  style.onClaimed(draft, claim.seat, claim, discarder, tile, emit);
 
   draft.turn = claim.seat;
   draft.phase = "discard";
