@@ -46,6 +46,18 @@ describe("tile model", () => {
     assert.equal(formatTile(parseTile("f2")), "flower 2");
   });
 
+  it("knows the animal bonus tiles, which the Western set leaves out", () => {
+    for (const key of ["a1", "a2", "a3", "a4"]) {
+      const tile = parseTile(key);
+      assert.equal(tile.kind, "animal");
+      assert.equal(tileKey(tile), key);
+      assert.equal(isBonus(tile), true);
+    }
+    assert.equal(formatTile(parseTile("a3")), "animal 3");
+    assert.throws(() => parseTile("a5"), /Bad tile key/);
+    assert.equal(createTileSet().some((tile) => tile.kind === "animal"), false);
+  });
+
   it("rejects malformed keys", () => {
     assert.throws(() => parseTile("z9"), /Bad tile key/);
     assert.throws(() => parseTiles("b1 b10"), /Bad tile key/);

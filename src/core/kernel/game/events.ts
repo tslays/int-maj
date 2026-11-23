@@ -28,8 +28,7 @@
  */
 
 import type { MeldKind } from "../hand.ts";
-import type { Tier } from "../../styles/western/patterns/types.ts";
-import type { ScoreItem } from "../../styles/western/score.ts";
+import type { ScoreItem, Tier } from "./result-types.ts";
 import type { ClaimKind } from "./actions.ts";
 import type { LedgerEntry, Seat } from "./state.ts";
 

@@ -19,6 +19,7 @@ import { normalizeHand, usedSuits } from "../../kernel/shape.ts";
 import { decomposeStandard, type StandardSet } from "../../kernel/decompose.ts";
 import { bestMatch, matchHand, type PatternMatch } from "./match.ts";
 import type { Tier } from "./patterns/types.ts";
+import type { ScoreItem } from "../../kernel/game/result-types.ts";
 import {
   WINDS,
   isHonourKey,
@@ -56,13 +57,7 @@ export interface ScoreOptions {
  * for tests and the app; `what` is a short label; `cite` is the sheet line
  * (I p. 24-25) as RULES.md R-084..R-091 print it.
  */
-export interface ScoreItem {
-  readonly kind: "ground" | "double";
-  readonly id: string;
-  readonly what: string;
-  readonly amount: number;
-  readonly cite: string;
-}
+export type { ScoreItem };
 
 export interface ScoreResult {
   readonly matches: readonly PatternMatch[];

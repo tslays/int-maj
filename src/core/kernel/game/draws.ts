@@ -39,6 +39,7 @@ function addBonus(draft: Draft, seat: Seat, key: string): void {
   const player = draftPlayer(draft, seat);
   const tile = parseTile(key);
   if (tile.kind === "flower") player.flowers.push(key);
+  else if (tile.kind === "animal") (player.animals ??= []).push(key);
   else player.seasons.push(key);
 }
 

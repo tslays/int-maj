@@ -8,7 +8,7 @@
  * pending claim is information the table has not been given yet.
  */
 
-import type { Tier } from "../../styles/western/patterns/types.ts";
+import type { Tier } from "./result-types.ts";
 import type { Wind } from "../tiles.ts";
 import type {
   MeldState,

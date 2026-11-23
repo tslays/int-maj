@@ -1,8 +1,7 @@
 /**
  * The kernel/style boundary (docs/ENGINE.md, "Styles"):
- *   - nothing in src/core/kernel/ imports a style's code; a style is reached
- *     only through `getStyle` / `styleFor`. Type-only imports of Western
- *     types (Tier, ScoreItem) are allowed until the types are generalised.
+ *   - nothing in src/core/kernel/ imports from a style, not even a type; a
+ *     style is reached only through `getStyle` / `styleFor`.
  *   - a module outside src/core that runs the turn engine without the public
  *     surface (src/core/game/index.ts or src/core/index.ts) imports
  *     src/core/styles/index.ts, so the styles are registered before play.
@@ -45,11 +44,11 @@ function importsOf(source: string): Import[] {
 }
 
 describe("kernel/style boundary", () => {
-  it("the kernel has no value import from styles/", () => {
+  it("the kernel imports nothing from styles/", () => {
     const offenders: string[] = [];
     for (const file of filesUnder(join(ROOT, "src/core/kernel"))) {
       for (const entry of importsOf(readFileSync(file, "utf8"))) {
-        if (!entry.typeOnly && entry.specifier.includes("/styles/")) {
+        if (entry.specifier.includes("/styles/")) {
           offenders.push(`${relative(ROOT, file)} -> ${entry.specifier}`);
         }
       }

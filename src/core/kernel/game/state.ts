@@ -22,8 +22,7 @@
  */
 
 import type { MeldKind } from "../hand.ts";
-import type { Tier } from "../../styles/western/patterns/types.ts";
-import type { ScoreItem } from "../../styles/western/score.ts";
+import type { ScoreItem, Tier } from "./result-types.ts";
 import type { StyleId } from "../style.ts";
 import { WINDS, type Wind } from "../tiles.ts";
 import type { ClaimKind } from "./actions.ts";
@@ -51,6 +50,8 @@ export interface PlayerState {
   readonly melds: readonly MeldState[];
   readonly flowers: readonly string[];
   readonly seasons: readonly string[];
+  /** Animal bonus tiles set out (Singapore); absent when none. */
+  readonly animals?: readonly string[];
   readonly discards: readonly string[];
 }
 
@@ -96,7 +97,14 @@ export type LedgerKind =
   | "difference" /* advanced: the losers settle their losing hands (I p. 24) */
   | "goulash" /* the Goulash pool goes to the winner (I p. 21) */
   | "too-many-tiles" /* a player with too many tiles pays everyone (I p. 22) */
-  | "false-mahjong"; /* a false Mah Jong pays a half limit to each other player */
+  | "false-mahjong" /* a false Mah Jong pays a half limit to each other player */
+  | StyleLedgerKind;
+
+/**
+ * A payment kind of a style's own, named `<style>:<kind>` (for example a
+ * Singapore bite). The Western kinds above keep their bare names.
+ */
+export type StyleLedgerKind = `${StyleId}:${string}`;
 
 export interface LedgerEntry {
   readonly from: Seat;
@@ -111,6 +119,11 @@ export interface LedgerEntry {
   readonly covers?: Seat;
   /** "fishing": the tier of the hand `to` was fishing for. */
   readonly tier?: Tier;
+  /**
+   * Paid during play, when it happened (a style's instant payment), rather
+   * than when the hand ended; absent for every Western payment.
+   */
+  readonly during?: true;
 }
 
 export interface HandResult {
@@ -194,8 +207,19 @@ export interface GameState {
   readonly drawRepeatUsed?: boolean;
   /** Ground bonus (d), I p. 24: the seat that claimed East's first discard. */
   readonly firstDiscardClaimedBy?: Seat;
+  /**
+   * The style's own account of the hand (Singapore: tai and their sources),
+   * shaped by that style; absent for Western, whose fields are above.
+   */
+  readonly details?: Readonly<Record<string, unknown>>;
   /** The style this game is played in (`styleOf`); absent means Western. */
   readonly style?: StyleId;
+  /**
+   * The table options of a style other than Western (Singapore's house
+   * rules), as that style defines them. Western's own options stay at the
+   * top level (`limit`, `settlement`, `goulash`, ...).
+   */
+  readonly styleOptions?: Readonly<Record<string, unknown>>;
   /** The next hand is a Goulash: no chow claims, no no-chow double. */
   readonly goulash?: boolean;
   /** Dice roll and East's chosen seat for the game, when the deal selected it. */

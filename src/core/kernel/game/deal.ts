@@ -104,6 +104,8 @@ export function dealHand(
 export interface NewGameOptions {
   /** The style to play; absent means Western, the only style so far. */
   readonly style?: StyleId;
+  /** Table options of a style other than Western; stored on the state as given. */
+  readonly styleOptions?: Readonly<Record<string, unknown>>;
   readonly dealer?: Seat;
   readonly limit?: number;
   readonly settlement?: SettlementLevel;
@@ -179,6 +181,7 @@ export function newGame(seed: string | number, options: NewGameOptions = {}): Ap
   } as unknown as Draft;
   if (selected !== null) draft.seatSelection = selected;
   if (options.style !== undefined) draft.style = options.style;
+  if (options.styleOptions !== undefined) draft.styleOptions = { ...options.styleOptions };
   style.configureGame(draft, options);
   dealHand(draft, seed, 0, dealer, 1, events, emit);
   draft.eventSeq = seq;

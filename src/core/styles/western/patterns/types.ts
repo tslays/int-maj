@@ -7,7 +7,9 @@ import type { Hand } from "../../../kernel/hand.ts";
 import type { HandShape } from "../../../kernel/shape.ts";
 import type { Group } from "./predicates.ts";
 
-export type Tier = "half" | "limit" | "middle" | "double" | "calculate";
+import type { Tier } from "../../../kernel/game/result-types.ts";
+
+export type { Tier };
 
 /**
  * Printed winning values. `calculate` is the book's instruction to compute the
