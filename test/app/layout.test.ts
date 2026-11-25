@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { breakFor, DRAWN_SLIDE, handTileStart, wallLook, wallPlan, discardRect, discardSlot, frameRect, handRects, latestPlate, pondExtent, pondPad, meldLayout, ROUND_LAYER, roundLayersWanted, roundLayerZ, handTiles, meldRects, claimsSeatAt, OWN_LANE_NEAR, TABLE, wallRects, WALL_INNER, W, H, EVEN_WALLS, wallStacksFor, wallTileCount, type WallStacks } from "../../app/src/layout.ts";
+import { breakFor, DRAWN_SLIDE, handTileStart, wallLook, wallPlan, discardRect, discardSlot, frameRect, handRects, latestPlate, pondExtent, pondPad, meldLayout, ROUND_LAYER, roundLayersWanted, roundLayerZ, handTiles, meldRects, claimsSeatAt, OWN_LANE_NEAR, TABLE, wallRects, WALL_INNER, W, H, EVEN_WALLS, wallStacksFor, wallTileCount, breakStyle, type WallStacks } from "../../app/src/layout.ts";
 
 interface Rect {
   readonly minX: number;
@@ -403,8 +403,8 @@ describe("wall draw (I p. 18-19 rules 6-8, p. 62)", () => {
       const plan = wallPlan(2, count);
       const keys = new Set([
         ...plan.tiles.map(key),
-        `${plan.lifted.rel}:${plan.lifted.slot}:0`,
-        `${plan.lifted.rel}:${plan.lifted.slot}:1`,
+        `${plan.lifted!.rel}:${plan.lifted!.slot}:0`,
+        `${plan.lifted!.rel}:${plan.lifted!.slot}:1`,
       ]);
       assert.equal(keys.size, 144, `count ${count}`);
       assert.equal(plan.tiles.length, 142);
@@ -419,10 +419,13 @@ describe("wall draw (I p. 18-19 rules 6-8, p. 62)", () => {
       assert.equal(walls[(dealer + 2) % 4], 19);
       assert.equal(walls[(dealer + 1) % 4], 18);
       for (const builder of [0, 1, 2, 3]) {
-        for (const count of [2, 11, 18]) {
-          const plan = wallPlan(builder, count, walls);
-          const keys = new Set([...plan.tiles.map(key), `${plan.lifted.rel}:${plan.lifted.slot}:0`, `${plan.lifted.rel}:${plan.lifted.slot}:1`]);
+        // Three dice: 3 to 18, the break between two stacks and nothing lifted (S-014).
+        for (const count of [3, 11, 18]) {
+          const plan = wallPlan(builder, count, walls, { lift: false });
+          assert.equal(plan.lifted, null);
+          const keys = new Set(plan.tiles.map(key));
           assert.equal(keys.size, 148, `dealer ${dealer}, builder ${builder}, count ${count}`);
+          assert.equal(plan.tiles.length, 148);
           for (const tile of plan.tiles) assert.ok(tile.slot < walls[tile.rel]!, "every stack lies on its own wall");
         }
       }
@@ -528,6 +531,33 @@ describe("wall draw (I p. 18-19 rules 6-8, p. 62)", () => {
     }
   });
 
+  it("breaks a Singapore wall between stacks, on three dice (S-014)", () => {
+    // The rule's own picture: a roll of 10 on an 18-stack wall leaves 8 stacks to the left, 10 to the right.
+    const walls = wallStacksFor("singapore", 0); // you deal: your wall and the far one are 19, the sides 18
+    const plan = wallPlan(1, 10, walls, { lift: false });
+    assert.deepEqual(plan.tiles.slice(0, 2), [{ rel: 1, slot: 10, level: 1 }, { rel: 1, slot: 10, level: 0 }], "draws start just left of the break");
+    assert.deepEqual(plan.tiles.slice(-2), [{ rel: 1, slot: 9, level: 1 }, { rel: 1, slot: 9, level: 0 }], "replacements start just right of it");
+    const left = plan.tiles.filter((tile) => tile.rel === 1 && tile.slot >= 10).length / 2;
+    const right = plan.tiles.filter((tile) => tile.rel === 1 && tile.slot < 10).length / 2;
+    assert.deepEqual([left, right], [8, 10]);
+    // Nothing sits on top: what is drawn goes from the head, what is replaced from the tail.
+    assert.deepEqual(wallLook(plan, 53, 0, 2), { goneHead: 53, goneTail: 0, markers: [] });
+    assert.deepEqual(wallLook(plan, 60, 3, 1), { goneHead: 60, goneTail: 3, markers: [] });
+    // Three dice: 3 to 18, picking the wall the same way round; the first two are a Western throw's.
+    const sides = new Set<number>();
+    for (let n = 0; n < 400; n++) {
+      const three = breakFor(`k${n}`, 3);
+      assert.equal(three.dice.length, 3);
+      assert.deepEqual(three.dice.slice(0, 2), breakFor(`k${n}`).dice);
+      assert.ok(three.total >= 3 && three.total <= 18);
+      assert.equal(three.wallSeat, (three.total - 1) % 4);
+      sides.add(three.wallSeat);
+    }
+    assert.equal(sides.size, 4);
+    assert.deepEqual(breakStyle("singapore"), { dice: 3, lift: false });
+    assert.deepEqual(breakStyle("western"), { dice: 2, lift: true });
+  });
+
   it("breaks the wall the book's table names", () => {
     const seats = new Map<number, number>();
     for (let n = 0; n < 400; n++) {
@@ -535,7 +565,7 @@ describe("wall draw (I p. 18-19 rules 6-8, p. 62)", () => {
       assert.ok(b.total >= 2 && b.total <= 12 && b.count === b.total);
       assert.equal(b.dice.length, 2);
       assert.ok(b.dice.every((die: number) => Number.isInteger(die) && die >= 1 && die <= 6));
-      assert.equal(b.dice[0] + b.dice[1], b.total, "the two dice shown are the total thrown");
+      assert.equal(b.dice[0]! + b.dice[1]!, b.total, "the two dice shown are the total thrown");
       const named = [0, 1, 2, 3].map((w) => [[5, 9], [2, 6, 10], [3, 7, 11], [4, 8, 12]][w]!.includes(b.total));
       assert.ok(named[b.wallSeat], `${b.total} -> ${b.wallSeat}`);
       seats.set(b.wallSeat, (seats.get(b.wallSeat) ?? 0) + 1);

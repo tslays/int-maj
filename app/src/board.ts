@@ -73,7 +73,7 @@ export interface SeatState {
 export interface WallState {
   plan: WallPlan;
   builder: Seat;
-  dice: [number, number];
+  dice: number[];
   /** The break stack, while a closed wall waits for the opening to lift it. */
   lifted: TileObject[];
   tiles: TileObject[];

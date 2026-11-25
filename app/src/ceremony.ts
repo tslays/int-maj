@@ -87,14 +87,14 @@ async function tumble(dice: readonly HTMLElement[], faces: readonly number[], ms
   }
 }
 
-/** One row of the card: who throws, their two dice and the total. */
-function makeRow(label: string): { row: HTMLDivElement; dice: HTMLSpanElement[]; total: HTMLElement } {
+/** One row of the card: who throws, their dice (two, or Singapore's three for the break) and the total. */
+function makeRow(label: string, count = 2): { row: HTMLDivElement; dice: HTMLSpanElement[]; total: HTMLElement } {
   const row = document.createElement("div");
   row.className = "opening-row";
   const who = document.createElement("span");
   who.className = "opening-who";
   who.textContent = label;
-  const dice = [makeDie(), makeDie()];
+  const dice = Array.from({ length: count }, makeDie);
   for (const die of dice) showFace(die, 1);
   const pair = document.createElement("span");
   pair.className = "opening-dice";
@@ -168,15 +168,18 @@ async function seatStage(layer: HTMLElement, run: Run, payload: StatePayload): P
   }
 }
 
-/** East throws two dice for the wall to break (the printed table, p. 19). */
+/**
+ * East throws for the wall to break: two dice (the printed table, p. 19), or
+ * three in Singapore (S-014), counted the same way round.
+ */
 async function breakStage(layer: HTMLElement, run: Run, payload: StatePayload): Promise<void> {
   if (board.wall === null) return;
   const { dice, builder } = board.wall;
-  const total = dice[0] + dice[1];
+  const total = dice.reduce((sum, value) => sum + value, 0);
   const east = payload.view.dealer;
   const wallOf = payload.table.find((entry) => entry.seat === builder);
   const { heading, rows, note } = makeCard(layer, east === payload.seat ? "You throw for the wall" : "East throws for the wall");
-  const entry = makeRow(WHO[board.rel(east)] ?? "");
+  const entry = makeRow(WHO[board.rel(east)] ?? "", dice.length);
   rows.replaceChildren(entry.row);
   note.textContent = `${WIND_NAME[payload.view.prevailingWind]} round · hand ${payload.view.handNumber}`;
   heading.classList.add("small");

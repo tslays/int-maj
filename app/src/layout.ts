@@ -489,13 +489,19 @@ export const WALL_TILE_COUNT = 4 * TABLE.WALL_STACKS * 2;
  * from the dealer) and `count` (stacks right of the
  * break).
  */
-export function breakFor(key: unknown): { dice: [number, number]; total: number; wallSeat: number; count: number } {
+export function breakFor(key: unknown, count = 2): { dice: number[]; total: number; wallSeat: number; count: number } {
   let h = 2166136261;
   for (const ch of String(key)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
   const die = (n: number) => 1 + (Math.imul(h ^ (n * 40503), 2654435761) >>> 16) % 6;
-  const dice: [number, number] = [die(1), die(2)];
-  const total = dice[0] + dice[1];
+  // Singapore throws three (S-014); the first two are the same as a Western throw for the same key.
+  const dice = Array.from({ length: count }, (_, index) => die(index + 1));
+  const total = dice.reduce((sum, value) => sum + value, 0);
   return { dice, total, wallSeat: (total - 1) % 4, count: total };
+}
+
+/** How a style breaks its wall: Western lifts the break stack off (two dice); Singapore breaks between stacks (three dice, S-014). */
+export function breakStyle(style: string): { dice: number; lift: boolean } {
+  return style === "singapore" ? { dice: 3, lift: false } : { dice: 2, lift: true };
 }
 
 /**
@@ -519,6 +525,11 @@ export function breakFor(key: unknown): { dice: [number, number]; total: number;
  *
  * `lifted` is the break stack ("10" in the book's detail), taken off the wall.
  * Entries are { rel, slot, level }; level 1 is a stack's top tile.
+ *
+ * Singapore (`lift` false, S-014) breaks between two stacks instead: `count`
+ * stacks lie right of the break (the dead-wall end) and the rest to its left;
+ * no stack is lifted (`lifted` null), draws start just left of the break and
+ * replacements just right of it.
  */
 /** A wall stack: its seat and its slot from that wall's right-hand end. */
 export interface WallStack {
@@ -534,11 +545,17 @@ export interface WallPlan {
   /** Stacks in each wall, by `Rel`. */
   stacks: WallStacks;
   rel: Rel;
-  lifted: WallStack;
+  /** The stack lifted off at the break; null where the wall breaks between stacks. */
+  lifted: WallStack | null;
   tiles: WallTile[];
 }
 
-export function wallPlan(builderRel: Rel, count: number, walls: WallStacks = EVEN_WALLS): WallPlan {
+export function wallPlan(builderRel: Rel, count: number, walls: WallStacks = EVEN_WALLS, { lift = true }: { lift?: boolean } = {}): WallPlan {
+  if (!lift) {
+    const at = Math.max(1, Math.min(count, walls[builderRel]!));
+    const ring = wallRing(builderRel, walls);
+    return { count: at, stacks: walls, rel: builderRel, lifted: null, tiles: stackTiles([...ring.slice(at), ...ring.slice(0, at)]) };
+  }
   const at = Math.max(2, Math.min(count, walls[builderRel]!));
   const ring: WallStack[] = [];
   for (let step = 0; step < 4; step++) {
@@ -552,11 +569,26 @@ export function wallPlan(builderRel: Rel, count: number, walls: WallStacks = EVE
     stacks: walls,
     rel: builderRel,
     lifted: ring[at - 1]!,
-    tiles: stacks.flatMap(({ rel, slot }): WallTile[] => [
-      { rel, slot, level: 1 },
-      { rel, slot, level: 0 },
-    ]),
+    tiles: stackTiles(stacks),
   };
+}
+
+/** Every stack of the four walls, from the builder's right-hand end round to its left (play order). */
+function wallRing(builderRel: Rel, walls: WallStacks): WallStack[] {
+  const ring: WallStack[] = [];
+  for (let step = 0; step < 4; step++) {
+    const rel = (builderRel + 3 * step) % 4;
+    for (let slot = 0; slot < walls[rel]!; slot++) ring.push({ rel, slot });
+  }
+  return ring;
+}
+
+/** The stacks' tiles in draw order: each stack's top tile, then the one beneath (p. 19). */
+function stackTiles(stacks: readonly WallStack[]): WallTile[] {
+  return stacks.flatMap(({ rel, slot }): WallTile[] => [
+    { rel, slot, level: 1 },
+    { rel, slot, level: 0 },
+  ]);
 }
 
 /**
@@ -592,6 +624,12 @@ export function wallLook(
   held: number,
 ): { goneHead: number; goneTail: number; markers: WallMarker[] } {
   const total = plan.tiles.length;
+  if (plan.lifted === null) {
+    // Broken between stacks (Singapore): the loose tiles the engine keeps stay standing at the
+    // dead-wall end, so only what has been drawn from either end is gone.
+    const head = Math.max(0, Math.min(front, total));
+    return { goneHead: head, goneTail: Math.max(0, Math.min(used, total - head)), markers: [] };
+  }
   const goneHead = Math.max(0, Math.min(front, total));
   const goneTail = Math.max(0, Math.min(used + held - 2, total - goneHead));
   const standing = plan.tiles.slice(goneHead, total - goneTail);
