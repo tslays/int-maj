@@ -1,6 +1,6 @@
 /**
  * The face sets (Settings, Style, Tile faces): every set named in
- * `appearance.js` has a folder with all 42 faces as pure vector drawings, its
+ * `appearance.js` has a folder with all 46 faces as pure vector drawings, its
  * own licence file and a place in the build; the faces taken from Cangjie6
  * carry their CC BY-SA credit; and the faces are painted sharper on big
  * screens (`face-scale.js`).
@@ -18,15 +18,17 @@ const KEYS = [
   ..."123456789".split("").flatMap((rank) => ["b", "c", "o"].map((suit) => `${suit}${rank}`)),
   "wE", "wS", "wW", "wN", "dR", "dG", "dW",
   "f1", "f2", "f3", "f4", "s1", "s2", "s3", "s4",
+  "a1", "a2", "a3", "a4",
 ];
-const BONUS = ["f1", "f2", "f3", "f4", "s1", "s2", "s3", "s4"];
+// Every set takes its flowers, seasons and Singapore's animals from Cangjie6.
+const BONUS = ["f1", "f2", "f3", "f4", "s1", "s2", "s3", "s4", "a1", "a2", "a3", "a4"];
 
 function face(set: string, key: string): string {
   return readFileSync(new URL(`${set}/${key}.svg`, FACES), "utf8");
 }
 
 describe("the face sets", () => {
-  it("has a folder of exactly the 42 faces for every set, and no other folder", () => {
+  it("has a folder of exactly the 46 faces for every set, and no other folder", () => {
     const folders = readdirSync(FACES, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
     assert.deepEqual(folders.sort(), FACE_SETS.map((set: any) => set.id).sort());
     for (const { id } of FACE_SETS) {

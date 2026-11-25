@@ -23,16 +23,18 @@ The file mapping is the same as in `../riichi/LICENSE.md` (`Sou` bamboo `b`,
 python3 scripts/art/fluffy-faces.py UPSTREAM/Black app/assets/faces/riichi-dark
 ```
 
-## Flowers and seasons
+## Flowers, seasons and animals
 
-The upstream set has no flowers or seasons. `f1.svg`-`f4.svg` and
+The upstream set has no flowers, seasons or animals. `f1.svg`-`f4.svg` and
 `s1.svg`-`s4.svg` are cut from **SVG Oblique illustrations of Mahjong tiles**
 by Wikimedia Commons user **Cangjie6**, exactly as described in
 `../chinese/LICENSE.md` (same source files, same Commons names `MJh5-`-`MJh8-`
 for the flowers and `MJh1-`-`MJh4-` for the seasons).
 
 - Licence: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
-  These eight files, as derivatives, stay under CC BY-SA 4.0; each one names
+  These eight files, and the four animals `a1.svg`-`a4.svg` (Commons
+  `MJat1-`-`MJat4-`, cut and recoloured the same way, 2026-11-25; see
+  `../chinese/LICENSE.md` for their credits), as derivatives, stay under CC BY-SA 4.0; each one names
   its source and licence in a comment.
 - Modifications: the drawn tile body is removed and the view box cropped to
   the face, and the inks are recoloured to the light palette of the dark set

@@ -32,16 +32,18 @@ face, with a corner index, onto it. The app icon (`app/assets/icons/`) is drawn 
 used: the 3D table models the body and back, and this variant has no dora
 tiles. `Haku.svg` is blank; the prototype draws the white dragon's frame.
 
-## Flowers and seasons
+## Flowers, seasons and animals
 
-The upstream set has no flowers or seasons. `f1.svg`-`f4.svg` and
+The upstream set has no flowers, seasons or animals. `f1.svg`-`f4.svg` and
 `s1.svg`-`s4.svg` are the traditional bonus tiles of a standard set, cut from
 **SVG Oblique illustrations of Mahjong tiles** by Wikimedia Commons user
 **Cangjie6**, exactly as described in `../chinese/LICENSE.md` (same source
 files: flowers `MJh5-`-`MJh8-` 梅蘭菊竹, seasons `MJh1-`-`MJh4-` 春夏秋冬).
 
 - Licence: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
-  These eight files, as derivatives, stay under CC BY-SA 4.0; each one names
+  These eight files, and the four animals `a1.svg`-`a4.svg` (Commons
+  `MJat1-`-`MJat4-`, cut and recoloured the same way, 2026-11-25; see
+  `../chinese/LICENSE.md` for their credits), as derivatives, stay under CC BY-SA 4.0; each one names
   its source and licence in a comment.
 - Vendored: 2026-11-13; recoloured 2026-11-21.
 - Modifications: the drawn tile body is removed and the view box is cropped

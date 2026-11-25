@@ -181,8 +181,8 @@ async function paintFace(canvas: HTMLCanvasElement, key: string): Promise<void> 
   const index = indexFor(key);
   // The art is always centred on the face. With numbers on it shrinks about its
   // centre to leave the top-left corner to a large index, the same for every
-  // tile that has one; flowers and seasons print no index and fill the face.
-  const clean = !tileNumbers.on || key.startsWith("f") || key.startsWith("s");
+  // tile that has one; flowers, seasons and animals print no index and fill the face.
+  const clean = !tileNumbers.on || key.startsWith("f") || key.startsWith("s") || key.startsWith("a");
   const box = clean ? { x: 6, y: 6, w: 288, h: 384 } : { x: 38, y: 50, w: 224, h: 300 };
   context.clearRect(0, 0, FACE_W, FACE_H);
   if (image === null) {
@@ -476,4 +476,6 @@ export const ALL_FACES: readonly string[] = [
   ..."123456789".split("").flatMap((rank) => ["c", "o", "b"].map((suit) => `${suit}${rank}`)),
   "wE", "wS", "wW", "wN", "dR", "dG", "dW",
   "f1", "f2", "f3", "f4", "s1", "s2", "s3", "s4",
+  // Singapore's animals: cat, mouse, rooster, centipede.
+  "a1", "a2", "a3", "a4",
 ];
