@@ -1,3 +1,7 @@
+<!-- Open the pull request with this filled in, in the same call that creates it
+     (never a placeholder body to edit later): the "Release-notes label" check
+     reads the Label line below the moment the pull request opens. -->
+
 ## What
 
 
