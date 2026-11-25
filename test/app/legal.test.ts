@@ -89,14 +89,20 @@ describe("Licence and notices", () => {
   });
 
   it("the Licence page is LICENSE word for word", () => {
-    assert.equal(plain(section('id="legal-licence-text"', '<button class="ghost legal-ask"')).replace(/^id="legal-licence-text"> /, ""), flat(licence));
+    assert.equal(plain(section('id="legal-licence-text"', '<a class="ghost legal-ask"')).replace(/^id="legal-licence-text"> /, ""), flat(licence));
   });
 
-  it("asks for permission through Report a problem, the contact LICENSE names", () => {
-    assert.match(licence, /To ask for permission, write to the copyright holder with "Report a problem"/);
+  it("asks for permission by email, the contact LICENSE names", () => {
+    assert.match(licence, /To ask for permission, write to int_maj@icloud\.com\./);
     assert.doesNotMatch(licence, /github\.com/);
-    assert.match(section('id="legal-licence"', 'id="legal-credits"'), /id="legal-report" type="button"><span>Ask for permission<\/span>/);
-    assert.match(code, /closeLegal\(\);\s*\$\("#report"\)\.click\(\)/);
+    assert.match(section('id="legal-licence"', 'id="legal-credits"'), /<a class="ghost legal-ask" id="legal-ask" href="mailto:int_maj@icloud\.com\?subject=int-maj%20permission"><span>Ask for permission<\/span><\/a>/);
+    assert.match(notice, /int_maj@icloud\.com/);
+    assert.match(readme, /int_maj@icloud\.com/);
+  });
+
+  it("names the author by no personal name: the notices say the author of int-maj", () => {
+    for (const text of [licence, notice, readme, html]) assert.doesNotMatch(text, /Niendorf/);
+    assert.match(licence, /^Copyright \(c\) 2026 the author of int-maj\. All rights reserved\./);
   });
 
   it("Credits names every piece of third-party material NOTICE.md lists, with its licence", () => {

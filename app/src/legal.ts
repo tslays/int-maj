@@ -94,11 +94,6 @@ if (typeof document !== "undefined" && $maybe("#legal-sheet") !== null) {
   for (const button of document.querySelectorAll<HTMLElement>("#legal-sheet .legal-more")) {
     button.addEventListener("click", () => toggleFull(button));
   }
-  // Asking for permission goes through Report a problem: this sheet makes way for it.
-  $("#legal-report").addEventListener("click", () => {
-    closeLegal();
-    $("#report").click();
-  });
   window.addEventListener(
     "keydown",
     (event) => {

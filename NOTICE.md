@@ -5,10 +5,12 @@ the authors or the publisher of the books it follows.
 
 ## Licence
 
-The code, the app and the documentation in this repository are © Tobias
-Niendorf, all rights reserved. They are published to be read, not reused; see
+The code, the app and the documentation in this repository are © the author
+of int-maj, all rights reserved. They are published to be read, not reused; see
 [LICENSE](LICENSE). The material listed below is not covered by that notice and
 keeps its own terms.
+
+Contact, including to ask for permission: int_maj@icloud.com.
 
 ## The books
 
