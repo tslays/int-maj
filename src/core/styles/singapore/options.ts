@@ -19,6 +19,17 @@ export interface SingaporeOptions {
   readonly whoPays: "all" | "shooter";
   /** H-6, S-131: the last available tile can only win, or may also be konged. */
   readonly lastTile: "win-only" | "kong";
+  /** H-7, S-051: the minimum tai a hand needs to be declared. */
+  readonly minTai: 1 | 2;
+  /** H-8, S-100: the cap on tai ("the limit"); a limit hand scores it. */
+  readonly limit: 5 | 10;
+  /**
+   * H-9, S-054: showing the tiles after an early declaration. The engine
+   * validates every claim and has no early declaration (S-144), so this is
+   * accepted and kept on the state for tables and the rules sheet, and has no
+   * effect on play.
+   */
+  readonly earlyDeclaration: "hidden" | "free";
 }
 
 export const DEFAULT_OPTIONS: SingaporeOptions = Object.freeze({
@@ -28,6 +39,9 @@ export const DEFAULT_OPTIONS: SingaporeOptions = Object.freeze({
   freshTile: "unseen",
   whoPays: "all",
   lastTile: "win-only",
+  minTai: 1,
+  limit: 5,
+  earlyDeclaration: "hidden",
 });
 
 const CHOICES: { readonly [K in keyof SingaporeOptions]: readonly SingaporeOptions[K][] } = {
@@ -37,6 +51,9 @@ const CHOICES: { readonly [K in keyof SingaporeOptions]: readonly SingaporeOptio
   freshTile: ["unseen", "undiscarded", "not-in-pool"],
   whoPays: ["all", "shooter"],
   lastTile: ["win-only", "kong"],
+  minTai: [1, 2],
+  limit: [5, 10],
+  earlyDeclaration: ["hidden", "free"],
 };
 
 /** Throws on an option Singapore does not have, or a value it does not offer. */
@@ -47,6 +64,11 @@ export function checkSingaporeOptions(raw: Readonly<Record<string, unknown>> | u
     if (allowed === undefined) throw new Error(`unknown Singapore option: ${key}`);
     if (!allowed.includes(value)) throw new Error(`Singapore option ${key} cannot be ${String(value)}`);
   }
+}
+
+/** S-100 (H-8): the cap on tai for this game. */
+export function capOf(state: Pick<GameState, "styleOptions">): number {
+  return optionsOf(state).limit;
 }
 
 export function optionsOf(state: Pick<GameState, "styleOptions">): SingaporeOptions {
