@@ -31,7 +31,7 @@ export const DEFAULT_STYLE: StyleId = "western";
  * The styles a player may choose (the API and rooms accept only these). A
  * style joins once its engine and its table are both ready.
  */
-export const PLAYABLE_STYLES: readonly StyleId[] = ["western"];
+export const PLAYABLE_STYLES: readonly StyleId[] = ["western", "singapore"];
 
 export function isPlayableStyle(value: unknown): value is StyleId {
   return typeof value === "string" && (PLAYABLE_STYLES as readonly string[]).includes(value);

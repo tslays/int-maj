@@ -492,10 +492,13 @@ is the only test that runs `main.ts`, `input.ts`, `hints.ts` and `result.ts`.
 
 ## Western panels
 
-Every game is played in a style (`payload.style`, docs/ENGINE.md "Styles");
-today it is always `western`, and the app shows nothing new for it. These
-modules show Western rules only, and are the ones to hide or replace when
-another style is dealt:
+Every game is played in a style (`payload.style`, docs/ENGINE.md "Styles"):
+`western` or `singapore`. The start screen's **Rules** choice beside Play vs
+bots (`game-style.ts`, kept on the device; "Rules", as Settings, Style is the
+look) sends `style` with the next `/api/new`; rooms are always Western for now.
+`apply()` sets `html[data-game]` to the style on the table, and
+`html[data-pick]` follows the Rules choice. These modules show Western rules
+only:
 
 - the catalogue and its help: `handbook.ts`, `nearer.ts`, `pins.ts`,
   `chance.ts`, `hints.ts`, `hint-style.ts`, `practice.ts`
@@ -504,6 +507,16 @@ another style is dealt:
 - scoring and payment: `breakdown.ts`, `settlement.ts`, `standings.ts`,
   `sticks.ts`, `exchange.ts` (the Illustrated's counter values)
 - the house-rule options of the start screen (`options.ts`)
+
+In a Singapore game CSS hides the Hints button, the closest-hands panel and its
+hand sheet, the index button, the Goulash bar, the fishing note and the Rules
+tab (`html[data-game="singapore"]`); while Singapore is picked the start
+screen leaves out Practice and All hands (`html[data-pick]`). The table sends
+no wait panel, fishing marks or closest hands for it, and the result screen
+shows the hand's tai instead of the Western score sheet; scores start at 0
+(units won or lost), not 16,000. The walls are 19, 18, 19 and 18 stacks from
+the dealer (S-013, `wallStacksFor` in `layout.ts`), 148 tiles; animals lie
+after the flowers and seasons (`bonusTiles` in `tile-order.ts`).
 
 `stats.ts` sends the style with each game, hand and finish
 (docs/ANALYTICS.md).

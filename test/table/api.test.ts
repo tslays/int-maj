@@ -23,6 +23,7 @@ import { tileKey } from "../../src/core/kernel/tiles.ts";
 import { createApiContext, routeApi, type ApiContext } from "../../src/table/api.ts";
 import { GameStore, type StatePayload, type WaitPanelEntry } from "../../src/table/session.ts";
 import { viewFor } from "../../src/core/kernel/game/view.ts";
+import { chooseSingaporeAction } from "../../src/core/styles/singapore/bot.ts";
 import { seedWithDealer, seedYouDeal } from "../helpers/seeds.ts";
 
 interface ApiPayload extends StatePayload {
@@ -298,9 +299,40 @@ describe("table API", () => {
     const unknown = await post<ApiError>("/api/new", { seed: "api-style", style: "chinese" });
     assert.equal(unknown.status, 400);
     assert.match(unknown.body.error, /style must be one of western/);
-    // Singapore is not offered until its table is ready.
-    const notYet = await post<ApiError>("/api/new", { seed: "api-style", style: "singapore" });
-    assert.equal(notYet.status, 400);
+  });
+
+  it("plays a Singapore game to the end of a hand, without the Western panels' data", async () => {
+    const created = await post<ApiPayload>("/api/new", { seed: "api-singapore", style: "singapore" });
+    assert.equal(created.status, 200);
+    assert.equal(created.body.style, "singapore");
+    const game = created.body.game;
+    const lines: string[] = [...created.body.events];
+    let payload = created.body;
+    for (let step = 0; step < 600 && payload.view.phase !== "finished"; step++) {
+      // The Western helpers stay quiet: no wait panel, no fishing marks, no closest hands.
+      assert.deepEqual(payload.checker, { size: null, errors: [] });
+      assert.deepEqual(payload.fishingDiscards, []);
+      for (const seat of payload.table) assert.ok(Array.isArray(seat.animals), `${seat.seat} has no animals list`);
+      if (payload.legalActions.length > 0) {
+        assert.deepEqual(call<{ hands: unknown[] }>("GET", `/api/closest?game=${game}`).body.hands, []);
+        const action = chooseSingaporeAction(payload.view, payload.seat) ?? payload.legalActions[0]!;
+        const moved = await post<ApiPayload>("/api/move", { game, action });
+        assert.equal(moved.status, 200);
+        lines.push(...moved.body.events);
+      } else {
+        const stepped = await post<ApiPayload & { done?: boolean }>("/api/step", { game });
+        assert.equal(stepped.status, 200);
+        lines.push(...(stepped.body.events ?? []));
+      }
+      payload = await getState(game);
+    }
+    assert.equal(payload.view.phase, "finished");
+    const outcome = payload.outcome!;
+    assert.ok(outcome !== null);
+    assert.equal(outcome.patternDescription, null);
+    assert.deepEqual(outcome.matches, []);
+    if (outcome.kind === "win") assert.ok(Array.isArray((outcome.details as { elements?: unknown }).elements));
+    assert.ok(!lines.some((line) => /null/.test(line)), lines.find((line) => /null/.test(line)));
   });
 
   it("rejects an illegal move with the reducer's wording and changes nothing", async () => {

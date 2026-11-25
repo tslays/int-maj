@@ -42,7 +42,7 @@ import { describeEventFor } from "../core/styles/western/game/describe.ts";
 import { BOT_LEVELS, DEFAULT_BOT_LEVEL, isBotLevel } from "../core/styles/western/game/bot.ts";
 import type { Action } from "../core/kernel/game/actions.ts";
 import { viewFor, type GameView } from "../core/kernel/game/view.ts";
-import { DEFAULT_STYLE, isPlayableStyle, PLAYABLE_STYLES } from "../core/kernel/style.ts";
+import { DEFAULT_STYLE, isPlayableStyle, PLAYABLE_STYLES, styleOf } from "../core/kernel/style.ts";
 import {
   closestForView,
   DEFAULT_HOUSE_RULES,
@@ -197,6 +197,8 @@ function routeGet(context: ApiContext, request: ApiRequest): ApiResponse | null 
     const limit = Number(request.query.get("limit") ?? "");
     const style = request.query.get("style") ?? "likeliest";
     if (!(HINT_STYLES as readonly string[]).includes(style)) return fail(400, `style must be one of ${HINT_STYLES.join(", ")}`);
+    // The closest hands are the Western catalogue's: another style has none to offer.
+    if (session !== undefined && styleOf(session.state) !== "western") return ok({ game: id, hands: [], pinned: [] });
     return ok(
       closestForView(
         id,

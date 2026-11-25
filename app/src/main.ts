@@ -24,6 +24,7 @@ import { warmIndex } from "./handbook.ts";
 import { installMenu } from "./menu.ts";
 import { awaitingNextHand, installOnline, leaveRoom, openRoomSheet, sendAction } from "./online.ts";
 import { houseRules, installOptions } from "./options.ts";
+import { gameStyle } from "./game-style.ts";
 import { level } from "./level.ts";
 import { pace } from "./pace.ts";
 import "./report.ts";
@@ -135,6 +136,8 @@ async function apply(
 ): Promise<TablePayload | null> {
   const before = state.payload;
   state.payload = next;
+  // The style on the table: CSS hides the Western panels in another style's game.
+  document.documentElement.dataset.game = next.style;
   // A hand's opening (dice, break, deal) is shown when the player wants it;
   // its winds appear once East is known, not before.
   const open = opening && openingPref.enabled;
@@ -473,7 +476,7 @@ async function newGame(): Promise<void> {
   try {
     const seed = pinnedSeed ?? `g-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`;
     pinnedSeed = null;
-    const dealt = await request("/api/new", { seed, houseRules: houseRules() });
+    const dealt = await request("/api/new", { seed, houseRules: houseRules(), style: gameStyle.id });
     statsGame("bots", dealt.style);
     await apply(dealt, { animated: false, opening: true });
   } catch (error) {

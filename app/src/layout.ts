@@ -192,9 +192,35 @@ export function handTileStart(x: number, drawn: boolean, animated: boolean): { x
   return { x: animated && drawn ? x + DRAWN_SLIDE : x, y: animated ? 0.9 : 0 };
 }
 
-/** Where wall stack `slot` lies in its seat's frame: slot 0 is the seat's right end. */
-export function wallSlotX(slot: number): number {
-  return (WALL_STACKS / 2 - 0.5 - slot) * W - H / 2 + W / 2;
+/**
+ * Where wall stack `slot` lies in its seat's frame: slot 0 is the seat's
+ * right end. A wall of `stacks` stacks is centred on the seat as an 18-stack
+ * one is, so a longer wall reaches half a tile further at each end.
+ */
+export function wallSlotX(slot: number, stacks: number = WALL_STACKS): number {
+  return (stacks / 2 - 0.5 - slot) * W - H / 2 + W / 2;
+}
+
+/** Stacks in each wall, by `Rel` (0 near, 1 right, 2 far, 3 left). */
+export type WallStacks = readonly [number, number, number, number];
+
+/** Four walls of 18 stacks: 144 tiles (Western, I p. 18). */
+export const EVEN_WALLS: WallStacks = [WALL_STACKS, WALL_STACKS, WALL_STACKS, WALL_STACKS];
+
+/**
+ * The walls a style builds, by `Rel`, with the dealer at `dealerRel`. Western:
+ * four of 18. Singapore: the dealer and the player opposite build 19 stacks,
+ * the other two 18 (S-013), so 148 tiles.
+ */
+export function wallStacksFor(style: string, dealerRel: Rel): WallStacks {
+  if (style !== "singapore") return EVEN_WALLS;
+  const long = (rel: number) => (rel === dealerRel || rel === (dealerRel + 2) % 4 ? 19 : 18);
+  return [long(0), long(1), long(2), long(3)];
+}
+
+/** Tiles in a set of walls (two to a stack). */
+export function wallTileCount(stacks: WallStacks): number {
+  return stacks.reduce((sum, count) => sum + count * 2, 0);
 }
 
 /** A seat's melds start in the table corner on its left, in its wall's lane. */
@@ -227,7 +253,8 @@ const LANE_END = TABLE.TABLE_HALF - 1.6;
 const OWN_LANE_NEAR = WALL_R + LANE_OUT + (H * 0.9) / 2;
 export { OWN_LANE_NEAR };
 const OWN_LANE_FAR = TABLE.DISCARD_Z + STEP_Z * (FULL_ROWS + 1) + 0.06;
-const THIRD_ROW_FAR = wallSlotX(0) + W / 2 + 0.3;
+// The left-hand seat's wall end, for a wall of `stacks` (19 in Singapore's long walls).
+const thirdRowFar = (stacks: number) => wallSlotX(0, stacks) + W / 2 + 0.3;
 const THIRD_ROW_TOP_END = -OWN_LANE_FAR;
 const LANE_LOW = TABLE.TABLE_HALF - 0.6; // the lowest a row's near edge may lie
 const HAND_MARGIN = 0.5; // a row below the camera line keeps this far from the hand's end
@@ -284,13 +311,15 @@ export interface MeldOptions {
   rel?: Rel;
   kongs?: readonly number[];
   handLeft?: number;
+  /** Stacks in each wall, by `Rel` (`wallStacksFor`); four of 18 when absent. */
+  walls?: WallStacks;
 }
 
 export function meldLayout(
   groupSizes: readonly number[],
   wallExtent: number,
   handCount: number,
-  { bonusFirst = false, rel = 0, kongs = [], handLeft = -Infinity }: MeldOptions = {},
+  { bonusFirst = false, rel = 0, kongs = [], handLeft = -Infinity, walls = EVEN_WALLS }: MeldOptions = {},
 ): { scale: number; tiles: MeldTile[] } {
   // The seat on your right starts in the corner beside your own hand, which
   // your hand strip covers, so its lane begins a little further along.
@@ -298,7 +327,9 @@ export function meldLayout(
   // Your own lane lies by your wall and ends where the wall begins. The other
   // three lie against the rail, outside their walls, so they run the rail's
   // length, up to the corner where the next seat's lane begins.
-  const rowZero = rel !== 0 ? LANE_END : wallExtent > 0 ? wallSlotX(wallExtent - 1) - W / 2 - 0.25 : wallSlotX(0) + W / 2;
+  const own = walls[0];
+  const rowZero = rel !== 0 ? LANE_END : wallExtent > 0 ? wallSlotX(wallExtent - 1, own) - W / 2 - 0.25 : wallSlotX(0, own) + W / 2;
+  const THIRD_ROW_FAR = thirdRowFar(walls[3]);
   // `drop` is how many rows lie below the camera line: 0 stacks them up from it.
   const place = (scale: number, rows: number, drop: number): { scale: number; tiles: MeldTile[] } | null => {
     const tileStep = (W + GAP) * scale;
@@ -423,8 +454,8 @@ export function claimsSeatAt(
 }
 
 /** Table-space rectangles of the wall stacks still standing, `slots` in the seat's frame. */
-export function wallRects(rel: Rel, slots: readonly number[]): Rect[] {
-  return slots.map((slot) => tileRect(rel, wallSlotX(slot), WALL_R, W, H));
+export function wallRects(rel: Rel, slots: readonly number[], stacks: number = WALL_STACKS): Rect[] {
+  return slots.map((slot) => tileRect(rel, wallSlotX(slot, stacks), WALL_R, W, H));
 }
 
 /** Table-space rectangles of a seat's standing hand. */
@@ -500,22 +531,25 @@ export interface WallTile extends WallStack {
 }
 export interface WallPlan {
   count: number;
+  /** Stacks in each wall, by `Rel`. */
+  stacks: WallStacks;
   rel: Rel;
   lifted: WallStack;
   tiles: WallTile[];
 }
 
-export function wallPlan(builderRel: Rel, count: number): WallPlan {
-  const at = Math.max(2, Math.min(count, TABLE.WALL_STACKS));
+export function wallPlan(builderRel: Rel, count: number, walls: WallStacks = EVEN_WALLS): WallPlan {
+  const at = Math.max(2, Math.min(count, walls[builderRel]!));
   const ring: WallStack[] = [];
   for (let step = 0; step < 4; step++) {
     // The wall to a builder's left is the one before it in play order.
     const rel = (builderRel + 3 * step) % 4;
-    for (let slot = 0; slot < TABLE.WALL_STACKS; slot++) ring.push({ rel, slot });
+    for (let slot = 0; slot < walls[rel]!; slot++) ring.push({ rel, slot });
   }
   const stacks = [...ring.slice(at), ...ring.slice(0, at - 1)];
   return {
     count: at,
+    stacks: walls,
     rel: builderRel,
     lifted: ring[at - 1]!,
     tiles: stacks.flatMap(({ rel, slot }): WallTile[] => [

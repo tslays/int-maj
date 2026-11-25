@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { breakFor, DRAWN_SLIDE, handTileStart, wallLook, wallPlan, discardRect, discardSlot, frameRect, handRects, latestPlate, pondExtent, pondPad, meldLayout, ROUND_LAYER, roundLayersWanted, roundLayerZ, handTiles, meldRects, claimsSeatAt, OWN_LANE_NEAR, TABLE, wallRects, WALL_INNER, W, H } from "../../app/src/layout.ts";
+import { breakFor, DRAWN_SLIDE, handTileStart, wallLook, wallPlan, discardRect, discardSlot, frameRect, handRects, latestPlate, pondExtent, pondPad, meldLayout, ROUND_LAYER, roundLayersWanted, roundLayerZ, handTiles, meldRects, claimsSeatAt, OWN_LANE_NEAR, TABLE, wallRects, WALL_INNER, W, H, EVEN_WALLS, wallStacksFor, wallTileCount, type WallStacks } from "../../app/src/layout.ts";
 
 interface Rect {
   readonly minX: number;
@@ -88,6 +88,8 @@ describe("3D table discard layout", () => {
 
   it("keeps the walls clear of each other and of the opponents' hands", () => {
     assert.ok(TABLE.WALL_R >= TABLE.WALL_STACKS / 2 + H / 2, "pinwheel walls touch at the corners");
+    // Singapore's long walls (19 stacks) still clear the corners.
+    assert.ok(TABLE.WALL_R >= 19 / 2 + H / 2, "a 19-stack wall reaches the next wall");
     assert.ok(TABLE.HAND_Z - D_HALF > TABLE.WALL_R + H / 2, "a hand stands on its wall");
     assert.ok(TABLE.HAND_Z + 0.2 + (H / 2) < TABLE.TABLE_HALF, "a meld hangs over the rail");
     assert.ok(W > 0);
@@ -108,6 +110,8 @@ describe("3D table discard layout", () => {
       { groups: [3, 3, 3, 2], bonusFirst: false, hand: 4, fish: true },
       // Every bonus tile and four pungs: a kong lies three tiles wide, so four kongs take no more room.
       { groups: [8, 3, 3, 3, 3, 2], bonusFirst: true, hand: 1, fish: true },
+      // Singapore: eight flowers and four animals are one group of twelve (with four kongs too: each lies three wide).
+      { groups: [12, 3, 3, 3, 3], bonusFirst: true, hand: 1 },
     ];
     // The wall never slides: stacks vanish where they stand, so what is left
     // can be the right end, a run in the middle or the left end alone. The
@@ -131,19 +135,30 @@ describe("3D table discard layout", () => {
       { screen: "portrait", at: (claims) => [-12.4, -9.4, -6.4, -3.4][claims - 1] },
       { screen: "landscape", at: (claims) => [-20.3, -15.4, -10.4, -5.5][claims - 1] },
     ];
-    for (const { name, slots } of standing) {
-     const walls = slots.length === 0 ? 0 : Math.max(...slots) + 1;
+    // Western's four walls of 18, and Singapore's 19, 18, 19, 18 from the dealer (S-013), the dealer near or beside you.
+    const builds: { build: string; stacks: WallStacks }[] = [
+      { build: "western", stacks: EVEN_WALLS },
+      { build: "singapore, dealer near", stacks: wallStacksFor("singapore", 0) },
+      { build: "singapore, dealer right", stacks: wallStacksFor("singapore", 1) },
+    ];
+    for (const { build, stacks } of builds) {
+    for (const { name, slots: listed } of standing) {
+     // A whole wall is as long as that seat's wall.
+     const slotsOf = (rel: number) => (name === "all 18" ? range(0, stacks[rel]!) : listed);
+     const extentOf = (rel: number) => (slotsOf(rel).length === 0 ? 0 : Math.max(...slotsOf(rel)) + 1);
      for (const reach of reaches) {
       for (const { groups, bonusFirst, hand, fish } of hands) {
+        // Twelve bonus tiles are Singapore's (eight flowers, four animals); a Western seat has at most eight.
+        if (groups[0] === 12 && build === "western") continue;
         const claims = groups.length - (bonusFirst ? 1 : 0) - (fish ? 1 : 0);
         const handLeft = claims >= 1 ? reach.at(Math.min(claims, 4)) : undefined;
-        const label = `wall ${name}, ${reach.screen}, groups ${groups.join("+")}`;
+        const label = `${build}, wall ${name}, ${reach.screen}, groups ${groups.join("+")}`;
         const melds: { rel: number; rect: Rect }[] = [];
         const solid: { what: string; rect: Rect }[] = [];
         for (let rel = 0; rel < 4; rel++) {
           const laid = fish && rel === 0 ? groups.slice(0, -1) : groups;
-          for (const rect of meldRects(rel, laid, walls, hand, { bonusFirst, ...(handLeft === undefined ? {} : { handLeft }) })) melds.push({ rel, rect });
-          for (const rect of wallRects(rel, slots)) solid.push({ what: `seat ${rel} wall`, rect });
+          for (const rect of meldRects(rel, laid, extentOf(rel), hand, { bonusFirst, walls: stacks, ...(handLeft === undefined ? {} : { handLeft }) })) melds.push({ rel, rect });
+          for (const rect of wallRects(rel, slotsOf(rel), stacks[rel])) solid.push({ what: `seat ${rel} wall`, rect });
           for (const rect of handRects(rel, hand)) solid.push({ what: `seat ${rel} hand`, rect });
         }
         for (const discard of all) solid.push({ what: `seat ${discard.rel} discard ${discard.index + 1}`, rect: discard.rect });
@@ -180,6 +195,7 @@ describe("3D table discard layout", () => {
         }
       }
      }
+    }
     }
   });
 
@@ -393,6 +409,25 @@ describe("wall draw (I p. 18-19 rules 6-8, p. 62)", () => {
       assert.equal(keys.size, 144, `count ${count}`);
       assert.equal(plan.tiles.length, 142);
     }
+  });
+
+  it("covers Singapore's 148 tiles: 19 stacks for the dealer and opposite, 18 for the others (S-013)", () => {
+    for (const dealer of [0, 1, 2, 3]) {
+      const walls = wallStacksFor("singapore", dealer);
+      assert.equal(wallTileCount(walls), 148);
+      assert.equal(walls[dealer], 19);
+      assert.equal(walls[(dealer + 2) % 4], 19);
+      assert.equal(walls[(dealer + 1) % 4], 18);
+      for (const builder of [0, 1, 2, 3]) {
+        for (const count of [2, 11, 18]) {
+          const plan = wallPlan(builder, count, walls);
+          const keys = new Set([...plan.tiles.map(key), `${plan.lifted.rel}:${plan.lifted.slot}:0`, `${plan.lifted.rel}:${plan.lifted.slot}:1`]);
+          assert.equal(keys.size, 148, `dealer ${dealer}, builder ${builder}, count ${count}`);
+          for (const tile of plan.tiles) assert.ok(tile.slot < walls[tile.rel]!, "every stack lies on its own wall");
+        }
+      }
+    }
+    assert.equal(wallTileCount(wallStacksFor("western", 2)), 144);
   });
 
   it("lifts the stack counted from the right-hand end and draws from just left of it, top tile first", () => {

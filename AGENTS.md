@@ -98,7 +98,7 @@ src/core/     the rules engine: pure and deterministic; index.ts and
       game/     hands, settle, extras (fishing, Goulash, reshuffle, false
                 Mah Jong), closest and odds (hints), describe, bot and
                 bot/ (plan, targets)
-    singapore/  the Singapore style (not yet offered to players): index.ts
+    singapore/  the Singapore style (offered on the start screen): index.ts
                 (`singaporeStyle`), options (house rules), hand-state, tai,
                 play (claims, wins, settlement), payments (instant),
                 liability (paying for all), bot

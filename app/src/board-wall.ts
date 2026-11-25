@@ -5,7 +5,7 @@
  */
 
 import { D, TABLE, makeTile, poseFaceDown } from "./tiles.ts";
-import { breakFor, wallLook, wallPlan, wallSlotX } from "./layout.ts";
+import { breakFor, wallLook, wallPlan, wallSlotX, wallStacksFor } from "./layout.ts";
 import { easeOutCubic, tween } from "./stage.ts";
 import type { Seat } from "engine";
 import type { Board, WallState } from "./board.ts";
@@ -13,22 +13,28 @@ import type { TileObject } from "./tiles.ts";
 import type { WallTile } from "./layout.ts";
 
 const SEATS: readonly Seat[] = ["E", "S", "W", "N"];
-const { WALL_STACKS, WALL_R } = TABLE;
+const { WALL_R } = TABLE;
 
 export const wallMethods = {
   /**
-   * 72 stacks of two, four walls of 18, broken where the book's dice put the
-   * break (see `breakFor`, `wallPlan`). The break stack is lifted off; its two
+   * Stacks of two, four walls of 18 (Western) or 19, 18, 19, 18 from the
+   * dealer (Singapore, S-013: `wallStacksFor`), broken where the book's dice
+   * put the break (see `breakFor`, `wallPlan`). The break stack is lifted off; its two
    * tiles are the loose tiles, which lie on the dead wall's end column, the one
    * touching the break (two more meshes, `markers`). Nothing on the wall ever moves.
    */
-  buildWall(key: string, dealer: Seat = "E", { closed = false }: { closed?: boolean } = {}): void {
+  buildWall(
+    key: string,
+    dealer: Seat = "E",
+    { closed = false, style = "western" }: { closed?: boolean; style?: string } = {},
+  ): void {
     const tiles = new Map<string, TileObject>();
     const at = (entry: WallTile): TileObject => tiles.get(`${entry.rel}:${entry.slot}:${entry.level}`)!;
+    const walls = wallStacksFor(style, this.rel(dealer));
     for (let rel = 0; rel < 4; rel++) {
-      for (let stack = 0; stack < WALL_STACKS; stack++) {
+      for (let stack = 0; stack < walls[rel]!; stack++) {
         for (const level of [0, 1]) {
-          const tile = poseFaceDown(makeTile(null), wallSlotX(stack), D / 2 + level * D, WALL_R);
+          const tile = poseFaceDown(makeTile(null), wallSlotX(stack, walls[rel]), D / 2 + level * D, WALL_R);
           this.frames[rel]!.add(tile);
           tiles.set(`${rel}:${stack}:${level}`, tile);
         }
@@ -36,7 +42,7 @@ export const wallMethods = {
     }
     const { wallSeat, count, dice: breakDice } = breakFor(key);
     const builder = SEATS[(SEATS.indexOf(dealer) + wallSeat) % 4]!;
-    const plan = wallPlan(this.rel(builder), count);
+    const plan = wallPlan(this.rel(builder), count, walls);
     const marker = (): TileObject => {
       const tile = poseFaceDown(makeTile(null), 0, 0, WALL_R);
       tile.visible = false;
@@ -59,7 +65,7 @@ export const wallMethods = {
       goneTail: 0,
       held: 0,
       used: 0,
-      extent: [WALL_STACKS, WALL_STACKS, WALL_STACKS, WALL_STACKS],
+      extent: [...walls],
     };
   },
 
@@ -133,7 +139,7 @@ export const wallMethods = {
       const frame = this.frames[place.rel]!;
       if (tile.parent !== frame) frame.add(tile);
       tile.userData.rel = place.rel;
-      tile.position.set(wallSlotX(place.slot), D / 2 + place.level * D, WALL_R);
+      tile.position.set(wallSlotX(place.slot, wall.plan.stacks[place.rel]), D / 2 + place.level * D, WALL_R);
       tile.userData.slot = place.slot;
       tile.userData.level = place.level;
       const restY = tile.position.y;

@@ -41,6 +41,7 @@ const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
  * @param {(seat: string) => string} input.name  a seat's wind name, "South"
  * @param {readonly string[]} input.fishing      the seats that announced they were fishing
  * @param {boolean} [input.cite]                 keep the Illustrated page citations (default true)
+ * @param {string} [input.style]                 the game's style: another than Western keeps its own reasons
  * @returns {Record<string, { dir: "pay" | "get" | "none", text: string, why: string, points: number }[]>}
  *   each seat's payments ("Pays South 1,200") with the reason and the points for each
  */
@@ -51,6 +52,7 @@ export function explainSettlement({
   name,
   fishing,
   cite = true,
+  style = "western",
 }: {
   outcome: Pick<OutcomePayload, "ledger" | "kind" | "winner">;
   you: Seat;
@@ -58,7 +60,9 @@ export function explainSettlement({
   name: (seat: Seat) => string;
   fishing: readonly Seat[];
   cite?: boolean;
+  style?: string;
 }): Record<Seat, SettlementLine[]> {
+  const western = style === "western";
   type Paid = LedgerEntry & { readonly points: number };
   const plain = (text: string) => (cite ? text : text.replace(/ \(Illustrated pp?\. [0-9, ]+\)/g, ""));
   const ledger = outcome.ledger.filter((entry): entry is Paid => entry.points !== null);
@@ -78,6 +82,8 @@ export function explainSettlement({
   };
 
   const reasonOf = (entry: Paid) => {
+    // Another style's ledger says in its own words why each payment was made (Singapore: the tai and who pays).
+    if (!western) return entry.reason;
     switch (entry.kind) {
       case "win":
         return "Winning hand: every other player pays the winner.";
@@ -119,7 +125,9 @@ export function explainSettlement({
   for (const seat of Object.keys(seats) as Seat[]) {
     if (seats[seat].length > 0) continue;
     const why: string[] = [];
-    if (drawn) {
+    if (drawn && !western) {
+      why.push("Nobody went Mah Jong, so no hand scores.");
+    } else if (drawn) {
       why.push(
         ledger.length === 0
           ? "Nobody went Mah Jong before the wall ran out, so nobody pays and nobody scores (Illustrated p. 21)."

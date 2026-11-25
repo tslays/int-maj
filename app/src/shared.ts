@@ -95,7 +95,9 @@ export function scores(): Record<Seat, number> {
   const table = onTable();
   const current = ledgerTotals(table.view.ledger);
   const result = { E: 0, S: 0, W: 0, N: 0 } as Record<Seat, number>;
-  for (const seat of SEATS) result[seat] = STARTING_POINTS + (table.scoresBefore?.[seat] ?? 0) + current[seat];
+  // Singapore has no stake to start from: each seat shows what it has won or lost, in units.
+  const start = table.style === "western" ? STARTING_POINTS : 0;
+  for (const seat of SEATS) result[seat] = start + (table.scoresBefore?.[seat] ?? 0) + current[seat];
   return result;
 }
 

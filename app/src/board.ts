@@ -14,7 +14,8 @@
 
 import * as THREE from "three";
 import { D, H, W, fishTexture, makeTile, roundedRect, markTile, markMaterial, markFillMaterial, markHaloMaterial, poseFaceUp, poseFaceDown, TABLE } from "./tiles.ts";
-import { discardSlot, handTiles, latestPlate, LATEST_MARGIN, meldLayout, pondPad } from "./layout.ts";
+import { discardSlot, EVEN_WALLS, handTiles, latestPlate, LATEST_MARGIN, meldLayout, pondPad, wallTileCount } from "./layout.ts";
+import { bonusTiles } from "./tile-order.ts";
 import { createPile, PILE, pileReach } from "./pile.ts";
 import { discardLayout } from "./discard-layout.ts";
 import { pace } from "./pace.ts";
@@ -404,7 +405,7 @@ export class Board {
     this.me = payload.seat;
     this.handId = `${payload.game}:${payload.view.handNumber}`;
     this.clear();
-    this.buildWall(`${payload.seed}:${payload.view.handNumber}`, payload.view.dealer, { closed });
+    this.buildWall(`${payload.seed}:${payload.view.handNumber}`, payload.view.dealer, { closed, style: payload.style });
   }
 
   /**
@@ -439,7 +440,8 @@ export class Board {
     // end column, the one touching the break, and go on away from it. `used` is what the loose end has given up (a tournament
     // set also lacks its eight bonus tiles).
     const w = payload.wall;
-    const used = Math.max(0, w.size - w.front - (w.remaining + w.loose)) + (144 - w.size);
+    const full = this.wall === null ? 144 : wallTileCount(this.wall.plan.stacks);
+    const used = Math.max(0, w.size - w.front - (w.remaining + w.loose)) + (full - w.size);
     work.push(...this.setWall(w.front, used, w.loose, animated));
     this.lastPayload = payload;
     this.pilePoses = this.layoutPile(payload);
@@ -673,7 +675,7 @@ export class Board {
 
   /** The groups a seat has laid out: its bonus tiles first, then its melds in order. */
   exposedGroups(entry: TableSeat): GroupPiece[][] {
-    const bonus = [...entry.flowers, ...entry.seasons].sort();
+    const bonus = bonusTiles(entry);
     const groups = bonus.length > 0 ? [bonus.map((key) => ({ key, faceUp: true }))] : [];
     return [...groups, ...entry.melds.map((meld) => meldTiles(meld, 1))];
   }
@@ -692,7 +694,7 @@ export class Board {
     // Your own lane may hang rows below its camera line, on the felt your hand leaves free: how far depends on the hand you hold
     // after this many claims (not the tiles in it this moment, which would shift the melds with every draw) and on the screen.
     const handLeft = rel === 0 ? Math.round(handLeftOf(handTiles(entry.melds.length)) * 10) / 10 : undefined;
-    const key = JSON.stringify([groups, fishing, this.wall?.extent[rel] ?? WALL_STACKS, handLeft]);
+    const key = JSON.stringify([groups, fishing, this.wall?.extent[rel] ?? WALL_STACKS, this.wall?.plan.stacks, handLeft]);
     if (key === state.meldsKey) return [];
     const fishNew = fishing && !state.fishShown;
     state.fishShown = fishing;
@@ -700,12 +702,13 @@ export class Board {
     state.melds.clear();
     if (groups.length === 0 && !fishing) return [];
     const work: Promise<void>[] = [];
-    const bonusFirst = entry.flowers.length + entry.seasons.length > 0;
+    const bonusFirst = bonusTiles(entry).length > 0;
     const offset = bonusFirst ? 1 : 0;
     const kongs = entry.melds.flatMap((meld, index) => (meld.kind === "kong" ? [index + offset] : []));
     const sizes = groups.map((group) => group.length);
     if (fishing) sizes.push(2); // the fish takes two tiles' room
-    const { scale, tiles } = meldLayout(sizes, this.wall?.extent[rel] ?? WALL_STACKS, entry.handCount, { bonusFirst, rel, kongs, ...(handLeft === undefined ? {} : { handLeft }) });
+    const walls = this.wall?.plan.stacks ?? EVEN_WALLS;
+    const { scale, tiles } = meldLayout(sizes, this.wall?.extent[rel] ?? WALL_STACKS, entry.handCount, { bonusFirst, rel, kongs, walls, ...(handLeft === undefined ? {} : { handLeft }) });
     for (const place of tiles) {
       if (place.group === groups.length) {
         if (place.index === 1) continue;
@@ -765,7 +768,7 @@ export class Board {
   meldTarget(seat: Seat): THREE.Vector3 {
     const state = this.seats[seat];
     const count = Math.max(1, state?.callCount ?? 1);
-    const place = meldLayout(new Array(count).fill(3), this.wall?.extent[this.rel(seat)] ?? WALL_STACKS, 8, { rel: this.rel(seat) }).tiles.at(-1)!;
+    const place = meldLayout(new Array(count).fill(3), this.wall?.extent[this.rel(seat)] ?? WALL_STACKS, 8, { rel: this.rel(seat), walls: this.wall?.plan.stacks ?? EVEN_WALLS }).tiles.at(-1)!;
     return this.frameOf(seat).localToWorld(new THREE.Vector3(place.x, 1.2, place.z));
   }
 

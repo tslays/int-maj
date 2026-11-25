@@ -11,6 +11,7 @@
 
 import type { TableSeat } from "engine";
 import { claimsSeatAt } from "./layout.ts";
+import { bonusTiles } from "./tile-order.ts";
 import { board, faceChip, scores, state } from "./shared.ts";
 import { FISH } from "./round-badge.ts";
 import { feltPoint, renderer, viewport } from "./stage.ts";
@@ -90,7 +91,7 @@ export function refreshClaims(): void {
 
 /** A seat's groups: its bonus tiles (if any), then its melds in the order made; null keys are tile backs. */
 function groupsOf(entry: TableSeat): { bonus: string[]; melds: (string | null)[][] } {
-  const bonus = [...entry.flowers, ...entry.seasons].sort();
+  const bonus = bonusTiles(entry);
   const melds = entry.melds.map((meld) => {
     // A concealed kong shows its two middle tiles; its ends stay face down, as on the table.
     if (meld.kind === "kong" && !meld.exposed) return meld.tiles.map((key, index) => (index === 0 || index === 3 ? null : key));
