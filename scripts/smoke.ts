@@ -835,6 +835,27 @@ async function opening(browser: Browser, origin: string, shots: string | null): 
     console.log("  ok  the opening: dice for East, the wall's dice, the deal");
   }
 
+  // Singapore: East throws three dice for the wall (S-014), which breaks between two stacks.
+  {
+    const errors: string[] = [];
+    const page = await openPage(browser, errors);
+    await page.addInitScript(() => localStorage.setItem("int-maj.game-style", "singapore"));
+    await page.goto(`${origin}/?seed=sg-open-2`);
+    await page.waitForFunction(
+      () =>
+        /for the wall/.test(document.querySelector(".opening-card h2")?.textContent ?? "") &&
+        document.querySelectorAll(".opening-row .die").length === 3,
+      null,
+      { timeout: READY_MS },
+    );
+    await page.waitForSelector(".opening", { state: "detached", timeout: READY_MS });
+    const payload = await settled(page);
+    assert.equal(payload.style, "singapore", "a Singapore hand was dealt");
+    assert.deepEqual(errors, [], "opening (Singapore): no errors");
+    await page.context().close();
+    console.log("  ok  the Singapore opening: three dice for the wall");
+  }
+
   // A tap skips what is left, and the hand is the same.
   {
     const errors: string[] = [];

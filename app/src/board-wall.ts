@@ -5,7 +5,7 @@
  */
 
 import { D, TABLE, makeTile, poseFaceDown } from "./tiles.ts";
-import { breakFor, wallLook, wallPlan, wallSlotX, wallStacksFor } from "./layout.ts";
+import { breakFor, breakStyle, wallLook, wallPlan, wallSlotX, wallStacksFor } from "./layout.ts";
 import { easeOutCubic, tween } from "./stage.ts";
 import type { Seat } from "engine";
 import type { Board, WallState } from "./board.ts";
@@ -19,7 +19,8 @@ export const wallMethods = {
   /**
    * Stacks of two, four walls of 18 (Western) or 19, 18, 19, 18 from the
    * dealer (Singapore, S-013: `wallStacksFor`), broken where the book's dice
-   * put the break (see `breakFor`, `wallPlan`). The break stack is lifted off; its two
+   * put the break (see `breakFor`, `wallPlan`; Singapore throws three dice and
+   * breaks between stacks, S-014, lifting nothing). The break stack is lifted off; its two
    * tiles are the loose tiles, which lie on the dead wall's end column, the one
    * touching the break (two more meshes, `markers`). Nothing on the wall ever moves.
    */
@@ -40,9 +41,10 @@ export const wallMethods = {
         }
       }
     }
-    const { wallSeat, count, dice: breakDice } = breakFor(key);
+    const how = breakStyle(style);
+    const { wallSeat, count, dice: breakDice } = breakFor(key, how.dice);
     const builder = SEATS[(SEATS.indexOf(dealer) + wallSeat) % 4]!;
-    const plan = wallPlan(this.rel(builder), count, walls);
+    const plan = wallPlan(this.rel(builder), count, walls, { lift: how.lift });
     const marker = (): TileObject => {
       const tile = poseFaceDown(makeTile(null), 0, 0, WALL_R);
       tile.visible = false;
@@ -52,7 +54,7 @@ export const wallMethods = {
     const markers = { far: marker(), near: marker() };
     // The break stack is lifted off: at once, or (a `closed` wall, for the
     // opening) left standing until `breakWall` lifts it.
-    const lifted = [0, 1].map((level) => at({ ...plan.lifted, level }));
+    const lifted = plan.lifted === null ? [] : [0, 1].map((level) => at({ ...plan.lifted!, level }));
     if (!closed) for (const tile of lifted) tile.visible = false;
     this.wall = {
       plan,

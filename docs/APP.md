@@ -521,7 +521,11 @@ called out over the seat that receives it ("Cat and Mouse +6", "Concealed
 kong +12": `instant-notice.ts`, from the ledger entries an answer added; not
 on an undo or a resumed hand; review board `/?state=sgkong`). Scores
 start at 0 (units won or lost), not 16,000. The walls are 19, 18, 19 and 18 stacks from
-the dealer (S-013, `wallStacksFor` in `layout.ts`), 148 tiles; animals lie
+the dealer (S-013, `wallStacksFor` in `layout.ts`), 148 tiles. East throws three dice
+for the break, counted round from the dealer as in the Western game, and the
+wall breaks between two stacks with nothing lifted (S-014, `breakStyle`): the
+total's stacks from the wall's right end are the dead-wall end, where the
+replacements come from; animals lie
 after the flowers and seasons (`bonusTiles` in `tile-order.ts`).
 
 `stats.ts` sends the style with each game, hand and finish
