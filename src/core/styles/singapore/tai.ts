@@ -3,7 +3,7 @@
  *
  * A winning hand is four sets and a pair (or Thirteen Wonders), with at least
  * 1 tai from bonus tiles, sets or the hand itself (S-050-S-052). Its tai are
- * added and capped at 5 (S-053, S-100). The tai for how the hand was won
+ * added and capped at 5, or 10 under H-8 (S-053, S-100). The tai for how the hand was won
  * (S-094-S-099) count only on top of that minimum.
  */
 
@@ -16,17 +16,17 @@ import {
   type MeldState,
   type Seat,
 } from "../../kernel/game/state.ts";
-import { optionsOf } from "./options.ts";
+import { capOf, optionsOf } from "./options.ts";
 import { handOf } from "./hand-state.ts";
 
-/** The cap: a hand scoring more scores 5 (S-100). */
+/** The default cap: a hand scoring more scores 5 (S-100). H-8 makes it 10: see `capOf`. */
 export const TAI_CAP = 5;
 
 export interface TaiElement {
   /** Stable id, e.g. `sequence`, `dragon-pong`, `animal`. */
   readonly id: string;
   readonly name: string;
-  /** Tai for this element; a limit hand is `TAI_CAP`. */
+  /** Tai for this element; a limit hand is `TAI_CAP` (the cap, `capOf`, under H-8). */
   readonly tai: number;
   /** A hand that scores the limit by itself. */
   readonly limit?: true;
@@ -39,7 +39,7 @@ export interface TaiElement {
 export interface TaiScore {
   /** Tai from bonus tiles, sets and the hand: must be at least 1 to win. */
   readonly base: number;
-  /** All tai, capped at `TAI_CAP`. */
+  /** All tai, capped at `TAI_CAP` (the cap, `capOf`, under H-8). */
   readonly tai: number;
   /** Before the cap. */
   readonly raw: number;
@@ -205,11 +205,12 @@ function hasBonus(state: GameState, seat: Seat): boolean {
   return player.flowers.length + player.seasons.length + (player.animals?.length ?? 0) > 0;
 }
 
-const LIMIT = (id: string, name: string, rule: string): TaiElement => ({ id, name, tai: TAI_CAP, limit: true, rule });
+const LIMIT = (cap: number, id: string, name: string, rule: string): TaiElement => ({ id, name, tai: cap, limit: true, rule });
 
 /** Tai of one way of reading the hand, before how it was won. */
 function shapeElements(state: GameState, seat: Seat, shape: Shape, context: WinContext, melds: readonly MeldState[]): TaiElement[] {
   const options = optionsOf(state);
+  const cap = capOf(state);
   const seatWind = seatWindOf(state, seat);
   const prevailing = state.prevailingWind;
   const out: TaiElement[] = [];
@@ -231,15 +232,15 @@ function shapeElements(state: GameState, seat: Seat, shape: Shape, context: WinC
 
   // Limit hands (S-075-S-091).
   const windPongs = tripletKeys.filter((key) => WIND_KEYS.has(key));
-  if (dragonPongs.length === 3) out.push(LIMIT("three-great-scholars", "Three Great Scholars", "S-081"));
-  if (windPongs.length === 4) out.push(LIMIT("four-great-blessings", "Four Great Blessings", "S-083"));
-  if (!honours && allKeys.every((key) => TERMINALS.has(key))) out.push(LIMIT("pure-terminals", "Pure Terminals", "S-078"));
-  if (suits.size === 0) out.push(LIMIT("all-honours", "All Honours", "S-079"));
-  if (shape.sets.filter((set) => set.kind === "kong").length === 4) out.push(LIMIT("eighteen-arhats", "Eighteen Arhats", "S-088"));
+  if (dragonPongs.length === 3) out.push(LIMIT(cap, "three-great-scholars", "Three Great Scholars", "S-081"));
+  if (windPongs.length === 4) out.push(LIMIT(cap, "four-great-blessings", "Four Great Blessings", "S-083"));
+  if (!honours && allKeys.every((key) => TERMINALS.has(key))) out.push(LIMIT(cap, "pure-terminals", "Pure Terminals", "S-078"));
+  if (suits.size === 0) out.push(LIMIT(cap, "all-honours", "All Honours", "S-079"));
+  if (shape.sets.filter((set) => set.kind === "kong").length === 4) out.push(LIMIT(cap, "eighteen-arhats", "Eighteen Arhats", "S-088"));
   if (allTriplets && triplets.every((set) => set.concealed) && context.selfDrawn) {
-    out.push(LIMIT("hidden-treasure", "Hidden Treasure", "S-087"));
+    out.push(LIMIT(cap, "hidden-treasure", "Hidden Treasure", "S-087"));
   }
-  if (isNineGates(context.concealed, melds)) out.push(LIMIT("nine-gates", "Nine Gates", "S-085"));
+  if (isNineGates(context.concealed, melds)) out.push(LIMIT(cap, "nine-gates", "Nine Gates", "S-085"));
 
   // The hand (S-070-S-084).
   const fullFlush = suits.size === 1 && !honours;
@@ -255,18 +256,18 @@ function shapeElements(state: GameState, seat: Seat, shape: Shape, context: WinC
   }
   if (sequence) {
     if (hasBonus(state, seat)) out.push({ id: "lesser-sequence", name: "Lesser Sequence Hand", tai: 1, rule: "S-071" });
-    else if (fullFlush) out.push(LIMIT("full-flush-sequence", "Full Flush Sequence Hand", "S-075"));
+    else if (fullFlush) out.push(LIMIT(cap, "full-flush-sequence", "Full Flush Sequence Hand", "S-075"));
     else out.push({ id: "sequence", name: "Sequence Hand", tai: 4, rule: "S-070" });
   }
   if (allTriplets) {
-    if (fullFlush) out.push(LIMIT("full-flush-triplets", "Full Flush Triplets Hand", "S-076"));
+    if (fullFlush) out.push(LIMIT(cap, "full-flush-triplets", "Full Flush Triplets Hand", "S-076"));
     out.push({ id: "triplets", name: "Triplets Hand", tai: 2, rule: "S-072" });
     if (honours && suits.size > 0 && allKeys.every((key) => TERMINALS.has(key) || HONOURS.has(key))) {
       out.push({ id: "mixed-terminals", name: "Mixed Terminals", tai: 2, rule: "S-077" });
     }
   }
   if (pureGreen) {
-    if (options.pureGreen === "limit") out.push(LIMIT("pure-green", "Pure Green Suit", "S-084"));
+    if (options.pureGreen === "limit") out.push(LIMIT(cap, "pure-green", "Pure Green Suit", "S-084"));
     else out.push({ id: "pure-green", name: "Pure Green Suit", tai: 4, rule: "S-084" });
   } else if (fullFlush) {
     out.push({ id: "full-flush", name: "Full Flush", tai: 4, rule: "S-074" });
@@ -287,11 +288,12 @@ function shapeElements(state: GameState, seat: Seat, shape: Shape, context: WinC
 function howWonElements(state: GameState, seat: Seat, context: WinContext, melds: readonly MeldState[]): TaiElement[] {
   const out: TaiElement[] = [];
   const options = optionsOf(state);
+  const cap = capOf(state);
   const hand = handOf(state);
   const loose = context.selfDrawn && state.lastDraw?.seat === seat && state.lastDraw.end === "loose";
   if (loose && hand.lastLoose?.seat === seat) {
     if (hand.lastLoose.why === "kong" && (hand.kongRun[seat] ?? 0) >= 2) {
-      out.push({ ...LIMIT("kong-on-kong", "Kong on Kong", "S-096"), howWon: true });
+      out.push({ ...LIMIT(cap, "kong-on-kong", "Kong on Kong", "S-096"), howWon: true });
     } else if (hand.lastLoose.why === "kong") {
       out.push({ id: "kong-replacement", name: "Win on a kong replacement", tai: 1, howWon: true, rule: "S-095" });
     } else {
@@ -315,12 +317,12 @@ function isEarthly(state: GameState, seat: Seat): boolean {
   return state.players.every((player) => player.melds.every((meld) => !meld.exposed));
 }
 
-function total(elements: readonly TaiElement[]): { base: number; raw: number; limit: boolean } {
+function total(elements: readonly TaiElement[], cap: number): { base: number; raw: number; limit: boolean } {
   const limit = elements.some((element) => element.limit === true && element.howWon !== true);
-  const base = limit ? TAI_CAP : elements.filter((element) => element.howWon !== true).reduce((sum, e) => sum + e.tai, 0);
+  const base = limit ? cap : elements.filter((element) => element.howWon !== true).reduce((sum, e) => sum + e.tai, 0);
   if (base === 0) return { base: 0, raw: 0, limit: false };
   const howWonLimit = elements.some((element) => element.limit === true && element.howWon === true);
-  const raw = limit || howWonLimit ? TAI_CAP : elements.reduce((sum, e) => sum + e.tai, 0);
+  const raw = limit || howWonLimit ? cap : elements.reduce((sum, e) => sum + e.tai, 0);
   return { base, raw, limit: limit || howWonLimit };
 }
 
@@ -332,18 +334,20 @@ function named(elements: readonly TaiElement[]): { id: string; name: string } {
 
 /**
  * The best reading of the seat's tiles as a win, or null when they are not a
- * winning hand (not four sets and a pair, or below the minimum of 1 tai).
+ * winning hand (not four sets and a pair, or below the minimum tai: 1, or 2 under H-7).
  */
 export function scoreWin(state: GameState, seat: Seat, context: WinContext): TaiScore | null {
   const player = playerOf(state, seat);
+  const options = optionsOf(state);
+  const cap = capOf(state);
   const melds = player.melds;
   const bonus = bonusElements(state, seat);
   const howWon = howWonElements(state, seat, context, melds);
-  const earthly = isEarthly(state, seat) ? [LIMIT("earthly", "Earthly Hand", "S-091")] : [];
+  const earthly = isEarthly(state, seat) ? [LIMIT(cap, "earthly", "Earthly Hand", "S-091")] : [];
 
   const candidates: TaiElement[][] = [];
   if (isThirteenWonders(context.concealed, melds)) {
-    candidates.push([LIMIT("thirteen-wonders", "Thirteen Wonders", "S-086"), ...bonus]);
+    candidates.push([LIMIT(cap, "thirteen-wonders", "Thirteen Wonders", "S-086"), ...bonus]);
   }
   for (const shape of shapesOf(melds, context.concealed)) {
     candidates.push([...shapeElements(state, seat, shape, context, melds), ...bonus, ...earthly]);
@@ -352,16 +356,16 @@ export function scoreWin(state: GameState, seat: Seat, context: WinContext): Tai
   let best: TaiScore | null = null;
   for (const base of candidates) {
     const elements = [...base, ...howWon];
-    const sum = total(elements);
-    if (sum.base < 1) continue;
-    const tai = Math.min(TAI_CAP, sum.raw);
+    const sum = total(elements, cap);
+    if (sum.base < options.minTai) continue;
+    const tai = Math.min(cap, sum.raw);
     if (best !== null && (tai < best.tai || (tai === best.tai && sum.base <= best.base))) continue;
     const name = named(elements);
     best = {
       base: sum.base,
       tai,
       raw: sum.raw,
-      limit: sum.limit || sum.raw >= TAI_CAP,
+      limit: sum.limit || sum.raw >= cap,
       elements,
       handId: name.id,
       handName: name.name,
@@ -372,6 +376,6 @@ export function scoreWin(state: GameState, seat: Seat, context: WinContext): Tai
 }
 
 /** S-101: the value doubles with each tai; one non-discarding loser pays this. */
-export function unitFor(tai: number): number {
-  return 2 ** (Math.max(1, Math.min(TAI_CAP, tai)) - 1);
+export function unitFor(tai: number, cap: number = TAI_CAP): number {
+  return 2 ** (Math.max(1, Math.min(cap, tai)) - 1);
 }
