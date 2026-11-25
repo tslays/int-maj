@@ -1,6 +1,6 @@
 /**
  * The exchange of counters over the result card: the hand's payments, as
- * dyed counter sticks (`sticks.ts`) thrown from each payer's side of the
+ * dyed counter sticks, or Singapore's poker chips (`sticks.ts`), thrown from each payer's side of the
  * screen to the receiver's, the way they are tossed across a real table. They
  * land, skid, knock together and come to rest (`throw.ts`); the numbers on the
  * card count as each stick lands; a tag shows what each seat won or lost, and
@@ -13,8 +13,8 @@
  */
 
 import type { LedgerEntry, Seat } from "engine";
-import { exchangePlan, stickColor, type Transfer } from "./sticks.ts";
-import { createThrow, STICK_THICKNESS, type StickThrow } from "./throw.ts";
+import { exchangePlan, isChips, STICKS, stickColor, type Counter, type Transfer } from "./sticks.ts";
+import { CHIP_SIZE, createThrow, STICK_THICKNESS, type StickThrow } from "./throw.ts";
 
 /** A seat's row on the result card: the change this hand and the running total. */
 export interface ScoreRow {
@@ -58,6 +58,9 @@ function bump(element: HTMLElement): void {
  * @param {Record<string, number>} input.before  each seat's total before the hand
  * @param {Record<string, number>} input.deltas  each seat's change this hand
  * @param {(seat: string) => number} input.side  where a seat sits on screen: 0 you, 1 right, 2 across, 3 left
+ * @param {readonly object[]} [input.set]  the counters to throw: the Western sticks, or Singapore's chips
+ * @param {Record<string, number>} [input.already]  each seat's change already shown before the throw (Singapore's
+ *   instant payments, which flew during the hand): the rows start there, and only the rest of the ledger is thrown
  * @param {boolean} [input.animate] false shows the final numbers at once (Settings › Table animations › Skip)
  * @param {(ms: number) => number} [input.scale] the table's pace
  * @param {(value: number, pan: number) => void} [input.onLand] a stick has landed (sound), panned -1..1 by where
@@ -71,6 +74,8 @@ export function playExchange({
   before,
   deltas,
   side,
+  set = STICKS,
+  already = {},
   animate = true,
   scale = (ms) => ms,
   onLand = () => {},
@@ -82,6 +87,8 @@ export function playExchange({
   before: Readonly<Record<Seat, number>>;
   deltas: Partial<Record<Seat, number>>;
   side: (seat: Seat) => number;
+  set?: readonly Counter[];
+  already?: Partial<Record<Seat, number>>;
   animate?: boolean;
   scale?: (ms: number) => number;
   onLand?: (value: number, pan: number) => void;
@@ -89,7 +96,8 @@ export function playExchange({
 }): { done: Promise<void>; finish: () => void } {
   const seats = Object.keys(rows) as Seat[];
   const row = (seat: Seat) => rows[seat]!;
-  const now = Object.fromEntries(seats.map((seat) => [seat, { delta: 0, total: before[seat] }])) as Record<
+  const start = (seat: Seat) => already[seat] ?? 0;
+  const now = Object.fromEntries(seats.map((seat) => [seat, { delta: start(seat), total: before[seat] + start(seat) }])) as Record<
     Seat,
     { delta: number; total: number }
   >;
@@ -113,8 +121,9 @@ export function playExchange({
     resolve();
   }
 
-  for (const seat of seats) show(row(seat), 0, before[seat]);
-  const phases = exchangePlan(ledger);
+  for (const seat of seats) show(row(seat), now[seat].delta, now[seat].total);
+  const phases = exchangePlan(ledger, set);
+  const chips = isChips(set);
   const throws: (StickThrow & { transfer: Transfer })[] = [];
   let at = scale(START_MS);
   for (const phase of phases) {
@@ -122,7 +131,7 @@ export function playExchange({
     for (const transfer of phase.transfers) {
       transfer.sticks.forEach((value, order) => {
         const delay = at + order * scale(STAGGER_MS);
-        throws.push({ from: side(transfer.from), to: side(transfer.to), value, delay: delay / 1000, transfer });
+        throws.push({ from: side(transfer.from), to: side(transfer.to), value, delay: delay / 1000, round: chips, transfer });
         longest = Math.max(longest, order * scale(STAGGER_MS));
       });
     }
@@ -146,9 +155,15 @@ export function playExchange({
   const physics = createThrow({ width, height, throws });
   const elements = physics.sticks.map((stick) => {
     const element = document.createElement("span");
-    element.className = `stick stick-${stickColor(stick.value)}`;
-    element.style.width = `${stick.length}px`;
-    element.style.height = `${STICK_THICKNESS}px`;
+    if (chips) {
+      element.className = `pchip pchip-${stickColor(stick.value, set)}`;
+      element.style.width = `${CHIP_SIZE}px`;
+      element.style.height = `${CHIP_SIZE}px`;
+    } else {
+      element.className = `stick stick-${stickColor(stick.value)}`;
+      element.style.width = `${stick.length}px`;
+      element.style.height = `${STICK_THICKNESS}px`;
+    }
     sheet.append(element);
     return element;
   });
@@ -163,7 +178,13 @@ export function playExchange({
       const lift = stick.z / 110;
       element.style.opacity = "1";
       element.style.transform = `translate(${stick.x}px, ${stick.y}px) translate(-50%, -50%) rotate(${stick.angle}rad) scale(${1 + lift * 0.45})`;
-      element.style.boxShadow = `0 1px 0 rgba(255,255,255,0.3) inset, ${4 + lift * 16}px ${6 + lift * 26}px ${4 + lift * 14}px rgba(0,0,0,${0.5 - lift * 0.25})`;
+      element.style.setProperty("--lift-x", `${4 + lift * 16}px`);
+      element.style.setProperty("--lift-y", `${6 + lift * 26}px`);
+      element.style.setProperty("--lift-blur", `${4 + lift * 14}px`);
+      element.style.setProperty("--lift-shade", String(0.5 - lift * 0.25));
+      if (!chips) {
+        element.style.boxShadow = `0 1px 0 rgba(255,255,255,0.3) inset, ${4 + lift * 16}px ${6 + lift * 26}px ${4 + lift * 14}px rgba(0,0,0,${0.5 - lift * 0.25})`;
+      }
     });
   };
 

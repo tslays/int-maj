@@ -95,6 +95,16 @@ describe("Singapore result", () => {
     ]);
   });
 
+  it("keeps two kongs in a row apart (Kong on Kong)", () => {
+    const during = (from: Seat, to: Seat, points: number) =>
+      ({ from, to, points, reason: "concealed kong", kind: "singapore:kong", during: true }) as LedgerEntry;
+    const lines = instantLines([during("S", "E", 4), during("W", "E", 4), during("N", "E", 4), during("S", "E", 4), during("W", "E", 4), during("N", "E", 4)]);
+    assert.deepEqual(lines, [
+      { to: "E", points: 12, what: "Concealed kong" },
+      { to: "E", points: 12, what: "Concealed kong" },
+    ]);
+  });
+
   it("reads the engine's own result for a played Singapore hand", () => {
     const store = new GameStore({ defaultSeed: "result-sg" });
     const context = createApiContext(store);

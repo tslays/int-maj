@@ -14,7 +14,7 @@ import { explainSettlement, paidSummary } from "./settlement.ts";
 import { instantLines, payoutLines, singaporeDetails, taiRows, taiTotal } from "./result-singapore.ts";
 import { sound } from "./sound.ts";
 import { statsHand } from "./stats.ts";
-import { stickColor, sticksFor } from "./sticks.ts";
+import { counterSet, countersFor, isChips, payable, stickColor } from "./sticks.ts";
 import { showTip } from "./tips.ts";
 import { discardFrom, rankSeats, winnerLine } from "./standings.ts";
 import { tileOrder } from "./tiles.ts";
@@ -351,16 +351,29 @@ function renderOutcome(outcome: OutcomePayload): void {
   const before = Object.fromEntries(
     onTable().table.map((entry) => [entry.seat, totals[entry.seat] - (outcome.totals[entry.seat] ?? 0)]),
   ) as Record<Seat, number>;
+  // Singapore: the instant payments already flew as chips during the hand, so
+  // the rows start with them and only the settlement is thrown.
+  const set = counterSet(onTable().style);
+  const already: Partial<Record<Seat, number>> = {};
+  if (isChips(set)) {
+    for (const entry of outcome.ledger) {
+      if (entry.during !== true || entry.points === null) continue;
+      already[entry.to] = (already[entry.to] ?? 0) + entry.points;
+      already[entry.from] = (already[entry.from] ?? 0) - entry.points;
+    }
+  }
   exchange = playExchange({
     host: panel,
     rows,
-    ledger: outcome.ledger,
+    ledger: isChips(set) ? outcome.ledger.filter((entry) => entry.during !== true) : outcome.ledger,
     before,
     deltas: outcome.totals,
     side: (seat) => board.rel(seat),
+    set,
+    already,
     animate: openingPref.enabled,
     scale: (ms) => pace.scale(ms),
-    onLand: (value, pan) => sound.cue("stick", { value, pan }),
+    onLand: (value, pan) => sound.cue(isChips(set) ? "chip" : "stick", { value, pan }),
     onKnock: () => sound.cue("stickKnock"),
   });
 }
@@ -426,7 +439,7 @@ function instantSheet(outcome: OutcomePayload): HTMLElement | null {
     what.textContent = `${line.what}: ${seatName(line.to)}`;
     const value = document.createElement("b");
     value.textContent = `+${line.points.toLocaleString("en")}`;
-    item.append(what, value);
+    item.append(what, stickChips(line.points), value);
     list.append(item);
   }
   details.append(list);
@@ -439,14 +452,18 @@ function instantSheet(outcome: OutcomePayload): HTMLElement | null {
   return details;
 }
 
-/** A payment as the counters that make it: small dyed sticks, largest first. */
+/** A payment as the counters that make it, largest first: small dyed sticks, or Singapore's poker chips. */
 function stickChips(points: number): HTMLElement {
+  const set = counterSet(onTable().style);
+  const round = isChips(set);
   const chips = document.createElement("span");
-  chips.className = "stick-chips";
+  chips.className = round ? "stick-chips pchip-row" : "stick-chips";
   chips.setAttribute("aria-hidden", "true");
-  for (const value of sticksFor(points - (points % 100))) {
+  const counters = countersFor(payable(points, set), set);
+  // A long run of chips is cut short: the number beside it says the rest.
+  for (const value of round ? counters.slice(0, 12) : counters) {
     const chip = document.createElement("span");
-    chip.className = `stick-chip stick-${stickColor(value)}`;
+    chip.className = round ? `pchip-mini pchip-${stickColor(value, set)}` : `stick-chip stick-${stickColor(value)}`;
     chips.append(chip);
   }
   return chips;

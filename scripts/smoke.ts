@@ -137,11 +137,22 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     assert.equal(payload.style, "singapore");
     const kong = payload.legalActions.find((action) => action.type === "ConcealedKong")!;
     assert.ok(kong !== undefined, "a concealed kong to declare");
-    // The kong is paid at once: a call-out over your seat says what for and how much.
+    // The kong is paid at once: the banner over the table says what for and how much.
     await page.evaluate((action) => window.mahjong!.act(action), kong);
-    await page.locator(".callout", { hasText: /^Concealed kong \+\d+$/ }).waitFor({ timeout: READY_MS });
+    await celebrated(page, /KONG!.*Concealed kong.*\+\d+/);
     const after = await settled(page);
     assert.ok(after.view.ledger.some((entry) => entry.during === true && entry.to === "E"), "the payment is on the ledger");
+  },
+  sgbite: async (payload, page) => {
+    assert.equal(payload.style, "singapore");
+    // Your draw is made at once; the bonus tile completes a bite, paid by the others at once.
+    // The banner says what for, how much and who paid.
+    await celebrated(page, /BITE!.*\+\d+.*from /);
+    const after = await settled(page);
+    assert.ok(
+      after.view.ledger.some((entry) => entry.during === true && entry.to === after.seat && entry.kind === "singapore:bite"),
+      "the bite is on the ledger",
+    );
   },
   claims: async (payload, page) => {
     assert.equal(payload.view.phase, "discard");
@@ -271,6 +282,15 @@ function seedWithDealer(dealer: Seat): string {
   throw new Error(`no seed dealt to ${dealer}`);
 }
 
+/** A celebration banner or bubble matching `text` has been shown (`openPage` writes each one down). */
+async function celebrated(page: Page, text: RegExp): Promise<void> {
+  await page.waitForFunction(
+    (source) => ((window as unknown as { celebrations?: string[] }).celebrations ?? []).some((shown) => new RegExp(source).test(shown)),
+    text.source,
+    { timeout: READY_MS },
+  );
+}
+
 /** A page that fails the run on any script error or console error. */
 async function openPage(
   browser: Browser,
@@ -279,6 +299,19 @@ async function openPage(
 ): Promise<Page> {
   const context = await browser.newContext(options);
   const page = await context.newPage();
+  // Singapore's celebrations come and go within a couple of seconds, and a slow
+  // headless renderer can miss them: the page writes down each one shown.
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    (window as unknown as { celebrations: string[] }).celebrations = seen;
+    new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (node instanceof HTMLElement && /celebrate-(banner|bubble)/.test(node.className)) seen.push(node.textContent ?? "");
+        }
+      }
+    }).observe(document, { childList: true, subtree: true });
+  });
   page.on("pageerror", (error) => errors.push(`page error: ${error.message}`));
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(`console error: ${message.text()}`);

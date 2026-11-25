@@ -890,6 +890,372 @@ html.pond-zoom .act-claim {
     display: none;
   }
 }
+
+/*
+ * Singapore's counters: plain clay poker chips (`CHIPS` in sticks.ts), white
+ * 1, red 5, blue 10, black 50. A coloured face, the white spots round the
+ * edge (a repeating conic gradient under a smaller face), a thin inner ring,
+ * and a rim shadow so it sits on the felt. The live flights (`chip-flight.ts`)
+ * and the result card's throw use the same chip.
+ */
+.pchip,
+.pchip-mini {
+  --chip: #f1ede3;
+  --chip-edge: #c9c1ad;
+  --chip-spot: #b8332b;
+  --chip-ink: rgba(0, 0, 0, 0.22);
+  display: block;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, var(--chip) 0 52%, var(--chip-ink) 52% 55%, var(--chip) 55% 63%, transparent 63%),
+    repeating-conic-gradient(from 11.25deg, var(--chip-spot) 0 22.5deg, var(--chip) 22.5deg 45deg);
+  box-shadow:
+    0 0 0 1px var(--chip-edge) inset,
+    0 -1px 0 rgba(255, 255, 255, 0.35) inset,
+    var(--lift-x, 2px) var(--lift-y, 3px) var(--lift-blur, 4px) rgba(0, 0, 0, var(--lift-shade, 0.45));
+}
+.pchip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.pchip-white {
+  --chip: #f4f0e6;
+  --chip-edge: #bdb5a2;
+  --chip-spot: #3a73c9;
+}
+.pchip-red {
+  --chip: #c8362e;
+  --chip-edge: #7d1a15;
+  --chip-spot: #f7f1e4;
+}
+.pchip-blue {
+  --chip: #2f63b8;
+  --chip-edge: #183a74;
+  --chip-spot: #f7f1e4;
+}
+.pchip-black {
+  --chip: #23262b;
+  --chip-edge: #000;
+  --chip-spot: #e6c25a;
+  --chip-ink: rgba(255, 255, 255, 0.25);
+}
+.pchip-row {
+  gap: 2px;
+}
+.pchip-mini {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  box-shadow:
+    0 0 0 1px var(--chip-edge) inset,
+    0 1px 2px rgba(0, 0, 0, 0.45);
+}
+.result-instant li > b {
+  margin-left: auto;
+}
+.result-breakdown li .pchip-mini {
+  flex: none;
+}
+.result-instant .pchip-row {
+  flex: none;
+  width: auto;
+  margin: 0 6px;
+  flex-wrap: nowrap;
+}
+
+/*
+ * Live flights (Singapore): chips arc from each payer's seat to the one who
+ * collects, stack into a small pile there, and fade. Drawn over the table,
+ * under the menus.
+ */
+.chip-flight {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+}
+.chip-flight .pchip {
+  opacity: 1;
+}
+.chip-pile-tag {
+  position: absolute;
+  translate: -50% -100%;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(10, 16, 18, 0.82);
+  color: #7ee2a8;
+  font-size: 17px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  animation: act-in 220ms ease-out both;
+}
+.chip-pile-tag.loss {
+  color: #ff8b80;
+}
+
+/*
+ * Celebrations (Singapore): a bite, a set or a kong you collect gets a gold
+ * banner across the table with the tiles that made it and the money counting
+ * up, a burst of sparks and chips, and a warm glow round the screen's edge.
+ * Another seat's gets a smaller bubble and burst over their seat. An animal
+ * or a flower of your own seat gets a small sparkle.
+ */
+.celebrate-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  overflow: hidden;
+  pointer-events: none;
+}
+.celebrate-glow {
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 120px 30px rgba(255, 196, 64, 0.55);
+  animation: glow-pulse 1300ms ease-out both;
+}
+@keyframes glow-pulse {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.celebrate-banner {
+  position: absolute;
+  left: 50%;
+  top: 36%;
+  translate: -50% -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 30px 16px;
+  border-radius: 20px;
+  background: radial-gradient(120% 140% at 50% 0%, rgba(74, 46, 6, 0.94), rgba(26, 16, 2, 0.94));
+  border: 2px solid var(--gold-2);
+  box-shadow:
+    0 0 0 1px rgba(255, 224, 138, 0.35) inset,
+    0 0 40px rgba(255, 190, 60, 0.55),
+    0 14px 40px rgba(0, 0, 0, 0.55);
+  animation: banner-in 520ms cubic-bezier(0.2, 1.5, 0.35, 1) both;
+  text-align: center;
+  max-width: calc(100vw - 32px);
+}
+.celebrate-banner.is-out {
+  transition: opacity 320ms ease, scale 320ms ease;
+  opacity: 0;
+  scale: 0.9;
+}
+@keyframes banner-in {
+  0% {
+    opacity: 0;
+    scale: 0.4;
+    rotate: -4deg;
+  }
+  60% {
+    opacity: 1;
+  }
+}
+.celebrate-kind {
+  font-style: italic;
+  font-weight: 900;
+  font-size: 54px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  background: linear-gradient(180deg, #fff6c8 0%, var(--gold-1) 40%, var(--gold-2) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 0 #7a4304) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.5));
+  animation: kind-shine 1400ms ease-in-out 300ms both;
+}
+@keyframes kind-shine {
+  0%,
+  100% {
+    scale: 1;
+  }
+  20% {
+    scale: 1.12;
+  }
+  40% {
+    scale: 1;
+  }
+}
+.celebrate-what {
+  font-weight: 800;
+  font-size: 20px;
+  color: #fff3cf;
+}
+.celebrate-tiles {
+  display: flex;
+  gap: 4px;
+}
+.celebrate-tiles .chip {
+  width: 34px;
+  animation: tile-pop 420ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.celebrate-tiles .chip:nth-child(2) {
+  animation-delay: 90ms;
+}
+.celebrate-tiles .chip:nth-child(3) {
+  animation-delay: 180ms;
+}
+.celebrate-tiles .chip:nth-child(4) {
+  animation-delay: 270ms;
+}
+@keyframes tile-pop {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+    scale: 0.5;
+  }
+}
+.celebrate-amount {
+  font-weight: 900;
+  font-size: 34px;
+  font-variant-numeric: tabular-nums;
+  color: #7ee2a8;
+  text-shadow: 0 2px 0 #0d4a2b, 0 0 18px rgba(126, 226, 168, 0.5);
+}
+.celebrate-paid {
+  font-size: 13px;
+  font-weight: 700;
+  color: rgba(255, 243, 207, 0.75);
+}
+/* A phone on its side: the banner stays clear of most of the table. */
+@media (max-height: 500px) {
+  .celebrate-banner {
+    top: 34%;
+    gap: 3px;
+    padding: 8px 20px 10px;
+  }
+  .celebrate-kind {
+    font-size: 36px;
+  }
+  .celebrate-what {
+    font-size: 15px;
+  }
+  .celebrate-amount {
+    font-size: 24px;
+  }
+  .celebrate-tiles .chip {
+    width: 24px;
+  }
+}
+/* Another seat's: a smaller bubble over their seat. */
+.celebrate-bubble {
+  position: absolute;
+  translate: -50% -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 14px 7px;
+  border-radius: 14px;
+  background: rgba(40, 26, 4, 0.9);
+  border: 1.5px solid var(--gold-2);
+  box-shadow: 0 0 22px rgba(255, 190, 60, 0.4), 0 8px 22px rgba(0, 0, 0, 0.5);
+  animation: banner-in 420ms cubic-bezier(0.2, 1.5, 0.35, 1) both;
+  white-space: nowrap;
+}
+.celebrate-bubble.is-out {
+  transition: opacity 280ms ease, translate 280ms ease;
+  opacity: 0;
+  translate: -50% calc(-50% - 12px);
+}
+.celebrate-bubble .celebrate-kind {
+  font-size: 26px;
+}
+.celebrate-bubble .celebrate-what {
+  font-size: 14px;
+}
+.celebrate-bubble .celebrate-amount {
+  font-size: 18px;
+}
+.celebrate-bubble .celebrate-paid {
+  font-size: 12px;
+  color: #ffb1a8;
+}
+.celebrate-bubble .celebrate-tiles .chip {
+  width: 22px;
+}
+/* The burst: sparks and little chips flung out from a point. */
+.spark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffbe0 0%, var(--gold-1) 45%, rgba(229, 161, 47, 0) 72%);
+  will-change: transform, opacity;
+}
+.spark.is-star {
+  width: 12px;
+  height: 12px;
+  border-radius: 0;
+  background: var(--gold-1);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+.spark.pchip {
+  width: 14px;
+  height: 14px;
+  opacity: 1;
+}
+/* A small note for an animal or an own flower: "Cat!", "Own flower!". */
+.bonus-pop {
+  position: absolute;
+  translate: -50% -50%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px 4px 6px;
+  border-radius: 999px;
+  background: rgba(16, 30, 26, 0.88);
+  border: 1.5px solid rgba(255, 224, 138, 0.8);
+  box-shadow: 0 0 18px rgba(255, 224, 138, 0.45), 0 6px 18px rgba(0, 0, 0, 0.45);
+  color: var(--gold-1);
+  font-weight: 900;
+  font-style: italic;
+  font-size: 20px;
+  white-space: nowrap;
+  animation: banner-in 380ms cubic-bezier(0.2, 1.5, 0.35, 1) both;
+}
+.bonus-pop.is-mine {
+  font-size: 24px;
+}
+.bonus-pop .chip {
+  width: 26px;
+  font-style: normal;
+}
+.bonus-pop.is-out {
+  transition: opacity 260ms ease, translate 260ms ease;
+  opacity: 0;
+  translate: -50% calc(-50% - 10px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .chip-flight,
+  .spark,
+  .celebrate-glow {
+    display: none;
+  }
+  .celebrate-banner,
+  .celebrate-bubble,
+  .bonus-pop,
+  .celebrate-kind,
+  .celebrate-tiles .chip {
+    animation: none;
+  }
+}
 .result-main,
 .result-side {
   min-width: 0;

@@ -309,6 +309,11 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   the sticks lie still, and fades them after a few seconds. The rows always
   end on the table's totals; a tap, a key or a reduced-motion setting skips
   straight there, and Settings › Table animations › Skip leaves the throw out. Each payment line under a seat also carries its sticks.
+  A Singapore table pays in units with poker chips instead (`CHIPS`: white 1,
+  red 5, blue 10, black 50, owner's choice 2026-11-25): the same throw with
+  round chips that spin flat and land with a clay `chip` click. Its instant
+  payments already flew during the hand, so the result card throws only the
+  settlement and the rows start with what was paid during the hand.
 - `app/src/settlement.ts` words the result card's account of the points from
   the ledger (every entry is tagged with its kind in `src/core/kernel/game/state.ts`).
   The card shows only the result: each seat's change in green or red and its
@@ -462,6 +467,9 @@ shut:
 | `lift` | the moment you throw a tile | short low pluck, before the clack |
 | `alert` / `alertWin` | the game asks you to decide: chow, pung, kong, fishing, the Goulash exchange / Mah Jong is on offer | bright rising two- or three-note bell |
 | `notice`, `fishing` | an opponent calls / declares fishing | soft bell |
+| `bite` / `biteOther` | Singapore: you collect an instant payment (bite, set, kong) / another seat does | bright rising fanfare with a shower of chips / a shorter, softer flourish from their side |
+| `chip` | a poker chip landing on a pile (Singapore) | bright clay click and a small settle |
+| `bonus` | an animal, or a flower of the seat's own number, set out | quick high sparkle |
 | `deal`, `win`, `lose`, `drawn` | a new hand; the hand ends | tile rattle; clatter and a rising chime; clatter and falling notes; falling pair |
 | `press` | any button | small tap |
 
@@ -481,7 +489,7 @@ Two URL options help when testing:
 
 | URL | Opens |
 | --- | --- |
-| `/?state=turn\|claim\|wait\|fishing\|announce\|selfdraw\|ron\|win\|drawn\|result\|goulash\|claims` | one fixed review board, replayed from a seed (`claims` opens on the claims sheet) |
+| `/?state=turn\|claim\|wait\|fishing\|announce\|selfdraw\|ron\|win\|drawn\|result\|goulash\|claims\|sgresult\|sgkong\|sgbite` | one fixed review board, replayed from a seed (`claims` opens on the claims sheet) |
 | `/?phone` | the table inside an iPhone-landscape frame, on any screen |
 | `/?install=ios\|android\|ios-webview\|android-webview` | that install guide on the turn-your-phone screen, on any phone held upright |
 
@@ -517,9 +525,21 @@ shows the hand's tai instead of the Western score sheet (`result-singapore.ts`:
 each tai element with the tile it names, the total and the cap, how the win
 was paid, who paid for all, and the bites, sets and kongs paid during the hand,
 which stand in a drawn hand too; review board `/?state=sgresult`). During the hand each instant payment is
-called out over the seat that receives it ("Cat and Mouse +6", "Concealed
-kong +12": `instant-notice.ts`, from the ledger entries an answer added; not
-on an undo or a resumed hand; review board `/?state=sgkong`). Scores
+celebrated, because instant payments are what make the style (owner,
+2026-11-25): `instant-notice.ts` reads the ledger entries an answer added
+(one notice per event; a seat that has already paid towards one starts the
+next, so Kong on Kong is two), `celebrate.ts` shows them and `chip-flight.ts`
+pays them. Yours gets a gold banner ("BITE!", "SET!" or "KONG!", the tiles
+that made it, the money counting up, who paid), a burst of sparks and chips,
+a warm glow and the `bite` fanfare; another seat's gets a smaller bubble over
+their seat (with what you paid towards it) and `biteOther`. Either way each
+payer's share flies as chips from their seat to a small pile at the
+receiver's, which fades into the score (not with Table animations › Skip or
+reduced motion). An animal, or a flower of the seat's own number, set out
+drops into the lane with a bounce and gets a word ("Cat!", "Own flower!") and
+the `bonus` sparkle; one that completes a bite is celebrated with the bite.
+None of it plays on an undo or a resumed hand. Review boards `/?state=sgbite`
+(your draw completes a bite) and `/?state=sgkong`. Scores
 start at 0 (units won or lost), not 16,000. The walls are 19, 18, 19 and 18 stacks from
 the dealer (S-013, `wallStacksFor` in `layout.ts`), 148 tiles. East throws three dice
 for the break, counted round from the dealer as in the Western game, and the

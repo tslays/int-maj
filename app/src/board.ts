@@ -67,6 +67,8 @@ export interface SeatState {
   meldsKey: string;
   pad: THREE.Mesh<THREE.ShapeGeometry, THREE.MeshBasicMaterial>;
   fishShown?: boolean;
+  /** The bonus tiles last laid in the lane, so a new one can drop in. */
+  bonusShown?: Set<string>;
 }
 
 /** The wall as it stands (`board-wall.ts`). */
@@ -454,7 +456,7 @@ export class Board {
     this.showPond(payload);
     for (const entry of payload.table) {
       if (entry.seat !== this.me) work.push(...this.reconcileRow(entry, animated));
-      work.push(...this.reconcileMelds(entry, meldsGrew.has(entry.seat), payload));
+      work.push(...this.reconcileMelds(entry, meldsGrew.has(entry.seat), payload, animated));
     }
     work.push(...this.reconcileHand(payload, animated));
     requestRender();
@@ -686,8 +688,13 @@ export class Board {
    * With the pile, a bot that has shown its fish has a fish next, in one more
    * slot of the lane (the console that shows it in rows is put away then).
    */
-  reconcileMelds(entry: TableSeat, fresh: boolean, payload: StatePayload): Promise<void>[] {
+  reconcileMelds(entry: TableSeat, fresh: boolean, payload: StatePayload, animated = false): Promise<void>[] {
     const state = this.seat(entry.seat);
+    // A bonus tile just set out (Singapore's animals and flowers too) drops in with a little bounce, so it is seen arriving.
+    const shownBonus = state.bonusShown ?? new Set<string>();
+    const bonusNow = bonusTiles(entry);
+    const bonusNew = new Set(animated ? bonusNow.filter((key) => !shownBonus.has(key)) : []);
+    state.bonusShown = new Set(bonusNow);
     const groups = this.exposedGroups(entry);
     const rel = this.rel(entry.seat);
     const fishing = discardLayout.pile && rel !== 0 && payload.view.fishing.some((item) => item.seat === entry.seat);
@@ -733,6 +740,12 @@ export class Board {
         const y = tile.position.y;
         tile.position.y = y + 1.6;
         work.push(tween(tile.position, { y }, 300, easeOutBack));
+      } else if (bonusFirst && place.group === 0 && piece.key !== null && bonusNew.has(piece.key)) {
+        const y = tile.position.y;
+        const { x, z } = tile.scale;
+        tile.position.y = y + 2.4;
+        tile.scale.set(x * 1.45, tile.scale.y, z * 1.45);
+        work.push(tween(tile.position, { y }, 420, easeOutBack), tween(tile.scale, { x, z }, 520, easeOutBack));
       }
     }
     // The dropping tiles first meet the felt at about 0.45 of their 0.3 s.

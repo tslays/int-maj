@@ -25,13 +25,16 @@ import { installMenu } from "./menu.ts";
 import { awaitingNextHand, installOnline, leaveRoom, openRoomSheet, sendAction } from "./online.ts";
 import { houseRules, installOptions } from "./options.ts";
 import { gameStyle } from "./game-style.ts";
-import { newInstantNotices } from "./instant-notice.ts";
+import { newBonusMoments, newInstantNotices } from "./instant-notice.ts";
+import { celebrateBonus, celebrateInstant } from "./celebrate.ts";
+import { flyChips } from "./chip-flight.ts";
+import { CHIPS } from "./sticks.ts";
 import { level } from "./level.ts";
 import { pace } from "./pace.ts";
 import "./report.ts";
 import "./support.ts";
 import { installResult, showOutcome } from "./result.ts";
-import { $, board, faceChip, $maybe, onTable, request, scores, state, storage, toast } from "./shared.ts";
+import { $, board, faceChip, $maybe, onTable, request, scores, seatName, state, storage, toast } from "./shared.ts";
 import { sound } from "./sound.ts";
 import { firstVisit, hideTip, tipForChoices } from "./tips.ts";
 import { hideStart, installStart, showStart, startOpen } from "./start.ts";
@@ -104,12 +107,16 @@ async function callOut(seat: Seat, word: string, hold = 700): Promise<void> {
 /* --------------------------------------------------------- applying answers */
 
 /**
- * Call out the instant payments an answer brought (Singapore): "Cat and Mouse
- * +6" over the seat that receives it. Only for play as it happens: a move in
- * the same hand that added to its ledger, or a hand just dealt with its
- * opening shown; an undo, a resumed or replayed hand calls out nothing. A
- * seat with several waits for the one before; after a call ("Kong"), they
- * wait for its bubble.
+ * Celebrate the instant payments an answer brought (Singapore), and the bonus
+ * tiles worth a moment: a bite, a set or a kong you collect gets the gold
+ * banner, the fanfare and the chips flying to you from each payer; another
+ * seat's gets a bubble over their seat and its chips fly there (yours among
+ * them, if you paid). An animal, or a flower of the seat's own number, gets
+ * a sparkle first. Only for play as it happens: a move in the same hand, or
+ * a hand just dealt with its opening shown; an undo, a resumed or replayed
+ * hand celebrates nothing. Each seat's moments follow one another; after a
+ * call ("Kong") they wait for its bubble. The returned promises end when the
+ * words have gone (the chips may still be settling).
  */
 function instantNotices(
   before: StatePayload | null,
@@ -118,17 +125,64 @@ function instantNotices(
 ): Promise<void>[] {
   if (next.style !== "singapore") return [];
   const sameHand = before !== null && before.game === next.game && before.view.handNumber === next.view.handNumber;
-  const wanted = sameHand ? animated && next.view.ledger.length > before.view.ledger.length : opening;
+  const wanted = sameHand ? animated : opening;
   if (!wanted) return [];
+  const you = next.seat;
+  const notices = sameHand && next.view.ledger.length <= before.view.ledger.length ? [] : newInstantNotices(sameHand ? before.view.ledger : null, next.view.ledger, you, { table: next.table });
+  // A tile that completes a bite is celebrated with the bite, not on its own as well.
+  const inEvent = new Set(notices.flatMap((notice) => notice.tiles.map((tile) => `${notice.to}:${tile}`)));
+  const moments = newBonusMoments(sameHand ? before.table : null, next.table).filter((moment) => !inEvent.has(`${moment.seat}:${moment.tile}`));
+  if (notices.length === 0 && moments.length === 0) return [];
+  const where = (seat: Seat) => screenPoint(board.seatPoint(seat));
   const queued = new Map<Seat, number>();
-  return newInstantNotices(sameHand ? before.view.ledger : null, next.view.ledger, next.seat).map((notice) => {
-    const place = queued.get(notice.to) ?? (after ? 1 : 0);
-    queued.set(notice.to, place + 1);
-    return sleep(pace.scale(place * 900)).then(() => {
-      sound.cue("notice", board.ear(notice.to));
-      return callOut(notice.to, `${notice.words} +${notice.points.toLocaleString("en")}`, 1100);
-    });
-  });
+  const slot = (seat: Seat, ms: number) => {
+    const at = queued.get(seat) ?? (after ? 700 : 0);
+    queued.set(seat, at + ms);
+    return sleep(pace.scale(at));
+  };
+  const out: Promise<void>[] = [];
+  for (const moment of moments) {
+    const mine = moment.seat === you;
+    out.push(
+      slot(moment.seat, 750).then(() => {
+        sound.cue("bonus", { ...board.ear(moment.seat), own: mine });
+        return celebrateBonus({ moment, mine, at: where(moment.seat), scale: (ms) => pace.scale(ms) });
+      }),
+    );
+  }
+  for (const notice of notices) {
+    const mine = notice.to === you;
+    out.push(
+      slot(notice.to, mine ? 2300 : 1800).then(() => {
+        if (mine) sound.cue("bite");
+        else sound.cue("biteOther", board.ear(notice.to));
+        void flyChips({
+          payers: notice.payers,
+          to: notice.to,
+          set: CHIPS,
+          point: where,
+          total: notice.points,
+          mine,
+          animate: openingPref.enabled,
+          scale: (ms) => pace.scale(ms),
+          onLand: (value, pan) => sound.cue("chip", { value, pan }),
+        });
+        return celebrateInstant({
+          notice,
+          mine,
+          at: where(notice.to),
+          scale: (ms) => pace.scale(ms),
+          payerNames: (seats) => `from ${listNames(seats.map((seat) => (seat === you ? "you" : seatName(seat))))}`,
+        });
+      }),
+    );
+  }
+  return out;
+}
+
+/** "South, West and North". */
+function listNames(names: readonly string[]): string {
+  return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 }
 
 let previousFishing = new Set<Seat>();
@@ -194,7 +248,7 @@ async function apply(
       sound.cue("fishing", board.ear(seat));
     }
   }
-  // Singapore's instant payments (bites, sets, kongs): a call-out over the seat that receives each.
+  // Singapore's instant payments (bites, sets, kongs) and bonus tiles worth a moment: celebrated at the seat that gets each.
   announcements.push(...instantNotices(before, next, { animated, opening, after: calls.length > 0 }));
   // A throw that left a shown fish waiting on nothing takes it down. Only on
   // a move as it plays: a hand dealt again or resumed clears the fish unseen.
