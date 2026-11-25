@@ -1,12 +1,12 @@
 /**
  * The Singapore style: int-maj's own consensus ruleset
  * (rules/singapore/RULES.md in tslays/int-maj-rules, S-001-S-144, house rules
- * H-1-H-6 in `styleOptions`).
+ * H-1-H-9 in `styleOptions`).
  *
  *   - 148 tiles: the 144 of the Western set and four animals (S-001-S-006)
  *   - the last 15 tiles are never drawn (S-017)
  *   - bites, flower sets and kongs are paid at once (S-031-S-041)
- *   - tai, a minimum of 1 and a cap of 5; payment doubles with each tai
+ *   - tai, a minimum of 1 (H-7: 2) and a cap of 5 (H-8: 10); payment doubles with each tai
  *     (Part II)
  *
  *   - paying for all (包) on high-risk displays and fresh tiles (S-110-S-114)
