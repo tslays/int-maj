@@ -124,7 +124,7 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   stays centred on the tile either way, shrinking about its centre to leave
   the corner free; switching repaints every shared face texture in place. The
   flat chips in the handbook and results never print numbers. The art comes
-  from the face set chosen in Settings › Style (below): one folder of 42 SVGs
+  from the face set chosen in Settings › Style (below): one folder of 46 SVGs
   per set under `app/assets/faces/<set>/`, each with its own `LICENSE.md`
   (the index is `app/assets/faces/LICENSE.md`). Each set's paint rules sit in
   `FACE_SETS` (`appearance.ts`): whether the winds are repainted in black
@@ -597,7 +597,7 @@ beside them.
 - **Load timing.** `window.mahjong.timing()` in the console (and the
   `int-maj:faces` and `int-maj:first-frame` entries in the browser's
   performance timeline) says when the table was first drawn and how long
-  the 42 tile faces took to fetch, decode and paint into their textures.
+  the 46 tile faces took to fetch, decode and paint into their textures.
   `npm run smoke` prints it for a cold load. It is there to decide whether
   the faces are worth packing into one texture atlas at build time.
 

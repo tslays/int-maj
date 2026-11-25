@@ -1045,12 +1045,7 @@ async function startScreen(browser: Browser, origin: string, shots: string | nul
  */
 async function singaporeGame(browser: Browser, origin: string, shots: string | null): Promise<void> {
   const errors: string[] = [];
-  // The animal tiles' faces come with the next change; until then a blank face stands in (the service
-  // worker is kept out, so the page's own requests reach the route).
-  const page = await openPage(browser, errors, { viewport: VIEWPORT, hasTouch: true, serviceWorkers: "block" });
-  await page.route(/\/assets\/faces\/[^/]+\/a[1-4]\.svg$/, (route) =>
-    route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"/>' }),
-  );
+  const page = await openPage(browser, errors);
   await page.addInitScript(() => {
     localStorage.setItem("int-maj.pace", "faster");
     localStorage.setItem("int-maj.opening", "off");

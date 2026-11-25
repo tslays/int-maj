@@ -95,7 +95,7 @@ export const FRONTS: readonly FrontSwatch[] = [
 
 /**
  * Tile faces: the art printed on the tiles, one folder each under
- * `assets/faces/` with all 42 faces (credits in each folder's LICENSE.md).
+ * `assets/faces/` with all 46 faces (credits in each folder's LICENSE.md).
  * `ground` is the kind of front the ink needs; `winds` repaints the winds in
  * that ink (the riichi art draws them blue), or null to keep the art's own;
  * `frame` is the ink of the white dragon's frame where the art leaves it

@@ -30,7 +30,7 @@ beside the files, as listed here.
 | Material | Where | Licence |
 | --- | --- | --- |
 | Tile faces of the Riichi and Riichi Dark sets: the suits, winds and dragons | `app/assets/faces/riichi/`, `app/assets/faces/riichi-dark/` | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), from [riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles) by FluffyStuff |
-| Tile faces of the Classic Chinese set, and the flower and season faces `f1`-`f4`, `s1`-`s4` of all three sets | `app/assets/faces/chinese/`, and those eight faces in `riichi/` and `riichi-dark/` | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), by Cangjie6 on Wikimedia Commons |
+| Tile faces of the Classic Chinese set, and the flower, season and animal faces `f1`-`f4`, `s1`-`s4`, `a1`-`a4` of all three sets | `app/assets/faces/chinese/`, and those twelve faces in `riichi/` and `riichi-dark/` | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), by Cangjie6 on Wikimedia Commons (the centipede `a4` also credits Dewclouds and parkjisun) |
 | Inter Display Black Italic (title font, and the `i` in the app icon) | `app/assets/fonts/` | [SIL Open Font License 1.1](https://openfontlicense.org/), by The Inter Project Authors |
 | Dice sounds `dice-1` to `dice-4` | `app/assets/sounds/` | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), from freesound.org |
 | Three.js 0.170 | `app/vendor/three/` | [MIT](app/vendor/three/LICENSE), © three.js authors |

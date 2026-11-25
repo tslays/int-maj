@@ -10,21 +10,29 @@ widened to the faces' 3:4 shape. The drawings themselves are not changed.
 
 It writes three folders under OUT_ROOT:
 
-- chinese/: all 42 faces (suits, winds, dragons, flowers, seasons), inks as drawn.
-- riichi/ and riichi-dark/: the eight flowers and seasons only, for the two
-  FluffyStuff riichi sets, which have none. Their inks are recoloured to that
-  set's palette so they sit with its suits; nothing else is changed.
+- chinese/: all 46 faces (suits, winds, dragons, flowers, seasons, animals), inks as drawn.
+- riichi/ and riichi-dark/: the eight flowers and seasons and the four animals
+  only, for the two FluffyStuff riichi sets, which have none. Their inks are
+  recoloured to that set's palette so they sit with its suits; nothing else is
+  changed.
 
 Run it on a folder holding the source files under the names used by
 vitaly4uk/mahjong (static/game/tiles/, the same Commons files with Adobe
 metadata stripped):
 
     python3 scripts/art/cangjie-faces.py SOURCE_DIR app/assets/faces
+
+The animals (Singapore) are not in that collection: they are the Commons
+files themselves (MJat1-.svg to MJat4-.svg, downloaded as they are), kept in
+the same SOURCE_DIR. `--only a1,a2,a3,a4` cuts just the faces named:
+
+    python3 scripts/art/cangjie-faces.py SOURCE_DIR app/assets/faces --only a1,a2,a3,a4
 """
 import os, re, sys
 from xml.dom import minidom
 
 SOURCE, OUT_ROOT = sys.argv[1], sys.argv[2]
+ONLY = set(sys.argv[sys.argv.index("--only") + 1].split(",")) if "--only" in sys.argv else None
 
 # Canonical key: (source file, Commons file name).
 PLAY = {
@@ -50,6 +58,10 @@ BONUS = {
     "s3": ("Autumn.svg", "MJh3-.svg"),
     "s4": ("Winter.svg", "MJh4-.svg"),
 }
+
+# Singapore's animals: cat, mouse, rooster, centipede (MJat1- to MJat4-; the
+# centipede's drawing also credits Dewclouds and parkjisun, see LICENSE.md).
+ANIMALS = {f"a{n}": (f"MJat{n}-.svg", f"MJat{n}-.svg") for n in range(1, 5)}
 
 # Cangjie6's four inks (blue, red, green, orange) in each riichi set's own
 # palette, taken from FluffyStuff's drawings: Regular prints navy, red and
@@ -112,7 +124,9 @@ def cut(text, commons, palette):
     svg = doc.documentElement
     box = view_box(svg)
     for node in list(walk(svg)):
-        if is_body(node) or node.tagName.endswith("pgf"):
+        # Illustrator's private data: its `pgf` blocks, and the `foreignObject` branch of a
+        # `switch` that holds them in the Commons originals (the drawing is the other branch).
+        if is_body(node) or node.tagName.endswith("pgf") or node.tagName == "foreignObject":
             node.parentNode.removeChild(node)
     for node in walk(svg):
         if node.hasAttribute("i:extraneous"):
@@ -122,9 +136,15 @@ def cut(text, commons, palette):
     for style in svg.getElementsByTagName("style"):
         css = style.firstChild.data
         used = svg.toxml()
-        rules = [r for r in re.findall(r"\.(st\d+)\{[^}]*\}", css) if f'class="{r}"' in used]
-        kept = "".join(re.search(r"\." + r + r"\{[^}]*\}", css).group(0) for r in rules)
-        style.firstChild.data = kept
+        # A rule may name several classes (`.st7,.st8{...}` in the Commons originals): keep
+        # the ones still used, and the rule while any is.
+        kept = []
+        for selectors, body in re.findall(r"([^{}]+)\{([^}]*)\}", css):
+            names = [n.strip() for n in selectors.split(",")]
+            live = [n for n in names if re.fullmatch(r"\.st\d+", n) and f'class="{n[1:]}"' in used]
+            if live:
+                kept.append(",".join(live) + "{" + body + "}")
+        style.firstChild.data = "".join(kept)
     body = svg.toxml()
     for node in list(walk(svg)):
         name = node.getAttribute("id")
@@ -157,6 +177,8 @@ def write(folder, faces, palette=None):
     out = os.path.join(OUT_ROOT, folder)
     os.makedirs(out, exist_ok=True)
     for key, (name, commons) in faces.items():
+        if ONLY is not None and key not in ONLY:
+            continue
         with open(os.path.join(SOURCE, name), encoding="utf-8") as f:
             text = f.read()
         with open(os.path.join(out, f"{key}.svg"), "w", encoding="utf-8") as f:
@@ -164,6 +186,6 @@ def write(folder, faces, palette=None):
         print(folder, key, name)
 
 
-write("chinese", {**PLAY, **BONUS})
+write("chinese", {**PLAY, **BONUS, **ANIMALS})
 for folder, palette in PALETTES.items():
-    write(folder, BONUS, palette)
+    write(folder, {**BONUS, **ANIMALS}, palette)

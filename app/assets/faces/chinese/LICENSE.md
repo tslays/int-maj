@@ -1,6 +1,6 @@
 # Tile face licence: Classic Chinese
 
-All 42 faces in this directory (suits, winds, dragons, flowers and seasons)
+All 46 faces in this directory (suits, winds, dragons, flowers, seasons and animals)
 are cut from **SVG Oblique illustrations of Mahjong tiles** by Wikimedia
 Commons user **Cangjie6**, a traditional Chinese set drawn in one hand:
 
@@ -31,6 +31,16 @@ Commons user **Cangjie6**, a traditional Chinese set drawn in one hand:
 | `MJd1-.svg`, `MJd2-.svg`, `MJd3-.svg` | `dR`, `dG`, `dW` | dragons 中 發 白 |
 | `MJh5-.svg` … `MJh8-.svg` | `f1.svg` … `f4.svg` | flowers 梅 plum, 蘭 orchid, 菊 chrysanthemum, 竹 bamboo |
 | `MJh1-.svg` … `MJh4-.svg` | `s1.svg` … `s4.svg` | seasons 春 spring, 夏 summer, 秋 autumn, 冬 winter |
+| `MJat1-.svg` … `MJat4-.svg` | `a1.svg` … `a4.svg` | animals (Singapore): 貓 cat, 鼠 mouse, 雞 rooster, 蜈蚣 centipede |
+
+## Animals
+
+The four animal tiles were added 2026-11-25 from the Commons originals
+themselves (not in the collection above), cut the same way; the cut also drops
+the Adobe Illustrator data those originals carry (a `foreignObject` branch of
+a `switch`). Their Commons pages name the author and licence: Cangjie6, CC BY-SA 4.0;
+`MJat4-.svg` (the centipede) also credits Dewclouds (the tile, bottom) and
+parkjisun (the centipede illustration, via the Noun Project).
 
 Rerun the cut with the source files in a folder (it also writes the
 recoloured flowers and seasons of the two riichi sets):
