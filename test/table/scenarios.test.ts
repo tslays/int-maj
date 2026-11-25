@@ -147,6 +147,12 @@ describe("review states", () => {
     assert.equal(details?.tai, board.outcome?.points);
   });
 
+  it("offers a Singapore concealed kong on the kong board", () => {
+    const board = payloadFor("sgkong");
+    assert.equal(board.style, "singapore");
+    assert.ok(board.legalActions.some((action) => action.type === "ConcealedKong"));
+  });
+
   it("explains the winning combination in the book's own words", () => {
     const win = scenario("win");
     const payload = statePayload({ ...win, id: "win" });

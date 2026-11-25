@@ -25,6 +25,7 @@ import { installMenu } from "./menu.ts";
 import { awaitingNextHand, installOnline, leaveRoom, openRoomSheet, sendAction } from "./online.ts";
 import { houseRules, installOptions } from "./options.ts";
 import { gameStyle } from "./game-style.ts";
+import { newInstantNotices } from "./instant-notice.ts";
 import { level } from "./level.ts";
 import { pace } from "./pace.ts";
 import "./report.ts";
@@ -102,6 +103,34 @@ async function callOut(seat: Seat, word: string, hold = 700): Promise<void> {
 
 /* --------------------------------------------------------- applying answers */
 
+/**
+ * Call out the instant payments an answer brought (Singapore): "Cat and Mouse
+ * +6" over the seat that receives it. Only for play as it happens: a move in
+ * the same hand that added to its ledger, or a hand just dealt with its
+ * opening shown; an undo, a resumed or replayed hand calls out nothing. A
+ * seat with several waits for the one before; after a call ("Kong"), they
+ * wait for its bubble.
+ */
+function instantNotices(
+  before: StatePayload | null,
+  next: StatePayload,
+  { animated, opening, after }: { animated: boolean; opening: boolean; after: boolean },
+): Promise<void>[] {
+  if (next.style !== "singapore") return [];
+  const sameHand = before !== null && before.game === next.game && before.view.handNumber === next.view.handNumber;
+  const wanted = sameHand ? animated && next.view.ledger.length > before.view.ledger.length : opening;
+  if (!wanted) return [];
+  const queued = new Map<Seat, number>();
+  return newInstantNotices(sameHand ? before.view.ledger : null, next.view.ledger, next.seat).map((notice) => {
+    const place = queued.get(notice.to) ?? (after ? 1 : 0);
+    queued.set(notice.to, place + 1);
+    return sleep(pace.scale(place * 900)).then(() => {
+      sound.cue("notice", board.ear(notice.to));
+      return callOut(notice.to, `${notice.words} +${notice.points.toLocaleString("en")}`, 1100);
+    });
+  });
+}
+
 let previousFishing = new Set<Seat>();
 
 /**
@@ -165,6 +194,8 @@ async function apply(
       sound.cue("fishing", board.ear(seat));
     }
   }
+  // Singapore's instant payments (bites, sets, kongs): a call-out over the seat that receives each.
+  announcements.push(...instantNotices(before, next, { animated, opening, after: calls.length > 0 }));
   // A throw that left a shown fish waiting on nothing takes it down. Only on
   // a move as it plays: a hand dealt again or resumed clears the fish unseen.
   if (animated) for (const seat of fishDown(before, next)) announcements.push(callOut(seat, "Fish down"));
