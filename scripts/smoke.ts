@@ -133,6 +133,16 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     assert.match((await page.textContent(".result-tai")) ?? "", /a single share is \d+/, "how it was paid");
     assert.equal(await page.locator(".result-score-open").count(), 0, "no ground score and doubles");
   },
+  sgkong: async (payload, page) => {
+    assert.equal(payload.style, "singapore");
+    const kong = payload.legalActions.find((action) => action.type === "ConcealedKong")!;
+    assert.ok(kong !== undefined, "a concealed kong to declare");
+    // The kong is paid at once: a call-out over your seat says what for and how much.
+    await page.evaluate((action) => window.mahjong!.act(action), kong);
+    await page.locator(".callout", { hasText: /^Concealed kong \+\d+$/ }).waitFor({ timeout: READY_MS });
+    const after = await settled(page);
+    assert.ok(after.view.ledger.some((entry) => entry.during === true && entry.to === "E"), "the payment is on the ledger");
+  },
   claims: async (payload, page) => {
     assert.equal(payload.view.phase, "discard");
     // The board opens on the claims sheet, lit on the seat to your right.

@@ -516,7 +516,10 @@ no wait panel, fishing marks or closest hands for it, and the result screen
 shows the hand's tai instead of the Western score sheet (`result-singapore.ts`:
 each tai element with the tile it names, the total and the cap, how the win
 was paid, who paid for all, and the bites, sets and kongs paid during the hand,
-which stand in a drawn hand too; review board `/?state=sgresult`); scores
+which stand in a drawn hand too; review board `/?state=sgresult`). During the hand each instant payment is
+called out over the seat that receives it ("Cat and Mouse +6", "Concealed
+kong +12": `instant-notice.ts`, from the ledger entries an answer added; not
+on an undo or a resumed hand; review board `/?state=sgkong`). Scores
 start at 0 (units won or lost), not 16,000. The walls are 19, 18, 19 and 18 stacks from
 the dealer (S-013, `wallStacksFor` in `layout.ts`), 148 tiles; animals lie
 after the flowers and seasons (`bonusTiles` in `tile-order.ts`).

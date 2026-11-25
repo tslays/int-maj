@@ -191,6 +191,14 @@ const TABLE = {
     at: (_view, state) => state.result !== null && state.result.kind === "win" && state.result.winner === "E",
   },
 
+  sgkong: {
+    title: "A Singapore concealed kong to declare, paid at once",
+    // Your kong of b7: each of the others pays you at once (S-040), called out over your seat.
+    seed: "sg-kong-20",
+    style: "singapore",
+    at: (view) => view.turn === view.seat && view.legalActions.some((action) => action.type === "ConcealedKong"),
+  },
+
   goulash: {
     title: "The first Goulash exchange",
     seed: "goulash-0",
