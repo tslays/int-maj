@@ -101,7 +101,7 @@ describe("Licence and notices", () => {
   });
 
   it("names the author by no personal name: the notices say the author of int-maj", () => {
-    for (const text of [licence, notice, readme, html]) assert.doesNotMatch(text, /Niendorf/);
+    for (const text of [licence, notice, readme, html]) assert.doesNotMatch(text, /Nie[n]dorf/i);
     assert.match(licence, /^Copyright \(c\) 2026 the author of int-maj\. All rights reserved\./);
   });
 
