@@ -134,6 +134,10 @@ const CUES = [
   "drawn",
   "stick",
   "stickKnock",
+  "chip",
+  "bite",
+  "biteOther",
+  "bonus",
 ] as const;
 
 describe("sound voices", () => {

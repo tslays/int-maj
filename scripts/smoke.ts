@@ -137,11 +137,23 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     assert.equal(payload.style, "singapore");
     const kong = payload.legalActions.find((action) => action.type === "ConcealedKong")!;
     assert.ok(kong !== undefined, "a concealed kong to declare");
-    // The kong is paid at once: a call-out over your seat says what for and how much.
+    // The kong is paid at once: the banner over the table says what for and how much.
     await page.evaluate((action) => window.mahjong!.act(action), kong);
-    await page.locator(".callout", { hasText: /^Concealed kong \+\d+$/ }).waitFor({ timeout: READY_MS });
+    // One look: the banner is gone again within a couple of seconds.
+    await page.locator(".celebrate-banner", { hasText: /KONG![\s\S]*Concealed kong[\s\S]*\+\d+/ }).waitFor({ state: "attached", timeout: READY_MS });
     const after = await settled(page);
     assert.ok(after.view.ledger.some((entry) => entry.during === true && entry.to === "E"), "the payment is on the ledger");
+  },
+  sgbite: async (payload, page) => {
+    assert.equal(payload.style, "singapore");
+    // Your draw is made at once; the bonus tile completes a bite, paid by the others at once.
+    // The banner says what for, how much and who paid (one look: it is gone within a couple of seconds).
+    await page.locator(".celebrate-banner", { hasText: /BITE![\s\S]*\+\d+[\s\S]*from / }).waitFor({ state: "attached", timeout: READY_MS });
+    const after = await settled(page);
+    assert.ok(
+      after.view.ledger.some((entry) => entry.during === true && entry.to === after.seat && entry.kind === "singapore:bite"),
+      "the bite is on the ledger",
+    );
   },
   claims: async (payload, page) => {
     assert.equal(payload.view.phase, "discard");

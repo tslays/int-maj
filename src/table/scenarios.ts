@@ -199,6 +199,23 @@ const TABLE = {
     at: (view) => view.turn === view.seat && view.legalActions.some((action) => action.type === "ConcealedKong"),
   },
 
+  sgbite: {
+    title: "A Singapore bite: your next draw completes one",
+    // Your draw is the only move, so the table makes it at once: the bonus
+    // tile it brings completes a bite, which the others pay at once (S-031),
+    // celebrated with the banner and the chips flying to you.
+    seed: "sg-bite-10",
+    style: "singapore",
+    at: (view, state) => {
+      if (!(view.legalActions.length === 1 && view.legalActions[0]!.type === "Draw")) return false;
+      const drawn = apply(state, view.legalActions[0]!);
+      return (
+        !isApplyError(drawn) &&
+        drawn.state.ledger.slice(state.ledger.length).some((entry) => entry.during === true && entry.to === view.seat && entry.kind === "singapore:bite")
+      );
+    },
+  },
+
   goulash: {
     title: "The first Goulash exchange",
     seed: "goulash-0",

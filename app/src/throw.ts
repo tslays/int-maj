@@ -13,6 +13,8 @@
 /** Stick sizes in screen pixels: the red 4000 is a little longer. */
 export const STICK_LENGTH: Readonly<Record<number, number>> = { 100: 52, 500: 52, 1000: 52, 4000: 62 };
 export const STICK_THICKNESS = 10;
+/** A poker chip (Singapore) is a round disc this wide, in screen pixels. */
+export const CHIP_SIZE = 30;
 
 const AIR_S = 0.5; // time in the air
 const PEAK = 110; // height of the arc, in pixels (drawn as scale and shadow)
@@ -68,6 +70,8 @@ export interface StickThrow {
   to: number;
   value: number;
   delay: number;
+  /** A round chip (Singapore) instead of a stick: one disc, spinning flat. */
+  round?: boolean;
 }
 
 export type StickState = "waiting" | "flying" | "down" | "resting";
@@ -76,6 +80,8 @@ export interface Stick {
   index: number;
   value: number;
   length: number;
+  /** Collides as one disc of this radius (a chip) instead of three along its length (a stick). */
+  round: boolean;
   delay: number;
   start: Vec;
   land: Vec;
@@ -126,7 +132,8 @@ export function createThrow({
     return {
       index,
       value: entry.value,
-      length: STICK_LENGTH[entry.value] ?? 52,
+      length: entry.round ? CHIP_SIZE : (STICK_LENGTH[entry.value] ?? 52),
+      round: entry.round === true,
       delay: entry.delay,
       start,
       land,
@@ -148,10 +155,11 @@ export function createThrow({
   let clock = 0;
 
   const discs = (stick: Stick) => {
+    if (stick.round) return [{ x: stick.x, y: stick.y, offset: 0, r: CHIP_SIZE / 2 }];
     const cos = Math.cos(stick.angle);
     const sin = Math.sin(stick.angle);
     const reach = stick.length / 2 - RADIUS * 0.6;
-    return [-reach, 0, reach].map((offset) => ({ x: stick.x + cos * offset, y: stick.y + sin * offset, offset }));
+    return [-reach, 0, reach].map((offset) => ({ x: stick.x + cos * offset, y: stick.y + sin * offset, offset, r: RADIUS }));
   };
 
   const touchDown = (stick: Stick) => {
@@ -228,16 +236,17 @@ export function createThrow({
       for (let j = i + 1; j < down.length; j++) {
         const a = down[i]!;
         const b = down[j]!;
-        if (Math.hypot(a.x - b.x, a.y - b.y) > (a.length + b.length) / 2 + 2 * RADIUS) continue;
+        if (Math.hypot(a.x - b.x, a.y - b.y) > (a.length + b.length) / 2 + 2 * Math.max(RADIUS, CHIP_SIZE / 2)) continue;
         for (const p of discs(a)) {
           for (const q of discs(b)) {
             const dx = q.x - p.x;
             const dy = q.y - p.y;
             const dist = Math.hypot(dx, dy);
-            if (dist >= 2 * RADIUS || dist === 0) continue;
+            const reach = p.r + q.r;
+            if (dist >= reach || dist === 0) continue;
             const nx = dx / dist;
             const ny = dy / dist;
-            const push = (2 * RADIUS - dist) / 2;
+            const push = (reach - dist) / 2;
             a.x -= nx * push;
             a.y -= ny * push;
             b.x += nx * push;

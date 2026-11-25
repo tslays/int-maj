@@ -14,6 +14,10 @@
  *   tick       the very quiet click of a hand tile under your pointer / finger
  *   stick      a thrown counter stick landing on the felt: a wooden knock and a small bounce
  *   stickKnock two counter sticks knocking together: a quick, bright wooden click
+ *   chip       a poker chip landing on a pile (Singapore): a bright clay click and a small rattle
+ *   bite       you collect an instant payment (Singapore): a bright fanfare and a shower of chips
+ *   biteOther  another seat collects one: a shorter, softer flourish from their side
+ *   bonus      an animal or a flower of your own seat set out: a quick sparkle
  *   alert      the bright two-note chime when the game asks you to decide
  *
  * Sounds are cued by name (`sound.cue("clack", { delay, pan, far })`) and
@@ -64,7 +68,7 @@ async function fetchSample(name: string): Promise<ArrayBuffer> {
 }
 
 /** Cues that may not repeat faster than this many milliseconds. */
-const MIN_GAP: Readonly<Record<string, number>> = { tick: 22, swap: 45, draw: 30, press: 40, stick: 30, stickKnock: 60 };
+const MIN_GAP: Readonly<Record<string, number>> = { tick: 22, swap: 45, draw: 30, press: 40, stick: 30, stickKnock: 60, chip: 28, bonus: 120 };
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
@@ -338,6 +342,73 @@ export function createVoices(
     tone(bus, t, { freq: 1500 * k, to: 1150 * k, sweep: 0.02, gain: 0.32, decay: 0.035 });
   }
 
+  /**
+   * A clay poker chip landing on a pile (Singapore's counters): a bright,
+   * glassy click with a short ring above it, then a smaller second click as
+   * it settles on the chips under it. `value` (the chip's units) makes the
+   * bigger chips a touch lower; `pan` places it on the side it lands.
+   */
+  function chip(t: number, { pan = 0, value = 1 }: CueOptions = {}): void {
+    const weight = clamp(Math.log10(Math.max(1, value)) / Math.log10(50), 0, 1);
+    const k = (1 - weight * 0.12) * (1 + (random() - 0.5) * 0.14);
+    const bus = lane({ pan, top: 10000, gain: 0.9 });
+    const click = (at: number, level: number) => {
+      burst(bus, at, { freq: 5200 * k, q: 2.4, gain: 0.3 * level, attack: 0.0003, decay: 0.012 });
+      burst(bus, at, { freq: 2300 * k, q: 3, gain: 0.22 * level, attack: 0.0004, decay: 0.02 });
+      tone(bus, at, { freq: 3900 * k, gain: 0.07 * level, decay: 0.05 });
+      tone(bus, at, { freq: 6150 * k, gain: 0.04 * level, decay: 0.035 });
+    };
+    click(t, 1);
+    click(t + 0.045 + random() * 0.025, 0.45);
+  }
+
+  /** A little rattle of chips: `count` clicks close together, as a pile is pushed over. */
+  function chipShower(bus: AudioNode, t: number, count: number, gain: number): void {
+    for (let index = 0; index < count; index++) {
+      const at = t + index * 0.038 + random() * 0.02;
+      const k = 1 + (random() - 0.5) * 0.3;
+      burst(bus, at, { freq: 4800 * k, q: 2.2, gain: gain * (1 - index / (count * 1.6)), attack: 0.0003, decay: 0.012 });
+      tone(bus, at, { freq: 3600 * k, gain: gain * 0.25, decay: 0.04 });
+    }
+  }
+
+  /**
+   * You collected an instant payment (a bite, a set, a kong): a bright
+   * fanfare that climbs a major arpeggio to a held, shimmering chord, with a
+   * shower of chips under it. Not the win chime: shorter, brassier, and the
+   * chips make it sound like money.
+   */
+  function bite(t: number): void {
+    const bus = lane({ gain: 0.95 });
+    const notes = [784, 988, 1175, 1568];
+    notes.forEach((freq, index) => {
+      bell(bus, t + index * 0.07, freq, { gain: 0.24, decay: 0.45 });
+      tone(bus, t + index * 0.07, { freq, gain: 0.08, attack: 0.004, decay: 0.2, type: "triangle" });
+    });
+    const top = t + notes.length * 0.07;
+    for (const freq of [1568, 1976, 2349, 3136]) bell(bus, top, freq, { gain: 0.13, decay: 1.3 });
+    // A shimmer: a quick trill on the top note.
+    for (let index = 0; index < 6; index++) bell(bus, top + 0.1 + index * 0.055, index % 2 === 0 ? 3136 : 3520, { gain: 0.05, decay: 0.2 });
+    chipShower(lane({ gain: 0.8, top: 10000 }), t + 0.05, 9, 0.22);
+  }
+
+  /** Another seat collected one: a shorter, softer flourish and a few chips, from their side. */
+  function biteOther(t: number, { pan = 0 }: CueOptions = {}): void {
+    const bus = lane({ pan, far: 0.15, gain: 0.7 });
+    bell(bus, t, 1047, { gain: 0.2, decay: 0.35 });
+    bell(bus, t + 0.075, 1319, { gain: 0.2, decay: 0.4 });
+    bell(bus, t + 0.15, 1568, { gain: 0.18, decay: 0.6 });
+    chipShower(lane({ pan, far: 0.2, gain: 0.6, top: 9000 }), t + 0.04, 4, 0.18);
+  }
+
+  /** An animal, or a flower of your own seat, set out: a quick sparkle of two high bells. */
+  function bonus(t: number, { pan = 0, own = true }: CueOptions = {}): void {
+    const bus = lane({ pan, far: own ? 0 : 0.2, gain: own ? 0.8 : 0.55 });
+    bell(bus, t, 2093, { gain: 0.16, decay: 0.35 });
+    bell(bus, t + 0.06, 2637, { gain: 0.16, decay: 0.45 });
+    bell(bus, t + 0.12, 3136, { gain: 0.1, decay: 0.6 });
+  }
+
   /* ----------------------------------------------------- being asked, and results */
 
   /**
@@ -402,7 +473,7 @@ export function createVoices(
     bell(bus, t + 0.16, 659, { gain: 0.2, decay: 0.8 });
   }
 
-  return { clack, dice, meld, deal, draw, tick, swap, lift, press, stick, stickKnock, alert, alertWin, notice, fishing, win, lose, drawn } satisfies Record<string, Voice>;
+  return { clack, dice, meld, deal, draw, tick, swap, lift, press, stick, stickKnock, chip, bite, biteOther, bonus, alert, alertWin, notice, fishing, win, lose, drawn } satisfies Record<string, Voice>;
 }
 
 /* --------------------------------------------------------- the engine */

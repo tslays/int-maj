@@ -15,7 +15,6 @@
  * come from the ledger, never from the sticks.
  */
 
-/** The four sticks, largest first: value, colour, and how many a player starts with. */
 import type { LedgerEntry, Seat } from "engine";
 
 export interface Transfer {
@@ -30,37 +29,82 @@ export interface ExchangePhase {
   transfers: Transfer[];
 }
 
-export const STICKS = Object.freeze([
+export interface Counter {
+  readonly value: number;
+  readonly color: string;
+  readonly count: number;
+}
+
+/** The four sticks, largest first: value, colour, and how many a player starts with. */
+export const STICKS: readonly Counter[] = Object.freeze([
   Object.freeze({ value: 4000, color: "red", count: 1 }),
   Object.freeze({ value: 1000, color: "blue", count: 7 }),
   Object.freeze({ value: 500, color: "green", count: 8 }),
   Object.freeze({ value: 100, color: "yellow", count: 10 }),
 ]);
 
-/** A stick's colour by its value. */
-export function stickColor(value: number): string {
-  const stick = STICKS.find((entry) => entry.value === value);
-  if (!stick) throw new Error(`no counter is worth ${value}`);
-  return stick.color;
+/**
+ * Singapore's counters: a Singapore table plays with chips, not sticks, and
+ * pays in units (a bite 2, a dealt bite 4, a kong 2 or 4 a player). Plain
+ * poker chips, largest first: black 50, blue 10, red 5, white 1. The books
+ * give no set, so the values are the owner's (2026-11-25): small enough that
+ * a bite still throws a few chips. `count` is not a starting stack (scores
+ * start at 0): it is left at 0.
+ */
+export const CHIPS: readonly Counter[] = Object.freeze([
+  Object.freeze({ value: 50, color: "black", count: 0 }),
+  Object.freeze({ value: 10, color: "blue", count: 0 }),
+  Object.freeze({ value: 5, color: "red", count: 0 }),
+  Object.freeze({ value: 1, color: "white", count: 0 }),
+]);
+
+/** The counters a style pays with: chips for Singapore, the Western sticks otherwise. */
+export function counterSet(style: string): readonly Counter[] {
+  return style === "singapore" ? CHIPS : STICKS;
+}
+
+/** Whether a set is chips (round) rather than sticks. */
+export function isChips(set: readonly Counter[]): boolean {
+  return set === CHIPS;
+}
+
+/** A counter's colour by its value, in a set (the sticks by default). */
+export function stickColor(value: number, set: readonly Counter[] = STICKS): string {
+  const counter = set.find((entry) => entry.value === value);
+  if (!counter) throw new Error(`no counter is worth ${value}`);
+  return counter.color;
 }
 
 /**
- * A payment in the fewest sticks, largest first: 1200 is [1000, 100, 100].
- * Throws on a payment the sticks cannot make (negative, or not in hundreds).
+ * A payment in the fewest counters of a set, largest first: 1200 in sticks is
+ * [1000, 100, 100], 12 in chips is [10, 1, 1]. Throws on a payment the set
+ * cannot make (negative, or not a multiple of its smallest counter).
  */
-export function sticksFor(points: number): number[] {
-  if (!Number.isInteger(points) || points < 0 || points % 100 !== 0) {
+export function countersFor(points: number, set: readonly Counter[]): number[] {
+  const smallest = set[set.length - 1]!.value;
+  if (!Number.isInteger(points) || points < 0 || points % smallest !== 0) {
     throw new Error(`${points} cannot be paid in counters`);
   }
-  const sticks: number[] = [];
+  const counters: number[] = [];
   let left = points;
-  for (const { value } of STICKS) {
+  for (const { value } of set) {
     while (left >= value) {
-      sticks.push(value);
+      counters.push(value);
       left -= value;
     }
   }
-  return sticks;
+  return counters;
+}
+
+/** A payment in the fewest sticks, largest first: 1200 is [1000, 100, 100]. */
+export function sticksFor(points: number): number[] {
+  return countersFor(points, STICKS);
+}
+
+/** The part of a payment a set can show: what is left once the odd remainder below its smallest counter is dropped. */
+export function payable(points: number, set: readonly Counter[]): number {
+  const smallest = set[set.length - 1]!.value;
+  return points - (points % smallest);
 }
 
 /**
@@ -75,6 +119,7 @@ export function sticksFor(points: number): number[] {
  */
 export function exchangePlan(
   ledger: readonly (Pick<LedgerEntry, "from" | "to" | "points"> & { readonly kind?: string })[],
+  set: readonly Counter[] = STICKS,
 ): ExchangePhase[] {
   const phases: ExchangePhase[] = [];
   for (const entry of ledger) {
@@ -92,7 +137,7 @@ export function exchangePlan(
   for (const phase of phases) {
     // A sum agreed at the table (a Goulash pool) need not be in hundreds: its
     // odd remainder has no stick, but the numbers still come from the ledger.
-    for (const transfer of phase.transfers) transfer.sticks = sticksFor(transfer.points - (transfer.points % 100));
+    for (const transfer of phase.transfers) transfer.sticks = countersFor(payable(transfer.points, set), set);
   }
   return phases;
 }

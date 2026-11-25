@@ -177,16 +177,25 @@ export interface InstantLine {
  * stand whether the hand is won or drawn.
  */
 export function instantLines(ledger: readonly LedgerEntry[]): InstantLine[] {
-  const lines: { to: Seat; points: number; what: string; kind: string }[] = [];
+  const lines: { to: Seat; points: number; what: string; kind: string; payers: Set<Seat> }[] = [];
   for (const entry of ledger) {
     if (entry.during !== true || entry.points === null) continue;
     const last = lines.at(-1);
-    // Each payer pays its share as an entry of its own, one after the other.
-    if (last !== undefined && last.to === entry.to && last.kind === entry.kind && last.what === entry.reason) {
+    // Each payer pays its share as an entry of its own, one after the other;
+    // a seat that has already paid towards the line starts the next event
+    // (two kongs in a row are two lines).
+    if (
+      last !== undefined &&
+      last.to === entry.to &&
+      last.kind === entry.kind &&
+      last.what === entry.reason &&
+      !last.payers.has(entry.from)
+    ) {
       last.points += entry.points;
+      last.payers.add(entry.from);
       continue;
     }
-    lines.push({ to: entry.to, points: entry.points, what: entry.reason, kind: entry.kind });
+    lines.push({ to: entry.to, points: entry.points, what: entry.reason, kind: entry.kind, payers: new Set([entry.from]) });
   }
   return lines.map(({ to, points, what }) => ({ to, points, what: capital(what) }));
 }

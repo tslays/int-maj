@@ -11,7 +11,7 @@ import { describe, it } from "node:test";
 import { ledgerTotals } from "../../src/core/game/index.ts";
 import { fixture, play } from "../helpers/game-fixture.ts";
 
-const { STICKS, exchangePlan, stickColor, sticksFor } = await import("../../app/src/sticks.ts");
+const { CHIPS, STICKS, counterSet, countersFor, exchangePlan, isChips, stickColor, sticksFor } = await import("../../app/src/sticks.ts");
 
 type Stick = { value: number; color: string; count: number };
 type Phase = { kind: string; transfers: { from: string; to: string; points: number; sticks: number[] }[] };
@@ -51,6 +51,49 @@ describe("the counter sticks", () => {
     assert.throws(() => sticksFor(150));
     assert.throws(() => sticksFor(-100));
     assert.throws(() => sticksFor(Number.NaN));
+  });
+});
+
+describe("Singapore's poker chips", () => {
+  it("are white 1, red 5, blue 10 and black 50, and are what a Singapore table pays with", () => {
+    assert.deepEqual(
+      CHIPS.map(({ value, color }) => [value, color]),
+      [
+        [50, "black"],
+        [10, "blue"],
+        [5, "red"],
+        [1, "white"],
+      ],
+    );
+    assert.equal(counterSet("singapore"), CHIPS);
+    assert.equal(counterSet("western"), STICKS);
+    assert.ok(isChips(CHIPS));
+    assert.ok(!isChips(STICKS));
+    assert.equal(stickColor(5, CHIPS), "red");
+  });
+
+  it("show a payment in the fewest chips, largest first", () => {
+    assert.deepEqual(countersFor(2, CHIPS), [1, 1]);
+    assert.deepEqual(countersFor(12, CHIPS), [10, 1, 1]);
+    assert.deepEqual(countersFor(96, CHIPS), [50, 10, 10, 10, 10, 5, 1]);
+    for (let points = 0; points <= 400; points++) {
+      assert.equal(countersFor(points, CHIPS).reduce((a, b) => a + b, 0), points);
+    }
+  });
+
+  it("plan a Singapore settlement in chips, where the sticks would show nothing", () => {
+    const ledger = [
+      { from: "S", to: "E", points: 16, kind: "win" },
+      { from: "W", to: "E", points: 8, kind: "win" },
+    ] as const;
+    assert.deepEqual(
+      exchangePlan(ledger, CHIPS)[0]!.transfers.map((transfer) => transfer.sticks),
+      [
+        [10, 5, 1],
+        [5, 1, 1, 1],
+      ],
+    );
+    assert.deepEqual(exchangePlan(ledger)[0]!.transfers[0]!.sticks, []);
   });
 });
 

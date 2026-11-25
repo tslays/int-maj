@@ -153,6 +153,15 @@ describe("review states", () => {
     assert.ok(board.legalActions.some((action) => action.type === "ConcealedKong"));
   });
 
+  it("stops the bite board on your draw, which completes a bite", () => {
+    const board = payloadFor("sgbite");
+    assert.equal(board.style, "singapore");
+    assert.deepEqual(
+      board.legalActions.map((action) => action.type),
+      ["Draw"],
+    );
+  });
+
   it("explains the winning combination in the book's own words", () => {
     const win = scenario("win");
     const payload = statePayload({ ...win, id: "win" });
