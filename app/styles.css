@@ -684,6 +684,34 @@ html.pond-zoom .act-claim {
   font-style: normal;
   font-size: 11px;
 }
+/* Singapore: each tai line with the tile it names; tai for how the hand was won in a quieter ink. */
+.result-tai li {
+  align-items: center;
+  min-height: 24px;
+}
+.result-tai li > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+/* A small tile beside the line; lines without one keep the same indent. */
+.result-tai li > span > .chip {
+  flex: none;
+  width: 15px;
+  height: 20px;
+  border-radius: 3px;
+}
+.result-tai li > span::before {
+  content: "";
+  flex: none;
+  width: 15px;
+}
+.result-tai li > span:has(> .chip)::before {
+  display: none;
+}
+.result-tai li.result-howwon > span {
+  color: var(--muted);
+}
 .result-notes p {
   margin: 6px 0 0;
   color: var(--muted);

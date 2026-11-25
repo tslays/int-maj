@@ -124,6 +124,15 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     assert.equal(again.outcome, null, "the hand is open again");
     assert.ok(again.legalActions.length > 0, "your first discard is up");
   },
+  sgresult: async (payload, page) => {
+    assert.equal(payload.style, "singapore");
+    assert.equal(payload.outcome?.kind, "win");
+    await resultCard(page);
+    // The tai, line by line, and how it was paid; no Western score sheet.
+    assert.ok((await page.locator(".result-tai li").count()) >= 3, "the tai lines");
+    assert.match((await page.textContent(".result-tai")) ?? "", /a single share is \d+/, "how it was paid");
+    assert.equal(await page.locator(".result-score-open").count(), 0, "no ground score and doubles");
+  },
   claims: async (payload, page) => {
     assert.equal(payload.view.phase, "discard");
     // The board opens on the claims sheet, lit on the seat to your right.
@@ -195,6 +204,7 @@ async function resultCard(page: Page): Promise<void> {
     const payload = window.mahjong!.state() as unknown as {
       table: { seat: string }[];
       scoresBefore?: Record<string, number>;
+      style: string;
       view: { ledger: { from: string; to: string; points: number | null }[] };
     };
     return payload.table.map((entry) => {
@@ -202,7 +212,8 @@ async function resultCard(page: Page): Promise<void> {
         if (item.points === null) return sum;
         return sum + (item.to === entry.seat ? item.points : item.from === entry.seat ? -item.points : 0);
       }, 0);
-      return String(16000 + (payload.scoresBefore?.[entry.seat] ?? 0) + net);
+      // A Western game starts from the book's 16,000; a Singapore one from 0.
+      return String((payload.style === "western" ? 16000 : 0) + (payload.scoresBefore?.[entry.seat] ?? 0) + net);
     });
   });
   assert.deepEqual(shown, expected, "the result rows end on the table's totals");

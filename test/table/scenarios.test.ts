@@ -137,6 +137,16 @@ describe("review states", () => {
     );
   });
 
+  it("plays the Singapore board in Singapore, to a win with its tai", () => {
+    const board = payloadFor("sgresult");
+    assert.equal(board.style, "singapore");
+    assert.equal(board.outcome?.kind, "win");
+    assert.equal(board.outcome?.winner, "E");
+    const details = board.outcome?.details as { elements?: unknown[]; tai?: number } | undefined;
+    assert.ok((details?.elements?.length ?? 0) >= 3, "several tai elements to show");
+    assert.equal(details?.tai, board.outcome?.points);
+  });
+
   it("explains the winning combination in the book's own words", () => {
     const win = scenario("win");
     const payload = statePayload({ ...win, id: "win" });
