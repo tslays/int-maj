@@ -24,9 +24,9 @@ import {
 } from "../../kernel/game/state.ts";
 import { type ApplyError, type Draft, type Emit, countOf, sortKeys } from "../../kernel/game/draft.ts";
 import type { Event } from "../../kernel/game/events.ts";
-import { optionsOf } from "./options.ts";
+import { capOf, optionsOf } from "./options.ts";
 import { handOf, updateHand } from "./hand-state.ts";
-import { TAI_CAP, isThirteenWonders, scoreWin, unitFor, type TaiElement, type TaiScore } from "./tai.ts";
+import { isThirteenWonders, scoreWin, unitFor, type TaiElement, type TaiScore } from "./tai.ts";
 import { completesDisplay, liableOnDiscard } from "./liability.ts";
 
 function barredFor(state: GameState, seat: Seat): readonly string[] {
@@ -162,7 +162,7 @@ function liableFor(state: GameState, seat: Seat, from: Seat | null, selfDrawn: b
 }
 
 function winEntries(state: GameState, seat: Seat, from: Seat | null, selfDrawn: boolean, score: TaiScore, liable: Seat | null): LedgerEntry[] {
-  const unit = unitFor(score.tai);
+  const unit = unitFor(score.tai, capOf(state));
   const losers = SEATS.filter((other) => other !== seat);
   const entry = (payer: Seat, points: number, reason: string): LedgerEntry => ({ from: payer, to: seat, points, reason, kind: "win" });
   const words = `${score.handName}, ${score.tai} tai`;
@@ -196,7 +196,7 @@ export function finishWin(
     selfDrawn,
     robbedKong,
   });
-  if (score === null) return { error: "the hand is not a winning hand with at least 1 tai", state: draft as GameState };
+  if (score === null) return { error: `the hand is not a winning hand with at least ${optionsOf(draft as GameState).minTai} tai`, state: draft as GameState };
   settle(draft, seat, from, selfDrawn, winningTile, score, emit);
   return null;
 }
@@ -204,13 +204,14 @@ export function finishWin(
 /** S-035: eight flowers win at once with the limit; seven win on the eighth, its drawer paying as the shooter. */
 export function checkEightFlowers(draft: Draft, seat: Seat, tile: string, emit: Emit): void {
   if (!/^[fs][1-4]$/.test(tile)) return;
+  const cap = capOf(draft as GameState);
   const count = (who: Seat): number => {
     const player = playerOf(draft as GameState, who);
     return player.flowers.length + player.seasons.length;
   };
   const limit = (id: string, name: string): TaiScore => {
-    const element: TaiElement = { id, name, tai: TAI_CAP, limit: true, rule: "S-035" };
-    return { base: TAI_CAP, tai: TAI_CAP, raw: TAI_CAP, limit: true, elements: [element], handId: id, handName: name, thirteenWonders: false };
+    const element: TaiElement = { id, name, tai: cap, limit: true, rule: "S-035" };
+    return { base: cap, tai: cap, raw: cap, limit: true, elements: [element], handId: id, handName: name, thirteenWonders: false };
   };
   if (count(seat) === 8) {
     settle(draft, seat, null, true, tile, limit("eight-flowers", "Eight Flowers"), emit);
@@ -227,8 +228,8 @@ function settle(draft: Draft, seat: Seat, from: Seat | null, selfDrawn: boolean,
     raw: score.raw,
     base: score.base,
     limit: score.limit,
-    cap: TAI_CAP,
-    unit: unitFor(score.tai),
+    cap: capOf(draft as GameState),
+    unit: unitFor(score.tai, capOf(draft as GameState)),
     elements: score.elements.map((element) => ({ ...element })),
     ...(liable === null ? {} : { paidForAllBy: liable }),
   };
@@ -240,7 +241,7 @@ function settle(draft: Draft, seat: Seat, from: Seat | null, selfDrawn: boolean,
     patternName: score.handName,
     tier: null,
     points: score.tai,
-    limit: TAI_CAP,
+    limit: capOf(draft as GameState),
     matches: score.elements.map((element) => element.id),
   });
   const entries = winEntries(draft as GameState, seat, from, selfDrawn, score, liable);
@@ -265,7 +266,7 @@ function settle(draft: Draft, seat: Seat, from: Seat | null, selfDrawn: boolean,
     doubles: null,
     raw: null,
     items: null,
-    limit: TAI_CAP,
+    limit: capOf(draft as GameState),
     // S-121: the dealer keeps the deal on a win; otherwise it passes on.
     nextDealer: seat === draft.dealer ? draft.dealer : nextSeat(draft.dealer),
     reason: `win: ${score.handName}, ${score.tai} tai`,
@@ -291,7 +292,7 @@ export function finishDrawn(draft: Draft, reason: string, emit: Emit): void {
     doubles: null,
     raw: null,
     items: null,
-    limit: TAI_CAP,
+    limit: capOf(draft as GameState),
     // S-130: the dealer deals again unless a kong was declared this hand.
     nextDealer: kongs > 0 ? nextSeat(draft.dealer) : draft.dealer,
     reason,
