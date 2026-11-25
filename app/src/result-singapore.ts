@@ -1,0 +1,196 @@
+/**
+ * The result screen of a Singapore hand, as plain data (`result.ts` draws it).
+ *
+ * The engine scores a Singapore win in tai and puts its own account on the
+ * result (`outcome.details`, from `src/core/styles/singapore/play.ts`): every
+ * element that scored, the total before and after the cap of 5, the unit the
+ * payment table gives for it, and who paid for all. The ledger says who paid
+ * whom. Nothing here is a rule of its own: it only puts names to what the
+ * engine decided. Pure, so Node tests can load it.
+ */
+
+import type { LedgerEntry, Seat } from "engine";
+
+/** One scoring element as `tai.ts` reports it. */
+export interface TaiElement {
+  readonly id: string;
+  readonly name: string;
+  readonly tai: number;
+  readonly limit?: true;
+  readonly howWon?: true;
+}
+
+/** `HandResult.details` of a Singapore win. */
+export interface SingaporeDetails {
+  readonly tai: number;
+  readonly raw: number;
+  readonly cap: number;
+  readonly unit: number;
+  readonly limit: boolean;
+  readonly elements: readonly TaiElement[];
+  readonly paidForAllBy?: Seat;
+}
+
+/** The details of a Singapore win, or null when `details` is not one. */
+export function singaporeDetails(details: unknown): SingaporeDetails | null {
+  if (typeof details !== "object" || details === null) return null;
+  const value = details as Partial<SingaporeDetails>;
+  if (typeof value.tai !== "number" || !Array.isArray(value.elements)) return null;
+  return value as SingaporeDetails;
+}
+
+const TILE_NAMES: Readonly<Record<string, string>> = {
+  a1: "Cat",
+  a2: "Mouse",
+  a3: "Rooster",
+  a4: "Centipede",
+  f1: "Plum",
+  f2: "Orchid",
+  f3: "Chrysanthemum",
+  f4: "Bamboo",
+  s1: "Spring",
+  s2: "Summer",
+  s3: "Autumn",
+  s4: "Winter",
+  dR: "red dragons",
+  dG: "green dragons",
+  dW: "white dragons",
+};
+
+/** One line of the tai breakdown: what scored, its tai, and the tile it shows, if any. */
+export interface TaiRow {
+  readonly what: string;
+  readonly value: string;
+  /** A tile key to show beside the line (an animal, a flower, a dragon). */
+  readonly tile: string | null;
+  /** True for tai for how the hand was won (they never count toward the minimum of 1). */
+  readonly howWon: boolean;
+}
+
+/** The tile an element names at its end ("Animal a1", "Pong of dR"), if any. */
+function tileOf(name: string): string | null {
+  const last = name.split(" ").at(-1) ?? "";
+  return Object.hasOwn(TILE_NAMES, last) ? last : null;
+}
+
+/** An element as the player reads it: tiles by name, not by key. */
+function describe(element: TaiElement): { what: string; tile: string | null } {
+  const tile = tileOf(element.name);
+  if (tile === null) return { what: element.name, tile: null };
+  const name = TILE_NAMES[tile]!;
+  switch (element.id) {
+    case "animal":
+      return { what: `Animal: ${name}`, tile };
+    case "own-flower":
+      return { what: `Own flower: ${name}`, tile };
+    case "dragon-pong":
+      return { what: `Pong of ${name}`, tile };
+    default:
+      return { what: element.name.replace(tile, name), tile };
+  }
+}
+
+/** The breakdown rows, in the engine's order: bonus tiles, sets, the hand, then how it was won. */
+export function taiRows(details: SingaporeDetails): TaiRow[] {
+  return details.elements.map((element) => {
+    const { what, tile } = describe(element);
+    return {
+      what,
+      value: element.limit === true ? "limit" : `${element.tai} tai`,
+      tile,
+      howWon: element.howWon === true,
+    };
+  });
+}
+
+/** The total line: "5 tai", or "7 tai, capped at 5". */
+export function taiTotal(details: SingaporeDetails): string {
+  if (details.limit && details.raw <= details.cap) return `${details.tai} tai (the limit)`;
+  return details.raw > details.tai ? `${details.raw} tai, capped at ${details.tai}` : `${details.tai} tai`;
+}
+
+const fmt = (points: number) => points.toLocaleString("en");
+
+/**
+ * How the win was paid, in one or two sentences, from the ledger's win
+ * entries: on a discard the shooter pays double and the others the single
+ * rate; self-drawn, everyone pays double; or one player pays for all.
+ */
+export function payoutLines({
+  details,
+  ledger,
+  winner,
+  from,
+  selfDrawn,
+  name,
+}: {
+  details: SingaporeDetails;
+  ledger: readonly LedgerEntry[];
+  winner: Seat;
+  from: Seat | null;
+  selfDrawn: boolean;
+  name: (seat: Seat) => string;
+}): string[] {
+  const wins = ledger.filter((entry) => entry.kind === "win" && entry.during !== true && entry.to === winner && entry.points !== null);
+  const total = wins.reduce((sum, entry) => sum + (entry.points ?? 0), 0);
+  const lines: string[] = [];
+  const unit = `At ${details.tai} tai a single share is ${fmt(details.unit)}`;
+  if (details.paidForAllBy !== undefined) {
+    const payer = details.paidForAllBy;
+    lines.push(`${name(payer)} pays for all: ${fmt(total)} to ${name(winner)}, what all three would have paid.`);
+    lines.push(
+      `${name(payer)} gave away a high-risk tile (one the winner's exposed sets were waiting for, or a fresh tile near the end of the wall), so pays the other two's shares as well; they pay nothing.`,
+    );
+    return lines;
+  }
+  if (wins.length === 1 && from !== null && wins[0]!.from === from) {
+    // The house rule where the shooter alone pays a discard win.
+    lines.push(`${name(from)} discarded the winning tile and pays for all: ${fmt(total)}.`);
+    lines.push(unit + ".");
+    return lines;
+  }
+  const amounts = new Set(wins.map((entry) => entry.points));
+  if (selfDrawn || from === null || amounts.size === 1) {
+    lines.push(`${selfDrawn ? "Self-drawn" : "Paid at the self-draw rate"}: each of the others pays ${fmt(wins[0]?.points ?? 0)}, ${fmt(total)} in all.`);
+  } else {
+    const shooter = wins.find((entry) => entry.from === from);
+    const other = wins.find((entry) => entry.from !== from);
+    lines.push(
+      `${name(from)} discarded the winning tile and pays ${fmt(shooter?.points ?? 0)}; the other two pay ${fmt(other?.points ?? 0)} each, ${fmt(total)} in all.`,
+    );
+  }
+  lines.push(unit + ".");
+  return lines;
+}
+
+/** One instant payment of the hand, as received: who got how much for what. */
+export interface InstantLine {
+  readonly to: Seat;
+  readonly points: number;
+  readonly what: string;
+}
+
+/**
+ * The payments made during the hand (bites, sets of animals or flowers,
+ * kongs), one line per event: the entries of one event, paid by each of the
+ * others to the same seat for the same reason, are added together. They
+ * stand whether the hand is won or drawn.
+ */
+export function instantLines(ledger: readonly LedgerEntry[]): InstantLine[] {
+  const lines: { to: Seat; points: number; what: string; kind: string }[] = [];
+  for (const entry of ledger) {
+    if (entry.during !== true || entry.points === null) continue;
+    const last = lines.at(-1);
+    // Each payer pays its share as an entry of its own, one after the other.
+    if (last !== undefined && last.to === entry.to && last.kind === entry.kind && last.what === entry.reason) {
+      last.points += entry.points;
+      continue;
+    }
+    lines.push({ to: entry.to, points: entry.points, what: entry.reason, kind: entry.kind });
+  }
+  return lines.map(({ to, points, what }) => ({ to, points, what: capital(what) }));
+}
+
+function capital(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

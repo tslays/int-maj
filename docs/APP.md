@@ -513,8 +513,11 @@ hand sheet, the index button, the Goulash bar, the fishing note and the Rules
 tab (`html[data-game="singapore"]`); while Singapore is picked the start
 screen leaves out Practice and All hands (`html[data-pick]`). The table sends
 no wait panel, fishing marks or closest hands for it, and the result screen
-shows the hand's tai instead of the Western score sheet; scores start at 0
-(units won or lost), not 16,000. The walls are 19, 18, 19 and 18 stacks from
+shows the hand's tai instead of the Western score sheet (`result-singapore.ts`:
+each tai element with the tile it names, the total and the cap, how the win
+was paid, who paid for all, and the bites, sets and kongs paid during the hand,
+which stand in a drawn hand too; review board `/?state=sgresult`); scores
+start at 0 (units won or lost), not 16,000. The walls are 19, 18, 19 and 18 stacks from
 the dealer (S-013, `wallStacksFor` in `layout.ts`), 148 tiles; animals lie
 after the flowers and seasons (`bonusTiles` in `tile-order.ts`).
 

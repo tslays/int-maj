@@ -27,7 +27,7 @@ import type { ReplayStep } from "../core/kernel/game/replay.ts";
 import type { GameState, Seat } from "../core/kernel/game/state.ts";
 import { viewFor, type GameView } from "../core/kernel/game/view.ts";
 import { GameStore, handCheck, ZERO_SCORES, type WebSession } from "./session.ts";
-import { styleFor } from "../core/kernel/style.ts";
+import { styleFor, type StyleId } from "../core/kernel/style.ts";
 
 /** Review boards are dealt to you at East, so each one opens on your move. */
 const SEAT: Seat = "E";
@@ -42,6 +42,8 @@ export interface Scenario {
   readonly seed: string;
   /** The hand is dealt as a Goulash, as after a drawn hand (I p. 21). */
   readonly goulash?: boolean;
+  /** The style the board is played in; Western when absent. */
+  readonly style?: StyleId;
   /** True at the board the page freezes. */
   readonly at: (view: GameView, state: GameState) => boolean;
 }
@@ -181,6 +183,14 @@ const TABLE = {
     },
   },
 
+  sgresult: {
+    title: "A Singapore win: its tai and who paid",
+    // East wins a Triplets Hand with a dragon pong and two animals: 5 tai.
+    seed: "sg-board-46",
+    style: "singapore",
+    at: (_view, state) => state.result !== null && state.result.kind === "win" && state.result.winner === "E",
+  },
+
   goulash: {
     title: "The first Goulash exchange",
     seed: "goulash-0",
@@ -208,7 +218,11 @@ export function isScenarioName(value: string): value is ScenarioName {
  */
 export function buildScenario(name: ScenarioName): Omit<WebSession, "id"> {
   const scenario: Scenario = SCENARIOS[name];
-  const started = newGame(scenario.seed, { dealer: "E", goulash: scenario.goulash === true });
+  const started = newGame(scenario.seed, {
+    dealer: "E",
+    goulash: scenario.goulash === true,
+    ...(scenario.style === undefined ? {} : { style: scenario.style }),
+  });
   let state = started.state;
   const steps: ReplayStep[] = [];
   const humanSteps: number[] = [];

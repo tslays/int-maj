@@ -11,6 +11,7 @@ import { playExchange } from "./exchange.ts";
 import { openingPref } from "./opening.ts";
 import { pace } from "./pace.ts";
 import { explainSettlement, paidSummary } from "./settlement.ts";
+import { instantLines, payoutLines, singaporeDetails, taiRows, taiTotal } from "./result-singapore.ts";
 import { sound } from "./sound.ts";
 import { statsHand } from "./stats.ts";
 import { stickColor, sticksFor } from "./sticks.ts";
@@ -164,16 +165,18 @@ function renderOutcome(outcome: OutcomePayload): void {
       );
     }
     if (outcome.tier && outcome.tier !== "calculate") line("Hand", `${outcome.tier} limit`);
-    if (outcome.points !== null && onTable().style !== "western") {
-      // Singapore: the hand's tai, at most the cap; each seat's payment is in the rows below.
-      const raw = typeof outcome.details?.raw === "number" ? outcome.details.raw : outcome.points;
-      line("Tai", `${outcome.points}${raw > outcome.points ? ` (${raw}, capped at ${outcome.limit})` : ""}`);
+    const tai = onTable().style === "singapore" ? singaporeDetails(outcome.details) : null;
+    if (tai !== null) {
+      line("Tai", taiTotal(tai));
+    } else if (outcome.points !== null && onTable().style !== "western") {
+      line("Tai", String(outcome.points));
     } else if (outcome.points !== null) {
       const capped = outcome.raw !== null && outcome.raw > outcome.points;
       const each = paidSummary({ outcome, dealer: onTable().view.dealer, name: seatName });
       line("Paid", `${each ?? outcome.points.toLocaleString("en")}${capped ? ` (limit ${outcome.limit.toLocaleString("en")})` : ""}`);
     }
     main.append(sums);
+    if (tai !== null) main.append(singaporeSheet(outcome, tai));
     const sheet = outcome.ground !== null ? breakdownRows(outcome.items, { cite: !companionRules() }) : null;
     if (sheet !== null) {
       const details = document.createElement("details");
@@ -229,6 +232,12 @@ function renderOutcome(outcome: OutcomePayload): void {
         scoreDetail.replaceChildren(open);
       }
     }
+  }
+
+  // Singapore: the bites, sets and kongs paid during the hand stand, won or drawn.
+  if (onTable().style === "singapore") {
+    const during = instantSheet(outcome);
+    if (during !== null) main.append(during);
   }
 
   const account = explainSettlement({
@@ -354,6 +363,80 @@ function renderOutcome(outcome: OutcomePayload): void {
     onLand: (value, pan) => sound.cue("stick", { value, pan }),
     onKnock: () => sound.cue("stickKnock"),
   });
+}
+
+/**
+ * A Singapore win's tai, element by element (with the tile it names), the
+ * total and the cap, then how it was paid: open, as the list is short.
+ */
+function singaporeSheet(outcome: OutcomePayload, tai: NonNullable<ReturnType<typeof singaporeDetails>>): HTMLElement {
+  const details = document.createElement("details");
+  details.className = "result-breakdown result-tai";
+  details.open = true;
+  const summary = document.createElement("summary");
+  summary.textContent = "Tai and payment";
+  details.append(summary);
+  const list = document.createElement("ul");
+  for (const row of taiRows(tai)) {
+    const item = document.createElement("li");
+    if (row.howWon) item.className = "result-howwon";
+    const what = document.createElement("span");
+    if (row.tile !== null) what.append(faceChip(row.tile));
+    what.append(row.what);
+    const value = document.createElement("b");
+    value.textContent = row.value;
+    item.append(what, value);
+    list.append(item);
+  }
+  details.append(list);
+  const notes = document.createElement("div");
+  notes.className = "result-notes";
+  if (outcome.winner !== null) {
+    for (const text of payoutLines({
+      details: tai,
+      ledger: outcome.ledger,
+      winner: outcome.winner,
+      from: outcome.from,
+      selfDrawn: outcome.selfDrawn,
+      name: seatName,
+    })) {
+      const note = document.createElement("p");
+      note.textContent = text;
+      notes.append(note);
+    }
+  }
+  details.append(notes);
+  return details;
+}
+
+/** The hand's instant payments, one line each, or null when there were none. */
+function instantSheet(outcome: OutcomePayload): HTMLElement | null {
+  const lines = instantLines(outcome.ledger);
+  if (lines.length === 0) return null;
+  const details = document.createElement("details");
+  details.className = "result-breakdown result-instant";
+  details.open = outcome.kind !== "win";
+  const summary = document.createElement("summary");
+  summary.textContent = `Paid during the hand (${lines.length})`;
+  details.append(summary);
+  const list = document.createElement("ul");
+  for (const line of lines) {
+    const item = document.createElement("li");
+    const what = document.createElement("span");
+    what.textContent = `${line.what}: ${seatName(line.to)}`;
+    const value = document.createElement("b");
+    value.textContent = `+${line.points.toLocaleString("en")}`;
+    item.append(what, value);
+    list.append(item);
+  }
+  details.append(list);
+  if (outcome.kind !== "win") {
+    const note = document.createElement("p");
+    note.className = "result-notes";
+    note.textContent = "They stand although nobody won.";
+    details.append(note);
+  }
+  return details;
 }
 
 /** A payment as the counters that make it: small dyed sticks, largest first. */
