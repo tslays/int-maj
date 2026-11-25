@@ -15,6 +15,6 @@ of third-party material, each under its own terms:
 
 `scripts/art/app-icon.py` draws `icon.svg`, and `scripts/art/app-icon-png.ts`
 renders the PNG sizes from it. The icon as a whole is the
-project's own, © Tobias Niendorf, all rights reserved (see
+project's own, © the author of int-maj, all rights reserved (see
 [LICENSE](../../../LICENSE)), apart from the two pieces above, which keep
 their own licences.

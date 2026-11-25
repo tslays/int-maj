@@ -125,13 +125,14 @@ and resuming, the offline build, and the table geometry (nothing overlaps).
 
 ## Licence and notices
 
-The code is © Tobias Niendorf, all rights reserved: it is public to be read,
+The code is © the author of int-maj, all rights reserved: it is public to be read,
 not to be reused (see [LICENSE](LICENSE)). [NOTICE.md](NOTICE.md) lists what
 is not covered (the third-party tile faces, font and sounds) and the names and
 trademarks it uses. The books the game follows are © Patricia A. Thompson and
 Betty Maloney, published by Kangaroo Press; int-maj is an independent project,
 not made or endorsed by their authors or publisher, and contains none of their
-text or pages.
+text or pages. To ask for permission, or anything else, write to
+int_maj@icloud.com.
 
 ## Documentation
 
