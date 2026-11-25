@@ -82,7 +82,7 @@ function renderOutcome(outcome: OutcomePayload): void {
   side.className = "result-side";
   const win = outcome.kind === "win" && outcome.winner !== null;
   // A hand the player built is a hand they know: the panel leans away from it.
-  if (win && outcome.winner === onTable().seat) familiar.recordBuilt(outcome.patternId);
+  if (win && outcome.winner === onTable().seat && onTable().style === "western") familiar.recordBuilt(outcome.patternId);
 
   const head = document.createElement("p");
   head.className = "result-kicker";
@@ -164,7 +164,11 @@ function renderOutcome(outcome: OutcomePayload): void {
       );
     }
     if (outcome.tier && outcome.tier !== "calculate") line("Hand", `${outcome.tier} limit`);
-    if (outcome.points !== null) {
+    if (outcome.points !== null && onTable().style !== "western") {
+      // Singapore: the hand's tai, at most the cap; each seat's payment is in the rows below.
+      const raw = typeof outcome.details?.raw === "number" ? outcome.details.raw : outcome.points;
+      line("Tai", `${outcome.points}${raw > outcome.points ? ` (${raw}, capped at ${outcome.limit})` : ""}`);
+    } else if (outcome.points !== null) {
       const capped = outcome.raw !== null && outcome.raw > outcome.points;
       const each = paidSummary({ outcome, dealer: onTable().view.dealer, name: seatName });
       line("Paid", `${each ?? outcome.points.toLocaleString("en")}${capped ? ` (limit ${outcome.limit.toLocaleString("en")})` : ""}`);
@@ -234,6 +238,7 @@ function renderOutcome(outcome: OutcomePayload): void {
     name: seatName,
     fishing: onTable().view.fishing.map((entry) => entry.seat),
     cite: !companionRules(),
+    style: onTable().style,
   });
   const table = document.createElement("div");
   table.className = "result-scores";

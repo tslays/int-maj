@@ -87,6 +87,7 @@ function partial(payload: StatePayload, counts: SeatCounts, total: number): Stat
     // Bonus tiles are put out as the deal finishes.
     entry.flowers = [];
     entry.seasons = [];
+    if (entry.animals !== undefined) entry.animals = [];
   }
   const inOrder = [...payload.view.player.hand].sort((a, b) => tileOrder(a) - tileOrder(b));
   copy.view.player.hand = inOrder.slice(0, counts[payload.seat]);

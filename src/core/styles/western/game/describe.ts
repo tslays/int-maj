@@ -69,9 +69,12 @@ export function describeEvent(event: Event): string {
     case "WinDeclared":
       return (
         `${event.seat} wins ${event.selfDrawn ? "self-drawn" : `on ${event.from}'s discard`}` +
-        ` with ${event.patternId} (${event.tier}${event.points === null ? ", calculate" : ` ${event.points}`})`
+        (event.tier === null
+          ? ` with ${event.patternId} (${event.points} tai)` // a style scored in tai (Singapore) has no tier
+          : ` with ${event.patternId} (${event.tier}${event.points === null ? ", calculate" : ` ${event.points}`})`)
       );
     case "HandScored":
+      if (event.tier === null) return `  score: ${event.patternName} — ${event.points} tai`;
       return (
         `  score: ${event.patternName} — ${event.tier}` +
         (event.points === null ? " (calculate)" : ` ${event.points}`)

@@ -77,6 +77,8 @@ export async function refreshHints(force = false): Promise<void> {
   if (
     (!hintsOn && mine.length === 0) ||
     state.payload === null ||
+    // The closest hands are the Western catalogue's.
+    onTable().style !== "western" ||
     onTable().outcome !== null ||
     onTable().view.phase === "finished"
   ) {

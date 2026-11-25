@@ -271,6 +271,12 @@ export interface OutcomePayload {
   readonly unknown: number;
   /** This hand finished the North round, so it finished the game (R-032). */
   readonly gameOver: boolean;
+  /**
+   * The style's own account of the hand (`HandResult.details`): for
+   * Singapore the tai elements, the cap and who paid for all. Absent in a
+   * Western game.
+   */
+  readonly details?: Readonly<Record<string, unknown>>;
 }
 
 export interface PondEntry {
@@ -325,6 +331,8 @@ export interface TableSeat {
   readonly discards: readonly string[];
   readonly flowers: readonly string[];
   readonly seasons: readonly string[];
+  /** Animal tiles set out (Singapore only; absent in a Western game). */
+  readonly animals?: readonly string[];
 }
 
 export interface StatePayload {
@@ -520,6 +528,7 @@ function tableFor(state: GameState, view: GameView): TableSeat[] {
         discards: view.player.discards,
         flowers: view.player.flowers,
         seasons: view.player.seasons,
+        ...animalsOf(state, view.player.animals),
       };
     }
     const opponent = view.opponents.find((entry) => entry.seat === seat);
@@ -534,8 +543,14 @@ function tableFor(state: GameState, view: GameView): TableSeat[] {
       discards: opponent.discards,
       flowers: opponent.flowers,
       seasons: opponent.seasons,
+      ...animalsOf(state, opponent.animals),
     };
   });
+}
+
+/** A seat's animals, only in a style that has them: a Western payload stays as it was. */
+function animalsOf(state: GameState, animals: readonly string[] | undefined): { animals?: readonly string[] } {
+  return styleOf(state) === "western" ? {} : { animals: animals ?? [] };
 }
 
 function outcomeFor(session: WebSession, view: GameView): OutcomePayload | null {
@@ -551,6 +566,8 @@ function outcomeFor(session: WebSession, view: GameView): OutcomePayload | null 
   const totals = ledgerTotals(state);
 
   const isWinner = result.winner !== null && result.winner === view.seat;
+  // The catalogue and its book pages are Western; another style's hand names come from its own result.
+  const western = styleOf(state) === "western";
   let hand: readonly string[] | null = null;
   let melds: readonly MeldState[] | null = null;
   let arrangement: readonly (readonly string[])[] | null = null;
@@ -561,8 +578,8 @@ function outcomeFor(session: WebSession, view: GameView): OutcomePayload | null 
     const winnerIndex = state.players.findIndex((entry) => entry.seat === result.winner);
     const winner = state.players[winnerIndex];
     hand = winner === undefined ? null : [...winner.hand];
-    const pattern = PATTERN_BY_ID.get(result.patternId ?? "");
-    const winning = buildHand(state, result.winner, { selfDrawn: result.selfDrawn });
+    const pattern = western ? PATTERN_BY_ID.get(result.patternId ?? "") : undefined;
+    const winning = pattern === undefined ? null : buildHand(state, result.winner, { selfDrawn: result.selfDrawn });
     if (pattern !== undefined && winning !== null) {
       arrangement = arrangeConcealed(winning, pattern);
       // Never show a grouping that has lost a tile: the sheet falls back to a sorted row.
@@ -600,21 +617,24 @@ function outcomeFor(session: WebSession, view: GameView): OutcomePayload | null 
     melds,
     handCount,
     matches:
-      scored?.type === "HandScored"
+      western && scored?.type === "HandScored"
         ? scored.matches.map((id) => ({ id, name: PATTERN_NAMES.get(id) ?? id }))
         : [],
-    patternDescription: PATTERN_BY_ID.get(result.patternId ?? "")?.description ?? null,
-    patternPages: PATTERN_BY_ID.get(result.patternId ?? "")?.pages ?? null,
+    patternDescription: western ? (PATTERN_BY_ID.get(result.patternId ?? "")?.description ?? null) : null,
+    patternPages: western ? (PATTERN_BY_ID.get(result.patternId ?? "")?.pages ?? null) : null,
     ledger: state.ledger,
     fishing: state.ledger.filter((entry) => entry.reason.startsWith("fishing")),
     totals: totals.totals,
     unknown: totals.unknown,
+    ...(western || result.details === undefined ? {} : { details: result.details }),
   };
 }
 
 /** The complete browser-facing state: `viewFor` plus derived public tables. */
 export function statePayload(session: WebSession): StatePayload {
   const view = viewFor(session.state, session.seat);
+  // The wait panel and the fishing marks read the Western catalogue.
+  const western = styleOf(session.state) === "western";
   return {
     game: session.id,
     style: styleOf(session.state),
@@ -633,8 +653,8 @@ export function statePayload(session: WebSession): StatePayload {
       size: session.state.wall.tiles.length,
       draws: view.drawsLeft,
     },
-    checker: checkerFor(view.player, view.excludedHands),
-    fishingDiscards: fishingDiscards(session.state, session.seat),
+    checker: western ? checkerFor(view.player, view.excludedHands) : { size: null, errors: [] },
+    fishingDiscards: western ? fishingDiscards(session.state, session.seat) : [],
     outcome: outcomeFor(session, view),
     scoresBefore: session.handStart.scoresBefore,
     houseRules: houseRulesOf(session.state),

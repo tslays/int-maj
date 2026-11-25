@@ -3291,6 +3291,41 @@ button.start-card:active,
   gap: 10px;
   padding: 6px 10px 6px 6px;
 }
+.start-bots {
+  flex-wrap: wrap;
+}
+/* The rules a new game is dealt in: a second line across the bots card. */
+.start-rules {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0 2px 10px;
+  border-top: 1px solid rgba(233, 228, 214, 0.1);
+}
+.start-rules-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* Practice and the index of all hands are the Western catalogue's: not offered while Singapore is picked. */
+html[data-pick="singapore"] #start-practice,
+html[data-pick="singapore"] #start-hands {
+  display: none;
+}
+/* A Singapore game on the table: the Western panels (docs/APP.md, "Western panels") are not shown. */
+html[data-game="singapore"] #hints,
+html[data-game="singapore"] #index-open,
+html[data-game="singapore"] #closest,
+html[data-game="singapore"] #hand-detail,
+html[data-game="singapore"] #goulash,
+html[data-game="singapore"] #fish-note,
+html[data-game="singapore"] #tab-rules {
+  display: none !important;
+}
 .start-bots .start-go {
   flex: 1;
   min-width: 0;

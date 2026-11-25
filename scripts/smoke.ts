@@ -133,7 +133,7 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     // Every flower, season and meld tile is on it, each seat in its own row.
     for (const entry of payload.table) {
       const rel = (["E", "S", "W", "N"].indexOf(entry.seat) - ["E", "S", "W", "N"].indexOf(payload.seat) + 4) % 4;
-      const tiles = entry.flowers.length + entry.seasons.length + entry.melds.reduce((sum, meld) => sum + meld.tiles.length, 0);
+      const tiles = entry.flowers.length + entry.seasons.length + (entry.animals?.length ?? 0) + entry.melds.reduce((sum, meld) => sum + meld.tiles.length, 0);
       assert.equal(await page.locator(`.claims-row[data-rel="${rel}"] .chip`).count(), tiles, `seat ${entry.seat}: its claims`);
     }
     // A tap anywhere closes it.
@@ -1038,6 +1038,61 @@ async function startScreen(browser: Browser, origin: string, shots: string | nul
   console.log("  ok  the start screen and Practice work upright; it deals, continues, comes back from Main menu, and Practice runs all three drills");
 }
 
+/**
+ * A Singapore game from the start screen's Rules choice: the Western panels
+ * stay out of sight, the walls hold 148 tiles, play goes on and the scores
+ * count from 0. Rules back to Western brings Practice back.
+ */
+async function singaporeGame(browser: Browser, origin: string, shots: string | null): Promise<void> {
+  const errors: string[] = [];
+  // The animal tiles' faces come with the next change; until then a blank face stands in (the service
+  // worker is kept out, so the page's own requests reach the route).
+  const page = await openPage(browser, errors, { viewport: VIEWPORT, hasTouch: true, serviceWorkers: "block" });
+  await page.route(/\/assets\/faces\/[^/]+\/a[1-4]\.svg$/, (route) =>
+    route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"/>' }),
+  );
+  await page.addInitScript(() => {
+    localStorage.setItem("int-maj.pace", "faster");
+    localStorage.setItem("int-maj.opening", "off");
+  });
+  await page.goto(`${origin}/`);
+  await page.waitForSelector("#start", { state: "visible", timeout: READY_MS });
+  assert.equal(await page.getAttribute('#start-rules [data-rules="western"]', "aria-checked"), "true", "singapore: Western is the default");
+  await page.click('#start-rules [data-rules="singapore"]');
+  assert.equal(await page.getAttribute('#start-rules [data-rules="singapore"]', "aria-checked"), "true");
+  assert.match((await page.textContent("#start-kicker")) ?? "", /Singapore/, "singapore: the kicker names the rules");
+  assert.equal(await page.locator("#start-practice").isVisible(), false, "singapore: Practice is Western only");
+  assert.equal(await page.locator("#start-hands").isVisible(), false, "singapore: All hands is Western only");
+  if (shots !== null) await page.screenshot({ path: join(shots, "start-singapore.png") });
+  await page.click("#start-play");
+  await page.waitForSelector("#start", { state: "hidden", timeout: READY_MS });
+  let payload = await yourMove(page);
+  assert.equal(payload.style, "singapore", "singapore: the game is dealt in Singapore");
+  assert.equal(payload.wall.size, 148, "singapore: 148 tiles");
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.game), "singapore");
+  for (const id of ["#hints", "#index-open", "#closest", "#goulash"]) {
+    assert.equal(await page.locator(id).isVisible(), false, `singapore: ${id} is not shown`);
+  }
+  await assertDrawn(page, "singapore-table", shots);
+  // A few decisions, as the Western walk-through plays (a whole hand is the table API test's): the scores count from 0.
+  for (let step = 0; step < 5 && payload.view.phase !== "finished"; step++) {
+    const actions = payload.legalActions;
+    const pick =
+      actions.find((action) => action.type === "Pass") ?? actions.find((action) => action.type === "Discard") ?? actions[0]!;
+    await page.evaluate((action) => window.mahjong!.act(action), pick);
+    payload = await yourMove(page);
+  }
+  assert.doesNotMatch((await page.textContent("body")) ?? "", /16,000/, "singapore: no Western starting score");
+
+  await page.click("#options");
+  await page.click("#main-menu");
+  await page.waitForSelector("#start", { state: "visible", timeout: READY_MS });
+  await page.click('#start-rules [data-rules="western"]');
+  assert.equal(await page.locator("#start-practice").isVisible(), true, "singapore: Western brings Practice back");
+  assert.deepEqual(errors, [], "singapore: no errors");
+  await page.context().close();
+}
+
 function option(argv: readonly string[], name: string): string | undefined {
   const index = argv.indexOf(name);
   return index >= 0 ? argv[index + 1] : undefined;
@@ -1051,6 +1106,7 @@ const PARTS = {
   play: [
     ["A game, as a player", playThrough],
     ["Auto zoom", (browser, origin) => autoZoomCheck(browser, origin)],
+    ["A Singapore game", singaporeGame],
   ],
   screens: [
     ["Loading", (browser, origin) => loadTiming(browser, origin)],

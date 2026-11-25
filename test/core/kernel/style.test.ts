@@ -12,15 +12,16 @@ import { DEFAULT_STYLE, isPlayableStyle, isStyleId, PLAYABLE_STYLES, STYLES, sty
 import { deserialize, newGame, serialize, type GameState, type NewGameOptions } from "../../../src/core/game/index.ts";
 
 describe("styles", () => {
-  it("knows Western and Singapore, and offers only Western to players yet", () => {
+  it("knows Western and Singapore, and offers both to players", () => {
     assert.deepEqual([...STYLES], ["western", "singapore"]);
     assert.equal(DEFAULT_STYLE, "western");
     assert.ok(isStyleId("western"));
     assert.ok(isStyleId("singapore"));
     for (const other of ["chinese", "", null, undefined, 1]) assert.ok(!isStyleId(other));
-    assert.deepEqual([...PLAYABLE_STYLES], ["western"]);
+    assert.deepEqual([...PLAYABLE_STYLES], ["western", "singapore"]);
     assert.ok(isPlayableStyle("western"));
-    assert.ok(!isPlayableStyle("singapore"));
+    assert.ok(isPlayableStyle("singapore"));
+    assert.ok(!isPlayableStyle("chinese"));
   });
 
   it("reads a game with no style field as Western, and leaves the field out", () => {
