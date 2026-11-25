@@ -13,9 +13,14 @@ name: labels
 # be read (no such line, or the template's line left unedited) does it fail.
 # A label added with this run's token starts no new run, which is why the
 # check itself passes once the label is on.
+#
+# Drafts are skipped (a skipped job counts as passing for a required check),
+# and the check runs when a draft is marked ready for review. Open a pull
+# request with its final description in the same call: one opened with a
+# placeholder body and edited seconds later shows a red check until the edit.
 on:
   pull_request:
-    types: [opened, reopened, synchronize, edited, labeled, unlabeled]
+    types: [opened, reopened, synchronize, edited, labeled, unlabeled, ready_for_review]
 
 permissions:
   pull-requests: write
@@ -27,6 +32,7 @@ concurrency:
 jobs:
   label:
     name: Release-notes label
+    if: github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
