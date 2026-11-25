@@ -47,10 +47,10 @@ asks the game's style for everything a rule family decides, through
 
 | Hook family | Hooks | Western | Singapore (rules/singapore/RULES.md) |
 |---|---|---|---|
-| Setup | `checkOptions`, `initialState`, `configureGame`, `tileSet`, `resetHand`, `afterDeal`, `beforeNextDeal` | limit, settlement level, Goulash flags; 144 tiles (136 tournament); a drawn hand repeats East once and starts a Goulash | 148 tiles with animals (S-001); house rules H-1-H-9 |
+| Setup | `checkOptions`, `initialState`, `configureGame`, `tileSet`, `resetHand`, `afterDeal`, `beforeNextDeal` | limit, settlement level, Goulash flags; 144 tiles (136 tournament); a drawn hand repeats East once and starts a Goulash | 148 tiles with animals (S-001); house rules H-3-H-9 |
 | Bonus tiles and kongs | `onBonusExposed(…, dealt)`, `onKong(…, kind, from)` | no-ops: paid at the end of the hand | instant payments: bites, flower sets, kongs, concealed (dealt) double (S-031-S-041) |
 | Claims and winning | `claimOptions`, `completesAsChow`, `winsOnDiscard`, `isWinningHand`, `waitsOf` | catalogue hands; chow from the right or to win | missed and sacred discards, Thirteen Wonders priority (S-026-S-028); minimum 1 tai (S-051) |
-| Settlement and progression | `finishWin`, `finishDrawn` (each sets `result.nextDealer`) | payments, fishing, settlement levels (R94) | tai to payment table, cap 5, shooter rule H-5, paying for all (S-100-S-114); a drawn hand passes the deal only after a kong (S-130) |
+| Settlement and progression | `finishWin`, `finishDrawn` (each sets `result.nextDealer`) | payments, fishing, settlement levels (R94) | tai to payment table, cap 5, shooter rule H-4, paying for all (S-100-S-114); a drawn hand passes the deal only after a kong (S-130) |
 | Extras | `afterDiscard`, `extraActions`, `applyExtra`, `viewExtras` | fishing (announce phase), Goulash (exchange phase), reshuffle, false Mah Jong | none planned |
 
 Rounds and the end of the game (`endsRound`, `endsGame`) stay in the kernel:
@@ -93,7 +93,7 @@ included.
 bites, flower sets and kongs (`payments.ts`, ledger kinds `singapore:*` with
 `during: true`), chow only from the left, missed and sacred discards barred to
 win or pong until the seat's own next turn, Thirteen Wonders ahead of a nearer
-winner (`play.ts`), tai with a minimum of 1 (H-7: 2) and a cap of 5 (H-8: 10) (`tai.ts`), the
+winner (`play.ts`), tai with a minimum of 1 (H-1: 2) and a cap of 5 (H-2: 10) (`tai.ts`), the
 payment table, the dealer keeping the deal on a win or a drawn hand without a
 kong. House rules H-1-H-9 ride in `styleOptions` (`options.ts`); the hand's
 own record (payments made, kongs, barred tiles) in `styleHand`
@@ -116,7 +116,7 @@ table, rooms and scenarios ask `styleFor(state).bot`; `npm run bot-duel --
 
 Not yet modelled: the paying-for-all cases measured in exposed tai, the
 hidden eighth flower (S-036), a Thirteen Wonders robbing a concealed kong,
-the Heavenly Hand, and the H-6 option to kong the last tile. Singapore is not
+the Heavenly Hand, and the H-8 option to kong the last tile. Singapore is not
 in `PLAYABLE_STYLES` until it has a bot and a table.
 
 **Adding a style:** add its id to `STYLES`, write its rule documents in
