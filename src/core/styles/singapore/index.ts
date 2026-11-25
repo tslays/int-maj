@@ -6,7 +6,7 @@
  *   - 148 tiles: the 144 of the Western set and four animals (S-001-S-006)
  *   - the last 15 tiles are never drawn (S-017)
  *   - bites, flower sets and kongs are paid at once (S-031-S-041)
- *   - tai, a minimum of 1 (H-7: 2) and a cap of 5 (H-8: 10); payment doubles with each tai
+ *   - tai, a minimum of 1 (H-1: 2) and a cap of 5 (H-2: 10); payment doubles with each tai
  *     (Part II)
  *
  *   - paying for all (包) on high-risk displays and fresh tiles (S-110-S-114)
@@ -15,7 +15,7 @@
  * Not yet modelled: the paying-for-all cases measured in exposed tai, the
  * hidden eighth flower (S-036, which needs a held bonus tile), a Thirteen
  * Wonders robbing a concealed kong (S-042), the Heavenly Hand (S-090), and
- * kongs on the last tile (the H-6 option).
+ * kongs on the last tile (the H-8 option).
  */
 
 import { animal, createTileSet } from "../../kernel/tiles.ts";

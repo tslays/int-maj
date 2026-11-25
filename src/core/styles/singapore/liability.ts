@@ -7,9 +7,9 @@
  *   - displays (S-111): two dragon sets and the third dragon; three wind sets
  *     and the fourth wind; three or four sets of one suit, or of honours, and
  *     a tile of it; three or four green sets and a green tile (when Pure Green
- *     is a hand, H-3); three or four terminal pongs and a terminal; three
+ *     is a hand, H-6); three or four terminal pongs and a terminal; three
  *     kongs and a fresh tile konged
- *   - the fresh-tile rules (S-113, H-4): with 5 or fewer tiles left, a fresh
+ *   - the fresh-tile rules (S-113, H-7): with 5 or fewer tiles left, a fresh
  *     discard won on; with 7 or fewer, a fresh discard konged (its kong
  *     payment, and the win on its replacement inside the 5-tile zone)
  * Not modelled: the cases measured in exposed tai (cap - 1, cap - 2).
@@ -58,7 +58,7 @@ export function completesDisplay(state: GameState, melds: readonly MeldState[], 
   return false;
 }
 
-/** S-114 (H-4): no copy of `tile` is visible, the copies in `except` aside. */
+/** S-114 (H-7): no copy of `tile` is visible, the copies in `except` aside. */
 export function isFresh(state: GameState, tile: string, exceptMeldOf?: Seat): boolean {
   const options = optionsOf(state);
   let seen = 0;

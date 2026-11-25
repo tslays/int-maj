@@ -7,21 +7,21 @@
 import type { GameState } from "../../kernel/game/state.ts";
 
 export interface SingaporeOptions {
-  /** H-1, S-033: instant-payment scale. */
+  /** H-3, S-033: instant-payment scale. */
   readonly scale: "standard" | "half";
-  /** H-2, S-098: the Fully Concealed Hand scores 1 tai. */
+  /** H-5, S-098: the Fully Concealed Hand scores 1 tai. */
   readonly fullyConcealed: boolean;
-  /** H-3, S-084: Pure Green Suit is 4 tai, the limit, or no special hand. */
+  /** H-6, S-084: Pure Green Suit is 4 tai, the limit, or no special hand. */
   readonly pureGreen: "four" | "limit" | "none";
-  /** H-4, S-114: what a fresh tile is. */
+  /** H-7, S-114: what a fresh tile is. */
   readonly freshTile: "unseen" | "undiscarded" | "not-in-pool";
-  /** H-5, S-103: who pays a discard win. */
+  /** H-4, S-103: who pays a discard win. */
   readonly whoPays: "all" | "shooter";
-  /** H-6, S-131: the last available tile can only win, or may also be konged. */
+  /** H-8, S-131: the last available tile can only win, or may also be konged. */
   readonly lastTile: "win-only" | "kong";
-  /** H-7, S-051: the minimum tai a hand needs to be declared. */
+  /** H-1, S-051: the minimum tai a hand needs to be declared. */
   readonly minTai: 1 | 2;
-  /** H-8, S-100: the cap on tai ("the limit"); a limit hand scores it. */
+  /** H-2, S-100: the cap on tai ("the limit"); a limit hand scores it. */
   readonly limit: 5 | 10;
   /**
    * H-9, S-054: showing the tiles after an early declaration. The engine
@@ -66,7 +66,7 @@ export function checkSingaporeOptions(raw: Readonly<Record<string, unknown>> | u
   }
 }
 
-/** S-100 (H-8): the cap on tai for this game. */
+/** S-100 (H-2): the cap on tai for this game. */
 export function capOf(state: Pick<GameState, "styleOptions">): number {
   return optionsOf(state).limit;
 }

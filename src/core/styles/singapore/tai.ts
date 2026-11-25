@@ -3,7 +3,7 @@
  *
  * A winning hand is four sets and a pair (or Thirteen Wonders), with at least
  * 1 tai from bonus tiles, sets or the hand itself (S-050-S-052). Its tai are
- * added and capped at 5, or 10 under H-8 (S-053, S-100). The tai for how the hand was won
+ * added and capped at 5, or 10 under H-2 (S-053, S-100). The tai for how the hand was won
  * (S-094-S-099) count only on top of that minimum.
  */
 
@@ -19,14 +19,14 @@ import {
 import { capOf, optionsOf } from "./options.ts";
 import { handOf } from "./hand-state.ts";
 
-/** The default cap: a hand scoring more scores 5 (S-100). H-8 makes it 10: see `capOf`. */
+/** The default cap: a hand scoring more scores 5 (S-100). H-2 makes it 10: see `capOf`. */
 export const TAI_CAP = 5;
 
 export interface TaiElement {
   /** Stable id, e.g. `sequence`, `dragon-pong`, `animal`. */
   readonly id: string;
   readonly name: string;
-  /** Tai for this element; a limit hand is `TAI_CAP` (the cap, `capOf`, under H-8). */
+  /** Tai for this element; a limit hand is `TAI_CAP` (the cap, `capOf`, under H-2). */
   readonly tai: number;
   /** A hand that scores the limit by itself. */
   readonly limit?: true;
@@ -39,7 +39,7 @@ export interface TaiElement {
 export interface TaiScore {
   /** Tai from bonus tiles, sets and the hand: must be at least 1 to win. */
   readonly base: number;
-  /** All tai, capped at `TAI_CAP` (the cap, `capOf`, under H-8). */
+  /** All tai, capped at `TAI_CAP` (the cap, `capOf`, under H-2). */
   readonly tai: number;
   /** Before the cap. */
   readonly raw: number;
@@ -334,7 +334,7 @@ function named(elements: readonly TaiElement[]): { id: string; name: string } {
 
 /**
  * The best reading of the seat's tiles as a win, or null when they are not a
- * winning hand (not four sets and a pair, or below the minimum tai: 1, or 2 under H-7).
+ * winning hand (not four sets and a pair, or below the minimum tai: 1, or 2 under H-1).
  */
 export function scoreWin(state: GameState, seat: Seat, context: WinContext): TaiScore | null {
   const player = playerOf(state, seat);

@@ -41,7 +41,7 @@ function bonusEvents(state: GameState, seat: Seat): BonusEvent[] {
   return out;
 }
 
-/** S-033 amounts per paying player; H-1 halves them. */
+/** S-033 amounts per paying player; H-3 halves them. */
 function amount(state: GameState, standard: number): number {
   return optionsOf(state).scale === "half" ? standard / 2 : standard;
 }

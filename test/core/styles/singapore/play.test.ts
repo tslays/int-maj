@@ -50,7 +50,7 @@ describe("Singapore instant payments (S-031-S-041)", () => {
     assert.deepEqual(paid(later).map((entry) => entry.points), [2, 2, 2]);
   });
 
-  it("pays each event once, all four animals on top of both bites, and halves under H-1", () => {
+  it("pays each event once, all four animals on top of both bites, and halves under H-3", () => {
     const draft = draftOf(board({ S: { animals: "a1 a2 a3 a4" } }));
     for (const tile of ["a1", "a2", "a3", "a4"]) onBonusExposed(draft, "S", tile, false, noEmit);
     onBonusExposed(draft, "S", "a4", false, noEmit);
@@ -118,7 +118,7 @@ describe("Singapore settlement (S-101-S-103, S-121, S-130)", () => {
     assert.equal((draft.result!.details as { tai: number }).tai, 4);
   });
 
-  it("the shooter pays for all under H-5", () => {
+  it("the shooter pays for all under H-4", () => {
     const draft = draftOf(board(winner, { styleOptions: { whoPays: "shooter" } }));
     finishWin(draft, "E", "S", false, "b1", noEmit);
     assert.deepEqual(paid(draft).map((entry) => [entry.from, entry.points]), [["S", 32]]);
