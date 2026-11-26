@@ -57,8 +57,8 @@ describe("the landing page", () => {
   });
 
   describe("the Singapore rule sheet", () => {
-    it("is one PDF in site/rules/, its file name ending in its version", async () => {
-      const files = readdirSync(new URL("../../site/rules/", import.meta.url));
+    it("is one PDF in site/booklet/, its file name ending in its version", async () => {
+      const files = readdirSync(new URL("../../site/booklet/", import.meta.url));
       assert.deepEqual(files.filter((name) => name.endsWith(".pdf")).length, 1, "publish a new version by replacing the old PDF");
       assert.match(files[0]!, /^Singapore-Mahjong-Common-Consensus-Rules-v\d+\.\d+\.pdf$/);
       const booklet = await newestBooklet();

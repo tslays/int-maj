@@ -14,7 +14,7 @@ Contact, including to ask for permission: int_maj@icloud.com.
 
 ## The Singapore rule sheet
 
-`site/rules/` holds int-maj's own booklet of the Singapore consensus rules
+`site/booklet/` holds int-maj's own booklet of the Singapore consensus rules
 (*Singapore Mahjong: Common Consensus Rules*), © int-maj, licensed under
 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Its tile
 pictures are not covered by that licence: the Riichi faces are CC0 and the

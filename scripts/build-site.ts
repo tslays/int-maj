@@ -10,7 +10,7 @@
  * (with their licence notes) so the page and the game look the same without
  * keeping a second copy in the repository.
  *
- * The Singapore rule sheet is the newest `site/rules/*-vN.N.pdf`. The build
+ * The Singapore rule sheet is the newest `site/booklet/*-vN.N.pdf`. The build
  * gives it one stable link, `/singapore-rules` (a redirect in `_redirects`),
  * and fills its version and size into the page's `{{booklet-...}}` marks, so
  * publishing a new version is only: add the new PDF, delete the old one.
@@ -43,7 +43,7 @@ export const BORROWED = [
 export const BOOKLET_LINK = "/singapore-rules";
 
 export interface Booklet {
-  /** The published path, `rules/<name>-vN.N.pdf`. */
+  /** The published path, `booklet/<name>-vN.N.pdf`. */
   readonly path: string;
   /** `1.4` */
   readonly version: string;
@@ -51,10 +51,10 @@ export interface Booklet {
   readonly size: string;
 }
 
-/** The newest rule sheet in `site/rules/` (by the version its file name ends in), or null if there is none. */
+/** The newest rule sheet in `site/booklet/` (by the version its file name ends in), or null if there is none. */
 export async function newestBooklet(root: string = SITE): Promise<Booklet | null> {
   let best: { name: string; major: number; minor: number } | null = null;
-  const dir = join(root, "rules");
+  const dir = join(root, "booklet");
   const names = await readdir(dir).catch(() => [] as string[]);
   for (const name of names) {
     const match = /-v(\d+)\.(\d+)\.pdf$/.exec(name);
@@ -65,7 +65,7 @@ export async function newestBooklet(root: string = SITE): Promise<Booklet | null
   }
   if (best === null) return null;
   const bytes = (await stat(join(dir, best.name))).size;
-  return { path: `rules/${best.name}`, version: `${best.major}.${best.minor}`, size: `${(bytes / 1e6).toFixed(1)} MB` };
+  return { path: `booklet/${best.name}`, version: `${best.major}.${best.minor}`, size: `${(bytes / 1e6).toFixed(1)} MB` };
 }
 
 function parseOut(argv: readonly string[]): string {
@@ -108,7 +108,7 @@ async function publishBooklet(outDir: string, written: string[]): Promise<void> 
   const html = await readFile(page, "utf8");
   const booklet = await newestBooklet();
   if (booklet === null) {
-    if (/\{\{booklet-/.test(html)) throw new Error("index.html names the rule sheet, but site/rules/ has no PDF ending in -vN.N.pdf");
+    if (/\{\{booklet-/.test(html)) throw new Error("index.html names the rule sheet, but site/booklet/ has no PDF ending in -vN.N.pdf");
     return;
   }
   await writeFile(page, html.replaceAll("{{booklet-version}}", booklet.version).replaceAll("{{booklet-size}}", booklet.size));

@@ -161,13 +161,13 @@ deleting branches or history, changing the Cloudflare token or secrets).
   `https://pr-<number>-www.mah-jong.workers.dev`, shown in the same run summary. Cloudflare uploads versions only to a Worker that exists, so there is no
   landing page preview until the first `Deploy landing page (www)` run on `main`
   has created `www`; until then the summary says so and the job stays green.
-  **The Singapore rule sheet** is the one PDF in `site/rules/`, named after its
+  **The Singapore rule sheet** is the one PDF in `site/booklet/`, named after its
   version (`...-v1.4.pdf`). The build gives it one stable link,
   `https://www.mah-jong.workers.dev/singapore-rules` (a redirect to the newest
   PDF), and fills its version and size into the page, so players are given that
   link once and never a file. To publish a new version: print it in the private
   `tslays/int-maj-rules` (`rules/singapore/README.md`, "Publishing the booklet"),
-  put the new PDF in `site/rules/`, delete the old one, and open a pull request
+  put the new PDF in `site/booklet/`, delete the old one, and open a pull request
   (label `internal`). `test/site/site.test.ts` fails if there is more than one PDF
   or the link would not resolve.
 - One build per run: the `Tests and build` job type-checks, tests, builds
