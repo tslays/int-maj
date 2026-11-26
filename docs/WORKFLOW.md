@@ -117,6 +117,24 @@ it is given (`claude/...`), so delivery is a pull request:
      show it as the stable latest release. The 300-hand soak only runs
      nightly: after a large engine change, run it by hand (Actions › test ›
      Run workflow on `main`) before tagging.
+   - **Singapore alpha (sg-alpha, until the public launch):** the
+     closed-group flow is back, for the Singapore alpha group only
+     (docs/SG-ALPHA.md). They play on int-dev, so there is no tag: when the
+     owner asks, `/release` (`.claude/skills/release/SKILL.md`) checks `main`
+     (`npm run release-prep -- --alpha`), writes the `## sg-alpha.N` section
+     of `docs/alpha/RELEASES.md` and the round's guide in
+     `docs/alpha/TESTING.md`, regenerates the tester page
+     https://www.mah-jong.workers.dev/alpha (`npm run tester-guide`, which
+     also writes the WhatsApp messages to `dist/alpha/`) and opens it as a
+     docs pull request. Once it merges, int-dev's label reads `sg-alpha.N`
+     (`sg-alpha.N+` after later merges), and the session hands the owner the
+     WhatsApp message. Western releases on `int` stay tag-only.
+   - **Keep `main` tester-safe during the alpha:** int-dev is a tester site
+     while the alpha runs, and every green merge reaches the testers within
+     minutes. A visual pull request merges only once the owner has looked
+     at its preview (the rule above), and nothing half-finished merges
+     unless no player can reach it. If a merge breaks int-dev, roll it back
+     (see "Rolling back") and fix forward.
 4. Waiting for green by hand: `Tests and build` red means reproduce, fix, push
    again; never skip or disable a test to get green. Green and no unresolved
    review comments: squash-merge into `main` (one commit per pull request; no
@@ -232,6 +250,13 @@ Rollback on the previous version (or `npx wrangler@4.158.0 rollback` with the
 token). That brings back the earlier build without CI; the next tag or run by
 hand deploys over it as usual. The rooms Worker (`int-rooms`) is separate: roll it back too
 only if the bad release changed it.
+
+**int-dev (the Singapore alpha site):** Cloudflare › Workers & Pages ›
+`int-dev` › Deployments › Rollback on the last good version brings it back at
+once. The next green merge to `main` deploys over it, so fix forward with a
+pull request (or revert the bad one) before anything else merges. Its rooms
+Worker (`int-rooms-dev`) rolls back the same way, only if the bad merge
+changed it.
 
 ## What is not in the repository
 

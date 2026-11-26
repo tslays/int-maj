@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { parseLog, resolveTag, versionLabel } from "../../scripts/release-prep.ts";
+import { nextAlpha, parseLog, resolveTag, versionLabel } from "../../scripts/release-prep.ts";
 
 describe("release-prep", () => {
   it("counts on in the stage of the last tag", () => {
@@ -42,5 +42,12 @@ describe("release-prep", () => {
       { hash: "e5fdf93", subject: "Show real groups", pr: 160 },
       { hash: "abc1234", subject: "A direct commit", pr: null },
     ]);
+  });
+
+  it("counts the Singapore alpha on from the newest release", () => {
+    assert.equal(nextAlpha(null), "sg-alpha.1");
+    assert.equal(nextAlpha("sg-alpha.1"), "sg-alpha.2");
+    assert.equal(nextAlpha("sg-alpha.12"), "sg-alpha.13");
+    assert.throws(() => nextAlpha("beta.2"), /not an alpha/);
   });
 });
