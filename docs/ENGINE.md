@@ -95,8 +95,7 @@ bites, flower sets and kongs (`payments.ts`, ledger kinds `singapore:*` with
 win or pong until the seat's own next turn, Thirteen Wonders ahead of a nearer
 winner (`play.ts`), tai with a minimum of 1 (H-1: 2) and a cap of 5 (H-2: 10) (`tai.ts`), the
 payment table, the dealer keeping the deal on a win or a drawn hand without a
-kong. House rules H-1-H-9 and the starting stack (S-104, `stack`: only a
-starting balance for the scores, no effect on play) ride in `styleOptions`
+kong. House rules H-1-H-9 ride in `styleOptions`
 (`options.ts`); the hand's
 own record (payments made, kongs, barred tiles) in `styleHand`
 (`hand-state.ts`). A win's tai breakdown is `HandResult.details`.

@@ -44,7 +44,7 @@ export interface RoomSettings {
   /** The style the room plays; absent means Western. Set before the deal. */
   readonly style?: StyleId;
   /**
-   * The style's own house rules (Singapore's minimum tai, cap and stack),
+   * The style's own house rules (Singapore's minimum tai, cap and payment scale),
    * from the phone that starts the game; absent means the style's defaults.
    * Set before the deal.
    */

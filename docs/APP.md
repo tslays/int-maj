@@ -556,7 +556,7 @@ the `bonus` sparkle; one that completes a bite is celebrated with the bite.
 None of it plays on an undo or a resumed hand. Review boards `/?state=sgbite`
 (your draw completes a bite) and `/?state=sgkong`. Scores
 start at 200 units a seat (S-104: two 50s, five 10s, six 5s and twenty 1s), not the Western 16,000;
-the engine and saved games hold only the units won or lost, and `startingPoints` in `sticks.ts` adds the stack. The walls are 19, 18, 19 and 18 stacks from
+the engine and saved games hold only the units won or lost, and `startingPoints` in `sticks.ts` adds the 200. The walls are 19, 18, 19 and 18 stacks from
 the dealer (S-013, `wallStacksFor` in `layout.ts`), 148 tiles. East throws three dice
 for the break, counted round from the dealer as in the Western game, and the
 wall breaks between two stacks with nothing lifted (S-014, `breakStyle`): the
@@ -701,17 +701,18 @@ beside them.
   The Rules tab shows one style's house rules (`rulesStyle()` in `options.ts`):
   the style of the game on the table, or over the start screen the style
   picked there. Singapore's are the minimum tai (H-1: 1 or 2), the tai limit
-  (H-2: 5 or 10) and the starting stack (S-104: 200, 500, 1,000 or 2,000
-  units), defaults from the club booklet v1.4 (1, 5, 200). They are kept on
+  (H-2: 5 or 10) and the instant-payment scale (H-3: standard or half),
+  defaults from the club booklet v1.4 (1, 5, standard). They are kept on
   the device (`int-maj:sg-house-rules`, `app/src/sg-rules.ts`) and sent as
   `styleOptions` with a Singapore `/api/new`, and in a room by the phone that
   starts the game (with its Western house rules, in the `configure` before
-  `start`); `Style.checkOptions` refuses a value Singapore does not offer.
+  `start`); `Style.checkOptions` refuses a value Singapore does not offer (it ignores the retired `stack` option).
   A Singapore game keeps them for all its hands and its saved game
   (`SessionSnapshot.styleOptions`), so a change shows "Changes start with the
   next new game" while a Singapore game dealt with others is on the table.
-  The scores add the game's stack (`startingPoints(style, stack)`); the other
-  Singapore house rules (H-3 to H-9) stay at their defaults for now.
+  The scores add the style's fixed starting stack (`startingPoints(style)`: 200 u in
+  Singapore, S-104, not a house rule); the other Singapore house rules (H-4 to H-9)
+  stay at their defaults for now.
   Every payload carries the rules in force (`houseRules`), `/api/house-rules`
   names the hands each hand set leaves out and counts the hands it keeps (as
   the hand index counts them), and a problem report carries the rules so it
@@ -810,7 +811,7 @@ beside them.
 
   A game in another style than Western swaps the Goulash and House rules
   lines for `Style: Singapore` and `House rules: scale standard, ...,
-  earlyDeclaration hidden, stack 200` (every Singapore house rule in force, H-1 to H-9 and the stack,
+  earlyDeclaration hidden` (every Singapore house rule in force, H-1 to H-9,
   by its `SingaporeOptions` key), and leaves out Rules chosen (the Western
   Rules tab). Its replay block adds `"style":"singapore"` and, when the game
   was dealt with house rules other than the defaults, `"styleOptions"`; a

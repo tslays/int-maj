@@ -84,9 +84,7 @@ describe("Singapore's poker chips", () => {
       ],
     );
     assert.equal(startingPoints("singapore"), 200);
-    // A table that chose another stack (Settings, Rules) starts from it; the Western game has no such choice.
-    assert.equal(startingPoints("singapore", 1000), 1000);
-    assert.equal(startingPoints("western", 1000), 16000);
+    assert.equal(startingPoints("western"), 16000);
     // The biggest win (a limit self-draw, 96 u) still leaves the stack of every payer above zero.
     assert.ok(startingPoints("singapore") > 96);
   });

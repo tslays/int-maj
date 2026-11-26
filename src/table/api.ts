@@ -19,7 +19,7 @@
  *   POST /api/new             deal a game from `{ seed, houseRules, style, styleOptions }`;
  *                             `style` is optional (Western when absent);
  *                             `styleOptions` are that style's own house rules
- *                             (Singapore: `{ minTai, limit, stack }` and the rest)
+ *                             (Singapore: `{ minTai, limit, scale }` and the rest)
  *   POST /api/move            apply `{ game, action }`, return events as text
  *   POST /api/step            the next single bot decision, or `{ done }`;
  *                             `{ level }` (easy, medium, hard) sets how well
@@ -156,7 +156,7 @@ function optionalHouseRules(record: Record<string, unknown>): HouseRules | undef
   return { handSet, goulashNoHalfLimit, winNeedsFish };
 }
 
-/** `/api/new`'s `styleOptions`: the style's own house rules (Singapore's minimum tai, cap and stack), checked by the style. */
+/** `/api/new`'s `styleOptions`: the style's own house rules (Singapore's minimum tai, cap and payment scale), checked by the style. */
 function optionalStyleOptions(record: Record<string, unknown>, style: StyleId): StyleOptions | undefined {
   if (record.styleOptions === undefined) return undefined;
   const checked = checkStyleOptions(style, record.styleOptions);

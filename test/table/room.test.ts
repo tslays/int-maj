@@ -301,13 +301,13 @@ describe("Singapore rooms", () => {
     ok(room.join("Ann", "token-0"));
     const refused = (settings: object) => (room.configure(settings) as { error?: string }).error ?? "";
     assert.match(refused({ styleOptions: { limit: 7 } }), /limit cannot be 7/);
-    ok(room.configure({ styleOptions: { minTai: 2, limit: 10, stack: 2000 } }));
+    ok(room.configure({ styleOptions: { minTai: 2, limit: 10, scale: "half" } }));
     ok(room.start("sg-house-rules"));
-    assert.deepEqual(room.inspect()!.state.styleOptions, { minTai: 2, limit: 10, stack: 2000 });
-    assert.deepEqual(room.payloadFor("E").state!.view.styleOptions, { minTai: 2, limit: 10, stack: 2000 });
+    assert.deepEqual(room.inspect()!.state.styleOptions, { minTai: 2, limit: 10, scale: "half" });
+    assert.deepEqual(room.payloadFor("E").state!.view.styleOptions, { minTai: 2, limit: 10, scale: "half" });
     assert.match(refused({ styleOptions: { minTai: 1 } }), /before the deal/);
     const copy = ok(Room.restore(JSON.parse(JSON.stringify(room.snapshot()))));
-    assert.deepEqual(copy.inspect()!.state.styleOptions, { minTai: 2, limit: 10, stack: 2000 });
+    assert.deepEqual(copy.inspect()!.state.styleOptions, { minTai: 2, limit: 10, scale: "half" });
   });
 
   it("deals Western without the Singapore rules when the lobby changed its Rules back", () => {
