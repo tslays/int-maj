@@ -3,13 +3,17 @@
  * tile faces, copies of the game's own buttons, a sketch of the table) and a
  * line or two of text, in place of one long page. Built on first open.
  *
- * Rule statements here stay within `rules/RULES.md`: the aim is R-016 and
- * R-019 (*Illustrated* p. 5, p. 14, p. 62), the pair R-021 (p. 15). The
- * Singapore tab stays within `rules/singapore/RULES.md` at its default house
- * rules, in our own words: the aim S-050, S-051; tai S-060-S-064, S-100,
- * S-101; bonus tiles S-030, S-060, S-061; instant payments S-031-S-033,
- * S-040-S-042; missed discards S-027, S-028; paying for all S-110-S-113; the
- * dead wall S-017, S-130.
+ * Each style has its own guide (`guideTabsFor`), opened for the style in
+ * view; a player never reads one style's rules in the other's guide.
+ *
+ * The Western guide stays within `rules/RULES.md`: the aim is R-016 and R-019
+ * (*Illustrated* p. 5, p. 14, p. 62), the pair R-021 (p. 15), the deal R-101
+ * and the engine's next dealer (styles/western/game/settle.ts). The Singapore
+ * guide stays within `rules/singapore/RULES.md` at its default house rules,
+ * in our own words: the aim S-050, S-051; tai S-060-S-064, S-100, S-101;
+ * bonus tiles S-030, S-060, S-061; instant payments S-031-S-033, S-040-S-042;
+ * missed discards S-027, S-028; paying for all S-110-S-113; the dead wall
+ * S-017; the next dealer S-121, S-130.
  */
 
 import { tipsReset } from "./tips.ts";
@@ -192,7 +196,6 @@ const hasKeyboard = () => window.matchMedia("(any-hover: hover) and (any-pointer
 
 /* --------------------------------------------------------- the content */
 
-/** Each tab: its name and cards; each card: a title, its text, and a picture. */
 /** One card of the guide: its title, text and picture; `when` shows it only where it holds. */
 interface GuideCard {
   id?: string;
@@ -203,13 +206,155 @@ interface GuideCard {
   picture: () => Node;
 }
 
-const TABS: { name: string; intro?: string; cards: GuideCard[] }[] = [
+/** One tab: its name, an optional line above its cards, and the cards. */
+interface GuideTab {
+  name: string;
+  intro?: string;
+  cards: GuideCard[];
+}
+
+/* Cards both styles share, word for word. */
+
+const SETS: GuideCard = {
+  title: "The sets",
+  text: "A pung is three alike, a kong four alike, a chow a run of three in one suit.",
+  picture: () =>
+    tiles(
+      [
+        ["o5", "o5", "o5"],
+        ["b7", "b7", "b7", "b7"],
+        ["c3", "c4", "c5"],
+      ],
+      ["pung", "kong", "chow"],
+    ),
+};
+
+const TABLE: GuideCard = {
+  title: "The table",
+  text: "You sit at the bottom, three bots round the table. The middle panel shows the hand, the tiles left and every score; the dealer's wind is coral.",
+  picture: tableSketch,
+};
+
+const TURN: GuideCard = {
+  title: "A turn",
+  text: "The game draws your tile for you; then you throw one away. Anything you have no choice in happens by itself.",
+  picture: () =>
+    row(
+      icon('<rect x="6" y="10" width="14" height="20" rx="2"/><path d="M24 20h14M33 15l5 5-5 5"/><rect x="28" y="30" width="14" height="14" rx="2" opacity=".5"/>'),
+      el("span", "guide-step", "draw · throw"),
+    ),
+};
+
+const YOUR_TURN: GuideTab = {
+  name: "Your turn",
+  cards: [
+    {
+      title: "Throw a tile",
+      text: "Tap a tile to lift it, tap again to throw it. Or hold it and swipe up. With a mouse, one click throws.",
+      picture: throwPicture,
+    },
+    {
+      title: "Arrange your hand",
+      text: "Drag a tile sideways, any time. That turns Sort off until you tap Sort again.",
+      picture: () => row(icon('<path d="M8 24h32M14 18l-6 6 6 6M34 18l6 6-6 6"/>'), ghost("Sort", true)),
+    },
+    {
+      title: "Study the discards",
+      text: "Tap the middle of the table to see every seat's discards large. Tap again to go back.",
+      picture: () => icon('<circle cx="21" cy="21" r="11"/><path d="M29 29l11 11"/><path d="M17 21h8M21 17v8"/>'),
+    },
+    {
+      id: "keyboard",
+      title: "With a keyboard",
+      text: KEY_NOTES.join(" "),
+      picture: keyTable,
+      wide: true,
+      when: hasKeyboard,
+    },
+  ],
+};
+
+const CALLS_INTRO = "Buttons appear above your hand, with a chime, only when you have a choice.";
+
+const TAKE: GuideCard = {
+  title: "Take a discard",
+  text: "Each button shows the set the tile just thrown would make. When it fits more than one run, each run has its own Chow button.",
+  picture: () => row(act("Pung", "claim", ["o4", "o4", "o4"]), act("Chow", "claim", ["o2", "o3", "o4"]), act("Chow", "claim", ["o3", "o4", "o5"])),
+};
+
+const LET_GO: GuideCard = {
+  title: "Let it go",
+  text: "Pass lets the tile go by. Turn Calls off in the menu and you are only asked about Mah Jong.",
+  picture: () => row(act("Pass", "pass"), ghost("Calls", false)),
+};
+
+const MAH_JONG: GuideCard = {
+  title: "Mah Jong",
+  text: "Your hand is complete: declare the win, from the wall or on a discard.",
+  picture: () => act("Mah Jong", "win"),
+};
+
+const FRIENDS: GuideCard = {
+  title: "Play with friends",
+  text: "Start a room and share its code or link; up to four people, each on their own phone. Bots play the empty seats.",
+  picture: () => row(act("New room", "win"), el("span", "guide-search", "Code")),
+};
+
+const TABLE_SETTINGS: GuideCard = {
+  title: "Table settings",
+  text: "Settings, Table: sound, tile numbers, large discards, and discards in Rows or a Pile. Game: pace, animations and the bots' level.",
+  picture: () => row(ghost("Rows", true), ghost("Pile")),
+};
+
+const LOOK: GuideCard = {
+  title: "Style",
+  text: "Settings, Style: a theme (Modern, Midnight, Sakura, Casino) or your own felt, tiles and colours.",
+  picture: () => row(ghost("Modern", true), ghost("Midnight"), ghost("Sakura")),
+};
+
+const SAVING: GuideCard = {
+  title: "Saving",
+  text: "The game saves after every move, on this device only, and picks up where you left off.",
+  picture: () => icon('<path d="M10 8h22l6 6v26H10z"/><path d="M16 8v10h14V8M16 40V28h16v12"/>'),
+};
+
+const PHONE: GuideCard = {
+  title: "On your phone",
+  text: "Play with the phone on its side. Add it to the home screen and it runs full screen and offline.",
+  picture: () => icon('<rect x="6" y="14" width="36" height="20" rx="4"/><path d="M36 21v6"/>'),
+};
+
+const REPORT: GuideCard = {
+  title: "Report a problem",
+  text: "Settings, More, Report a problem: add a line if you like and Send. No name or account.",
+  picture: () => icon('<path d="M10 10h28v20H22l-8 7v-7h-4z"/><path d="M24 15v7M24 26v.5"/>'),
+};
+
+const TIPS: GuideCard = {
+  title: "First-game tips",
+  text: "Short tips pop up the first time something new happens at the table.",
+  picture: () => {
+    const button = el("button", "ghost guide-tips", undefined);
+    button.type = "button";
+    button.append(el("span", "", "Show tips again"));
+    button.addEventListener("click", () => {
+      tipsReset();
+      button.firstElementChild!.textContent = "Tips are back";
+      button.disabled = true;
+    });
+    return button;
+  },
+};
+
+/* --------------------------------------------------------- Western */
+
+const WESTERN_TABS: GuideTab[] = [
   {
     name: "Basics",
     cards: [
       {
         title: "The aim",
-        text: "Be first to complete a hand of 14 tiles: four sets and a pair, or one of the special hands. In an ordinary hand the suit tiles are all one suit; winds and dragons may join, and only one set may be a chow.",
+        text: "Be first to complete 14 tiles: four sets and a pair, or a special hand. In an ordinary hand the suit tiles are all one suit; winds and dragons may join, and only one set may be a chow.",
         picture: () =>
           tiles(
             [
@@ -223,79 +368,23 @@ const TABS: { name: string; intro?: string; cards: GuideCard[] }[] = [
           ),
         wide: true,
       },
+      SETS,
+      TABLE,
+      TURN,
       {
-        title: "The sets",
-        text: "A pung is three alike, a kong four alike, a chow a run of three in one suit.",
-        picture: () =>
-          tiles(
-            [
-              ["o5", "o5", "o5"],
-              ["b7", "b7", "b7", "b7"],
-              ["c3", "c4", "c5"],
-            ],
-            ["pung", "kong", "chow"],
-          ),
-      },
-      {
-        title: "The table",
-        text: "You sit at the bottom, three bots round the table. The middle panel shows the hand, the tiles left in the wall and every score; the dealer's wind is coral.",
-        picture: tableSketch,
-      },
-      {
-        title: "A turn",
-        text: "The game draws your tile for you; then you throw one away. Everything you have no choice in happens by itself.",
-        picture: () =>
-          row(
-            icon(
-              '<rect x="6" y="10" width="14" height="20" rx="2"/><path d="M24 20h14M33 15l5 5-5 5"/><rect x="28" y="30" width="14" height="14" rx="2" opacity=".5"/>',
-            ),
-            el("span", "guide-step", "draw · throw"),
-          ),
+        title: "Who deals next",
+        text: "East keeps the deal after winning. A drawn hand is dealt again by East once; otherwise the deal and the winds move on to the next seat.",
+        picture: () => row(el("span", "guide-step", "East → South → West → North")),
       },
     ],
   },
-  {
-    name: "Your turn",
-    cards: [
-      {
-        title: "Throw a tile",
-        text: "Tap a tile to lift it, tap it again to throw it. Or hold it and swipe up; slide back down to cancel. With a mouse, one click throws.",
-        picture: throwPicture,
-      },
-      {
-        title: "Arrange your hand",
-        text: "Drag a tile sideways, any time. That turns Sort off, and it stays off, in later hands too, until you tap Sort to put the hand back in order.",
-        picture: () => row(icon('<path d="M8 24h32M14 18l-6 6 6 6M34 18l6 6-6 6"/>'), ghost("Sort", true)),
-      },
-      {
-        title: "Study the discards",
-        text: "Tap the middle of the table to see every seat's discards large, from above. Tap again to go back. The newest discard rests on a light plate.",
-        picture: () => icon('<circle cx="21" cy="21" r="11"/><path d="M29 29l11 11"/><path d="M17 21h8M21 17v8"/>'),
-      },
-      {
-        id: "keyboard",
-        title: "With a keyboard",
-        text: KEY_NOTES.join(" "),
-        picture: keyTable,
-        wide: true,
-        when: hasKeyboard,
-      },
-    ],
-  },
+  YOUR_TURN,
   {
     name: "Calls",
-    intro: "Buttons appear above your hand, with a chime, only when you have a choice.",
+    intro: CALLS_INTRO,
     cards: [
-      {
-        title: "Take a discard",
-        text: "Each button shows the set the tile just thrown would make. Pung or Chow takes it; when it fits more than one run, each run has its own Chow button.",
-        picture: () => row(act("Pung", "claim", ["o4", "o4", "o4"]), act("Chow", "claim", ["o2", "o3", "o4"]), act("Chow", "claim", ["o3", "o4", "o5"])),
-      },
-      {
-        title: "Let it go",
-        text: "Pass lets the tile go by. Turn Calls off in the menu and you are only asked about Mah Jong.",
-        picture: () => row(act("Pass", "pass"), ghost("Calls", false)),
-      },
+      TAKE,
+      LET_GO,
       {
         title: "Kong",
         text: "Four alike in your hand, or the fourth tile to a pung you have shown: declare a kong.",
@@ -303,23 +392,19 @@ const TABS: { name: string; intro?: string; cards: GuideCard[] }[] = [
       },
       {
         title: "Fishing",
-        text: "One tile from winning: announce it, or keep it to yourself. The tiles shown are the ones you wait on. A seat that announced shows a small fish on the middle console; it comes down if a throw leaves the hand waiting on nothing. With the house rule Announce fishing to win, only an announced hand may go out. With Hints on, a small fish above a hand tile on your turn means throwing it leaves you fishing; lift it to see the hand's name.",
+        text: "One tile from winning: announce it, or keep it quiet. The tiles shown are the ones you wait on; an announced seat shows a small fish. With Hints on, a fish above a tile means throwing it leaves you fishing.",
         picture: () => row(act("Fishing", "claim", ["c3", "c6"]), act("Don't announce", "pass")),
       },
-      {
-        title: "Mah Jong",
-        text: "Your hand is complete: declare the win, from the wall or on a discard.",
-        picture: () => act("Mah Jong", "win"),
-      },
+      MAH_JONG,
       {
         title: "A Goulash",
-        text: "A redeal with a pass: the table shows GOULASH, and NO HALF LIMIT while those hands are barred. A chow cannot win there in Ordinary or Purity.",
+        text: "A redeal with a pass of three tiles: tap three, then confirm. The tiles you receive are marked in teal; the table shows GOULASH.",
         picture: () => act("Pass 3 tiles", "claim"),
       },
       {
-        title: "Now and then",
-        text: "Reshuffle: on your first turn, ask for a new deal when it gives you nothing to build on. Pass 3 tiles: in a Goulash (above), tap three tiles to pass on, then confirm; drag sideways to arrange the hand meanwhile. The tiles you receive are marked in teal.",
-        picture: () => row(act("Reshuffle", "pass"), act("Pass 3 tiles", "claim")),
+        title: "Reshuffle",
+        text: "On your first turn, ask for a new deal when it gives you nothing to build on.",
+        picture: () => act("Reshuffle", "pass"),
       },
     ],
   },
@@ -328,53 +413,80 @@ const TABS: { name: string; intro?: string; cards: GuideCard[] }[] = [
     cards: [
       {
         title: "Closest hands",
-        text: "Top right: the hands your tiles could build, likeliest first, often ones you would not have thought of. Tap one for its sheet; the pin keeps it in the panel. Hints in the menu shows or hides it.",
+        text: "Top right: the hands your tiles could build, likeliest first. Tap one for its sheet; Hints in the menu shows or hides the panel.",
         picture: closestPicture,
       },
       {
         title: "The ring",
-        text: "How likely you are to build that hand by playing only for it until the wall runs out. Worked out from what you can see, by playing the hand out up to two thousand times. Another player going out first is not counted.",
+        text: "How likely you are to build that hand, playing only for it until the wall runs out, from what you can see.",
         picture: bandsPicture,
       },
       {
         title: "Arrows and gone tiles",
-        text: "An arrow: the hand moved a band since your last move. If every copy of a tile it needs is in sight, the panel shows its nearest version still open; the sheet says why. Out of reach: more than six tiles away, or no longer possible.",
-        picture: () => row(el("span", "guide-arrow guide-up", "\u25b2"), el("span", "guide-arrow guide-down", "\u25bc")),
+        text: "An arrow: the hand moved a band since your last move. When a tile it needs is all gone, the panel shows the nearest version still open.",
+        picture: () => row(el("span", "guide-arrow guide-up", "▲"), el("span", "guide-arrow guide-down", "▼")),
       },
       {
         title: "Hint style",
-        text: "In Settings. Likeliest: the hands you are most likely to build. Mixed: adds one idea you may not have thought of, marked with a spark. Discovery: only such ideas. The ring is truthful in every style.",
+        text: "In Settings. Likeliest: the hands you are most likely to build. Mixed adds one fresh idea, marked with a spark. Discovery: only such ideas.",
         picture: () => row(ghost("Likeliest"), ghost("Mixed", true), ghost("Discovery")),
       },
       {
         title: "All hands",
-        text: "Start screen or Settings. Every hand in play, with the book's sample. Search by name or tiles (\"dragon pairs\", \"1-9\") and filter; during a hand each card says how likely your tiles are to build it, so you can explore hands you would not normally try.",
-        picture: () =>
-          row(
-            el("span", "guide-search", "All hands"),
-            icon('<circle cx="21" cy="21" r="11"/><path d="M29 29l11 11"/>'),
-          ),
+        text: "Every hand in play, with the book's sample. Search by name or tiles (\"dragon pairs\", \"1-9\"); during a hand each card shows your chance.",
+        picture: () => row(el("span", "guide-search", "All hands"), icon('<circle cx="21" cy="21" r="11"/><path d="M29 29l11 11"/>')),
       },
       {
         title: "Practice",
-        text: "On the start screen: name the hand, find the winning tile, or pick the best aim for a dealt hand. Your streak and the hands you missed are kept on this device; missed ones come back sooner.",
+        text: "On the start screen: name the hand, find the winning tile, or pick the best aim. Missed ones come back sooner.",
         picture: () => row(ghost("Name the hand", true), ghost("Winning tile"), ghost("Best aim")),
-      },
-      {
-        title: "After a hand",
-        text: "The result shows the winning hand and every seat's change; tap a seat to see who paid what, and why. Play this hand again deals the same tiles for another try and keeps the scores from before it.",
-        picture: () => row(act("Next hand", "win")),
       },
     ],
   },
   {
-    name: "Singapore",
-    intro: "For a Singapore game: pick Singapore mahjong on the start screen (Change style if another is picked). The table plays as in the other tabs; what differs is below. Hints, Closest hands, All hands and Practice are for Western games only for now.",
+    name: "More",
+    cards: [
+      {
+        title: "Start screen",
+        text: "Continue a saved game, play vs bots or friends, Practice, All hands and Settings. Change style picks another mahjong; Menu, Main menu brings it back.",
+        picture: () => row(act("Continue", "win"), act("Play", "claim")),
+      },
+      FRIENDS,
+      {
+        title: "After a hand",
+        text: "The result shows the winning hand and every seat's change; tap a seat to see who paid what. Play this hand again deals the same tiles.",
+        picture: () => act("Next hand", "win"),
+      },
+      {
+        title: "Hands in play",
+        text: "Settings, Rules: All hands, the Companion's only, the pictured ones, or Rare. Two switches: no half-limit hands in a Goulash, and Announce fishing to win.",
+        picture: () => row(ghost("All", true), ghost("Companion"), ghost("Rare")),
+      },
+      TABLE_SETTINGS,
+      LOOK,
+      {
+        title: "The menu",
+        text: "Calls, Sort and Hints switch on and off; a green light is on. Settings has everything else.",
+        picture: () => row(ghost("Calls", true), ghost("Hints", true), ghost("Settings")),
+      },
+      SAVING,
+      PHONE,
+      REPORT,
+      TIPS,
+    ],
+  },
+];
+
+/* --------------------------------------------------------- Singapore */
+
+const SINGAPORE_TABS: GuideTab[] = [
+  {
+    name: "Basics",
     cards: [
       {
         id: "singapore",
         title: "The aim",
-        text: "Four sets and a pair, any mix of suits, as many chows as you like. To win, the hand must be worth at least 1 tai (2 at a stricter table); a hand worth nothing cannot go out.",
+        text: "Be first to complete four sets and a pair: any mix of suits, as many chows as you like. The hand must be worth at least 1 tai (2 at a stricter table) to win.",
         picture: () =>
           tiles(
             [
@@ -388,59 +500,74 @@ const TABS: { name: string; intro?: string; cards: GuideCard[] }[] = [
           ),
         wide: true,
       },
+      SETS,
+      TABLE,
+      TURN,
+      {
+        title: "Animals and flowers",
+        text: "A bonus tile you draw is set out beside you and replaced from the end of the wall. Animals are 1 tai each; flowers 1-4 belong to East, South, West, North, and yours is 1 tai.",
+        picture: () => tiles([["a1", "a2", "a3", "a4"], ["f1", "s1"]], ["animals", "East's flowers"]),
+      },
+      {
+        id: "deal",
+        title: "Who deals next",
+        text: "The dealer keeps the deal after winning; any other win moves the deal and the winds to the next seat. A drawn hand is dealt again by the same dealer, unless a kong was made in it: then the deal and the winds move on.",
+        picture: () => row(act("Kong", "claim", ["b7"]), el("span", "guide-step", "→ next dealer")),
+        wide: true,
+      },
+    ],
+  },
+  YOUR_TURN,
+  {
+    name: "Calls",
+    intro: CALLS_INTRO,
+    cards: [
+      TAKE,
+      LET_GO,
+      {
+        title: "Kong",
+        text: "Four alike in your hand, or the fourth tile to a pung you have shown. A kong is paid at once (Scoring). A tile added to a pung can be robbed by a player who wins on it.",
+        picture: () => act("Kong", "claim", ["b7"]),
+      },
+      MAH_JONG,
+      {
+        title: "Missed tiles",
+        text: "Pass a tile you could have won on or punged, or throw it yourself, and you cannot take it from a discard until your next turn. Drawing it still wins.",
+        picture: () => row(act("Pass", "pass"), act("Mah Jong", "win")),
+      },
+    ],
+  },
+  {
+    name: "Scoring",
+    cards: [
       {
         title: "Tai",
-        text: "Tai are doublings. A dragon pung, a pung of your seat's wind or the round's, each animal and each flower of your number is 1 tai; one-suit hands, all-pung hands and the special hands are worth more. A hand counts at most 5 tai, the limit (10 at some tables).",
+        text: "Tai are doublings. A dragon pung, your seat's or the round's wind, each animal and your own flower: 1 tai each. One-suit, all-pung and special hands are worth more, up to the limit of 5 tai (10 at some tables).",
         picture: () => tiles([["dR", "dR", "dR"], ["a1"], ["f1"]], ["1 tai", "1 tai", "1 tai · East"]),
       },
       {
         title: "Who pays",
-        text: "At 1 tai, a discard win costs the thrower 2 units and the other two 1 each; a win from the wall costs all three 2. Every tai more doubles it: at the 5-tai limit, 32 from the thrower and 16 from each of the others. Each player starts with 200 units, and nobody is knocked out.",
+        text: "At 1 tai, a discard win costs the thrower 2 units and the others 1 each; a win from the wall costs all three 2. Each tai more doubles it. Everyone starts with 200 units.",
         picture: () => row(el("span", "guide-step", "1 · 2 · 4 · 8 · 16 units")),
-      },
-      {
-        title: "Animals and flowers",
-        text: "Bonus tiles: one you draw is set out beside you at once and replaced from the end of the wall. Animals are 1 tai each. Flowers 1 to 4 belong to East, South, West and North; yours is 1 tai, the others nothing.",
-        picture: () => tiles([["a1", "a2", "a3", "a4"], ["f1", "s1"]], ["animals", "East's flowers"]),
       },
       {
         id: "instant",
         title: "Paid at once",
-        text: "Some things are paid the moment they happen, by each of the other three, win or lose: a bite (Cat and Mouse, Rooster and Centipede, or both flowers of your number) 2 units, or 4 if it was in the tiles you were dealt; all four animals, or the four flowers of one colour, 4 units. A banner shows who paid what.",
+        text: "Paid by each of the other three the moment it happens, win or lose: a bite (Cat and Mouse, Rooster and Centipede, or both your flowers) 2 units; all four animals, or four flowers of one colour, 4. A kong pays 2, a concealed one 4. Half at a half-scale table.",
         picture: () => tiles([["a1", "a2"], ["a3", "a4"], ["f1", "f2", "f3", "f4"]], ["bite", "bite", "set"]),
         wide: true,
       },
       {
-        title: "Kongs",
-        text: "Every kong is paid at once: 2 units from each player, 4 for one you held concealed. It is not paid again at the end. A fourth tile added to your pung can be robbed: a player who wins on that tile takes it.",
-        picture: () => act("Kong", "claim", ["b7"]),
-      },
-      {
-        title: "Missed tiles",
-        text: "Let a tile go by that you could have won on or punged, and you cannot take that same tile from another discard, to win or to pung, until your own next turn; drawing it yourself still wins. The same holds for a tile you threw away yourself.",
-        picture: () => row(act("Pass", "pass"), act("Mah Jong", "win")),
-      },
-      {
         id: "pay-all",
         title: "Paying for all",
-        text: "Throw the tile that finishes a dangerous display, such as the third dragon to a player showing two dragon pungs or the fourth wind to one showing three, and if that player wins you pay the whole win alone. Late in the hand a tile nobody has seen yet is risky too: with 5 or fewer tiles left, one that wins a hand makes you pay it all; with 7 or fewer, one that is konged makes you pay the whole kong.",
+        text: "Throw the tile that completes a dangerous display, such as the third dragon to a player showing two dragon pungs, and if that player wins you pay the whole win. With 5 or fewer tiles left, a tile nobody has seen yet is risky the same way.",
         picture: () => tiles([["dR", "dR", "dR"], ["dG", "dG", "dG"], ["dW"]], ["shown", "shown", "risky"]),
         wide: true,
       },
       {
         title: "The end of the wall",
-        text: "The last 15 tiles are never drawn, and the wall counter leaves them out. When only they are left and nobody has won, the hand is drawn: the same dealer deals again, unless someone made a kong in it.",
+        text: "The last 15 tiles are never drawn, and the wall counter leaves them out. When only they are left, the hand is drawn.",
         picture: deadWallPicture,
-      },
-      {
-        title: "House rules",
-        text: "Settings, Rules: a hand needs at least 1 tai to win, or 2; the limit is 5 tai, or 10; each player starts with 200 units, or more. A change starts with your next new game. In a room, the player who starts the game brings their rules.",
-        picture: () => row(ghost("1 tai", true), ghost("2 tai")),
-      },
-      {
-        title: "The whole rule sheet",
-        text: "Every hand, its tai and every payment, with the house rules, in the Singapore rule sheet (a PDF).",
-        picture: rulesLink,
       },
     ],
   },
@@ -449,71 +576,51 @@ const TABS: { name: string; intro?: string; cards: GuideCard[] }[] = [
     cards: [
       {
         title: "Start screen",
-        text: "Every visit opens it. First it asks which mahjong you play: each style is its own game, with its own rules. Then that style's home: Continue a saved game, Play vs bots at a level of your choice, Play with friends, Practice, and links to this guide, all hands and Settings. Change style picks another; the chip under the menu always names the style on the table. Menu, then Main menu, brings it back.",
+        text: "Continue a saved game, play vs bots or with friends, and Settings. Change style picks another mahjong; Menu, Main menu brings it back.",
         picture: () => row(act("Continue", "win"), act("Play", "claim")),
       },
+      FRIENDS,
       {
-        title: "Play with friends",
-        text: "Start a room and share its four-letter code or link; up to four people, each on their own phone. Empty seats, and seats of anyone who drops out, are played by bots. A timer pill shows the time left to move.",
-        picture: () => row(act("New room", "win"), el("span", "guide-search", "Code")),
+        title: "After a hand",
+        text: "The result shows the winning hand, its tai and every seat's change; tap a seat to see who paid what.",
+        picture: () => act("Next hand", "win"),
       },
       {
-        title: "Hands in play",
-        text: "Settings, Rules: All hands, the Companion's only, only the pictured ones, or Rare, which drops the easy hands. Two switches: no half-limit hands in a Goulash, and Announce fishing to win. Changes apply from the next deal.",
-        picture: () => row(ghost("All", true), ghost("Companion"), ghost("Rare")),
+        title: "House rules",
+        text: "Settings, Rules: 1 or 2 tai to win, a 5 or 10 tai limit, standard or half bite and kong payments. Changes start with the next new game; in a room, the starter's rules apply.",
+        picture: () => row(ghost("1 tai", true), ghost("2 tai")),
       },
       {
-        title: "Table settings",
-        text: "Settings, Table: sound, tile numbers (a large rank, wind or dragon letter in each tile's corner, for those who don't read the characters; off gives clean tiles), large discards (the latest at twice the size), and discards in Rows, which show who threw what, or a Pile like a real table. Game has pace, table animations and the bots' level.",
-        picture: () => row(ghost("Rows", true), ghost("Pile")),
+        title: "The whole rule sheet",
+        text: "Every hand, its tai and every payment, with the house rules, in one PDF.",
+        picture: rulesLink,
       },
-      {
-        title: "Style",
-        text: "Settings, Style: pick a theme, Modern, Midnight, Sakura or Casino, or mix your own table felt, tile backs, faces and fronts, room and button colours. The table changes at once; Reset style brings back Modern.",
-        picture: () => row(ghost("Modern", true), ghost("Midnight"), ghost("Sakura")),
-      },
+      TABLE_SETTINGS,
+      LOOK,
       {
         title: "The menu",
-        text: "Calls, Sort and Hints switch on and off; a green light is on. Settings has everything else, with a button to reset it all.",
-        picture: () => row(ghost("Calls", true), ghost("Hints", true), ghost("Settings")),
+        text: "Calls and Sort switch on and off; a green light is on. Settings has everything else.",
+        picture: () => row(ghost("Calls", true), ghost("Sort", true), ghost("Settings")),
       },
-      {
-        title: "Saving",
-        text: "The game saves after every move, on this device only, and picks up where you left off.",
-        picture: () => icon('<path d="M10 8h22l6 6v26H10z"/><path d="M16 8v10h14V8M16 40V28h16v12"/>'),
-      },
-      {
-        title: "On your phone",
-        text: "Play with the phone on its side. Add it to the home screen (iPhone: Share; Android: the browser menu) and it runs full screen and offline.",
-        picture: () => icon('<rect x="6" y="14" width="36" height="20" rx="4"/><path d="M36 21v6"/>'),
-      },
-      {
-        title: "Report a problem",
-        text: "Settings, More, then Report a problem: add a line if you like and Send. It goes to the developers with the build, your device and this game's moves; no name or account.",
-        picture: () => icon('<path d="M10 10h28v20H22l-8 7v-7h-4z"/><path d="M24 15v7M24 26v.5"/>'),
-      },
-      {
-        title: "First-game tips",
-        text: "Short tips pop up the first time something new happens at the table.",
-        picture: () => {
-          const button = el("button", "ghost guide-tips", undefined);
-          button.type = "button";
-          button.append(el("span", "", "Show tips again"));
-          button.addEventListener("click", () => {
-            tipsReset();
-            button.firstElementChild!.textContent = "Tips are back";
-            button.disabled = true;
-          });
-          return button;
-        },
-      },
+      SAVING,
+      PHONE,
+      REPORT,
+      TIPS,
     ],
   },
 ];
 
+/** The guide's tabs for a style: each style its own guide, never mixed. */
+export function guideTabsFor(style: string): readonly GuideTab[] {
+  return style === "singapore" ? SINGAPORE_TABS : WESTERN_TABS;
+}
+
 /* --------------------------------------------------------- the sheet */
 
 let current = 0;
+/** The tabs on show, and the style they were built for. */
+let tabsInView: readonly GuideTab[] = WESTERN_TABS;
+let builtFor: string | null = null;
 
 function showTab(index: number): void {
   current = index;
@@ -524,7 +631,7 @@ function showTab(index: number): void {
   });
   const body = $("#guide-body");
   body.replaceChildren();
-  const tab = TABS[index]!;
+  const tab = tabsInView[index]!;
   if (tab.intro) body.append(el("p", "guide-intro", tab.intro));
   const grid = el("div", "guide-grid");
   // A card with `when` shows only where it holds (the keyboard card: only with a mouse).
@@ -537,10 +644,10 @@ function showTab(index: number): void {
     grid.append(box);
   }
   body.append(grid);
-  if (index < TABS.length - 1) {
+  if (index < tabsInView.length - 1) {
     const next = el("button", "guide-next");
     next.type = "button";
-    next.textContent = `Next: ${TABS[index + 1]!.name} ›`;
+    next.textContent = `Next: ${tabsInView[index + 1]!.name} ›`;
     next.addEventListener("click", () => {
       showTab(index + 1);
       (tabs.children[index + 1] as HTMLElement).focus({ preventScroll: true });
@@ -551,28 +658,36 @@ function showTab(index: number): void {
   $("#guide-body").scrollTop = 0;
 }
 
-function build(): void {
+let keysBound = false;
+
+/** The tab row for a style, built again whenever the style in view changes. */
+function build(style: string): void {
   const tabs = $("#guide-tabs");
-  if (tabs.childElementCount > 0) return;
-  TABS.forEach((tab, index) => {
+  if (builtFor === style) return;
+  builtFor = style;
+  tabsInView = guideTabsFor(style);
+  tabs.replaceChildren();
+  tabsInView.forEach((tab, index) => {
     const button = el("button", "guide-tab", tab.name);
     button.type = "button";
     button.setAttribute("role", "tab");
     button.addEventListener("click", () => showTab(index));
     tabs.append(button);
   });
+  if (keysBound) return;
+  keysBound = true;
   tabs.addEventListener("keydown", (event) => {
     const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
     if (step === 0) return;
-    const index = (current + step + TABS.length) % TABS.length;
+    const index = (current + step + tabsInView.length) % tabsInView.length;
     showTab(index);
     (tabs.children[index] as HTMLElement).focus();
   });
 }
 
 /**
- * The rules the guide is opened for: the game on the table, or on the start
- * screen the Rules chosen there.
+ * The style the guide is opened for: the game on the table, or on the start
+ * screen the style chosen there.
  */
 function styleInView(): string {
   const start = $maybe("#start");
@@ -581,15 +696,14 @@ function styleInView(): string {
 }
 
 /**
- * Open the guide at the card whose `id` is given ("keyboard", from the
- * keyboard tip), scrolled into view. Without one (a click handler passes its
- * event) it opens at the first tab, or at the Singapore tab when Singapore is
- * the game being played or chosen.
+ * Open the guide for the style in view, at the card whose `id` is given
+ * ("keyboard", from the keyboard tip), scrolled into view. Without one (a
+ * click handler passes its event) it opens at the first tab.
  */
 export function openGuide(cardId?: unknown): void {
-  build();
-  const id = typeof cardId === "string" ? cardId : styleInView() === "singapore" ? "singapore" : null;
-  const at = id === null ? -1 : TABS.findIndex((tab) => tab.cards.some((card) => card.id === id));
+  build(styleInView());
+  const id = typeof cardId === "string" ? cardId : null;
+  const at = id === null ? -1 : tabsInView.findIndex((tab) => tab.cards.some((card) => card.id === id));
   showTab(Math.max(0, at));
   $("#help-sheet").hidden = false;
   $("#help-close").focus();

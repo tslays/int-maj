@@ -3231,16 +3231,17 @@ html.booting .rotate {
   touch-action: pan-y;
 }
 .guide-intro {
-  margin: 0 0 10px !important;
+  margin: 0 0 8px !important;
   color: var(--muted);
+  font-size: 12px;
 }
 /* The guide's With a keyboard card: each key, then what it does. */
 .guide-keys {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 7px 16px;
+  gap: 5px 14px;
   margin: 0;
-  font-size: 13px;
+  font-size: 12px;
 }
 .guide-keys dt {
   color: var(--muted);
@@ -3266,13 +3267,13 @@ html.booting .rotate {
 }
 .guide-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
 }
 .guide-card-item {
   display: flex;
   flex-direction: column;
-  padding: 10px 12px 12px;
+  padding: 7px 9px 9px;
   border-radius: 12px;
   background: rgba(233, 228, 214, 0.05);
   border: 1px solid rgba(233, 228, 214, 0.08);
@@ -3281,20 +3282,21 @@ html.booting .rotate {
   grid-column: 1 / -1;
 }
 .guide-card-item h3 {
-  margin: 8px 0 3px;
+  margin: 6px 0 2px;
   color: var(--gold-1);
   font-size: 12px;
 }
 .guide-card-item p {
   color: var(--ink);
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 1.35;
 }
 .guide-picture {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 64px;
-  padding: 6px;
+  min-height: 46px;
+  padding: 4px;
   border-radius: 9px;
   background: radial-gradient(ellipse at 50% 40%, #23695b, #164a40);
 }
@@ -3323,8 +3325,8 @@ html.booting .rotate {
   gap: 2px;
 }
 .guide-faces .chip {
-  width: 24px;
-  height: 33px;
+  width: 20px;
+  height: 28px;
 }
 .guide-throw {
   display: flex;
@@ -3339,13 +3341,13 @@ html.booting .rotate {
 }
 .guide-act {
   animation: none;
-  min-height: 34px;
-  padding: 0 14px;
-  font-size: 15px;
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 13px;
 }
 .guide-act .chip {
-  width: 18px;
-  height: 25px;
+  width: 15px;
+  height: 21px;
 }
 .guide-ghost {
   display: inline-block;
@@ -3353,18 +3355,18 @@ html.booting .rotate {
 }
 .guide-icon svg {
   display: block;
-  width: 44px;
-  height: 44px;
+  width: 36px;
+  height: 36px;
 }
 .guide-step {
   color: var(--ink);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   font-style: italic;
 }
 .guide-sketch svg {
   display: block;
-  width: 200px;
+  width: 170px;
   max-width: 100%;
   height: auto;
 }
@@ -3452,6 +3454,24 @@ html.booting .rotate {
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
+}
+
+/* A phone on its side: less chrome round the cards. */
+@media (max-height: 500px) {
+  .guide-head {
+    padding-top: 6px;
+  }
+  .guide-head h2 {
+    font-size: 17px;
+    margin-bottom: 6px;
+  }
+  .guide-tab {
+    padding: 6px 10px 8px;
+    font-size: 13px;
+  }
+  .guide-body {
+    padding: 8px 12px 10px;
+  }
 }
 
 /* The start screen: what you can do, over the dimmed table. */
