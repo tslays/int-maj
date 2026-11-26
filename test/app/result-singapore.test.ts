@@ -13,7 +13,7 @@ import { createApiContext, routeApi } from "../../src/table/api.ts";
 import { GameStore } from "../../src/table/session.ts";
 import type { LedgerEntry, Seat } from "../../src/table/local.ts";
 
-const { instantLines, payoutLines, singaporeDetails, taiRows, taiTotal } = await import("../../app/src/result-singapore.ts");
+const { drawnDealerNote, instantLines, payoutLines, singaporeDetails, taiRows, taiTotal } = await import("../../app/src/result-singapore.ts");
 
 const NAME: Record<Seat, string> = { E: "East", S: "South", W: "West", N: "North" };
 const name = (seat: Seat) => NAME[seat];
@@ -120,5 +120,20 @@ describe("Singapore result", () => {
     assert.ok(taiRows(d).length >= 3);
     const lines = payoutLines({ details: d, ledger: outcome.ledger, winner: outcome.winner, from: outcome.from, selfDrawn: outcome.selfDrawn, name });
     assert.ok(lines.length === 2 && !lines.some((line: string) => /undefined|NaN/.test(line)), lines.join(" | "));
+  });
+
+  it("says why a drawn hand keeps or passes the deal (S-130)", () => {
+    const base = { drawn: true, dealer: "S" };
+    assert.equal(
+      drawnDealerNote({ ...base, kongs: 0, nextDealer: "S" }, name),
+      "No kong was made in this hand, so the deal stays with South (S-130).",
+    );
+    assert.equal(
+      drawnDealerNote({ ...base, kongs: 2, nextDealer: "W" }, name),
+      "A kong was made in this hand, so the deal passes to West (S-130).",
+    );
+    assert.equal(drawnDealerNote({ ...base, kongs: 1, nextDealer: "W" }, (seat) => (seat === "W" ? "You" : name(seat))), "A kong was made in this hand, so the deal passes to you (S-130).");
+    assert.equal(drawnDealerNote(undefined, name), null);
+    assert.equal(drawnDealerNote(details, name), null);
   });
 });
