@@ -305,8 +305,9 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   across at the top, left and right) towards the receiver's, arcs, lands,
   hops, skids, knocks into the others and bounces off the screen's edges until
   it rests. `exchange.ts` draws it, counts the card's numbers as each stick
-  lands (a light wooden `stick` sound), tags what each seat won or lost once
-  the sticks lie still, and fades them after a few seconds. The rows always
+  lands (a light wooden `stick` sound) and fades them after a few seconds once
+  they lie still; no won/lost numbers sit at the screen's edges (owner ruling
+  2026-11-26: they distracted), the result card's rows hold the details. The rows always
   end on the table's totals; a tap, a key or a reduced-motion setting skips
   straight there, and Settings › Table animations › Skip leaves the throw out. Each payment line under a seat also carries its sticks.
   A Singapore table pays in units with poker chips instead (`CHIPS`: white 1,

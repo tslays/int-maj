@@ -837,25 +837,6 @@ html.pond-zoom .act-claim {
   opacity: 0;
   will-change: transform, opacity;
 }
-/* What a seat won or lost, beside its sticks once they lie still. */
-.stick-tag {
-  position: absolute;
-  translate: -50% -50%;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: rgba(10, 16, 18, 0.82);
-  font-size: 20px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
-  animation: act-in 220ms ease-out both;
-}
-.stick-tag.gain {
-  color: #7ee2a8;
-}
-.stick-tag.loss {
-  color: #ff8b80;
-}
 .stick-green {
   --stick: #3fa66b;
   --stick-hi: #9de4b6;
