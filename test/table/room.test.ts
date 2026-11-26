@@ -7,6 +7,7 @@
  *   - the next hand waits until every connected person asks
  *   - no payload ever carries another seat's concealed tiles
  *   - a snapshot restores the room exactly
+ *   - a Singapore room deals, plays, pays and words its events in Singapore
  */
 
 import assert from "node:assert/strict";
@@ -14,6 +15,7 @@ import { describe, it } from "node:test";
 
 import { chooseAction } from "../../src/core/styles/western/game/bot.ts";
 import { SEATS, type Seat } from "../../src/core/kernel/game/state.ts";
+import { styleFor } from "../../src/core/kernel/style.ts";
 import { isRoomError, Room, type RoomPayload, type RoomResult } from "../../src/table/room.ts";
 
 function ok<T>(result: RoomResult<T> | null): T {
@@ -248,5 +250,67 @@ describe("room play", () => {
         }
       }
     }
+  });
+});
+
+describe("Singapore rooms", () => {
+  function singapore(names: readonly string[], seed = "sg-room"): Room {
+    const room = new Room("SGPR", { style: "singapore" });
+    names.forEach((name, index) => ok(room.join(name, `token-${index}`)));
+    ok(room.start(seed));
+    return room;
+  }
+
+  /** A person plays what the table's own style's bot would. */
+  function styleMove(room: Room, seat: Seat) {
+    const view = room.payloadFor(seat).state!.view;
+    const action = styleFor(room.inspect()!.state).bot(view, seat, "hard");
+    assert.ok(action !== null, `${seat} has nothing to do`);
+    return action;
+  }
+
+  it("deals in Singapore and shows the style in the lobby", () => {
+    const room = singapore(["Ann", "Bo"]);
+    assert.equal(room.lobby().settings.style, "singapore");
+    for (const seat of SEATS) assert.equal(room.payloadFor(seat).state!.style, "singapore");
+  });
+
+  it("plays hands to a result with payments, never showing another seat's tiles", () => {
+    const room = singapore(["Ann", "Bo", "Cy"]);
+    const words: string[] = [];
+    let changes = 0;
+    let won = false;
+    for (let hand = 0; hand < 6 && !won; hand++) {
+      for (let i = 0; i < 3000 && room.waitingOn() !== null; i++) {
+        const waiting = room.waitingOn()!;
+        const update = waiting.human ? ok(room.act(waiting.seat, styleMove(room, waiting.seat))) : ok(room.stepBot());
+        words.push(...room.payloadFor("E", update.events).events);
+        if (++changes % 11 === 0) for (const seat of SEATS) assertNoLeak(room, seat, room.payloadFor(seat));
+      }
+      const outcome = room.inspect()!.state;
+      assert.equal(outcome.phase, "finished", "the hand ends");
+      won = words.some((line) => / wins .* tai\)/.test(line));
+      if (!won) for (const seat of ["E", "S", "W"] as const) ok(room.nextHand(seat));
+    }
+    assert.ok(won, "a hand was won within six deals");
+    assert.ok(words.some((line) => / pays /.test(line)), "the payments are worded");
+  });
+
+  it("keeps its style through a snapshot, and words another seat's draw without the tile", () => {
+    const room = singapore(["Ann", "Bo", "Cy", "Di"]);
+    for (let i = 0; i < 40 && room.waitingOn() !== null; i++) {
+      const waiting = room.waitingOn()!;
+      const update = ok(room.act(waiting.seat, styleMove(room, waiting.seat)));
+      for (const event of update.events) {
+        if (event.type !== "Drew") continue;
+        for (const seat of SEATS.filter((other) => other !== event.seat)) {
+          assert.doesNotMatch(room.payloadFor(seat, [event]).events.join(" "), new RegExp(`draws ${event.tile}`));
+        }
+      }
+    }
+    const copy = ok(Room.restore(JSON.parse(JSON.stringify(room.snapshot()))));
+    assert.equal(copy.settings.style, "singapore");
+    assert.equal(copy.payloadFor("E").state!.style, "singapore");
+    assert.deepEqual(copy.payloadFor("S").state, room.payloadFor("S").state);
   });
 });

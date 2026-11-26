@@ -21,7 +21,7 @@
 import "../core/styles/index.ts";
 import type { Action } from "../core/kernel/game/actions.ts";
 import { DEFAULT_BOT_LEVEL, isBotLevel, type BotLevel } from "../core/kernel/game/bot-level.ts";
-import { describeEventFor } from "../core/styles/western/game/describe.ts";
+import { describeForSeat } from "../core/kernel/game/describe.ts";
 import type { Event } from "../core/kernel/game/events.ts";
 import { SEATS, type Seat } from "../core/kernel/game/state.ts";
 import { viewFor } from "../core/kernel/game/view.ts";
@@ -352,7 +352,7 @@ export class Room {
       room: this.lobby(),
       you: seat,
       state: session === undefined ? null : statePayload({ ...session, seat }),
-      events: events.flatMap((event) => describeEventFor(event, seat).split("\n")),
+      events: events.flatMap((event) => describeForSeat(event, seat).split("\n")),
     };
   }
 

@@ -26,4 +26,4 @@ export * from "../kernel/game/view.ts";
 export * from "../kernel/game/replay.ts";
 export * from "../styles/western/game/bot.ts";
 export * from "../styles/western/game/closest.ts";
-export * from "../styles/western/game/describe.ts";
+export * from "../kernel/game/describe.ts";

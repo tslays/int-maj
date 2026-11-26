@@ -24,6 +24,7 @@
 import type { Action } from "../core/kernel/game/actions.ts";
 import type { Seat } from "../core/kernel/game/state.ts";
 import type { Event } from "../core/kernel/game/events.ts";
+import type { StyleId } from "../core/kernel/style.ts";
 import { isRoomError, isRoomSnapshot, Room, type RoomSettings, type RoomSnapshot } from "../table/room.ts";
 
 /** What the object keeps: the room, and which deadline its alarm is for. */
@@ -111,7 +112,8 @@ export class RoomObject {
   }
 
   /**
-   * `POST /create?code=` opens the room (409 when the code is taken);
+   * `POST /create?code=&style=` opens the room (409 when the code is taken,
+   * 400 for a style nobody can play; no style is Western);
    * `GET /` with `Upgrade: websocket` connects a phone.
    */
   async fetch(request: Request): Promise<Response> {
@@ -119,7 +121,13 @@ export class RoomObject {
     if (request.method === "POST" && url.pathname === "/create") {
       if ((await this.load()) !== null) return json(409, { error: "room code taken" });
       const code = url.searchParams.get("code") ?? "";
-      this.room = new Room(code);
+      const style = url.searchParams.get("style");
+      const room = new Room(code);
+      if (style !== null) {
+        const configured = room.configure({ style: style as StyleId });
+        if (isRoomError(configured)) return json(400, { error: configured.error });
+      }
+      this.room = room;
       await this.save();
       await this.schedule();
       return json(201, { code });

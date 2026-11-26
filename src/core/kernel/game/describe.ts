@@ -1,17 +1,19 @@
 /**
- * One line of plain text per action and per event.
+ * One line of plain text per action and per event, for every style: the
+ * events are the kernel's, so a Singapore game reads the same way (a tai
+ * win, a bite's payment) without a style of its own.
  *
  * `describeEvent` is the omniscient text the replay tool prints: it names
- * every drawn and exchanged tile. `describeEventFor` is what one seat may
+ * every drawn and exchanged tile. `describeForSeat` is what one seat may
  * read: another seat's drawn, replacement and exchanged tiles, and its
  * fishing wait, stay hidden.
  * Anything sent to a player - the app's log, the console table - must use
- * `describeEventFor`.
+ * `describeForSeat`.
  */
 
-import type { Action } from "../../../kernel/game/actions.ts";
-import type { Event } from "../../../kernel/game/events.ts";
-import type { Seat } from "../../../kernel/game/state.ts";
+import type { Action } from "./actions.ts";
+import type { Event } from "./events.ts";
+import type { Seat } from "./state.ts";
 
 /** Compact action summary for watch mode; events carry the detail. */
 export function formatAction(action: Action): string {
@@ -101,7 +103,7 @@ export function describeEvent(event: Event): string {
 }
 
 /** The text of `event` as `viewer` may read it: no other seat's hidden tile. */
-export function describeEventFor(event: Event, viewer: Seat): string {
+export function describeForSeat(event: Event, viewer: Seat): string {
   switch (event.type) {
     case "Drew":
       if (event.seat === viewer) break;

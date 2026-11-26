@@ -3,7 +3,7 @@
  * text and the undo-capable session. No I/O lives here, so the terminal loop
  * in bin/play.ts stays a thin readline wrapper and every parser is testable.
  * The one-line action and event texts live in the engine
- * (`src/core/styles/western/game/describe.ts`), shared with the table service.
+ * (`src/core/kernel/game/describe.ts`), shared with the table service.
  *
  * The table is rendered from `viewFor` only. That is what stops the console
  * from accidentally showing another seat's hand and keeps it identical to

@@ -4386,6 +4386,11 @@ html[data-game="singapore"] #tab-rules {
 .room-note {
   font-size: 12px;
 }
+.room-invite {
+  margin: 0 0 10px;
+  color: var(--gold-1);
+  font-size: 14px;
+}
 .room-code-row {
   display: flex;
   align-items: center;

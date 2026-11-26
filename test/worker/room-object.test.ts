@@ -6,6 +6,7 @@
  *   - bots and timed-out people are moved by the alarm, stale alarms do nothing
  *   - a dropped phone's seat goes to the bot; the room survives hibernation
  *   - the routes validate codes, rate-limit new rooms, and need the binding
+ *   - a room opened with a style deals in it; a style nobody plays is refused
  */
 
 import assert from "node:assert/strict";
@@ -218,6 +219,36 @@ describe("room object", () => {
   });
 });
 
+describe("room style", () => {
+  it("opens a Singapore room, shows the style in the lobby, and deals in it", async () => {
+    const state = new FakeState();
+    const object = new RoomObject(state, {}, runtime());
+    const created = await object.fetch(new Request("https://room/create?code=SGPR&style=singapore", { method: "POST" }));
+    assert.equal(created.status, 201);
+    const ann = await connect(object, state);
+    await say(object, ann, { type: "join", protocol: 1, name: "Ann" });
+    const lobby = ann.last("room") as { room: { settings: { style?: string } } };
+    assert.equal(lobby.room.settings.style, "singapore");
+    await say(object, ann, { type: "start" });
+    assert.equal((ann.last("room") as { state: { style: string } }).state.style, "singapore");
+  });
+
+  it("refuses a style nobody plays, and lets the lobby change the style until the deal", async () => {
+    const refused = await new RoomObject(new FakeState(), {}, runtime()).fetch(
+      new Request("https://room/create?code=ABCD&style=chinese", { method: "POST" }),
+    );
+    assert.equal(refused.status, 400);
+    const { state, object } = await openRoom();
+    const ann = await connect(object, state);
+    await say(object, ann, { type: "join", protocol: 1, name: "Ann" });
+    await say(object, ann, { type: "configure", settings: { style: "singapore" } });
+    assert.equal((ann.last("room") as { room: { settings: { style?: string } } }).room.settings.style, "singapore");
+    await say(object, ann, { type: "start" });
+    await say(object, ann, { type: "configure", settings: { style: "western" } });
+    assert.equal(ann.last("error")?.error, "the style is set before the deal");
+  });
+});
+
 describe("room upkeep", () => {
   it("tells a phone on another protocol to reload", async () => {
     const { state, object } = await openRoom();
@@ -289,6 +320,22 @@ describe("room routes", () => {
     assert.deepEqual(await answer.json(), { code: "CDEF" });
     assert.ok(isRoomCode(newCode()));
     assert.equal(isRoomCode("AB0O"), false);
+  });
+
+  it("passes the creator's rules to the new room, and refuses rules nobody plays", async () => {
+    const draws = () => new Uint8Array([1, 2, 3, 4]);
+    const post = (body?: string) => new Request("https://int/api/room/new", { method: "POST", ...(body === undefined ? {} : { body }) });
+    const sg = namespace();
+    assert.equal((await handleRoom(post('{"style":"singapore"}'), { ROOMS: sg.rooms }, draws)).status, 201);
+    assert.equal(new URL(sg.seen[0]!.url).searchParams.get("style"), "singapore");
+    const plain = namespace();
+    assert.equal((await handleRoom(post(), { ROOMS: plain.rooms }, draws)).status, 201);
+    assert.equal(new URL(plain.seen[0]!.url).searchParams.get("style"), null, "no body: the room's own default");
+    for (const body of ['{"style":"chinese"}', "not json", "[1]"]) {
+      const bad = namespace();
+      assert.equal((await handleRoom(post(body), { ROOMS: bad.rooms }, draws)).status, 400, body);
+      assert.equal(bad.seen.length, 0, "no room is opened");
+    }
   });
 
   it("rate-limits new rooms by address", async () => {
