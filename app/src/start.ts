@@ -1,5 +1,9 @@
 /**
- * The start screen: what you can do here, laid out at once.
+ * The start screen: which mahjong, then what you can do in it.
+ *
+ * It has two steps (`start-styles.ts`): the styles, shown until the player
+ * has picked one and again from Change style, and the picked style's home,
+ * laid out at once as below.
  *
  * It opens over the table on every visit (a review board or a pinned seed go
  * straight to the table; a room link opens the room sheet over it) and again
@@ -16,7 +20,9 @@ import { openGuide } from "./guide.ts";
 import { showInstallOffer } from "./install.ts";
 import { openLegal } from "./legal.ts";
 import { $, scores, state } from "./shared.ts";
+import { gameStyle } from "./game-style.ts";
 import { continueNote } from "./start-note.ts";
+import { installStyleCards, newGameAsk, playLabel, showPickedStyle, stopBrowsing } from "./start-styles.ts";
 
 /** What the start screen's choices do (`main.ts` fills them in). */
 export interface StartHooks {
@@ -47,16 +53,36 @@ export function focusForKeys(element: HTMLElement | null): void {
  */
 export function showStart({ game, first = false }: { game: boolean; first?: boolean }): void {
   const resumable = game && state.payload !== null && !state.online;
+  // A game saved before styles were picked shows which style its player plays.
+  if (resumable && !gameStyle.chosen && state.payload !== null) gameStyle.set(state.payload.style ?? "western");
+  stopBrowsing();
+  showPickedStyle();
   $("#start-continue").hidden = !resumable;
   $("#start-new-confirm").hidden = true;
   if (resumable && state.payload !== null) $("#start-continue-note").textContent = continueNote(state.payload, scores());
-  $("#start-play-label").textContent = resumable ? "New game" : "Play vs bots";
-  $("#start-play-note").textContent = resumable ? "Ends the game in progress" : "Three bots, on this device";
+  showPlay(resumable);
   showInstallOffer();
   // A first visit marks where to begin.
   $("#start-guide").classList.toggle("start-first", first);
   $("#start").hidden = false;
   document.body.classList.add("starting");
+  focusStep(resumable);
+}
+
+/** The bots card names the picked style; over a game in progress it starts a new one. */
+function showPlay(resumable: boolean): void {
+  $("#start-play-label").textContent = playLabel(resumable);
+  $("#start-play-note").textContent = resumable ? "Ends the game in progress" : "Three bots, on this device";
+  const ask = newGameAsk(state.payload?.style);
+  $("#start-new-q").textContent = ask.question;
+  $("#start-new-ends").textContent = ask.ends;
+}
+
+function focusStep(resumable: boolean): void {
+  if ($("#start").dataset.step === "styles") {
+    focusForKeys(document.querySelector<HTMLElement>("#start-style-list [data-style]"));
+    return;
+  }
   focusForKeys(resumable ? $("#start-continue") : $("#start-play"));
 }
 
@@ -102,6 +128,13 @@ export function installStart(next: StartHooks): void {
   $("#start-practice").addEventListener("click", () => {
     hideStart();
     hooks.onPractice();
+  });
+  // A style picked (or picked again): its home, with the play button naming it.
+  installStyleCards(() => {
+    const resumable = !$("#start-continue").hidden;
+    $("#start-new-confirm").hidden = true;
+    showPlay(resumable);
+    focusStep(resumable);
   });
   $("#start-guide").addEventListener("click", openGuide);
   $("#start-hands").addEventListener("click", () => $("#index-open").click());

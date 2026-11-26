@@ -3686,22 +3686,219 @@ button.start-card:active,
 .start-bots {
   flex-wrap: wrap;
 }
-/* The rules a new game is dealt in: a second line across the bots card. */
-.start-rules {
-  display: flex;
-  flex-basis: 100%;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 6px 0 2px 10px;
-  border-top: 1px solid rgba(233, 228, 214, 0.1);
+/* The two steps (start-styles.ts): which mahjong, then the picked style's home. */
+#start:not([data-step="styles"]) .start-styles,
+#start:not([data-step="styles"]) .start-lede,
+#start[data-step="styles"] .start-choices,
+#start[data-step="styles"] .start-style,
+#start[data-step="styles"] #start-hands {
+  display: none;
 }
-.start-rules-label {
+.start-styles {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.start-styles-ask {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  font-style: italic;
+  color: var(--gold-1);
+}
+.start-style-list {
+  display: grid;
+  gap: 10px;
+}
+/* A style's card: its tiles, name, what it is about, who should pick it, a few facts. */
+.style-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px 16px 12px 14px;
+  border: 1.5px solid rgba(233, 228, 214, 0.16);
+  border-left: 5px solid var(--style-accent, var(--gold-1));
+  border-radius: 14px;
+  background:
+    linear-gradient(100deg, color-mix(in srgb, var(--style-accent, #e5a12f) 16%, transparent), transparent 55%),
+    var(--panel);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+  transition: border-color 150ms, translate 150ms, box-shadow 150ms;
+}
+.style-card:hover {
+  border-color: color-mix(in srgb, var(--style-accent, #e5a12f) 70%, transparent);
+  border-left-color: var(--style-accent, var(--gold-1));
+}
+.style-card:active {
+  translate: 0 1px;
+}
+.style-card[aria-current] {
+  border-color: var(--style-accent, var(--gold-1));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--style-accent, #e5a12f) 22%, transparent), 0 8px 22px rgba(0, 0, 0, 0.35);
+}
+.style-card-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.style-card b {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 18px;
+  font-weight: 800;
+}
+.style-card-line {
+  color: var(--ink);
+  font-size: 13px;
+}
+.style-card-pick {
   color: var(--muted);
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-style: italic;
+}
+.style-now {
+  display: none;
+  color: var(--style-accent, var(--gold-1));
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+.style-card[aria-current] .style-now {
+  display: inline;
+}
+.style-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 3px;
+}
+.style-facts span {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(233, 228, 214, 0.09);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* A style's three tiles, fanned. */
+.style-tiles {
+  display: inline-flex;
+  flex: none;
+}
+.style-tiles .chip {
+  width: 26px;
+  height: 35px;
+  border-radius: 5px;
+}
+.style-tiles .chip + .chip {
+  margin-left: -7px;
+}
+.style-tiles .chip:nth-child(1) {
+  rotate: -8deg;
+}
+.style-tiles .chip:nth-child(2) {
+  translate: 0 -3px;
+}
+.style-tiles .chip:nth-child(3) {
+  rotate: 8deg;
+}
+/* A style still in testing says so. */
+.style-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--style-accent, var(--gold-1));
+  color: #1b1310;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+/* The picked style, on its home: under the title, in its colour, with Change style. */
+.start-style {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 8px;
+  padding: 8px 10px 8px 12px;
+  border-left: 4px solid var(--style-accent, var(--gold-1));
+  border-radius: 10px;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--style-accent, #e5a12f) 20%, transparent), rgba(27, 35, 38, 0.5));
+}
+.start-style-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.25;
+}
+.start-style-text small {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.start-style-text b {
+  font-size: 18px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.start-style-text .style-badge {
+  margin-left: 4px;
+  padding: 1px 6px;
+  font-size: 9px;
+}
+.start-style-text span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.start-change {
+  flex: none;
+  padding: 6px 11px;
+  border: 1.5px solid color-mix(in srgb, var(--style-accent, #e5a12f) 60%, transparent);
+  border-radius: 999px;
+  background: rgba(5, 9, 11, 0.4);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.start-change:hover {
+  border-color: var(--style-accent, var(--gold-1));
+}
+/* At the table: which mahjong this game is, always in view. */
+.style-chip {
+  margin: 0 0 0 4px;
+  padding: 3px 8px;
+  border-left: 3px solid var(--style-accent, var(--gold-1));
+  border-radius: 6px;
+  background: rgba(27, 35, 38, 0.85);
+  color: #e8e2cf;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  pointer-events: none;
+  user-select: none;
+}
+.style-chip[hidden] {
+  display: none;
 }
 /* Practice and the index of all hands are the Western catalogue's: not offered while Singapore is picked. */
 html[data-pick="singapore"] #start-practice,
@@ -3728,7 +3925,8 @@ html[data-game="singapore"] #fish-note {
 }
 .start-bots .start-go {
   flex: 1;
-  min-width: 0;
+  /* "Play Singapore vs bots" stays on one line; the level moves under it where the card is narrow. */
+  min-width: min(100%, 15em);
   padding: 6px 10px;
   border: 0;
   background: none;
@@ -3777,6 +3975,7 @@ html[data-game="singapore"] #fish-note {
   box-shadow: 0 0 0 5px rgba(229, 161, 47, 0.16), 0 10px 26px rgba(0, 0, 0, 0.45);
 }
 #start-continue[hidden] + .start-bots .start-go b {
+  white-space: nowrap;
   color: var(--gold-1);
   font-style: italic;
   font-size: 20px;
@@ -3993,6 +4192,9 @@ html[data-game="singapore"] #fish-note {
   .start-tiles,
   .start-links {
     justify-content: center;
+  }
+  .start-style {
+    text-align: left;
   }
   .start-links {
     margin-left: 0;

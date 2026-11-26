@@ -989,6 +989,13 @@ async function startScreen(browser: Browser, origin: string, shots: string | nul
   await page.waitForSelector("#install-sheet:not([hidden])", { timeout: READY_MS });
   assert.equal(await page.locator("#install-later").isVisible(), false, "install: Show me how has only the close");
   await page.click("#install-close");
+  // A first visit asks which mahjong before anything is played: no Play button until a style is picked.
+  assert.equal(await page.getAttribute("#start", "data-step"), "styles", "start: a first visit asks which mahjong");
+  assert.equal(await page.locator("#start-play").isVisible(), false, "start: no Play button before a style is picked");
+  if (shots !== null) await page.screenshot({ path: join(shots, "start-styles-upright.png") });
+  await page.click('#start-style-list [data-style="western"]');
+  assert.equal(await page.getAttribute("#start", "data-step"), "home", "start: a picked style opens its home");
+  assert.equal(await page.textContent("#start-play-label"), "Play Western vs bots", "start: Play names the style");
   if (shots !== null) await page.screenshot({ path: join(shots, "start-upright.png") });
 
   // Practice needs no table: it works upright, and the phone's back returns to the menu.
@@ -1018,7 +1025,8 @@ async function startScreen(browser: Browser, origin: string, shots: string | nul
   await page.click("#main-menu");
   await page.waitForSelector("#start", { state: "visible", timeout: READY_MS });
   await page.waitForSelector("#start-continue", { state: "visible", timeout: READY_MS });
-  assert.match((await page.textContent("#start-continue-note")) ?? "", /round · hand \d+ · [\d,]+ points/, "start: Continue names the game");
+  assert.match((await page.textContent("#start-continue-note")) ?? "", /^Western · \w+ round · hand \d+ · [\d,]+ points/, "start: Continue names the style and the game");
+  assert.equal(await page.textContent("#start-play-label"), "New Western game", "start: over a game, Play starts a new one in the style");
   // Settings over the start screen has no way out to take, and the same More rows; New game asks
   // before ending the game.
   await page.click("#start-settings");
@@ -1131,10 +1139,16 @@ async function singaporeGame(browser: Browser, origin: string, shots: string | n
   });
   await page.goto(`${origin}/`);
   await page.waitForSelector("#start", { state: "visible", timeout: READY_MS });
-  assert.equal(await page.getAttribute('#start-rules [data-rules="western"]', "aria-checked"), "true", "singapore: Western is the default");
-  await page.click('#start-rules [data-rules="singapore"]');
-  assert.equal(await page.getAttribute('#start-rules [data-rules="singapore"]', "aria-checked"), "true");
-  assert.match((await page.textContent("#start-kicker")) ?? "", /Singapore/, "singapore: the kicker names the rules");
+  // Nothing is picked for a new player: the styles, each a card, and no Play button.
+  assert.equal(await page.getAttribute("#start", "data-step"), "styles", "singapore: a first visit asks which mahjong");
+  assert.equal(await page.locator("#start-play").isVisible(), false, "singapore: no Western game by default");
+  assert.equal(await page.locator("#start-style-list [data-style]").count(), 2, "singapore: a card for each style");
+  assert.match((await page.textContent('#start-style-list [data-style="singapore"]')) ?? "", /Singapore mahjong.*Alpha/, "singapore: its card says Alpha");
+  if (shots !== null) await page.screenshot({ path: join(shots, "start-styles.png") });
+  await page.click('#start-style-list [data-style="singapore"]');
+  assert.equal(await page.getAttribute("#start", "data-step"), "home");
+  assert.equal(await page.textContent("#start-play-label"), "Play Singapore vs bots", "singapore: Play names the style");
+  assert.match((await page.textContent("#start-style-name")) ?? "", /Singapore mahjong/, "singapore: the home names the style");
   assert.equal(await page.locator("#start-practice").isVisible(), false, "singapore: Practice is Western only");
   assert.equal(await page.locator("#start-hands").isVisible(), false, "singapore: All hands is Western only");
   if (shots !== null) await page.screenshot({ path: join(shots, "start-singapore.png") });
@@ -1161,6 +1175,8 @@ async function singaporeGame(browser: Browser, origin: string, shots: string | n
   );
   assert.equal(payload.wall.size, 148, "singapore: 148 tiles");
   assert.equal(await page.evaluate(() => document.documentElement.dataset.game), "singapore");
+  assert.equal(await page.textContent("#style-chip"), "Singapore", "singapore: the table names its style");
+  assert.equal(await page.locator("#style-chip").isVisible(), true, "singapore: the style chip is in view");
   for (const id of ["#hints", "#index-open", "#closest", "#goulash"]) {
     assert.equal(await page.locator(id).isVisible(), false, `singapore: ${id} is not shown`);
   }
@@ -1187,8 +1203,19 @@ async function singaporeGame(browser: Browser, origin: string, shots: string | n
   await page.click("#options");
   await page.click("#main-menu");
   await page.waitForSelector("#start", { state: "visible", timeout: READY_MS });
-  await page.click('#start-rules [data-rules="western"]');
+  // Change style: back to the cards, the current one marked; Western brings Practice back.
+  await page.click("#start-change");
+  assert.equal(await page.getAttribute("#start", "data-step"), "styles", "singapore: Change style shows the styles");
+  assert.equal(await page.getAttribute('#start-style-list [data-style="singapore"]', "aria-current"), "true", "singapore: the style in use is marked");
+  await page.click('#start-style-list [data-style="western"]');
   assert.equal(await page.locator("#start-practice").isVisible(), true, "singapore: Western brings Practice back");
+  assert.match((await page.textContent("#start-continue-note")) ?? "", /^Singapore · /, "singapore: Continue still names the Singapore game");
+  assert.equal(await page.textContent("#start-play-label"), "New Western game");
+  await page.click("#start-play");
+  await page.waitForSelector("#start-new-confirm:not([hidden])", { timeout: READY_MS });
+  assert.match((await page.textContent("#start-new-ask")) ?? "", /new Western game\?.*Your Singapore game/, "singapore: the confirm names both styles");
+  if (shots !== null) await page.screenshot({ path: join(shots, "start-switch.png") });
+  await page.click("#start-new-keep");
   assert.deepEqual(errors, [], "singapore: no errors");
   await page.context().close();
 }
@@ -1274,7 +1301,7 @@ async function singaporeRoom(browser: Browser, origin: string, shots: string | n
     const ann = await phone();
     await ann.goto(`${origin}/`);
     await ann.waitForSelector("#start", { state: "visible", timeout: READY_MS });
-    await ann.click('#start-rules [data-rules="singapore"]');
+    await ann.click('#start-style-list [data-style="singapore"]');
     await ann.click("#start-friends");
     await ann.fill("#room-name", "Ann");
     await ann.click("#room-create");

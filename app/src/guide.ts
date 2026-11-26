@@ -369,7 +369,7 @@ const TABS: { name: string; intro?: string; cards: GuideCard[] }[] = [
   },
   {
     name: "Singapore",
-    intro: "For a Singapore game: Rules, Singapore on the start screen. The table plays as in the other tabs; what differs is below. Hints, Closest hands, All hands and Practice are for Western games only for now.",
+    intro: "For a Singapore game: pick Singapore mahjong on the start screen (Change style if another is picked). The table plays as in the other tabs; what differs is below. Hints, Closest hands, All hands and Practice are for Western games only for now.",
     cards: [
       {
         id: "singapore",
@@ -449,7 +449,7 @@ const TABS: { name: string; intro?: string; cards: GuideCard[] }[] = [
     cards: [
       {
         title: "Start screen",
-        text: "Every visit opens it: Continue a saved game, Play vs bots at a level of your choice, Play with friends, Practice, and links to this guide, all hands and Settings. Menu, then Main menu, brings it back.",
+        text: "Every visit opens it. First it asks which mahjong you play: each style is its own game, with its own rules. Then that style's home: Continue a saved game, Play vs bots at a level of your choice, Play with friends, Practice, and links to this guide, all hands and Settings. Change style picks another; the chip under the menu always names the style on the table. Menu, then Main menu, brings it back.",
         picture: () => row(act("Continue", "win"), act("Play", "claim")),
       },
       {

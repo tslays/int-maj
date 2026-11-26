@@ -33,6 +33,7 @@ import { pace } from "./pace.ts";
 import { sound } from "./sound.ts";
 import { sortPref } from "./sort-pref.ts";
 import { startOpen } from "./start.ts";
+import { showPickedStyle } from "./start-styles.ts";
 import { openLegal } from "./legal.ts";
 import { appearance } from "./appearance.ts";
 import { installStyleOptions } from "./style-options.ts";
@@ -237,7 +238,7 @@ function showAll(): void {
   showPace();
   showHintStyle();
   showLevel();
-  showGameStyle();
+  showPickedStyle();
   showOpening();
   showRules();
 }
@@ -303,17 +304,6 @@ function showLevel() {
   showResets();
 }
 
-/**
- * The start screen's Rules choice (`game-style.ts`). `html[data-pick]` hides
- * the start screen's Western-only cards while Singapore is picked.
- */
-function showGameStyle() {
-  for (const button of document.querySelectorAll<HTMLElement>("#start-rules [data-rules]")) {
-    button.setAttribute("aria-checked", String(button.dataset.rules === gameStyle.id));
-  }
-  document.documentElement.dataset.pick = gameStyle.id;
-  $("#start-kicker").textContent = gameStyle.entry.kicker;
-}
 
 function showOpening() {
   for (const button of document.querySelectorAll<HTMLElement>("#opening-pref [data-opening]")) {
@@ -488,14 +478,6 @@ export function installOptions({ mainMenu }: { mainMenu: () => void }): void {
   };
   $("#level").addEventListener("click", pickLevel);
   $("#start-level").addEventListener("click", pickLevel);
-
-  /* Rules (start screen): the style the next new game is dealt in. */
-  $("#start-rules").addEventListener("click", (event) => {
-    const button = (event.target as Element).closest<HTMLElement>("[data-rules]");
-    if (button === null) return;
-    gameStyle.set(button.dataset.rules ?? "");
-    showGameStyle();
-  });
 
   $("#hand-set").addEventListener("click", (event) => {
     const button = (event.target as Element).closest<HTMLElement>("[data-set]");

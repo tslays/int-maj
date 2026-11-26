@@ -2,14 +2,17 @@
 
 import type { Seat, StatePayload } from "engine";
 
+import { rulesEntry } from "./game-style.ts";
+
 const WIND: Readonly<Record<string, string>> = { E: "East", S: "South", W: "West", N: "North" };
 
 /**
- * "East round · hand 3 · 16,400 points": where the saved game stands, for the
- * Continue card. A Singapore table counts units ("· 212 units"), not points.
+ * "Western · East round · hand 3 · 16,400 points": which mahjong the saved
+ * game is and where it stands, for the Continue card. A Singapore table
+ * counts units ("· 212 units"), not points.
  */
 export function continueNote(payload: StatePayload, totals: Readonly<Record<Seat, number>>): string {
   const view = payload.view;
   const unit = payload.style === "singapore" ? "units" : "points";
-  return `${WIND[view.prevailingWind] ?? view.prevailingWind} round · hand ${view.handNumber} · ${totals[payload.seat].toLocaleString("en-US")} ${unit}`;
+  return `${rulesEntry(payload.style).label} · ${WIND[view.prevailingWind] ?? view.prevailingWind} round · hand ${view.handNumber} · ${totals[payload.seat].toLocaleString("en-US")} ${unit}`;
 }
