@@ -4,11 +4,17 @@
  * line or two of text, in place of one long page. Built on first open.
  *
  * Rule statements here stay within `rules/RULES.md`: the aim is R-016 and
- * R-019 (*Illustrated* p. 5, p. 14, p. 62), the pair R-021 (p. 15).
+ * R-019 (*Illustrated* p. 5, p. 14, p. 62), the pair R-021 (p. 15). The
+ * Singapore tab stays within `rules/singapore/RULES.md` at its default house
+ * rules, in our own words: the aim S-050, S-051; tai S-060-S-064, S-100,
+ * S-101; bonus tiles S-030, S-060, S-061; instant payments S-031-S-033,
+ * S-040-S-042; missed discards S-027, S-028; paying for all S-110-S-113; the
+ * dead wall S-017, S-130.
  */
 
 import { tipsReset } from "./tips.ts";
-import { $, $maybe, faceChip } from "./shared.ts";
+import { gameStyle } from "./game-style.ts";
+import { $, $maybe, faceChip, state } from "./shared.ts";
 import { chanceBadge } from "./hints.ts";
 import { KEY_NOTES, SHORTCUTS } from "./keymap.ts";
 
@@ -137,6 +143,31 @@ function bandsPicture(): HTMLElement {
   const box = el("div", "guide-bands");
   for (const chance of [0.6, 0.3, 0.1, 0.04, 0.01]) box.append(chanceBadge(chance));
   return box;
+}
+
+/** The 15 tiles at the end of the wall that are never drawn: two rows, as the wall stands. */
+function deadWallPicture(): HTMLElement {
+  const box = el("div", "guide-throw");
+  const wall = el("div", "guide-dead-wall");
+  for (const count of [8, 7]) {
+    const line = el("span", "guide-faces");
+    for (let i = 0; i < count; i += 1) line.append(faceChip(null));
+    wall.append(line);
+  }
+  box.append(wall, el("small", "", "15 tiles · never drawn"));
+  return box;
+}
+
+/** The Singapore rule sheet (PDF), on the landing page, in a new tab. */
+export const SINGAPORE_RULES_URL = "https://www.mah-jong.workers.dev/singapore-rules";
+
+function rulesLink(): HTMLElement {
+  const link = el("a", "ghost guide-link");
+  link.href = SINGAPORE_RULES_URL;
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.append(el("span", "", "Singapore rules (PDF)"));
+  return link;
 }
 
 /** Every key, one row each (the "With a keyboard" card). */
@@ -337,6 +368,78 @@ const TABS: { name: string; intro?: string; cards: GuideCard[] }[] = [
     ],
   },
   {
+    name: "Singapore",
+    intro: "For a Singapore game: Rules, Singapore on the start screen. The table plays as in the other tabs; what differs is below. Hints, Closest hands, All hands and Practice are for Western games only for now.",
+    cards: [
+      {
+        id: "singapore",
+        title: "The aim",
+        text: "Four sets and a pair, any mix of suits, as many chows as you like. To win, the hand must be worth at least 1 tai (2 at a stricter table); a hand worth nothing cannot go out.",
+        picture: () =>
+          tiles(
+            [
+              ["c2", "c3", "c4"],
+              ["o6", "o7", "o8"],
+              ["b5", "b5", "b5"],
+              ["dG", "dG", "dG"],
+              ["wS", "wS"],
+            ],
+            ["chow", "chow", "pung", "1 tai", "pair"],
+          ),
+        wide: true,
+      },
+      {
+        title: "Tai",
+        text: "Tai are doublings. A dragon pung, a pung of your seat's wind or the round's, each animal and each flower of your number is 1 tai; one-suit hands, all-pung hands and the special hands are worth more. A hand counts at most 5 tai, the limit (10 at some tables).",
+        picture: () => tiles([["dR", "dR", "dR"], ["a1"], ["f1"]], ["1 tai", "1 tai", "1 tai · East"]),
+      },
+      {
+        title: "Who pays",
+        text: "At 1 tai, a discard win costs the thrower 2 units and the other two 1 each; a win from the wall costs all three 2. Every tai more doubles it: at the 5-tai limit, 32 from the thrower and 16 from each of the others. Each player starts with 200 units, and nobody is knocked out.",
+        picture: () => row(el("span", "guide-step", "1 · 2 · 4 · 8 · 16 units")),
+      },
+      {
+        title: "Animals and flowers",
+        text: "Bonus tiles: one you draw is set out beside you at once and replaced from the end of the wall. Animals are 1 tai each. Flowers 1 to 4 belong to East, South, West and North; yours is 1 tai, the others nothing.",
+        picture: () => tiles([["a1", "a2", "a3", "a4"], ["f1", "s1"]], ["animals", "East's flowers"]),
+      },
+      {
+        id: "instant",
+        title: "Paid at once",
+        text: "Some things are paid the moment they happen, by each of the other three, win or lose: a bite (Cat and Mouse, Rooster and Centipede, or both flowers of your number) 2 units, or 4 if it was in the tiles you were dealt; all four animals, or the four flowers of one colour, 4 units. A banner shows who paid what.",
+        picture: () => tiles([["a1", "a2"], ["a3", "a4"], ["f1", "f2", "f3", "f4"]], ["bite", "bite", "set"]),
+        wide: true,
+      },
+      {
+        title: "Kongs",
+        text: "Every kong is paid at once: 2 units from each player, 4 for one you held concealed. It is not paid again at the end. A fourth tile added to your pung can be robbed: a player who wins on that tile takes it.",
+        picture: () => act("Kong", "claim", ["b7"]),
+      },
+      {
+        title: "Missed tiles",
+        text: "Let a tile go by that you could have won on or punged, and you cannot take that same tile from another discard, to win or to pung, until your own next turn; drawing it yourself still wins. The same holds for a tile you threw away yourself.",
+        picture: () => row(act("Pass", "pass"), act("Mah Jong", "win")),
+      },
+      {
+        id: "pay-all",
+        title: "Paying for all",
+        text: "Throw the tile that finishes a dangerous display, such as the third dragon to a player showing two dragon pungs or the fourth wind to one showing three, and if that player wins you pay the whole win alone. Late in the hand a tile nobody has seen yet is risky too: with 5 or fewer tiles left, one that wins a hand makes you pay it all; with 7 or fewer, one that is konged makes you pay the whole kong.",
+        picture: () => tiles([["dR", "dR", "dR"], ["dG", "dG", "dG"], ["dW"]], ["shown", "shown", "risky"]),
+        wide: true,
+      },
+      {
+        title: "The end of the wall",
+        text: "The last 15 tiles are never drawn, and the wall counter leaves them out. When only they are left and nobody has won, the hand is drawn: the same dealer deals again, unless someone made a kong in it.",
+        picture: deadWallPicture,
+      },
+      {
+        title: "The whole rule sheet",
+        text: "Every hand, its tai and every payment, with the house rules, in the Singapore rule sheet (a PDF).",
+        picture: rulesLink,
+      },
+    ],
+  },
+  {
     name: "More",
     cards: [
       {
@@ -463,13 +566,24 @@ function build(): void {
 }
 
 /**
- * Open the guide, at its first tab, or at the card whose `id` is given
- * ("keyboard", from the keyboard tip), scrolled into view. A click handler
- * passes its event, which opens the first tab.
+ * The rules the guide is opened for: the game on the table, or on the start
+ * screen the Rules chosen there.
+ */
+function styleInView(): string {
+  const start = $maybe("#start");
+  if (start !== null && !start.hidden) return gameStyle.id;
+  return state.payload?.style ?? gameStyle.id;
+}
+
+/**
+ * Open the guide at the card whose `id` is given ("keyboard", from the
+ * keyboard tip), scrolled into view. Without one (a click handler passes its
+ * event) it opens at the first tab, or at the Singapore tab when Singapore is
+ * the game being played or chosen.
  */
 export function openGuide(cardId?: unknown): void {
   build();
-  const id = typeof cardId === "string" ? cardId : null;
+  const id = typeof cardId === "string" ? cardId : styleInView() === "singapore" ? "singapore" : null;
   const at = id === null ? -1 : TABS.findIndex((tab) => tab.cards.some((card) => card.id === id));
   showTab(Math.max(0, at));
   $("#help-sheet").hidden = false;

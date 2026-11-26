@@ -258,11 +258,14 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   (the index of all hands), `result.ts` (the result card and the final
   standings), `menu.ts`
   (the Calls and Sort buttons and closing the help sheet), `guide.ts`
-  (Help: a guide in tabs - Basics, Your turn, Calls, Helpers, More - of short
+  (Help: a guide in tabs - Basics, Your turn, Calls, Helpers, Singapore, More - of short
   cards, each with a picture made of tile faces, copies of the game's buttons
-  or a small sketch), `tips.ts` (first-game tips: a note at the top of the
+  or a small sketch; it opens at the Singapore tab when Singapore is played or
+  chosen, and that tab links to the rule sheet, `/singapore-rules` on the
+  landing page), `tips.ts` (first-game tips: a note at the top of the
   table the first time each kind of decision comes up, and after the first
-  result; each shows once per device, "No more tips" stops them, the guide's
+  result; at a Singapore table also what a hand needs, the instant payments
+  and the end of the wall; each shows once per device, "No more tips" stops them, the guide's
   "Show tips again" brings them back, review boards show none), `start.ts`
   (the start screen over the dimmed table on every visit: Continue when a
   game of your own is saved, Play vs bots or New game (which asks first) with the bot level
