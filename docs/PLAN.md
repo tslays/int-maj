@@ -100,6 +100,9 @@ Development: https://int-dev.mah-jong.workers.dev (every green push to `main`).
 
 ## Next
 
+**The Singapore alpha** (2026-11-26, about two weeks): close the gaps, onboard the WhatsApp tester group with a web page, run `/release` cycles on int-dev, then launch Singapore publicly. The plan and its progress: `docs/SG-ALPHA.md`.
+
+
 The testers decide this. Findings from testing become issues labelled
 `from-testing`; the list below is the backlog from the alpha-1 plan, offered
 as **candidates, not commitments**:

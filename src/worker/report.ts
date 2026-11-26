@@ -64,7 +64,8 @@ export async function issueFor(
   const text = report.replaceAll("`", "'").trim();
   const note = header(text, "Note");
   const said = note === "" || note === "(none)" ? "no note" : note.slice(0, TITLE_NOTE) + (note.length > TITLE_NOTE ? "..." : "");
-  const build = [header(text, "Version"), header(text, "Build")].filter((part) => part !== "").join(" ");
+  // A report from another style than Western names it first, so the issue list shows which game it was.
+  const build = [header(text, "Style"), header(text, "Version"), header(text, "Build")].filter((part) => part !== "").join(" ");
   const shown = text.length > maxPlain ? await packReport(text) : text;
   return {
     title: `Report: ${said}${build === "" ? "" : ` [${build}]`}`,

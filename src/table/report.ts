@@ -13,8 +13,10 @@
  * data the saved game already holds.
  */
 
-import { replaySteps, type ApplyOk, type ReplayStep } from "../core/game/index.ts";
+import { replaySteps, type ApplyOk, type ReplayOptions, type ReplayStep } from "../core/game/index.ts";
 import { SEATS, type GameState, type Seat } from "../core/kernel/game/state.ts";
+import { DEFAULT_STYLE, isStyleId, styleOf, type StyleId } from "../core/kernel/style.ts";
+import { DEFAULT_OPTIONS as SINGAPORE_DEFAULTS } from "../core/styles/singapore/options.ts";
 import { houseRulesOf, type HouseRules, type WebSession } from "./session.ts";
 
 export const REPORT_FORMAT = "int-maj-report/1";
@@ -80,6 +82,10 @@ export interface ReportReplay {
   readonly dice?: true;
   /** The house-rule exclusion list hand 1 was dealt with; absent means none. */
   readonly excludedHands?: readonly string[];
+  /** The game's style (docs/ENGINE.md, "Styles"); absent means Western, as in every report before styles. */
+  readonly style?: StyleId;
+  /** The style's house rules the game was dealt with (`GameState.styleOptions`); absent means its defaults. */
+  readonly styleOptions?: Readonly<Record<string, unknown>>;
   readonly steps: readonly ReplayStep[];
   /** Indices in `steps` that the human chose. */
   readonly humanSteps: readonly number[];
@@ -102,12 +108,37 @@ function rulesText(rules: HouseRules): string {
   ].join(", ");
 }
 
+/** A style's name as the report's Style line prints it. */
+const STYLE_NAMES: Readonly<Record<StyleId, string>> = { western: "Western", singapore: "Singapore" };
+
+/**
+ * The Singapore house rules in force (H-1 to H-9, `styleOptions` over the
+ * defaults), as `option value` pairs in the order of `DEFAULT_OPTIONS`.
+ */
+function singaporeRulesText(state: GameState): string {
+  const options: Record<string, unknown> = { ...SINGAPORE_DEFAULTS, ...state.styleOptions };
+  return Object.keys(SINGAPORE_DEFAULTS)
+    .map((key) => `${key} ${oneLine(String(options[key]), 30)}`)
+    .join(", ");
+}
+
+/**
+ * The lines that say how the hand is played. A Western report keeps the lines
+ * it has always had (Goulash, the three house rules); another style says its
+ * name and its own house rules, and has no Goulash.
+ */
+function rulesLines(state: GameState, inForce: HouseRules): string[] {
+  const style = styleOf(state);
+  if (style === "western") return [`Goulash: ${goulashWord(state)}`, `House rules: ${rulesText(inForce)}`];
+  return [`Style: ${STYLE_NAMES[style]}`, `House rules: ${singaporeRulesText(state)}`];
+}
+
 /**
  * The Settings, Pinned hands and Rules chosen lines: the player's choices as
  * they stand when the report is filed. The rules line says whether the choice
  * is the one in force in the hand, or waits for the next deal.
  */
-function settingsLines(settings: ReportSettings, inForce: HouseRules): string[] {
+function settingsLines(settings: ReportSettings, inForce: HouseRules, western: boolean): string[] {
   const word = (value: string) => oneLine(value, 30);
   const onOff = (on: boolean) => (on ? "on" : "off");
   const pinned = settings.pinned.slice(0, MAX_PINNED).map((id) => oneLine(id, 60));
@@ -119,7 +150,8 @@ function settingsLines(settings: ReportSettings, inForce: HouseRules): string[] 
   return [
     `Settings: bot level ${word(settings.botLevel)}, pace ${word(settings.pace)}, hint style ${word(settings.hintStyle)}, animations ${onOff(settings.animations)}, sound ${onOff(settings.sound)}, phone discards ${word(settings.phoneDiscards)}, tile numbers ${onOff(settings.tileNumbers)}, discards ${word(settings.discards)}, hints ${onOff(settings.hints)}, tips ${onOff(settings.tips)}, sort ${onOff(settings.sort)}, look ${oneLine(settings.look, 120)}`,
     `Pinned hands: ${pinned.length === 0 ? "none" : pinned.join(", ")}`,
-    `Rules chosen: ${rulesText(chosen)} (${same ? "in force in this hand" : "change starts next hand"})`,
+    // The Rules tab is the Western house rules; another style's game does not play them.
+    ...(western ? [`Rules chosen: ${rulesText(chosen)} (${same ? "in force in this hand" : "change starts next hand"})`] : []),
   ];
 }
 
@@ -135,6 +167,8 @@ function goulashWord(state: GameState): string {
 }
 
 export function buildReport(session: WebSession, info: ReportInfo): string {
+  const style = styleOf(session.state);
+  const styleOptions = session.state.styleOptions;
   const replay: ReportReplay = {
     format: REPORT_FORMAT,
     seed: session.seed,
@@ -143,6 +177,8 @@ export function buildReport(session: WebSession, info: ReportInfo): string {
     ...(session.excludedAtStart === undefined || session.excludedAtStart.length === 0
       ? {}
       : { excludedHands: session.excludedAtStart }),
+    ...(style === DEFAULT_STYLE ? {} : { style }),
+    ...(styleOptions === undefined ? {} : { styleOptions: { ...styleOptions } }),
     steps: session.steps,
     humanSteps: session.humanSteps,
   };
@@ -154,10 +190,9 @@ export function buildReport(session: WebSession, info: ReportInfo): string {
     `Build: ${oneLine(info.build, 40)}`,
     `User agent: ${oneLine(info.userAgent, 300)}`,
     `Hand: ${session.state.handNumber} (${session.state.phase})`,
-    `Goulash: ${goulashWord(session.state)}`,
-    `House rules: ${rulesText(inForce)}`,
+    ...rulesLines(session.state, inForce),
     `Decisions: ${session.steps.length} (yours: ${session.humanSteps.length})`,
-    ...(info.settings === undefined ? [] : settingsLines(info.settings, inForce)),
+    ...(info.settings === undefined ? [] : settingsLines(info.settings, inForce, style === "western")),
     `Note: ${note === "" ? "(none)" : note}`,
     "",
     REPLAY_BEGIN,
@@ -186,8 +221,15 @@ export function parseReport(text: string): ReportReplay | { readonly error: stri
   if (record.format !== REPORT_FORMAT) return { error: "unknown report format" };
   if (typeof record.seed !== "string" && typeof record.seed !== "number") return { error: "report has no seed" };
   if (!SEATS.includes(record.dealer as Seat)) return { error: "report has no dealer" };
-  const { steps, humanSteps, excludedHands, dice } = record;
+  const { steps, humanSteps, excludedHands, dice, style, styleOptions } = record;
   if (dice !== undefined && dice !== true) return { error: "report has a malformed dice flag" };
+  if (style !== undefined && !isStyleId(style)) return { error: "report names an unknown style" };
+  if (
+    styleOptions !== undefined &&
+    (typeof styleOptions !== "object" || styleOptions === null || Array.isArray(styleOptions))
+  ) {
+    return { error: "report has malformed style options" };
+  }
   if (
     excludedHands !== undefined &&
     !(Array.isArray(excludedHands) && excludedHands.every((id) => typeof id === "string"))
@@ -209,6 +251,8 @@ export function parseReport(text: string): ReportReplay | { readonly error: stri
     dealer: record.dealer as Seat,
     ...(dice === true ? { dice: true as const } : {}),
     ...(excludedHands === undefined ? {} : { excludedHands: excludedHands as string[] }),
+    ...(style === undefined ? {} : { style: style as StyleId }),
+    ...(styleOptions === undefined ? {} : { styleOptions: styleOptions as Record<string, unknown> }),
     steps: steps as ReplayStep[],
     humanSteps: humanSteps as number[],
   };
@@ -216,8 +260,15 @@ export function parseReport(text: string): ReportReplay | { readonly error: stri
 
 /** Replay a report's decisions from its seed; throws if they no longer replay. */
 export function replayReport(report: ReportReplay): ApplyOk {
-  return replaySteps(report.seed, report.steps, {
+  return replaySteps(report.seed, report.steps, replayOptionsOf(report));
+}
+
+/** The options `replaySteps` needs to deal a report's game again: dealer, hand set, style and its house rules. */
+export function replayOptionsOf(report: ReportReplay): ReplayOptions {
+  return {
     ...(report.dice === true ? {} : { dealer: report.dealer }),
     ...(report.excludedHands === undefined ? {} : { excludedHands: report.excludedHands }),
-  });
+    ...(report.style === undefined ? {} : { style: report.style }),
+    ...(report.styleOptions === undefined ? {} : { styleOptions: report.styleOptions }),
+  };
 }

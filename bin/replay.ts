@@ -23,10 +23,10 @@ import {
   type Event,
   type GameState,
   type LedgerEntry,
-  type Seat,
+  type ReplayOptions,
   type ReplayStep,
 } from "../src/core/game/index.ts";
-import { isReportText, parseReport } from "../src/table/report.ts";
+import { isReportText, parseReport, replayOptionsOf } from "../src/table/report.ts";
 import { PACKED_BEGIN, unpackReport } from "../src/worker/pack.ts";
 
 const USAGE = `Usage: npm run replay -- <file.json>
@@ -104,8 +104,7 @@ async function main(): Promise<void> {
   }
 
   // A "Report a problem" text carries its own seed, dealer and decisions.
-  let reportDealer: Seat | undefined;
-  let reportExcluded: readonly string[] | undefined;
+  let reportOptions: ReplayOptions = {};
   let input: unknown;
   if (isReportText(text)) {
     const report = parseReport(text);
@@ -114,8 +113,7 @@ async function main(): Promise<void> {
       process.exitCode = 1;
       return;
     }
-    reportDealer = report.dice === true ? undefined : report.dealer;
-    reportExcluded = report.excludedHands;
+    reportOptions = replayOptionsOf(report);
     input = { seed: report.seed, actions: report.steps };
   } else {
     input = JSON.parse(text);
@@ -152,10 +150,7 @@ async function main(): Promise<void> {
 
   let result;
   try {
-    result = replaySteps(seed, steps, {
-      ...(reportDealer === undefined ? {} : { dealer: reportDealer }),
-      ...(reportExcluded === undefined ? {} : { excludedHands: reportExcluded }),
-    });
+    result = replaySteps(seed, steps, reportOptions);
   } catch (error) {
     console.error(`replay failed: ${error instanceof Error ? error.message : String(error)}`);
     process.exitCode = 1;
