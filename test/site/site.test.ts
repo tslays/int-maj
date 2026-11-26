@@ -1,15 +1,16 @@
 /**
  * The landing page (`site/`, https://www.mah-jong.workers.dev): its Play
  * buttons open the tester site, every file it names is in the build, it has
- * no browser tooltips (AGENTS.md), and it names the books only by title.
+ * no browser tooltips (AGENTS.md), and it names the books only by title. The
+ * Singapore rule sheet has one stable link that opens the newest PDF.
  */
 
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
-import { buildSite } from "../../scripts/build-site.ts";
+import { BOOKLET_LINK, buildSite, newestBooklet } from "../../scripts/build-site.ts";
 
 const TESTERS = "https://int.mah-jong.workers.dev";
 
@@ -34,7 +35,7 @@ describe("the landing page", () => {
 
   it("has every file it names in the build", () => {
     const refs = [
-      ...page.matchAll(/\b(?:src|href|content)="([^"#:]+\.(?:webp|png|svg|css|woff2))"/g),
+      ...page.matchAll(/\b(?:src|href|content)="([^"#:]+\.(?:webp|png|svg|css|woff2|pdf))"/g),
       ...page.matchAll(/srcset="([^"]+)"/g),
       ...css.matchAll(/url\("([^"]+)"\)/g),
     ].flatMap((match) => match[1]!.split(",").map((part) => part.trim().split(/\s+/)[0]!));
@@ -53,6 +54,40 @@ describe("the landing page", () => {
     assert.match(page, /<cite>The Mah Jong Player's Companion<\/cite>/);
     // A page citation such as "p. 58" would invite quoting; the page has none.
     assert.doesNotMatch(page.replace(/<[^>]+>/g, " "), /\bpp?\.\s*\d/);
+  });
+
+  describe("the Singapore rule sheet", () => {
+    it("is one PDF in site/booklet/, its file name ending in its version", async () => {
+      const files = readdirSync(new URL("../../site/booklet/", import.meta.url));
+      assert.deepEqual(files.filter((name) => name.endsWith(".pdf")).length, 1, "publish a new version by replacing the old PDF");
+      assert.match(files[0]!, /^Singapore-Mahjong-Common-Consensus-Rules-v\d+\.\d+\.pdf$/);
+      const booklet = await newestBooklet();
+      assert.ok(booklet !== null);
+      assert.ok(existsSync(join(out, booklet.path)), "the PDF is in the build");
+      assert.match(booklet.path, new RegExp(`-v${booklet.version.replace(".", "\\.")}\\.pdf$`));
+    });
+
+    it("has a stable link that redirects to the newest PDF", async () => {
+      const booklet = (await newestBooklet())!;
+      const redirects = readFileSync(join(out, "_redirects"), "utf8");
+      assert.match(redirects, new RegExp(`^${BOOKLET_LINK} /${booklet.path.replace(/\./g, "\\.")} 302$`, "m"));
+      assert.match(redirects, new RegExp(`^${BOOKLET_LINK}/ /${booklet.path.replace(/\./g, "\\.")} 302$`, "m"));
+      assert.equal(readFileSync(join(out, booklet.path)).subarray(0, 5).toString(), "%PDF-");
+    });
+
+    it("is linked from the header, the hero and its own strip, with its version filled in", async () => {
+      const booklet = (await newestBooklet())!;
+      const links = [...page.matchAll(/<a\b[^>]*\bhref="singapore-rules"[^>]*>/g)];
+      assert.ok(links.length >= 2, "the hero button and the strip's button");
+      assert.match(page, /<a href="#rules">Rules \(PDF\)<\/a>/);
+      assert.match(page, /id="rules"/);
+      assert.doesNotMatch(page, /\{\{booklet-/);
+      assert.match(page, new RegExp(`Version ${booklet.version.replace(".", "\\.")} · A4 · ${booklet.size}`));
+    });
+
+    it("says under which licence it is shared", () => {
+      assert.match(page, /CC BY-NC 4\.0/);
+    });
   });
 
   it("keeps the licence notes beside the borrowed font and icons", () => {

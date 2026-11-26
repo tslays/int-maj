@@ -233,8 +233,8 @@ async function resultCard(page: Page): Promise<void> {
         if (item.points === null) return sum;
         return sum + (item.to === entry.seat ? item.points : item.from === entry.seat ? -item.points : 0);
       }, 0);
-      // A Western game starts from the book's 16,000; a Singapore one from 0.
-      return String((payload.style === "western" ? 16000 : 0) + (payload.scoresBefore?.[entry.seat] ?? 0) + net);
+      // A Western game starts from the book's 16,000; a Singapore one from 200 units.
+      return String((payload.style === "western" ? 16000 : 200) + (payload.scoresBefore?.[entry.seat] ?? 0) + net);
     });
   });
   assert.deepEqual(shown, expected, "the result rows end on the table's totals");
@@ -1144,7 +1144,7 @@ async function singaporeGame(browser: Browser, origin: string, shots: string | n
     assert.equal(await page.locator(id).isVisible(), false, `singapore: ${id} is not shown`);
   }
   await assertDrawn(page, "singapore-table", shots);
-  // A few decisions, as the Western walk-through plays (a whole hand is the table API test's): the scores count from 0.
+  // A few decisions, as the Western walk-through plays (a whole hand is the table API test's): the scores count from the 200 u start.
   for (let step = 0; step < 5 && payload.view.phase !== "finished"; step++) {
     const actions = payload.legalActions;
     const pick =

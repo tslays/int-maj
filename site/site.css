@@ -176,6 +176,22 @@ button:focus-visible {
   background: rgba(255, 255, 255, 0.18);
 }
 
+/* The rule sheet button in the hero: a ghost button with a mint edge and a document icon. */
+.ghost-rules {
+  gap: 10px;
+  color: var(--mint);
+  border-color: rgba(126, 226, 168, 0.6);
+}
+.ghost-rules svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* Hero */
 .hero {
   display: grid;
@@ -494,6 +510,84 @@ cite {
   color: var(--muted);
   font-size: 14.5px;
   font-weight: 600;
+}
+
+/* The Singapore rule sheet: what people come back for, so it sits right under the hero. */
+.rules-strip {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+.rules-card {
+  display: grid;
+  gap: 16px 24px;
+  align-items: center;
+  padding: 24px;
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, rgba(255, 224, 138, 0.16), rgba(126, 226, 168, 0.1)), var(--panel);
+  border: 1px solid rgba(255, 224, 138, 0.55);
+  box-shadow: 0 18px 44px rgba(6, 30, 28, 0.28);
+}
+@media (min-width: 820px) {
+  .rules-card {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding: 28px 32px;
+  }
+}
+.rules-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  color: #3a2103;
+  background: linear-gradient(180deg, var(--gold-1), var(--gold-2));
+  box-shadow: 0 3px 0 var(--gold-deep);
+}
+.rules-icon svg {
+  width: 34px;
+  height: 34px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rules-kicker {
+  margin: 0 0 4px;
+  color: var(--mint);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.rules-card h2 {
+  margin: 0 0 8px;
+  font-size: clamp(24px, 3.4vw, 32px);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+.rules-text p {
+  max-width: 44em;
+}
+.rules-text p:not(.rules-kicker, .rules-meta) {
+  margin: 0 0 8px;
+  color: var(--muted);
+}
+.rules-meta {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+.rules-download {
+  justify-self: start;
+  text-align: center;
+}
+@media (max-width: 559px) {
+  .rules-download {
+    justify-self: stretch;
+  }
 }
 
 /* Install */
