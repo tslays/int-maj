@@ -3856,7 +3856,6 @@ button.start-card:active,
 .start-style-text b {
   font-size: 18px;
   font-weight: 800;
-  white-space: nowrap;
 }
 .start-style-text .style-badge {
   margin-left: 4px;
@@ -3924,8 +3923,8 @@ html[data-game="singapore"] #fish-note {
   display: none;
 }
 .start-bots .start-go {
-  flex: 1;
-  min-width: 0;
+  /* As wide as its title: on a narrow phone the level wraps under it instead of over it. */
+  flex: 1 1 auto;
   padding: 6px 10px;
   border: 0;
   background: none;
@@ -3982,7 +3981,7 @@ html[data-game="singapore"] #fish-note {
 }
 @media (max-width: 600px) {
   .start-inner {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 /* A phone on its side: the style's own tiles head its plate, so the title's row of tiles and the
