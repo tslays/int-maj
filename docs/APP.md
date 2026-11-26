@@ -646,6 +646,20 @@ beside them.
   replay that hand (the engine or the bots changed), the hand starts again
   from its checkpoint, the scores of the finished hands are kept, and a
   toast says so.
+- **Screen guard.** Turn an iPhone sideways too soon after the home-screen
+  app opens and iOS can keep the portrait status-bar band: the page sits under a
+  dark strip, not full screen, and no event says so. `app/src/screen-guard.ts`
+  measures instead, after every rotate, resize or resume, at ten moments over
+  the next six seconds, and every two seconds in between: the body must sit at
+  the window's corner and be the window's size, a home-screen iPhone held
+  sideways must have a window as tall as the display's short side, and the page
+  must be neither scrolled nor panned. On a mismatch it tries, one per look,
+  a re-fit, a forced layout, then a brief change of the viewport meta (at most
+  three times); if the last look is still wrong and the start screen is open
+  it reloads once (never twice in a minute; the game resumes from its save). The
+  keyboard, a pinch zoom and the `?phone` frame are left alone. The judgement is
+  pure and tested in `test/app/screen-guard.test.ts`.
+
 - **Offline.** A generated service worker pre-caches every file under a cache
   named after the build's content hash. Once opened, the app starts in
   airplane mode; a new deploy replaces the cache and reloads the page once,
