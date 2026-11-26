@@ -9,9 +9,14 @@
  * It copies `site/` as it is, and borrows the app's title font and icons
  * (with their licence notes) so the page and the game look the same without
  * keeping a second copy in the repository.
+ *
+ * The Singapore rule sheet is the newest `site/rules/*-vN.N.pdf`. The build
+ * gives it one stable link, `/singapore-rules` (a redirect in `_redirects`),
+ * and fills its version and size into the page's `{{booklet-...}}` marks, so
+ * publishing a new version is only: add the new PDF, delete the old one.
  */
 
-import { cp, mkdir, readdir, rm } from "node:fs/promises";
+import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -33,6 +38,35 @@ export const BORROWED = [
   "assets/faces/riichi/wE.svg",
   "assets/faces/riichi/LICENSE.md",
 ] as const;
+
+/** The one address people are given for the rule sheet; it always opens the newest PDF. */
+export const BOOKLET_LINK = "/singapore-rules";
+
+export interface Booklet {
+  /** The published path, `rules/<name>-vN.N.pdf`. */
+  readonly path: string;
+  /** `1.4` */
+  readonly version: string;
+  /** `1.5 MB` */
+  readonly size: string;
+}
+
+/** The newest rule sheet in `site/rules/` (by the version its file name ends in), or null if there is none. */
+export async function newestBooklet(root: string = SITE): Promise<Booklet | null> {
+  let best: { name: string; major: number; minor: number } | null = null;
+  const dir = join(root, "rules");
+  const names = await readdir(dir).catch(() => [] as string[]);
+  for (const name of names) {
+    const match = /-v(\d+)\.(\d+)\.pdf$/.exec(name);
+    if (match === null) continue;
+    const major = Number(match[1]);
+    const minor = Number(match[2]);
+    if (best === null || major > best.major || (major === best.major && minor > best.minor)) best = { name, major, minor };
+  }
+  if (best === null) return null;
+  const bytes = (await stat(join(dir, best.name))).size;
+  return { path: `rules/${best.name}`, version: `${best.major}.${best.minor}`, size: `${(bytes / 1e6).toFixed(1)} MB` };
+}
 
 function parseOut(argv: readonly string[]): string {
   const index = argv.indexOf("--out");
@@ -64,7 +98,26 @@ export async function buildSite(outDir: string): Promise<string[]> {
     await cp(join(APP, file), join(outDir, file));
     written.push(file);
   }
+  await publishBooklet(outDir, written);
   return written.sort();
+}
+
+/** Fill the rule sheet's version and size into the page and write the redirect to its newest PDF. */
+async function publishBooklet(outDir: string, written: string[]): Promise<void> {
+  const page = join(outDir, "index.html");
+  const html = await readFile(page, "utf8");
+  const booklet = await newestBooklet();
+  if (booklet === null) {
+    if (/\{\{booklet-/.test(html)) throw new Error("index.html names the rule sheet, but site/rules/ has no PDF ending in -vN.N.pdf");
+    return;
+  }
+  await writeFile(page, html.replaceAll("{{booklet-version}}", booklet.version).replaceAll("{{booklet-size}}", booklet.size));
+  // A redirect, so the link never changes and a saved file keeps the name with its version.
+  await writeFile(
+    join(outDir, "_redirects"),
+    `${BOOKLET_LINK} /${booklet.path} 302\n${BOOKLET_LINK}/ /${booklet.path} 302\n`,
+  );
+  written.push("_redirects");
 }
 
 if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

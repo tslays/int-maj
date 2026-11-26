@@ -540,7 +540,8 @@ drops into the lane with a bounce and gets a word ("Cat!", "Own flower!") and
 the `bonus` sparkle; one that completes a bite is celebrated with the bite.
 None of it plays on an undo or a resumed hand. Review boards `/?state=sgbite`
 (your draw completes a bite) and `/?state=sgkong`. Scores
-start at 0 (units won or lost), not 16,000. The walls are 19, 18, 19 and 18 stacks from
+start at 200 units a seat (S-104: two 50s, five 10s, six 5s and twenty 1s), not the Western 16,000;
+the engine and saved games hold only the units won or lost, and `startingPoints` in `sticks.ts` adds the stack. The walls are 19, 18, 19 and 18 stacks from
 the dealer (S-013, `wallStacksFor` in `layout.ts`), 148 tiles. East throws three dice
 for the break, counted round from the dealer as in the Western game, and the
 wall breaks between two stacks with nothing lifted (S-014, `breakStyle`): the

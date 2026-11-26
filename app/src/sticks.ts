@@ -48,19 +48,24 @@ export const STICKS: readonly Counter[] = Object.freeze([
  * pays in units (a bite 2, a dealt bite 4, a kong 2 or 4 a player). Plain
  * poker chips, largest first: black 50, blue 10, red 5, white 1. The books
  * give no set, so the values are the owner's (2026-11-25): small enough that
- * a bite still throws a few chips. `count` is not a starting stack (scores
- * start at 0): it is left at 0.
+ * a bite still throws a few chips. A player starts with 200 u (rules S-104):
+ * 2 × 50, 5 × 10, 6 × 5 and 20 × 1, enough small chips to make change.
  */
 export const CHIPS: readonly Counter[] = Object.freeze([
-  Object.freeze({ value: 50, color: "black", count: 0 }),
-  Object.freeze({ value: 10, color: "blue", count: 0 }),
-  Object.freeze({ value: 5, color: "red", count: 0 }),
-  Object.freeze({ value: 1, color: "white", count: 0 }),
+  Object.freeze({ value: 50, color: "black", count: 2 }),
+  Object.freeze({ value: 10, color: "blue", count: 5 }),
+  Object.freeze({ value: 5, color: "red", count: 6 }),
+  Object.freeze({ value: 1, color: "white", count: 20 }),
 ]);
 
 /** The counters a style pays with: chips for Singapore, the Western sticks otherwise. */
 export function counterSet(style: string): readonly Counter[] {
   return style === "singapore" ? CHIPS : STICKS;
+}
+
+/** What a player starts with: the value of a style's counters, 16,000 in the Western game and 200 u in Singapore. */
+export function startingPoints(style: string): number {
+  return counterSet(style).reduce((sum, counter) => sum + counter.value * counter.count, 0);
 }
 
 /** Whether a set is chips (round) rather than sticks. */

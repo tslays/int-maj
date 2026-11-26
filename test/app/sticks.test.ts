@@ -11,7 +11,7 @@ import { describe, it } from "node:test";
 import { ledgerTotals } from "../../src/core/game/index.ts";
 import { fixture, play } from "../helpers/game-fixture.ts";
 
-const { CHIPS, STICKS, counterSet, countersFor, exchangePlan, isChips, stickColor, sticksFor } = await import("../../app/src/sticks.ts");
+const { CHIPS, STICKS, counterSet, countersFor, exchangePlan, isChips, startingPoints, stickColor, sticksFor } = await import("../../app/src/sticks.ts");
 
 type Stick = { value: number; color: string; count: number };
 type Phase = { kind: string; transfers: { from: string; to: string; points: number; sticks: number[] }[] };
@@ -28,8 +28,9 @@ describe("the counter sticks", () => {
       ],
     );
     const start = (STICKS as Stick[]).reduce((sum, stick) => sum + stick.value * stick.count, 0);
-    // A player's starting points (STARTING_POINTS in app/src/shared.ts).
+    // A Western player's starting points (`startingPoints`, which `scores()` in app/src/shared.ts adds).
     assert.equal(start, 16000);
+    assert.equal(startingPoints("western"), 16000);
     assert.equal(stickColor(500), "green");
     assert.throws(() => stickColor(200));
   });
@@ -70,6 +71,21 @@ describe("Singapore's poker chips", () => {
     assert.ok(isChips(CHIPS));
     assert.ok(!isChips(STICKS));
     assert.equal(stickColor(5, CHIPS), "red");
+  });
+
+  it("start a player with 200 u, in chips that can make change", () => {
+    assert.deepEqual(
+      (CHIPS as Stick[]).map(({ value, count }) => [value, count]),
+      [
+        [50, 2],
+        [10, 5],
+        [5, 6],
+        [1, 20],
+      ],
+    );
+    assert.equal(startingPoints("singapore"), 200);
+    // The biggest win (a limit self-draw, 96 u) still leaves the stack of every payer above zero.
+    assert.ok(startingPoints("singapore") > 96);
   });
 
   it("show a payment in the fewest chips, largest first", () => {

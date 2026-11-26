@@ -85,7 +85,7 @@ src/
   table/            the table service: games, bots, saving, the API the app calls
   cli/              the console table behind `npm run play`
 bin/              command-line entry points: check, play, replay
-site/             the landing page (https://www.mah-jong.workers.dev)
+site/             the landing page (https://www.mah-jong.workers.dev) and the Singapore rule sheet PDF (site/rules/, CC BY-NC 4.0)
 scripts/          build (into dist/ and dist-site/), preview, smoke test, soaks and art generators
 test/             core/, table/, cli/, app/, site/ and shared helpers/
 docs/             PLAN, WORKFLOW, APP and ENGINE references

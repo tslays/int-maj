@@ -6,6 +6,7 @@
 import type { LedgerEntry, LocalApi, Seat, TablePayload } from "engine";
 import { appearance } from "./appearance.ts";
 import { Board } from "./board.ts";
+import { startingPoints } from "./sticks.ts";
 
 export const SEATS: readonly Seat[] = ["E", "S", "W", "N"];
 export const WIND_NAME: Readonly<Record<string, string>> = { E: "East", S: "South", W: "West", N: "North" };
@@ -88,15 +89,13 @@ export function ledgerTotals(ledger: readonly LedgerEntry[]): Record<Seat, numbe
   return totals;
 }
 
-/** The book's counters: every player starts with 16,000 points (Illustrated p. 23). */
-export const STARTING_POINTS = 16000;
-
 export function scores(): Record<Seat, number> {
   const table = onTable();
   const current = ledgerTotals(table.view.ledger);
   const result = { E: 0, S: 0, W: 0, N: 0 } as Record<Seat, number>;
-  // Singapore has no stake to start from: each seat shows what it has won or lost, in units.
-  const start = table.style === "western" ? STARTING_POINTS : 0;
+  // The engine and saved games hold only what each seat has won or lost; the stack the style
+  // starts from (the Western book's 16,000, a Singapore table's 200 u) is added here.
+  const start = startingPoints(table.style);
   for (const seat of SEATS) result[seat] = start + (table.scoresBefore?.[seat] ?? 0) + current[seat];
   return result;
 }
