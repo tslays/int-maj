@@ -160,6 +160,8 @@ export function tipForChoices(legal: readonly Action[], { callsOff }: { callsOff
   if (!callsOff && has((a) => a.type === "ConcealedKong" || a.type === "AddedKong")) {
     candidates.push(["kong", "You have four alike: Kong declares them. Or throw a tile as usual.", "A kong"]);
   }
+  // Singapore's own first-game tips (`singaporeTips`) come before the general ones that apply.
+  if (state.payload?.style === "singapore") candidates.push(...singaporeTips(legal));
   if (has((a) => a.type === "Discard")) {
     candidates.push([
       "throw",
@@ -188,6 +190,43 @@ export function tipForChoices(legal: readonly Action[], { callsOff }: { callsOff
       return;
     }
   }
+}
+
+/**
+ * The Singapore tips, for a decision at a Singapore table: what a hand needs
+ * on your first turn, the instant payments once one has been made, and the
+ * end of the wall once it is near. Each opens its card in the guide.
+ */
+function singaporeTips(legal: readonly Action[]): [string, string, string, TipExtra][] {
+  const payload = state.payload;
+  if (payload === null) return [];
+  const tips: [string, string, string, TipExtra][] = [];
+  if (legal.some((action) => action.type === "Discard")) {
+    const minTai = payload.view.styleOptions?.minTai === 2 ? 2 : 1;
+    tips.push([
+      "sg-aim",
+      `Four sets and a pair, any suits, chows welcome. To win, the hand needs at least ${minTai} tai: a dragon pung, your own wind, each animal and each flower of your number is 1.`,
+      "Singapore rules",
+      { guide: "singapore" },
+    ]);
+  }
+  if (payload.view.ledger.some((entry) => entry.during === true)) {
+    tips.push([
+      "sg-instant",
+      "Bites, flower sets and kongs are paid the moment they happen, by each of the other three, whoever wins the hand.",
+      "Paid at once",
+      { guide: "instant" },
+    ]);
+  }
+  if (payload.wall.draws <= 10) {
+    tips.push([
+      "sg-wall",
+      "The last 15 tiles are never drawn, and the counter leaves them out. This late, a tile nobody has seen yet can make you pay for a whole win.",
+      "The end of the wall",
+      { guide: "pay-all" },
+    ]);
+  }
+  return tips;
 }
 
 /* --------------------------------------------------------- first visit */

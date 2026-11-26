@@ -70,7 +70,9 @@ export async function showOutcome(): Promise<void> {
     await callOut(onTable().view.dealer, "Drawn", 900);
   }
   renderOutcome(outcome);
-  showTip("result", "Tap a seat to see who paid what, and why.", "The result");
+  if (onTable().style === "singapore") {
+    showTip("sg-result", "Tap a seat to see who paid what, and why. The bites, sets and kongs paid during the hand stand, whether it was won or drawn.", "The result");
+  } else showTip("result", "Tap a seat to see who paid what, and why.", "The result");
 }
 
 function renderOutcome(outcome: OutcomePayload): void {

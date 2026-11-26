@@ -15,4 +15,11 @@ describe("the Continue card", () => {
       "North round · hand 12 · 9,500 points",
     );
   });
+
+  it("counts units at a Singapore table", () => {
+    const payload = stub<StatePayload>({ style: "singapore", seat: "W", view: { prevailingWind: "S", handNumber: 7 } });
+    assert.equal(continueNote(payload, { E: 0, S: 0, W: 212, N: 0 }), "South round · hand 7 · 212 units");
+    const western = stub<StatePayload>({ style: "western", seat: "E", view: { prevailingWind: "E", handNumber: 1 } });
+    assert.equal(continueNote(western, { E: 16000, S: 0, W: 0, N: 0 }), "East round · hand 1 · 16,000 points");
+  });
 });
