@@ -38,10 +38,11 @@ import { installResult, showOutcome } from "./result.ts";
 import { $, board, faceChip, $maybe, onTable, request, scores, seatName, state, storage, toast } from "./shared.ts";
 import { sound } from "./sound.ts";
 import { firstVisit, hideTip, tipForChoices } from "./tips.ts";
+import { installScreenGuard } from "./screen-guard.ts";
 import { hideStart, installStart, showStart, startOpen } from "./start.ts";
 import { installPractice, openPractice, practiceOpen } from "./practice.ts";
 import { ALL_FACES, faceStats, initTiles, preloadFaces, tileOrder } from "./tiles.ts";
-import { firstFrameAt, mountStage, pondZoomed, renderer, requestRender, screenPoint, setConsoleShown, setPondZoom, sleep, updateConsole, viewport } from "./stage.ts";
+import { firstFrameAt, frame, mountStage, pondZoomed, renderer, requestRender, screenPoint, setConsoleShown, setPondZoom, sleep, updateConsole, viewport } from "./stage.ts";
 import { createAutoZoom } from "./auto-zoom.ts";
 import { phoneDiscards } from "./phone-discards.ts";
 import { roundLayersWanted } from "./layout.ts";
@@ -623,6 +624,8 @@ async function boot(): Promise<void> {
   );
   installAppearance();
   mountStage(document.body);
+  // The page must fill the screen: after a too-quick turn of an iPhone it can keep the portrait gap at the top.
+  installScreenGuard({ refit: frame, canReload: startOpen });
   initTiles(renderer, requestRender);
   preloadFaces(ALL_FACES);
   state.api = createLocalApi(storage());
