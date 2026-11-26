@@ -24,7 +24,7 @@ import { warmIndex } from "./handbook.ts";
 import { installMenu } from "./menu.ts";
 import { awaitingNextHand, installOnline, leaveRoom, openRoomSheet, sendAction } from "./online.ts";
 import { houseRules, installOptions } from "./options.ts";
-import { gameStyle } from "./game-style.ts";
+import { gameStyle, rulesEntry } from "./game-style.ts";
 import { sgRules } from "./sg-rules.ts";
 import { newBonusMoments, newInstantNotices } from "./instant-notice.ts";
 import { celebrateBonus, celebrateInstant } from "./celebrate.ts";
@@ -214,6 +214,15 @@ board.onLiftNote = (hand) => {
 };
 onHintsChange(() => markFishingTiles());
 
+/** The table's style chip: which mahjong this game is, always in view (in its colour). */
+function showStyleChip(style: string | undefined): void {
+  const chip = $("#style-chip");
+  const entry = rulesEntry(style);
+  chip.textContent = entry.label;
+  chip.style.setProperty("--style-accent", entry.accent);
+  chip.hidden = false;
+}
+
 /** Hand an answer to the board; announce calls; wait for the animation. */
 async function apply(
   next: TablePayload,
@@ -223,6 +232,7 @@ async function apply(
   state.payload = next;
   // The style on the table: CSS hides the Western panels in another style's game.
   document.documentElement.dataset.game = next.style;
+  showStyleChip(next.style);
   // A hand's opening (dice, break, deal) is shown when the player wants it;
   // its winds appear once East is known, not before.
   const open = opening && openingPref.enabled;

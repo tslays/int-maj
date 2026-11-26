@@ -267,8 +267,14 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   result; at a Singapore table also what a hand needs, the instant payments
   and the end of the wall; each shows once per device, "No more tips" stops them, the guide's
   "Show tips again" brings them back, review boards show none), `start.ts`
-  (the start screen over the dimmed table on every visit: Continue when a
-  game of your own is saved, Play vs bots or New game (which asks first) with the bot level
+  (the start screen over the dimmed table on every visit, in two steps,
+  `start-styles.ts`: first "Which mahjong do you play?", a card per playable
+  style made from `GAME_STYLES`, alphabetical by name (its tiles, name, line, who should pick it, a
+  few facts, an Alpha badge while it is in testing), shown until the player
+  picks one (nothing is picked for a new player, so there is no Play button
+  yet) and again from Change style; then the picked style's home, headed by
+  its name and colour, with Continue when a
+  game of your own is saved (naming its style), Play <style> vs bots or New <style> game (which asks first, naming both styles) with the bot level
   beside it, Play with friends, Practice, and How to play, All hands and Settings; in a phone's or tablet's browser a "Play full screen" card under the
   choices, with Show me how (the install sheet), stays until the game is
   played from the Home Screen, and on the first visit the install sheet opens
@@ -505,14 +511,16 @@ is the only test that runs `main.ts`, `input.ts`, `hints.ts` and `result.ts`.
 ## Western panels
 
 Every game is played in a style (`payload.style`, docs/ENGINE.md "Styles"):
-`western` or `singapore`. The start screen's **Rules** choice beside Play vs
-bots (`game-style.ts`, kept on the device; "Rules", as Settings, Style is the
-look) sends `style` with the next `/api/new`, and with `/api/room/new` when
+`western` or `singapore`. The start screen's first step, which mahjong
+(`game-style.ts` and `start-styles.ts`, kept on the device; not "Style" alone,
+as Settings, Style is the look; `gameStyle.chosen` is false until a pick)
+sends `style` with the next `/api/new`, and with `/api/room/new` when
 you open a room: a room plays one style for the whole game, shown in its
 lobby (anyone seated may change it until the deal) and on the join sheet a
 shared link opens (`?room=CODE&rules=singapore`).
-`apply()` sets `html[data-game]` to the style on the table, and
-`html[data-pick]` follows the Rules choice. These modules show Western rules
+`apply()` sets `html[data-game]` to the style on the table and names it in
+the style chip under the menu (`#style-chip`, in the style's colour), and
+`html[data-pick]` follows the start screen's pick. These modules show Western rules
 only:
 
 - the catalogue and its help: `handbook.ts`, `nearer.ts`, `pins.ts`,
@@ -691,7 +699,7 @@ beside them.
   (`GameState.excludedHands`), so a change made mid-hand shows "Changes start
   next hand" at the top of the Rules tab and an amber light on the tab until then.
   The Rules tab shows one style's house rules (`rulesStyle()` in `options.ts`):
-  the style of the game on the table, or over the start screen the Rules
+  the style of the game on the table, or over the start screen the style
   picked there. Singapore's are the minimum tai (H-1: 1 or 2), the tai limit
   (H-2: 5 or 10) and the starting stack (S-104: 200, 500, 1,000 or 2,000
   units), defaults from the club booklet v1.4 (1, 5, 200). They are kept on

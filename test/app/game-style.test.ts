@@ -1,7 +1,8 @@
 /**
- * The rules a new game is dealt in (`app/src/game-style.ts`): Western by
- * default, Singapore on request, remembered on the device and safe with
- * missing or garbled storage. The table plays exactly these styles.
+ * Which mahjong a new game is dealt in (`app/src/game-style.ts`): nothing
+ * chosen for a new player (Western meanwhile), the pick remembered on the
+ * device and safe with missing or garbled storage. The table plays exactly
+ * these styles, and each has what its start-screen card shows.
  */
 
 import assert from "node:assert/strict";
@@ -9,7 +10,7 @@ import { describe, it } from "node:test";
 
 import { PLAYABLE_STYLES } from "../../src/core/kernel/style.ts";
 
-const { createGameStyle, GAME_STYLES, GAME_STYLE_KEY, roomLink, rulesEntry } = await import("../../app/src/game-style.ts");
+const { createGameStyle, GAME_STYLES, GAME_STYLE_KEY, roomLink, rulesEntry, stylesByName } = await import("../../app/src/game-style.ts");
 
 function memory(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));
@@ -24,22 +25,45 @@ describe("game style", () => {
     assert.deepEqual(GAME_STYLES.map((entry: { id: string }) => entry.id), [...PLAYABLE_STYLES]);
   });
 
-  it("starts at Western and remembers the choice", () => {
+  it("has every style's card: name, line, who should pick it, facts, tiles and colour", () => {
+    for (const entry of GAME_STYLES) {
+      assert.match(entry.name, new RegExp(`^${entry.label} mahjong$`));
+      assert.ok(entry.tagline.length > 0 && entry.pickIf.length > 0, entry.id);
+      assert.ok(entry.facts.length >= 2 && entry.facts.length <= 3, entry.id);
+      assert.equal(entry.emblem.length, 3, entry.id);
+      assert.match(entry.accent, /^#[0-9a-f]{6}$/);
+    }
+    assert.equal(rulesEntry("singapore").status, "Alpha");
+  });
+
+  it("lists the styles on the start screen alphabetically: Singapore before Western", () => {
+    assert.deepEqual(stylesByName().map((entry: { id: string }) => entry.id), ["singapore", "western"]);
+  });
+
+  it("chooses nothing for a new player, then remembers the choice", () => {
     const store = memory();
     const style = createGameStyle({ storage: store });
+    assert.equal(style.chosen, false);
     assert.equal(style.id, "western");
     assert.equal(style.set("singapore"), true);
+    assert.equal(style.chosen, true);
     assert.equal(store.getItem(GAME_STYLE_KEY), "singapore");
-    assert.equal(createGameStyle({ storage: store }).id, "singapore");
-    assert.equal(style.reset(), true);
+    const again = createGameStyle({ storage: store });
+    assert.equal(again.id, "singapore");
+    assert.equal(again.chosen, true);
+    style.reset();
     assert.equal(style.id, "western");
+    assert.equal(style.chosen, false);
+    assert.equal(createGameStyle({ storage: store }).chosen, false);
   });
 
   it("ignores an unknown id and a garbled saved value", () => {
     const style = createGameStyle({ storage: memory({ [GAME_STYLE_KEY]: "hong-kong" }) });
     assert.equal(style.id, "western");
+    assert.equal(style.chosen, false);
     assert.equal(style.set("hong-kong"), false);
     assert.equal(style.id, "western");
+    assert.equal(style.chosen, false);
   });
 
   it("works without storage", () => {

@@ -45,6 +45,7 @@
       <button class="ghost on" id="sort" type="button" aria-pressed="true"><span>Sort</span></button>
       <button class="ghost on" id="hints" type="button" aria-pressed="true"><span>Hints</span></button>
       <button class="ghost" id="options" type="button"><span>Settings</span></button>
+      <p class="style-chip" id="style-chip" hidden></p>
       <div class="wall-badge" id="wall-badge" hidden></div>
       <p class="room-status" id="room-status" role="status" aria-live="polite" hidden></p>
       <small class="build-label" id="build-label"></small>
@@ -527,15 +528,24 @@
             <span class="chip"><img src="assets/faces/riichi/dG.svg" data-face="dG" alt="" /></span>
             <span class="chip"><img src="assets/faces/riichi/b1.svg" data-face="b1" alt="" /></span>
           </div>
-          <p class="start-kicker" id="start-kicker">Western mahjong · by the book</p>
+          <p class="start-kicker" id="start-kicker">All your favourite mahjong · one table</p>
           <h1 id="start-title"><span class="title-word" aria-hidden="true"><span class="title-anchor"><span class="title-tile"></span></span>&#x131;nt-maj<span class="title-glint"><span class="title-anchor"><span class="title-tile"></span></span>&#x131;nt-maj</span></span><span class="visually-hidden">int-maj</span></h1>
-          <p class="start-lede">Build a hand of fourteen tiles before the others do.</p>
+          <p class="start-lede">Each style plays by its own rules. Pick the one you play, or learn a new one.</p>
+          <div class="start-style" id="start-style">
+            <span class="style-tiles" id="start-style-tiles" aria-hidden="true"></span>
+            <p class="start-style-text"><small id="start-style-kicker">Your style</small><b id="start-style-name">Western mahjong</b><span id="start-style-line"></span></p>
+            <button class="start-change" id="start-change" type="button">Change style</button>
+          </div>
           <nav class="start-links" aria-label="Learn and settings">
             <button class="option-link" id="start-guide" type="button">How to play</button>
             <button class="option-link" id="start-hands" type="button">All hands</button>
             <button class="option-link" id="start-settings" type="button">Settings</button>
           </nav>
         </header>
+        <div class="start-styles" id="start-styles" role="group" aria-labelledby="start-styles-ask">
+          <h2 class="start-styles-ask" id="start-styles-ask">Which mahjong do you play?</h2>
+          <div class="start-style-list" id="start-style-list"></div>
+        </div>
         <div class="start-choices">
           <button class="start-card start-lead" id="start-continue" type="button" hidden>
             <b>Continue</b><small id="start-continue-note"></small>
@@ -549,23 +559,16 @@
               <button type="button" role="radio" aria-checked="true" data-level="medium">Medium</button>
               <button type="button" role="radio" aria-checked="false" data-level="hard">Hard</button>
             </div>
-            <div class="start-rules">
-              <span class="start-rules-label" id="start-rules-label">Rules</span>
-              <div class="seg" id="start-rules" role="radiogroup" aria-labelledby="start-rules-label">
-                <button type="button" role="radio" aria-checked="true" data-rules="western">Western</button>
-                <button type="button" role="radio" aria-checked="false" data-rules="singapore">Singapore<span class="seg-alpha">Alpha</span></button>
-              </div>
-            </div>
           </div>
           <div class="option-confirm start-confirm" id="start-new-confirm" role="alertdialog" aria-labelledby="start-new-ask" hidden>
-            <p id="start-new-ask"><b>Start a new game?</b> This game and its scores end.</p>
+            <p id="start-new-ask"><b id="start-new-q">Start a new game?</b> <span id="start-new-ends">This game and its scores end.</span></p>
             <div class="option-confirm-buttons">
               <button class="option-link" id="start-new-keep" type="button">Keep playing</button>
               <button class="option-link option-danger" id="start-new-go" type="button">Start over</button>
             </div>
           </div>
           <button class="start-card" id="start-friends" type="button">
-            <b>Play with friends</b><small>A room code, each on their own phone</small>
+            <b>Play with friends</b><small id="start-friends-note">A room code, each on their own phone</small>
           </button>
           <button class="start-card" id="start-practice" type="button">
             <b>Practice</b><small>Spot hands, winning tiles and the best aim</small>
