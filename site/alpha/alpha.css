@@ -9,7 +9,8 @@
   margin: 0 auto;
   padding: 28px var(--gutter) 8px;
 }
-.guide-kicker {
+/* Two classes, so it beats `.guide p` (the kicker is a paragraph) and keeps its dark ink on the gold. */
+.guide .guide-kicker {
   display: inline-block;
   margin: 0 0 6px;
   padding: 3px 10px;
