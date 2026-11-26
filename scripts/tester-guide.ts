@@ -13,7 +13,7 @@
  * fails when it no longer matches the docs. It carries `noindex` and nothing
  * links to it but the WhatsApp group.
  *
- * The four WhatsApp texts (welcome, install day, this release, a mid-cycle
+ * The three WhatsApp texts (welcome, this release, a mid-cycle
  * nudge) come from their `<!-- whatsapp-<name>:start -->` sections and are
  * written to `dist/alpha/whatsapp-<name>.txt`, never committed: one line
  * per paragraph, as WhatsApp keeps line breaks, and its own `*bold*`.
@@ -41,7 +41,7 @@ export const ALPHA_PAGE = "https://www.mah-jong.workers.dev/alpha";
 export const SECTIONS = ["welcome", "install", "start", "friends", "test", "report", "changes", "limits", "faq"] as const;
 
 /** The WhatsApp messages, by the name of their section in TESTING.md. */
-export const MESSAGES = ["welcome", "install", "release", "nudge"] as const;
+export const MESSAGES = ["welcome", "release", "nudge"] as const;
 
 const ALPHA = /sg-alpha\.\d+/;
 
@@ -251,10 +251,10 @@ export function problems(testing: string, releasesText: string, html: string): s
   for (const release of list) if (release.commit === null) found.push(`${release.name} in RELEASES.md has no Commit: line`);
   const text = messages(testing);
   if (version !== null && !text.release.includes(version)) found.push(`the release message does not name ${version}`);
-  for (const name of ["welcome", "install", "release"] as const) {
+  for (const name of ["welcome", "release"] as const) {
     if (!text[name].includes(ALPHA_PAGE)) found.push(`the ${name} message does not link to ${ALPHA_PAGE}`);
   }
-  if (!text.install.includes(ALPHA_SITE)) found.push(`the install message does not give the alpha address ${ALPHA_SITE}`);
+  if (!text.release.includes(ALPHA_SITE)) found.push(`the release message does not give the alpha address ${ALPHA_SITE}`);
   for (const id of SECTIONS) if (!html.includes(` id="${id}"`)) found.push(`the page has no #${id} section`);
   if (!/<meta name="robots" content="noindex/.test(html)) found.push("the page is not noindex");
   const body = html.slice(html.indexOf("<body")).replace(/<!--[\s\S]*?-->/g, "");
