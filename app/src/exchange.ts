@@ -3,8 +3,8 @@
  * dyed counter sticks, or Singapore's poker chips (`sticks.ts`), thrown from each payer's side of the
  * screen to the receiver's, the way they are tossed across a real table. They
  * land, skid, knock together and come to rest (`throw.ts`); the numbers on the
- * card count as each stick lands; a tag shows what each seat won or lost, and
- * after a few seconds the sticks fade.
+ * card count as each stick lands, and after a few seconds the sticks fade.
+ * No score numbers sit at the screen's edges; the card holds the details.
  *
  * The sticks are only a picture: the rows start at the totals before the hand
  * and always end on the totals the table sent, whatever is skipped. A tap
@@ -188,31 +188,6 @@ export function playExchange({
     });
   };
 
-  // What each seat won or lost, shown once the sticks lie still.
-  const tags = () => {
-    for (const seat of seats) {
-      const delta = deltas[seat] ?? 0;
-      if (delta === 0) continue;
-      const mine = physics.sticks.filter((stick) => throws[stick.index]!.transfer.to === seat);
-      let x: number;
-      let y: number;
-      if (delta > 0 && mine.length > 0) {
-        x = mine.reduce((sum, stick) => sum + stick.x, 0) / mine.length;
-        y = mine.reduce((sum, stick) => sum + stick.y, 0) / mine.length;
-      } else {
-        const s = side(seat);
-        x = s === 1 ? width - 44 : s === 3 ? 44 : width / 2;
-        y = s === 0 ? height - 26 : s === 2 ? 26 : height / 2;
-      }
-      const tag = document.createElement("span");
-      tag.className = `stick-tag ${delta > 0 ? "gain" : "loss"}`;
-      tag.textContent = formatChange(delta);
-      tag.style.left = `${Math.min(width - 44, Math.max(44, x))}px`;
-      tag.style.top = `${Math.min(height - 26, Math.max(26, y))}px`;
-      sheet.append(tag);
-    }
-  };
-
   let last = performance.now();
   let stillSince: number | null = null;
   const tick = (time: number) => {
@@ -237,7 +212,6 @@ export function playExchange({
     if (physics.resting()) {
       if (stillSince === null) {
         stillSince = time;
-        tags();
       } else if (time - stillSince > scale(HOLD_MS)) {
         const fade = sheet.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE_MS, easing: "ease-in", fill: "forwards" });
         fade.finished.then(finish, finish);
