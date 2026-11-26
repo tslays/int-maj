@@ -43,6 +43,15 @@ describe("the landing page", () => {
     for (const ref of refs) assert.ok(existsSync(join(out, ref)), `missing ${ref}`);
   });
 
+  it("builds the Singapore alpha's tester page, which nothing on the public page links to", () => {
+    const alpha = readFileSync(join(out, "alpha", "index.html"), "utf8");
+    assert.match(alpha, /noindex/);
+    for (const ref of alpha.matchAll(/\b(?:src|href)="\/([^"#:]+\.(?:css|svg|png))"/g)) {
+      assert.ok(existsSync(join(out, ref[1]!)), `the tester page names a missing /${ref[1]}`);
+    }
+    assert.doesNotMatch(page, /href="\/?alpha/);
+  });
+
   it("shows no browser tooltip", () => {
     const text = page.replace(/<title>[^<]*<\/title>/, "");
     assert.doesNotMatch(text, /\stitle=["']/);

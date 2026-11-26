@@ -15,9 +15,14 @@
  * - a win emits one WinDeclared and one HandScored for the winner;
  * - a recorded hand replays to the identical event log and state.
  *
- * The policy is the Singapore bot (easy and hard on alternate hands), with
+ * - a win scores at least the table's minimum tai and at most its limit.
+ *
+ * The policy is the Singapore bot (Easy, Medium and Hard in turn), with
  * every third action a seeded random legal one instead (a win when there is
- * one), so hands are won and scored and odd paths still get walked. `npm test` plays
+ * one), so hands are won and scored and odd paths still get walked. The hands
+ * also cycle through the house rules a player can set in Settings › Rules
+ * (minimum tai 1 or 2, a limit of 5 or 10, every starting stack), so a
+ * non-default table gets the same checks. `npm test` plays
  * 24 hands; `npm run soak` plays 300 (`SOAK_SEEDS` sets the count).
  */
 
@@ -39,8 +44,10 @@ import {
   type Event,
   type GameState,
 } from "../../../../src/core/game/index.ts";
+import { BOT_LEVELS } from "../../../../src/core/kernel/game/bot-level.ts";
 import { createRng } from "../../../../src/core/kernel/rng.ts";
 import { singaporeStyle } from "../../../../src/core/styles/singapore/index.ts";
+import { singaporeChoices } from "../../../../src/core/styles/singapore/options.ts";
 
 function positiveInteger(value: string | undefined, fallback: number): number {
   const parsed = Number(value);
@@ -97,6 +104,21 @@ function assertPayments(entries: readonly { from: string; to: string; points: nu
   }
 }
 
+/**
+ * The house rules of hand `index`: every pairing of minimum tai and limit in
+ * turn, so hand 0 keeps the defaults, with the starting stack cycled on top.
+ */
+function houseRules(index: number): { minTai: 1 | 2; limit: 5 | 10; stack: 200 | 500 | 1000 | 2000 } {
+  const minTais = singaporeChoices("minTai");
+  const limits = singaporeChoices("limit");
+  const stacks = singaporeChoices("stack");
+  return {
+    minTai: minTais[index % minTais.length]!,
+    limit: limits[Math.floor(index / minTais.length) % limits.length]!,
+    stack: stacks[index % stacks.length]!,
+  };
+}
+
 interface Stats {
   wins: number;
   drawn: number;
@@ -106,13 +128,22 @@ interface Stats {
   payments: number;
   replays: number;
   roundTrips: number;
+  /** Wins at each pairing of minimum tai and limit, as `min/limit`. */
+  winsByRules: Record<string, number>;
 }
 
 function playHand(index: number, stats: Stats): void {
   const seed = `sg-soak-${index}`;
   const policy = createRng(`sg-policy-${seed}`);
   const checks = createRng(`sg-checks-${seed}`);
-  const start = newGame(seed, { style: "singapore" });
+  const rules = houseRules(index);
+  const level = BOT_LEVELS[index % BOT_LEVELS.length]!;
+  const start = newGame(seed, { style: "singapore", styleOptions: rules });
+  assert.deepEqual(
+    Object.fromEntries(Object.keys(rules).map((key) => [key, (start.state.styleOptions as Record<string, unknown> | undefined)?.[key]])),
+    rules,
+    `${seed}: the game was not dealt with its house rules`,
+  );
   let state = start.state;
   const log: Event[] = [...start.events];
   const actions: Action[] = [];
@@ -138,7 +169,7 @@ function playHand(index: number, stats: Stats): void {
     const action =
       policy.int(3) === 0
         ? (legal.find((candidate) => candidate.type === "Win") ?? legal[policy.int(legal.length)]!)
-        : singaporeStyle.bot(viewFor(state, actor), actor, index % 2 === 0 ? "easy" : "hard");
+        : singaporeStyle.bot(viewFor(state, actor), actor, level);
     assert.ok(action !== null, `${where}: the bot has no action for ${actor}`);
     assert.ok(
       legal.some((candidate) => JSON.stringify(candidate) === JSON.stringify(action)),
@@ -160,7 +191,13 @@ function playHand(index: number, stats: Stats): void {
     assert.equal(scores.length, 1, `${seed}: a win must emit one HandScored`);
     assert.equal(wins[0]!.seat, result.winner, `${seed}: WinDeclared names another seat`);
     assert.equal(scores[0]!.seat, result.winner, `${seed}: HandScored names another seat`);
+    const tai = scores[0]!.points!;
+    assert.ok(Number.isInteger(tai), `${seed}: the win scored no whole tai`);
+    assert.ok(tai >= rules.minTai, `${seed}: a ${tai}-tai win at a ${rules.minTai}-tai minimum`);
+    assert.ok(tai <= rules.limit, `${seed}: a ${tai}-tai win over the ${rules.limit}-tai limit`);
+    assert.equal(scores[0]!.limit, rules.limit, `${seed}: HandScored names another limit`);
     stats.wins += 1;
+    stats.winsByRules[`${rules.minTai}/${rules.limit}`] = (stats.winsByRules[`${rules.minTai}/${rules.limit}`] ?? 0) + 1;
     if (result.selfDrawn) stats.selfDrawn += 1;
   } else {
     assert.equal(wins.length + scores.length, 0, `${seed}: a drawn hand emitted a win`);
@@ -178,7 +215,7 @@ function playHand(index: number, stats: Stats): void {
   stats.kongs += log.filter((event) => event.type === "KongDeclared").length;
 
   if (index % REPLAY_EVERY === 0) {
-    const replayed = replaySteps(seed, actions, { style: "singapore" });
+    const replayed = replaySteps(seed, actions, { style: "singapore", styleOptions: rules });
     assert.equal(JSON.stringify(replayed.events), JSON.stringify(log), `${seed}: the replay's event log differs`);
     assert.equal(serialize(replayed.state), serialize(state), `${seed}: the replay's state differs`);
     stats.replays += 1;
@@ -186,7 +223,17 @@ function playHand(index: number, stats: Stats): void {
 }
 
 it(`self-plays ${SOAK_SEEDS} seeded Singapore hands and asserts the table invariants`, () => {
-  const stats: Stats = { wins: 0, drawn: 0, selfDrawn: 0, claims: 0, kongs: 0, payments: 0, replays: 0, roundTrips: 0 };
+  const stats: Stats = {
+    wins: 0,
+    drawn: 0,
+    selfDrawn: 0,
+    claims: 0,
+    kongs: 0,
+    payments: 0,
+    replays: 0,
+    roundTrips: 0,
+    winsByRules: {},
+  };
   for (let index = 0; index < SOAK_SEEDS; index++) playHand(index, stats);
 
   assert.equal(stats.wins + stats.drawn, SOAK_SEEDS);
@@ -196,10 +243,16 @@ it(`self-plays ${SOAK_SEEDS} seeded Singapore hands and asserts the table invari
     for (const key of ["wins", "drawn", "selfDrawn", "claims", "kongs", "roundTrips"] as const) {
       assert.ok(stats[key] > 0, `the Singapore soak never exercised ${key}; add a targeted seed`);
     }
+    for (const rules of ["1/5", "2/5", "1/10", "2/10"]) {
+      assert.ok((stats.winsByRules[rules] ?? 0) > 0, `the Singapore soak never won at minimum/limit ${rules}`);
+    }
   }
   console.log(
     `singapore soak: ${SOAK_SEEDS} hands, ${stats.wins} wins (${stats.selfDrawn} self-drawn), ${stats.drawn} drawn, ` +
       `${stats.claims} claims, ${stats.kongs} kongs, ${stats.payments} payments, ` +
-      `${stats.replays} replays, ${stats.roundTrips} round-trips`,
+      `${stats.replays} replays, ${stats.roundTrips} round-trips; wins by min/limit ` +
+      Object.entries(stats.winsByRules)
+        .map(([rules, count]) => `${rules} ${count}`)
+        .join(", "),
   );
 });

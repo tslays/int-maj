@@ -111,12 +111,14 @@ src/worker/   the Cloudflare Workers: files a problem report as a GitHub issue,
 src/cli/      the console table
 bin/          command-line entry points: check, play, replay
 scripts/      build, preview, smoke test, the next release tag
-              (release-prep) and art generators (scripts/art/)
+              (release-prep; `--alpha` for the Singapore alpha), the alpha
+              tester page (tester-guide) and art generators (scripts/art/)
 site/         the landing page (www): one static page and its screenshots,
               built by scripts/build-site.ts into dist-site/
 test/         core/ (kernel/, styles/western/), table/, cli/, app/, scripts/,
               site/, helpers/ - mirroring the source
-docs/         PLAN, APP, ENGINE and ANALYTICS references
+docs/         PLAN, APP, ENGINE and ANALYTICS references; alpha/ holds the
+              Singapore alpha's tester guide and releases (docs/SG-ALPHA.md)
 ```
 
 Layers only call downwards: `app` -> `src/table` -> `src/core`; `src/worker`
@@ -181,6 +183,22 @@ The full workflow is `docs/WORKFLOW.md`. The rules every session follows:
     Sessions cannot push tags (403); asked for the next tag, give it from
     `npm run release-prep`. The build takes its version from the tag, so
     there is nothing to bump: `package.json` stays at `0.1.0-dev`.
+  - *Singapore alpha (sg-alpha, until the public launch, docs/SG-ALPHA.md):*
+    the closed-group flow is back for the Singapore testers only. They play
+    on int-dev, with no tags: `/release` (`.claude/skills/release/SKILL.md`,
+    only when the owner asks) writes the `## sg-alpha.N` section of
+    `docs/alpha/RELEASES.md` and the round's guide in `docs/alpha/TESTING.md`,
+    regenerates the tester page `site/alpha/` (`npm run tester-guide`) and
+    hands the owner the WhatsApp message. The int-dev label then reads
+    `sg-alpha.N` (`sg-alpha.N+` after later merges). Western releases on
+    `int` stay tag-only, as above.
+  - *Keep `main` tester-safe during the alpha:* int-dev is a tester site now,
+    so every merge reaches the Singapore testers within minutes. A visual PR
+    merges only once the owner has looked at its preview (as always), and
+    nothing half-finished merges unless no player can reach it. If a merge
+    breaks int-dev, roll it back at once in Cloudflare (Workers & Pages ›
+    `int-dev` › Deployments › Rollback), then fix forward with a PR
+    (`docs/WORKFLOW.md`, "Rolling back").
   Sites: green pushes to `main` deploy to https://int-dev.mah-jong.workers.dev
   (`Deploy dev (int-dev)`); testers are on https://int.mah-jong.workers.dev,
   which changes only on a `v*` tag (`Deploy testers (int)`). The landing page

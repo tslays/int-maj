@@ -24,6 +24,7 @@
  *    a new deploy replaces the old files in one step.
  */
 
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { stripTypeScriptTypes } from "node:module";
@@ -270,20 +271,58 @@ async function hashFiles(outDir: string, files: readonly string[], extra: string
   return hash.digest("hex").slice(0, 12);
 }
 
+/** The newest Singapore alpha release named in `docs/alpha/RELEASES.md`, and whether commits came after it. */
+export interface AlphaRelease {
+  /** `sg-alpha.3` */
+  readonly name: string;
+  /** True when this checkout has commits after the one that added that release's section. */
+  readonly later: boolean;
+}
+
+/** The first `## sg-alpha.N` heading of `docs/alpha/RELEASES.md` (newest first), or null if there is none yet. */
+export function newestAlpha(releases: string): string | null {
+  return /^## (sg-alpha\.\d+)\b/m.exec(releases)?.[1] ?? null;
+}
+
+/**
+ * The alpha this checkout is (`/release` writes the section, docs/alpha/README.md).
+ * `later` comes from git: the commits since the one that added the section. A
+ * shallow clone or no git cannot tell, and then the label is the release's own.
+ */
+export async function alphaRelease(root: string = ROOT): Promise<AlphaRelease | null> {
+  const text = await readFile(join(root, "docs", "alpha", "RELEASES.md"), "utf8").catch(() => "");
+  const name = newestAlpha(text);
+  if (name === null) return null;
+  const git = (...args: string[]) =>
+    execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  try {
+    if (git("rev-parse", "--is-shallow-repository") === "true") return { name, later: false };
+    const added = git("log", "-1", "--format=%H", `-S## ${name}`, "--", "docs/alpha/RELEASES.md");
+    if (added === "") return { name, later: false };
+    return { name, later: Number(git("rev-list", "--count", `${added}..HEAD`)) > 0 };
+  } catch {
+    return { name, later: false };
+  }
+}
+
 /**
  * The version this build carries. A release build (CI on a tag `v*`) takes it
- * from the tag, so the tester site can never show a stale number; every other
- * build takes `package.json`'s, which stays at the development version.
+ * from the tag, so the tester site can never show a stale number. Every other
+ * build (int-dev, where the Singapore alpha is played, and the previews) is
+ * the newest alpha release, `0.1.0-sg-alpha.3`, with a `+` once more has merged
+ * since it; before the first alpha, `package.json`'s development version.
  */
-export function buildVersion(env: NodeJS.ProcessEnv, packageVersion: string): string {
+export function buildVersion(env: NodeJS.ProcessEnv, packageVersion: string, alpha: AlphaRelease | null = null): string {
   const tag = env.GITHUB_REF_TYPE === "tag" ? (env.GITHUB_REF_NAME ?? "") : "";
-  return /^v\d/.test(tag) ? tag.slice(1) : packageVersion;
+  if (/^v\d/.test(tag)) return tag.slice(1);
+  if (alpha === null) return packageVersion;
+  return `${packageVersion.split("-")[0]}-${alpha.name}${alpha.later ? "+" : ""}`;
 }
 
 /** The built `src/build-info.js` (from `app/src/build-info.ts`) with the real version and build id. */
 async function writeBuildInfo(outDir: string, contentHash: string): Promise<string> {
   const pkg = JSON.parse(await readFile(join(ROOT, "package.json"), "utf8")) as { version: string };
-  const version = buildVersion(process.env, pkg.version);
+  const version = buildVersion(process.env, pkg.version, await alphaRelease());
   const id = process.env.GITHUB_SHA?.slice(0, 7) || contentHash.slice(0, 7);
   const stage = version.includes("-") ? version.split("-").slice(1).join("-") : version;
   const info = { version, stage, id };

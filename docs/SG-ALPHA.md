@@ -22,18 +22,20 @@ Each gap is one PR, following the normal workflow (`docs/WORKFLOW.md`). Order = 
 2. **Done.** **Singapore online rooms.** `src/table/room.ts` already has `style?: StyleId` and `isPlayableStyle`. Wire the room creator's Rules choice through `src/worker/room-object.ts` and `rooms.ts`, and show the style in the lobby and on the join screen. Replace "rooms are always Western" in `docs/APP.md`. Also rename `describeEventFor`, which is imported from the Western style, and add a style-neutral path if Singapore events need one. Cover it with tests next to the existing room tests and with a smoke step.
 3. **Done.** **Singapore house rules in Settings › Rules.** Today the Rules tab is hidden for Singapore (`html[data-game="singapore"]`) and `options.ts` is Western-only. Add a Singapore panel with the minimum tai (1/2), the cap (5/10) and the starting stack, kept per device and sent as style options with `/api/new` and room creation. The defaults are the booklet v1.4 values.
 4. **Done.** **Help and first-game tips for Singapore.** `app/src/guide.ts` and `tips.ts` have no Singapore content. Add a Singapore help section: what tai are, the instant payments (bites, sets, kongs), animals and flowers, paying for all, and the 15-tile dead wall. Add 3–4 first-game tips, and link to the rule sheet (`/singapore-rules`) from Help. Write it in our own words and run the No book text check.
-5. **Alpha label on int-dev.** `scripts/build.ts` `buildVersion()` gives `0.1.0-dev` off a tag. Make a non-tag build read the newest alpha number from `docs/alpha/RELEASES.md` (written by `/release`, see phase 3). The label then reads `sg-alpha.3` (or `sg-alpha.3+` after later merges) plus the build id, and reports and the docs use the same number. ~~Show an "Alpha" badge on the Singapore choice on the start screen.~~ Done with the start screen redesign: the start screen now asks "Which mahjong do you play?" first (no default for a new player), each style has a card, and Singapore's says Alpha (`status` in `app/src/game-style.ts`; set it to `null` at the public launch).
-6. **Keep main tester-safe during the alpha.** int-dev is now a tester site. Add one rule to `AGENTS.md` and `WORKFLOW.md`: a visual PR merges only once the owner has looked at its preview (already the rule), and nothing half-finished merges behind no flag. Plus a note on how to roll int-dev back (Cloudflare › `int-dev` › Rollback).
-7. **Known gaps written down, not fixed.** List these in the tester page under Known limits: what `src/core/styles/singapore/index.ts` does not yet model (paying-for-all by exposed tai, the hidden eighth flower, a Thirteen Wonders robbing a concealed kong, the Heavenly Hand, kongs on the last tile), and that Hints and All hands are Western-only.
+5. **Done.** **Alpha label on int-dev.** `scripts/build.ts` `buildVersion()` gives `0.1.0-dev` off a tag. Make a non-tag build read the newest alpha number from `docs/alpha/RELEASES.md` (written by `/release`, see phase 3). The label then reads `sg-alpha.3` (or `sg-alpha.3+` after later merges) plus the build id, and reports and the docs use the same number. The Alpha badge is on the Singapore style card on the start screen (the start screen redesign replaced the Rules toggle that #335 badged; `status` in `app/src/game-style.ts`, set to `null` at the public launch).
+6. **Done.** **Keep main tester-safe during the alpha.** int-dev is now a tester site. Add one rule to `AGENTS.md` and `WORKFLOW.md`: a visual PR merges only once the owner has looked at its preview (already the rule), and nothing half-finished merges behind no flag. Plus a note on how to roll int-dev back (Cloudflare › `int-dev` › Rollback).
+7. **Done.** **Known gaps written down, not fixed.** List these in the tester page under Known limits: what `src/core/styles/singapore/index.ts` does not yet model (paying-for-all by exposed tai, the hidden eighth flower, a Thirteen Wonders robbing a concealed kong, the Heavenly Hand, kongs on the last tile), and that Hints and All hands are Western-only.
 
 Gate for the first alpha release: 1–5 merged, `npm test`, `npm run typecheck` and `npm run smoke` green, plus a 300-hand Singapore soak (`npm run soak`) and a play-through on the owner's iPhone and in one 2-phone room.
 
 ## Phase 2: the tester pack (days 4–6, a docs PR)
 
+**Done** (with steps 5–7 and phase 3, in one PR): `docs/alpha/`, `scripts/tester-guide.ts`, `site/alpha/`. The page waits for the first `/release` to fill in its changelog.
+
 **One web page:** `site/alpha/index.html` on the landing Worker, at `https://www.mah-jong.workers.dev/alpha`. It has no index link from the public page yet, plus `noindex`. Sections:
 1. Welcome: what int-maj is, what the alpha is, what we need from you, for how long (2 weeks).
 2. **Install it:** iPhone Safari › Share › Add to Home Screen; Android Chrome › Install. Then turn the phone sideways and play from the icon. Mention that the game updates itself when reopened. Note that this is the alpha address and that saved games stay on it.
-3. **Start a Singapore game:** pick Singapore mahjong on the start screen (Change style if another is picked), bot level, house rules in Settings › Rules. The rule sheet link.
+3. **Start a Singapore game:** Rules › Singapore on the start screen, bot level, house rules in Settings › Rules. The rule sheet link.
 4. **Play with friends:** create a room, share the code or link, bots fill empty seats.
 5. **What to test this round:** a numbered checklist from this release's section, as below.
 6. **How to report:** Settings › More › Report a problem. Add one line and up to three photos, and send it right after you see the problem, because the report carries the game's replay. Rule questions go to WhatsApp; bugs go to the Report button.
@@ -49,6 +51,8 @@ Source of truth: `docs/alpha/TESTING.md`, with a `<!-- guide -->` section per re
 - *Mid-cycle nudge* (optional): "this week please try X".
 
 ## Phase 3: revive `/release` for the alpha (day 5)
+
+**Done.** `.claude/skills/release/SKILL.md`, `npm run release-prep -- --alpha`, and the notes in `AGENTS.md` and `WORKFLOW.md`. Owner-reviewed checks (open PRs, reports, CI) are GitHub calls in the skill, not in the script.
 
 Restore `.claude/skills/release/SKILL.md` from `846ca74^` and adapt it to int-dev (no tags):
 1. **Check:** `npm run release-prep -- --alpha` (a new mode in `scripts/release-prep.ts`) reads the last alpha number and its commit from `docs/alpha/RELEASES.md` and lists the merged PRs since then with their labels. It also checks open PRs, open `report` issues, CI green on the `main` commit (Tests and build, Smoke, Deploy dev), and runs No book text.
@@ -69,7 +73,7 @@ Restore `.claude/skills/release/SKILL.md` from `846ca74^` and adapt it to int-de
 | 12 | **`/release` → sg-alpha.3** (release candidate) |
 | 13–14 | Launch prep (below) |
 
-**Launch (public), around day 14:** tag `v0.2.0` (or the next beta) on `main` so Singapore reaches `int`. Add Singapore to the landing page (`site/index.html`: screenshots, the Play button, the rule sheet link). Drop the Alpha badge (`status: null` in `app/src/game-style.ts`). Remove `noindex` or retire `/alpha`. Tell testers to install from the public link. The exit criteria: no open `report` issue that is blocking, two release cycles without a crash report, and the owner has played rooms with the group.
+**Launch (public), around day 14:** tag `v0.2.0` (or the next beta) on `main` so Singapore reaches `int`. Add Singapore to the landing page (`site/index.html`: screenshots, the Play button, the rule sheet link). Drop the Alpha badge. Remove `noindex` or retire `/alpha`. Tell testers to install from the public link. The exit criteria: no open `report` issue that is blocking, two release cycles without a crash report, and the owner has played rooms with the group.
 
 ## Critical files
 

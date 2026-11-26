@@ -2,6 +2,7 @@
  * Everything a release needs to know from git, in one short block.
  *
  *   npm run release-prep [-- <version>]
+ *   npm run release-prep -- --alpha
  *
  * With no version it counts on in the last tag's stage (alpha.20 -> alpha.21);
  * `-- beta.1`, `-- rc.2` or `-- v0.1.0` (a final) name it, and it must come
@@ -11,10 +12,19 @@
  * and every commit since the last tag with its pull request number. The owner
  * types that tag into a GitHub release (docs/WORKFLOW.md). A dev tool: nothing
  * the game runs imports it.
+ *
+ * `--alpha` is the Singapore alpha on int-dev instead (docs/SG-ALPHA.md),
+ * which has no tags: it reads the newest `## sg-alpha.N` and its `Commit:`
+ * line from `docs/alpha/RELEASES.md` and prints the next alpha and every
+ * commit merged since that commit (before the first alpha: since the last
+ * tester tag). `/release` takes the labels, CI and reports from GitHub.
  */
 
 import { execFileSync } from "node:child_process";
-import { resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+
+import { releases } from "./tester-guide.ts";
 
 const ROOT = resolve(import.meta.dirname, "..");
 
@@ -105,12 +115,57 @@ export function parseLog(log: string): { hash: string; subject: string; pr: numb
     });
 }
 
+/** The alpha after `last` (`sg-alpha.2` -> `sg-alpha.3`); the first is `sg-alpha.1`. */
+export function nextAlpha(last: string | null): string {
+  if (last === null) return "sg-alpha.1";
+  const match = /^sg-alpha\.(\d+)$/.exec(last);
+  if (!match) throw new Error(`not an alpha release (sg-alpha.N): ${last}`);
+  return `sg-alpha.${Number(match[1]) + 1}`;
+}
+
+function commitLines(range: string): string[] {
+  const commits = parseLog(git("log", "--format=%h %s", range));
+  return [
+    `prs        ${commits.flatMap((c) => (c.pr === null ? [] : [`#${c.pr}`])).join(" ") || "none"}`,
+    `commits    ${commits.length} in ${range}:`,
+    ...commits.map((c) => `  ${c.hash} ${c.pr === null ? "     " : `#${String(c.pr).padEnd(4)}`} ${c.subject}`),
+  ];
+}
+
+function checkoutLine(): string {
+  const dirty = git("status", "--porcelain") !== "";
+  const behind = Number(git("rev-list", "--count", "HEAD..origin/main"));
+  return `checkout   ${dirty ? "uncommitted changes" : "clean"}, ${behind === 0 ? "level with" : `${behind} behind`} origin/main`;
+}
+
+function alpha(): void {
+  const text = readFileSync(join(ROOT, "docs", "alpha", "RELEASES.md"), "utf8");
+  const last = releases(text)[0] ?? null;
+  if (last !== null && last.commit === null) throw new Error(`${last.name} in docs/alpha/RELEASES.md has no Commit: line`);
+  const tag = git("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*.[0-9]*.[0-9]*", "origin/main");
+  const since = last === null ? tag : last.commit!;
+  const lines = [
+    last === null
+      ? `last alpha none yet (since the last tester tag ${tag}, ${git("log", "-1", "--format=%cs", tag)})`
+      : `last alpha ${last.title}, covering ${last.commit}`,
+    `next alpha ${nextAlpha(last?.name ?? null)}`,
+    `covers     origin/main ${git("rev-parse", "--short", "origin/main")} (the Commit: line of the new section)`,
+    checkoutLine(),
+    ...commitLines(`${since}..origin/main`),
+  ];
+  console.log(lines.join("\n"));
+}
+
 function main(): void {
   const arg = process.argv[2];
   try {
     git("fetch", "--quiet", "--tags", "origin", "main");
   } catch {
     console.log("warning: git fetch failed; using what this clone already has");
+  }
+  if (arg === "--alpha") {
+    alpha();
+    return;
   }
   const last = git("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*.[0-9]*.[0-9]*", "origin/main");
   const next = resolveTag(last, arg);
