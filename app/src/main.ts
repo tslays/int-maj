@@ -25,6 +25,7 @@ import { installMenu } from "./menu.ts";
 import { awaitingNextHand, installOnline, leaveRoom, openRoomSheet, sendAction } from "./online.ts";
 import { houseRules, installOptions } from "./options.ts";
 import { gameStyle } from "./game-style.ts";
+import { sgRules } from "./sg-rules.ts";
 import { newBonusMoments, newInstantNotices } from "./instant-notice.ts";
 import { celebrateBonus, celebrateInstant } from "./celebrate.ts";
 import { flyChips } from "./chip-flight.ts";
@@ -561,7 +562,9 @@ async function newGame(): Promise<void> {
   try {
     const seed = pinnedSeed ?? `g-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`;
     pinnedSeed = null;
-    const dealt = await request("/api/new", { seed, houseRules: houseRules(), style: gameStyle.id });
+    // A Singapore game is dealt with the Singapore house rules (Settings, Rules), kept for all its hands.
+    const styleOptions = gameStyle.id === "singapore" ? { styleOptions: sgRules.styleOptions() } : {};
+    const dealt = await request("/api/new", { seed, houseRules: houseRules(), style: gameStyle.id, ...styleOptions });
     statsGame("bots", dealt.style);
     await apply(dealt, { animated: false, opening: true });
   } catch (error) {

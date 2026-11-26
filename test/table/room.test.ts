@@ -296,6 +296,30 @@ describe("Singapore rooms", () => {
     assert.ok(words.some((line) => / pays /.test(line)), "the payments are worded");
   });
 
+  it("deals with the house rules the starter sends, checked before the deal", () => {
+    const room = new Room("SGHR", { style: "singapore" });
+    ok(room.join("Ann", "token-0"));
+    const refused = (settings: object) => (room.configure(settings) as { error?: string }).error ?? "";
+    assert.match(refused({ styleOptions: { limit: 7 } }), /limit cannot be 7/);
+    ok(room.configure({ styleOptions: { minTai: 2, limit: 10, stack: 2000 } }));
+    ok(room.start("sg-house-rules"));
+    assert.deepEqual(room.inspect()!.state.styleOptions, { minTai: 2, limit: 10, stack: 2000 });
+    assert.deepEqual(room.payloadFor("E").state!.view.styleOptions, { minTai: 2, limit: 10, stack: 2000 });
+    assert.match(refused({ styleOptions: { minTai: 1 } }), /before the deal/);
+    const copy = ok(Room.restore(JSON.parse(JSON.stringify(room.snapshot()))));
+    assert.deepEqual(copy.inspect()!.state.styleOptions, { minTai: 2, limit: 10, stack: 2000 });
+  });
+
+  it("deals Western without the Singapore rules when the lobby changed its Rules back", () => {
+    const room = new Room("SGWB", { style: "singapore" });
+    ok(room.join("Ann", "token-0"));
+    ok(room.configure({ styleOptions: { minTai: 2 } }));
+    ok(room.configure({ style: "western" }));
+    ok(room.start("sg-then-western"));
+    assert.equal(room.payloadFor("E").state!.style, "western");
+    assert.equal("styleOptions" in room.inspect()!.state, false);
+  });
+
   it("keeps its style through a snapshot, and words another seat's draw without the tile", () => {
     const room = singapore(["Ann", "Bo", "Cy", "Di"]);
     for (let i = 0; i < 40 && room.waitingOn() !== null; i++) {

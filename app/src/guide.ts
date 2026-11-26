@@ -433,6 +433,11 @@ const TABS: { name: string; intro?: string; cards: GuideCard[] }[] = [
         picture: deadWallPicture,
       },
       {
+        title: "House rules",
+        text: "Settings, Rules: a hand needs at least 1 tai to win, or 2; the limit is 5 tai, or 10; each player starts with 200 units, or more. A change starts with your next new game. In a room, the player who starts the game brings their rules.",
+        picture: () => row(ghost("1 tai", true), ghost("2 tai")),
+      },
+      {
         title: "The whole rule sheet",
         text: "Every hand, its tai and every payment, with the house rules, in the Singapore rule sheet (a PDF).",
         picture: rulesLink,

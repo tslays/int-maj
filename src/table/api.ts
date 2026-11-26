@@ -16,8 +16,10 @@
  *   GET  /api/house-rules     the hand sets on offer and the hands each leaves out
  *   GET  /api/hands?set=      the hands in play (set: all, companion, companion-pictured, rare) with the book's headings, for the index
  *   GET  /api/scenario?state= a fixed review board (turn, claim, win, ...)
- *   POST /api/new             deal a game from `{ seed, houseRules, style }`;
- *                             `style` is optional (Western when absent)
+ *   POST /api/new             deal a game from `{ seed, houseRules, style, styleOptions }`;
+ *                             `style` is optional (Western when absent);
+ *                             `styleOptions` are that style's own house rules
+ *                             (Singapore: `{ minTai, limit, stack }` and the rest)
  *   POST /api/move            apply `{ game, action }`, return events as text
  *   POST /api/step            the next single bot decision, or `{ done }`;
  *                             `{ level }` (easy, medium, hard) sets how well
@@ -42,8 +44,9 @@ import { describeForSeat } from "../core/kernel/game/describe.ts";
 import { BOT_LEVELS, DEFAULT_BOT_LEVEL, isBotLevel } from "../core/styles/western/game/bot.ts";
 import type { Action } from "../core/kernel/game/actions.ts";
 import { viewFor, type GameView } from "../core/kernel/game/view.ts";
-import { DEFAULT_STYLE, isPlayableStyle, PLAYABLE_STYLES, styleOf } from "../core/kernel/style.ts";
+import { DEFAULT_STYLE, isPlayableStyle, PLAYABLE_STYLES, styleOf, type StyleId } from "../core/kernel/style.ts";
 import {
+  checkStyleOptions,
   closestForView,
   DEFAULT_HOUSE_RULES,
   GameStore,
@@ -53,6 +56,7 @@ import {
   statePayload,
   type HouseRules,
   type SessionUpdate,
+  type StyleOptions,
 } from "./session.ts";
 import {
   isScenarioName,
@@ -150,6 +154,14 @@ function optionalHouseRules(record: Record<string, unknown>): HouseRules | undef
     throw new ApiError(400, "houseRules.winNeedsFish must be true or false");
   }
   return { handSet, goulashNoHalfLimit, winNeedsFish };
+}
+
+/** `/api/new`'s `styleOptions`: the style's own house rules (Singapore's minimum tai, cap and stack), checked by the style. */
+function optionalStyleOptions(record: Record<string, unknown>, style: StyleId): StyleOptions | undefined {
+  if (record.styleOptions === undefined) return undefined;
+  const checked = checkStyleOptions(style, record.styleOptions);
+  if ("error" in checked) throw new ApiError(400, checked.error);
+  return checked.options;
 }
 
 /** The public event log as text lines the client can append to its log. */
@@ -254,7 +266,7 @@ function routePost(context: ApiContext, request: ApiRequest): ApiResponse | null
     }
     const style = body.style ?? DEFAULT_STYLE;
     if (!isPlayableStyle(style)) throw new ApiError(400, `style must be one of ${PLAYABLE_STYLES.join(", ")}`);
-    const update = store.create(seed, optionalHouseRules(body), style);
+    const update = store.create(seed, optionalHouseRules(body), style, optionalStyleOptions(body, style));
     return ok({ ...responsePayload(update), replaceLog: true });
   }
 

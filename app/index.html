@@ -212,6 +212,37 @@
           </section>
           <section class="options-panel" id="panel-rules" role="tabpanel" aria-labelledby="tab-rules" hidden>
             <p class="rules-pending" id="hand-set-pending" hidden>Changes start next hand</p>
+            <p class="rules-pending" id="sg-rules-pending" hidden>Changes start with the next new game</p>
+            <div class="rules-style" id="rules-singapore" hidden>
+              <div class="option-group">
+                <h3>Singapore house rules</h3>
+                <div class="setting">
+                  <div class="setting-text"><b id="sg-min-tai-label">Minimum tai</b><small>A hand needs this many tai to win</small></div>
+                  <div class="seg" id="sg-min-tai" role="radiogroup" aria-labelledby="sg-min-tai-label">
+                    <button type="button" role="radio" aria-checked="true" data-sg-value="1">1 tai</button>
+                    <button type="button" role="radio" aria-checked="false" data-sg-value="2">2 tai</button>
+                  </div>
+                </div>
+                <div class="setting">
+                  <div class="setting-text"><b id="sg-limit-label">Tai limit</b><small>The most tai a hand scores</small></div>
+                  <div class="seg" id="sg-limit" role="radiogroup" aria-labelledby="sg-limit-label">
+                    <button type="button" role="radio" aria-checked="true" data-sg-value="5">5 tai</button>
+                    <button type="button" role="radio" aria-checked="false" data-sg-value="10">10 tai</button>
+                  </div>
+                </div>
+                <div class="setting">
+                  <div class="setting-text"><b id="sg-stack-label">Starting stack</b><small>Units each player starts with</small></div>
+                  <div class="seg" id="sg-stack" role="radiogroup" aria-labelledby="sg-stack-label">
+                    <button type="button" role="radio" aria-checked="true" data-sg-value="200">200</button>
+                    <button type="button" role="radio" aria-checked="false" data-sg-value="500">500</button>
+                    <button type="button" role="radio" aria-checked="false" data-sg-value="1000">1,000</button>
+                    <button type="button" role="radio" aria-checked="false" data-sg-value="2000">2,000</button>
+                  </div>
+                </div>
+                <p class="option-note" id="sg-rules-note"></p>
+              </div>
+            </div>
+            <div class="rules-style" id="rules-western">
             <div class="option-group">
               <div class="group-head">
                 <h3 id="hand-set-label">Hands in play</h3>
@@ -235,6 +266,7 @@
                 <div class="setting-text"><b id="fish-rule-label">Announce fishing to win</b><small>Our own house rule: you can win only after announcing you are one tile away.</small></div>
                 <button class="switch" id="fish-rule" type="button" role="switch" aria-checked="false" aria-labelledby="fish-rule-label"></button>
               </div>
+            </div>
             </div>
             <div class="tab-reset">
               <button class="option-link" id="rules-reset" type="button">Reset house rules</button>

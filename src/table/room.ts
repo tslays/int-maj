@@ -27,6 +27,7 @@ import { SEATS, type Seat } from "../core/kernel/game/state.ts";
 import { viewFor } from "../core/kernel/game/view.ts";
 import { DEFAULT_STYLE, isPlayableStyle, isStyleId, styleFor, type StyleId } from "../core/kernel/style.ts";
 import {
+  checkStyleOptions,
   DEFAULT_HOUSE_RULES,
   GameStore,
   isDone,
@@ -35,12 +36,19 @@ import {
   type HouseRules,
   type SessionSnapshot,
   type StatePayload,
+  type StyleOptions,
   type WebSession,
 } from "./session.ts";
 
 export interface RoomSettings {
   /** The style the room plays; absent means Western. Set before the deal. */
   readonly style?: StyleId;
+  /**
+   * The style's own house rules (Singapore's minimum tai, cap and stack),
+   * from the phone that starts the game; absent means the style's defaults.
+   * Set before the deal.
+   */
+  readonly styleOptions?: StyleOptions;
   readonly houseRules: HouseRules;
   readonly botLevel: BotLevel;
   /** Seconds a human has for each decision; null waits for ever. */
@@ -218,6 +226,14 @@ export class Room {
     if (settings.style !== undefined && !isPlayableStyle(settings.style)) {
       return { error: `unknown style: ${String(settings.style)}` };
     }
+    if (settings.styleOptions !== undefined && this.started) {
+      return { error: "house rules are set before the deal" };
+    }
+    if (settings.styleOptions !== undefined) {
+      // Checked against the style they are sent for, or the room's if none is sent with them.
+      const checked = checkStyleOptions(settings.style ?? this.settingsNow.style ?? DEFAULT_STYLE, settings.styleOptions);
+      if ("error" in checked) return checked;
+    }
     if (settings.botLevel !== undefined && !isBotLevel(settings.botLevel)) {
       return { error: `unknown bot level: ${String(settings.botLevel)}` };
     }
@@ -233,7 +249,10 @@ export class Room {
   start(seed: string | number): RoomResult {
     if (this.started) return { error: "the game has started" };
     if (this.players.size === 0) return { error: "nobody is seated" };
-    const created = this.store.create(seed, this.settingsNow.houseRules, this.settingsNow.style ?? DEFAULT_STYLE);
+    const { houseRules, style = DEFAULT_STYLE, styleOptions } = this.settingsNow;
+    // Options chosen for another style (the lobby changed its Rules since) are not dealt.
+    const options = styleOptions !== undefined && !("error" in checkStyleOptions(style, styleOptions)) ? styleOptions : undefined;
+    const created = this.store.create(seed, houseRules, style, options);
     this.gameId = created.session.id;
     return { events: created.events };
   }
