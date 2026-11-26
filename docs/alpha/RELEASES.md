@@ -13,4 +13,31 @@ ones left out. Each item says what a player sees and ends with its pull
 request, `(#330)`, or the report and its fix, `(#340 → #342)`.
 
 <!-- releases:start -->
+
+## sg-alpha.1 (26 November 2026)
+
+Commit: `babc945`
+
+**New**
+- Singapore mahjong: pick it and play a whole game against three bots (#314)
+- The start screen asks which mahjong you play, and a chip at the table names it (#337)
+- Animal tiles with their own faces: cat, mouse, rooster and centipede (#316)
+- East throws three dice to break the wall (#320)
+- Instant payments for bites, sets and kongs, with a call-out, a banner, fanfare and flying poker chips (#319, #323)
+- The result screen shows the tai, who paid, and the hand's instant payments (#318)
+- Bots play for tai, and Easy, Medium and Hard really differ (#326)
+- Rooms with friends in Singapore rules (#330)
+- How to play has a Singapore tab and first-game tips (#331)
+- Your house rules in Settings › Rules: minimum tai, tai limit and starting stack (#332)
+- An alpha label by the Settings button, and the tester page (#335)
+
+**Changed**
+- Singapore games start with 200 units; the rule sheet is on the landing page (#325)
+- The won and lost numbers at the screen edges are gone from the result (#327)
+- The game is now called International Mahjong (#303)
+
+**Fixed**
+- A page that does not fill the screen after a quick iPhone turn repairs itself (#333)
+- No tile is left floating in the wall after a replacement (#328)
+
 <!-- releases:end -->

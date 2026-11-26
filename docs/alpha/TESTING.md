@@ -43,9 +43,11 @@ games belong to this alpha address, so keep using the same icon.
 
 ## Start a Singapore game {#start}
 
-1. On the start screen, under **Rules**, pick **Singapore**.
+1. On the start screen, under **Which mahjong do you play?**, tap
+   **Singapore** (if another style is already picked, tap **Change style**
+   first).
 2. Pick the bots' level: Easy, Medium or Hard.
-3. Tap **Play vs bots**.
+3. Tap **Play Singapore vs bots**.
 
 Your table's house rules are in **Settings › Rules**: the minimum tai (1 or
 2), the tai limit (5 or 10) and the starting stack. A change starts with the
@@ -56,8 +58,8 @@ and the whole rule sheet is at https://www.mah-jong.workers.dev/singapore-rules.
 
 1. On the start screen, tap **Play with friends**, type your name and tap
    **New room**.
-2. Under **Rules**, pick **Singapore**, then tap **Share link** (or read out
-   the four-letter code).
+2. Under **Rules**, check that **Singapore** is picked (it follows the style
+   you chose), then tap **Share link** (or read out the four-letter code).
 3. Your friends open the link, or tap **Play with friends** and type the
    code. Bots play any empty seat, and the seat of anyone who drops out until
    they are back.
@@ -66,8 +68,8 @@ and the whole rule sheet is at https://www.mah-jong.workers.dev/singapore-rules.
 
 ## What to test in sg-alpha.1 {#test}
 
-1. Install the game from the alpha address and play one whole Singapore game
-   against the bots, to the final scores.
+1. Install the game from the alpha address, pick **Singapore** on the start
+   screen and play one whole game against the bots, to the final scores.
 2. Watch the instant payments: a bite, a set of animals or flowers, and a
    kong should each pay at once. Tell us if one pays the wrong amount or not
    at all.
@@ -139,13 +141,13 @@ Welcome to the int-maj Singapore alpha! 🀄
 
 Open https://int-dev.mah-jong.workers.dev on your phone and add it to your home screen (iPhone: Safari › Share › Add to Home Screen; Android: Chrome › ⋮ › Install app). Then play from the icon, phone sideways.
 
-**Your first task:** on the start screen pick Rules › **Singapore** and play one game against the bots to the end.
+**Your first task:** on the start screen, under Which mahjong do you play?, tap **Singapore** and play one game against the bots to the end.
 
 The whole guide: https://www.mah-jong.workers.dev/alpha
 <!-- whatsapp-install:end -->
 
 <!-- whatsapp-release:start -->
-**sg-alpha.1 is out.** The first Singapore alpha: the full Singapore game against three bots, instant payments for bites, sets and kongs, your own house rules in Settings › Rules, and Singapore rooms with friends.
+**sg-alpha.1 is out.** The first Singapore alpha: the start screen asks which mahjong you play, then the full Singapore game against three bots, instant payments for bites, sets and kongs, your own house rules in Settings › Rules, and Singapore rooms with friends.
 
 Close the game and open it again: the small label by the Settings button reads **sg-alpha.1**.
 
