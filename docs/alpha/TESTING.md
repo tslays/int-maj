@@ -136,22 +136,14 @@ Bugs: Settings › More › Report a problem, in the game. Rule questions: here.
 Thank you for testing!
 <!-- whatsapp-welcome:end -->
 
-<!-- whatsapp-install:start -->
-Welcome to the int-maj Singapore alpha! 🀄
-
-Open https://int-dev.mah-jong.workers.dev on your phone and add it to your home screen (iPhone: Safari › Share › Add to Home Screen; Android: Chrome › ⋮ › Install app). Then play from the icon, phone sideways.
-
-**Your first task:** on the start screen, under Which mahjong do you play?, tap **Singapore** and play one game against the bots to the end.
-
-The whole guide: https://www.mah-jong.workers.dev/alpha
-<!-- whatsapp-install:end -->
-
 <!-- whatsapp-release:start -->
-**sg-alpha.1 is out.** The first Singapore alpha: the start screen asks which mahjong you play, then the full Singapore game against three bots, instant payments for bites, sets and kongs, your own house rules in Settings › Rules, and Singapore rooms with friends.
+**sg-alpha.1 is out.** The first Singapore alpha: the start screen asks which mahjong you play, then a whole Singapore game against three bots, instant payments, your house rules in Settings › Rules, and Singapore rooms with friends.
 
-Close the game and open it again: the small label by the Settings button reads **sg-alpha.1**.
+New here? Open https://int-dev.mah-jong.workers.dev on your phone and add it to your home screen (iPhone: Safari › Share › Add to Home Screen; Android: Chrome › ⋮ › Install app). Already playing? Close the game and open it again: the label by Settings reads **sg-alpha.1**.
 
-What to try this round, and how to report: https://www.mah-jong.workers.dev/alpha
+Your first game: under **Which mahjong do you play?** tap **Singapore**, then play one game against the bots to the end.
+
+What to try, and how to report: https://www.mah-jong.workers.dev/alpha
 
 See something wrong? Settings › More › **Report a problem**, straight away.
 <!-- whatsapp-release:end -->

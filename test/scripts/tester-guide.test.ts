@@ -94,8 +94,8 @@ describe("tester guide", () => {
   it("writes WhatsApp text: one line per paragraph, its own bold, and the links", () => {
     assert.equal(whatsapp("**Hi** there,\nall.\n\nBye"), "*Hi* there, all.\n\nBye\n");
     const text = messages(testing);
-    for (const name of ["welcome", "install", "release"] as const) assert.ok(text[name].includes(ALPHA_PAGE), name);
-    assert.ok(text.install.includes(ALPHA_SITE));
+    for (const name of ["welcome", "release"] as const) assert.ok(text[name].includes(ALPHA_PAGE), name);
+    assert.ok(text.release.includes(ALPHA_SITE));
     assert.doesNotMatch(Object.values(text).join("\n"), /\*\*|<!--/);
   });
 });
