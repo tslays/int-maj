@@ -97,6 +97,7 @@ function settingsNow(): ReportSettings {
     hints: closestHandsOn(),
     tips: tipsOn(),
     sort: sortPref.on,
+    calls: !state.callsOff,
     look: lookNow(),
     pinned: pinnedHands(),
     rules: houseRules(),

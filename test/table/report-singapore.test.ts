@@ -30,6 +30,7 @@ const SETTINGS: ReportSettings = {
   hints: true,
   tips: true,
   sort: true,
+  calls: true,
   look: "modern",
   pinned: [],
   rules: DEFAULT_HOUSE_RULES,
