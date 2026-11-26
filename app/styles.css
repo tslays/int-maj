@@ -3714,9 +3714,17 @@ html[data-game="singapore"] #index-open,
 html[data-game="singapore"] #closest,
 html[data-game="singapore"] #hand-detail,
 html[data-game="singapore"] #goulash,
-html[data-game="singapore"] #fish-note,
-html[data-game="singapore"] #tab-rules {
+html[data-game="singapore"] #fish-note {
   display: none !important;
+}
+/* Settings, Rules: the house rules of one style at a time (options.ts, rulesStyle). */
+.rules-style {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rules-style[hidden] {
+  display: none;
 }
 .start-bots .start-go {
   flex: 1;

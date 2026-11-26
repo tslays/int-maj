@@ -228,15 +228,16 @@ async function resultCard(page: Page): Promise<void> {
       table: { seat: string }[];
       scoresBefore?: Record<string, number>;
       style: string;
-      view: { ledger: { from: string; to: string; points: number | null }[] };
+      view: { ledger: { from: string; to: string; points: number | null }[]; styleOptions?: { stack?: number } };
     };
     return payload.table.map((entry) => {
       const net = payload.view.ledger.reduce((sum, item) => {
         if (item.points === null) return sum;
         return sum + (item.to === entry.seat ? item.points : item.from === entry.seat ? -item.points : 0);
       }, 0);
-      // A Western game starts from the book's 16,000; a Singapore one from 200 units.
-      return String((payload.style === "western" ? 16000 : 200) + (payload.scoresBefore?.[entry.seat] ?? 0) + net);
+      // A Western game starts from the book's 16,000; a Singapore one from its stack, 200 units unless chosen.
+      const start = payload.style === "western" ? 16000 : (payload.view.styleOptions?.stack ?? 200);
+      return String(start + (payload.scoresBefore?.[entry.seat] ?? 0) + net);
     });
   });
   assert.deepEqual(shown, expected, "the result rows end on the table's totals");
@@ -1116,9 +1117,10 @@ async function startScreen(browser: Browser, origin: string, shots: string | nul
 }
 
 /**
- * A Singapore game from the start screen's Rules choice: the Western panels
- * stay out of sight, the walls hold 148 tiles, play goes on and the scores
- * count from 0. Rules back to Western brings Practice back.
+ * A Singapore game from the start screen's Rules choice, dealt with the
+ * Singapore house rules set in Settings, Rules (minimum tai, stack): the
+ * Western panels stay out of sight, the walls hold 148 tiles, play goes on
+ * and the scores count from the stack. Rules back to Western brings Practice back.
  */
 async function singaporeGame(browser: Browser, origin: string, shots: string | null): Promise<void> {
   const errors: string[] = [];
@@ -1136,10 +1138,27 @@ async function singaporeGame(browser: Browser, origin: string, shots: string | n
   assert.equal(await page.locator("#start-practice").isVisible(), false, "singapore: Practice is Western only");
   assert.equal(await page.locator("#start-hands").isVisible(), false, "singapore: All hands is Western only");
   if (shots !== null) await page.screenshot({ path: join(shots, "start-singapore.png") });
+  // Settings, Rules over the start screen shows the Singapore house rules; the next game is dealt with them.
+  await page.click("#start-settings");
+  await page.click("#tab-rules");
+  await page.waitForSelector("#rules-singapore", { state: "visible", timeout: 5000 });
+  assert.equal(await page.locator("#rules-western").isVisible(), false, "singapore: no Western house rules");
+  assert.equal(await page.isDisabled("#rules-reset"), true, "singapore: the booklet's rules are the defaults");
+  await page.click('#sg-min-tai [data-sg-value="2"]');
+  await page.click('#sg-stack [data-sg-value="1000"]');
+  assert.equal(await page.getAttribute('#sg-stack [data-sg-value="1000"]', "aria-checked"), "true");
+  assert.equal(await page.isDisabled("#rules-reset"), false);
+  if (shots !== null) await page.screenshot({ path: join(shots, "rules-singapore.png") });
+  await page.click("#options-close");
   await page.click("#start-play");
   await page.waitForSelector("#start", { state: "hidden", timeout: READY_MS });
   let payload = await yourMove(page);
   assert.equal(payload.style, "singapore", "singapore: the game is dealt in Singapore");
+  assert.deepEqual(
+    (payload.view as { styleOptions?: unknown }).styleOptions,
+    { minTai: 2, limit: 5, stack: 1000 },
+    "singapore: dealt with the house rules chosen",
+  );
   assert.equal(payload.wall.size, 148, "singapore: 148 tiles");
   assert.equal(await page.evaluate(() => document.documentElement.dataset.game), "singapore");
   for (const id of ["#hints", "#index-open", "#closest", "#goulash"]) {
@@ -1155,6 +1174,15 @@ async function singaporeGame(browser: Browser, origin: string, shots: string | n
     payload = await yourMove(page);
   }
   assert.doesNotMatch((await page.textContent("body")) ?? "", /16,000/, "singapore: no Western starting score");
+  // At the table the Rules tab is offered (it was hidden before Singapore had house rules), with nothing pending.
+  await page.click("#options");
+  await page.click("#tab-rules");
+  await page.waitForSelector("#rules-singapore", { state: "visible", timeout: 5000 });
+  assert.equal(await page.locator("#sg-rules-pending").isVisible(), false, "singapore: the rules on the table are the ones chosen");
+  await page.click('#sg-limit [data-sg-value="10"]');
+  await page.waitForSelector("#sg-rules-pending", { state: "visible", timeout: 5000 });
+  await page.click('#sg-limit [data-sg-value="5"]');
+  await page.click("#options-close");
 
   await page.click("#options");
   await page.click("#main-menu");

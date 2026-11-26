@@ -63,8 +63,13 @@ export function counterSet(style: string): readonly Counter[] {
   return style === "singapore" ? CHIPS : STICKS;
 }
 
-/** What a player starts with: the value of a style's counters, 16,000 in the Western game and 200 u in Singapore. */
-export function startingPoints(style: string): number {
+/**
+ * What a player starts with: the value of a style's counters, 16,000 in the
+ * Western game and 200 u in Singapore, unless a Singapore table chose another
+ * stack (`stack`, a house rule: Settings, Rules).
+ */
+export function startingPoints(style: string, stack?: number): number {
+  if (style === "singapore" && stack !== undefined) return stack;
   return counterSet(style).reduce((sum, counter) => sum + counter.value * counter.count, 0);
 }
 

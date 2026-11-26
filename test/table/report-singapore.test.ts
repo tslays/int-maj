@@ -59,7 +59,7 @@ describe("problem report, Singapore", () => {
     assert.match(text, /^Style: Singapore$/m);
     assert.match(
       text,
-      /^House rules: scale standard, fullyConcealed true, pureGreen four, freshTile unseen, whoPays all, lastTile win-only, minTai 1, limit 5, earlyDeclaration hidden$/m,
+      /^House rules: scale standard, fullyConcealed true, pureGreen four, freshTile unseen, whoPays all, lastTile win-only, minTai 1, limit 5, earlyDeclaration hidden, stack 200$/m,
     );
     assert.doesNotMatch(text, /^(Goulash|Rules chosen):/m);
     assert.match(text, /^Settings: bot level medium/m);

@@ -12,6 +12,11 @@
  * A house rule is a preference kept on the device. The table fixes a hand's
  * rules at its deal, so `houseRules()` is sent with every new game and every
  * next hand, and a change made mid-hand shows as pending until then.
+ *
+ * The Rules tab shows one style's house rules: the style on the table, or
+ * over the start screen the one picked there. Singapore's (`sg-rules.ts`: the
+ * minimum tai, the tai limit and the starting stack) are fixed for a whole
+ * game, so a change shows as pending until the next new game.
  */
 
 import { refreshHints } from "./hints.ts";
@@ -22,6 +27,7 @@ import { discardLayout } from "./discard-layout.ts";
 import { roundLayersWanted } from "./layout.ts";
 import { level } from "./level.ts";
 import { gameStyle } from "./game-style.ts";
+import { sameSgRules, sgRules, sgRulesOf, type SgRules } from "./sg-rules.ts";
 import { openingPref } from "./opening.ts";
 import { pace } from "./pace.ts";
 import { sound } from "./sound.ts";
@@ -100,7 +106,50 @@ export function houseRules(): HouseRules {
   return { ...rules };
 }
 
+/**
+ * Whose house rules the Rules tab shows: the style of the game on the table,
+ * or over the start screen (or with no game) the Rules picked there.
+ */
+function rulesStyle(): "western" | "singapore" {
+  const onTable = startOpen() ? undefined : state.payload?.style;
+  return (onTable ?? gameStyle.id) === "singapore" ? "singapore" : "western";
+}
+
+/** The Singapore choices, `data-sg-value` on each button of these groups. */
+const SG_GROUPS: readonly { readonly id: string; readonly key: keyof SgRules }[] = [
+  { id: "sg-min-tai", key: "minTai" },
+  { id: "sg-limit", key: "limit" },
+  { id: "sg-stack", key: "stack" },
+];
+
+/** Under the Singapore choices: the booklet's values, and what a 10-tai limit costs. */
+function sgRulesNote(chosen: SgRules): string {
+  const booklet = "The club booklet plays 1 tai, a 5-tai limit and 200 units. In a room, the player who starts the game brings their rules.";
+  return chosen.limit === 10 && chosen.stack < 2000
+    ? `At a 10-tai limit one hand can cost a player 1,024 units, so pick a bigger stack. ${booklet}`
+    : booklet;
+}
+
+/** Show the Singapore choices; true while the game on the table was dealt with others. */
+function showSgRules(): boolean {
+  const chosen = sgRules.rules;
+  for (const { id, key } of SG_GROUPS) {
+    for (const button of document.querySelectorAll<HTMLElement>(`#${id} [data-sg-value]`)) {
+      button.setAttribute("aria-checked", String(button.dataset.sgValue === String(chosen[key])));
+    }
+  }
+  $("#sg-rules-note").textContent = sgRulesNote(chosen);
+  // Pending: the Singapore game on the table was dealt with other rules.
+  const payload = state.payload;
+  return payload?.style === "singapore" && !sameSgRules(sgRulesOf(payload.view.styleOptions), chosen);
+}
+
 function showRules(): void {
+  const singapore = rulesStyle() === "singapore";
+  $("#rules-singapore").hidden = !singapore;
+  $("#rules-western").hidden = singapore;
+  const sgPending = singapore && showSgRules();
+  $("#sg-rules-pending").hidden = !sgPending;
   for (const button of document.querySelectorAll<HTMLElement>("#hand-set [data-set]")) {
     button.setAttribute("aria-checked", String(button.dataset.set === rules.handSet));
   }
@@ -123,8 +172,8 @@ function showRules(): void {
     (inForce.handSet !== rules.handSet ||
       inForce.goulashNoHalfLimit !== rules.goulashNoHalfLimit ||
       inForce.winNeedsFish !== rules.winNeedsFish);
-  $("#hand-set-pending").hidden = !pending;
-  $("#rules-dot").hidden = !pending;
+  $("#hand-set-pending").hidden = !pending || singapore;
+  $("#rules-dot").hidden = singapore ? !sgPending : !pending;
   $("#goulash-rule").setAttribute("aria-checked", String(rules.goulashNoHalfLimit));
   $("#fish-rule").setAttribute("aria-checked", String(rules.winNeedsFish));
   showResets();
@@ -156,10 +205,18 @@ const TAB_RESETS: Record<string, { label: string; isDefault(): boolean; reset():
       discardLayout.reset();
     },
   },
+  // The house rules of the style the tab shows (`rulesStyle`).
   rules: {
     label: "House rules reset",
-    isDefault: () => (Object.keys(DEFAULT_RULES) as (keyof HouseRules)[]).every((key) => rules[key] === DEFAULT_RULES[key]),
+    isDefault: () =>
+      rulesStyle() === "singapore"
+        ? sgRules.isDefault
+        : (Object.keys(DEFAULT_RULES) as (keyof HouseRules)[]).every((key) => rules[key] === DEFAULT_RULES[key]),
     reset() {
+      if (rulesStyle() === "singapore") {
+        sgRules.reset();
+        return;
+      }
       Object.assign(rules, DEFAULT_RULES);
       saveRules();
     },
@@ -292,6 +349,10 @@ function closeOptions(): void {
 /** Every setting back to its default, on the device and on screen. */
 function resetSettings(): void {
   for (const entry of Object.values(TAB_RESETS)) entry.reset();
+  // The Rules reset covers the style the tab shows; this resets both.
+  Object.assign(rules, DEFAULT_RULES);
+  saveRules();
+  sgRules.reset();
   appearance.reset();
   gameStyle.reset();
   const sortWasOff = !sortPref.on;
@@ -455,4 +516,13 @@ export function installOptions({ mainMenu }: { mainMenu: () => void }): void {
     saveRules();
     showRules();
   });
+
+  /* Singapore: minimum tai, tai limit and starting stack, for the next new Singapore game. */
+  for (const { id, key } of SG_GROUPS) {
+    $(`#${id}`).addEventListener("click", (event) => {
+      const button = (event.target as Element).closest<HTMLElement>("[data-sg-value]");
+      if (button === null || !sgRules.set(key, Number(button.dataset.sgValue))) return;
+      showRules();
+    });
+  }
 }

@@ -19,7 +19,7 @@
 import "../core/styles/index.ts";
 import { checkHand, summarizeMatch, type MatchSummary } from "../core/styles/western/check.ts";
 import { tileKey } from "../core/kernel/tiles.ts";
-import { DEFAULT_STYLE, isStyleId, styleFor, styleOf, type StyleId } from "../core/kernel/style.ts";
+import { DEFAULT_STYLE, getStyle, isStyleId, styleFor, styleOf, type StyleId } from "../core/kernel/style.ts";
 import { decisionOf, type Action } from "../core/kernel/game/actions.ts";
 import { DEFAULT_BOT_LEVEL, type BotLevel } from "../core/kernel/game/bot-level.ts";
 import { closestWithPins, handIndex, type ClosestHand, type HintOptions, type PinnedHand } from "../core/styles/western/game/closest.ts";
@@ -408,17 +408,44 @@ function seatSelectionOf(state: GameState): SeatSelectionPayload | null {
   return { throws: selection.throws, dealer: selection.dealer };
 }
 
-/** `newGame`'s style option: left out for Western, so its states keep no `style` field. */
-function styleOption(style: StyleId): { readonly style?: StyleId } {
-  return style === DEFAULT_STYLE ? {} : { style };
+/** A style's own house rules (`GameState.styleOptions`, e.g. Singapore's minimum tai); absent means its defaults. */
+export type StyleOptions = Readonly<Record<string, unknown>>;
+
+/**
+ * `newGame`'s style options: left out for Western, so its states keep no
+ * `style` field, and its games take no style options (the Western house rules
+ * are `HouseRules`). Empty options are left out too.
+ */
+function styleOption(style: StyleId, styleOptions?: StyleOptions): { readonly style?: StyleId; readonly styleOptions?: StyleOptions } {
+  if (style === DEFAULT_STYLE) return {};
+  return styleOptions === undefined || Object.keys(styleOptions).length === 0 ? { style } : { style, styleOptions: { ...styleOptions } };
 }
 
-function startSession(id: string, seed: string | number, rules: HouseRules, style: StyleId): WebSession {
+/**
+ * A style's house rules as a client sent them, checked by the style itself
+ * (`Style.checkOptions`): the options, or what is wrong with them. Western has
+ * none (its house rules are `HouseRules`).
+ */
+export function checkStyleOptions(style: StyleId, value: unknown): { readonly options: StyleOptions } | { readonly error: string } {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return { error: "styleOptions must be an object" };
+  const options = value as StyleOptions;
+  if (style === DEFAULT_STYLE) {
+    return Object.keys(options).length === 0 ? { options } : { error: "a Western game takes no styleOptions" };
+  }
+  try {
+    getStyle(style).checkOptions({ style, styleOptions: options });
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : String(error) };
+  }
+  return { options: { ...options } };
+}
+
+function startSession(id: string, seed: string | number, rules: HouseRules, style: StyleId, styleOptions?: StyleOptions): WebSession {
   // Who is East is thrown for with two dice per seat (I p. 18), seeded by the
   // game's seed. You always sit at the `SEAT` position; the dealer, and so
   // your wind, is whatever the dice made it. A bot East discards first.
   const excludedAtStart = excludedHandsFor(rules);
-  const { state, events } = newGame(seed, { ...styleOption(style), excludedHands: excludedAtStart });
+  const { state, events } = newGame(seed, { ...styleOption(style, styleOptions), excludedHands: excludedAtStart });
   return {
     id,
     seed,
@@ -706,6 +733,8 @@ export interface SessionSnapshot {
   readonly version: 1;
   /** The game's style; absent means Western (every game saved before styles). */
   readonly style?: StyleId;
+  /** The style's house rules hand 1 was dealt with; absent means its defaults. */
+  readonly styleOptions?: StyleOptions;
   readonly seed: string | number;
   readonly steps: readonly ReplayStep[];
   readonly humanSteps: readonly number[];
@@ -729,6 +758,8 @@ export function isSessionSnapshot(value: unknown): value is SessionSnapshot {
   return (
     record.version === 1 &&
     (record.style === undefined || isStyleId(record.style)) &&
+    (record.styleOptions === undefined ||
+      (typeof record.styleOptions === "object" && record.styleOptions !== null && !Array.isArray(record.styleOptions))) &&
     (typeof record.seed === "string" || typeof record.seed === "number") &&
     Array.isArray(record.steps) &&
     Array.isArray(record.humanSteps) &&
@@ -775,9 +806,10 @@ export class GameStore {
     seed: string | number = this.defaultSeed,
     rules: HouseRules = DEFAULT_HOUSE_RULES,
     style: StyleId = DEFAULT_STYLE,
+    styleOptions?: StyleOptions,
   ): SessionUpdate {
     const id = `g${++this.nextId}`;
-    const session = startSession(id, seed, rules, style);
+    const session = startSession(id, seed, rules, style, styleOptions);
     this.sessions.set(id, session);
     return { session, events: [...session.events] };
   }
@@ -802,9 +834,11 @@ export class GameStore {
     const session = this.sessions.get(id);
     if (session === undefined) return undefined;
     const style = styleOf(session.state);
+    const styleOptions = session.state.styleOptions;
     return {
       version: 1,
       ...(style === DEFAULT_STYLE ? {} : { style }),
+      ...(styleOptions === undefined ? {} : { styleOptions: { ...styleOptions } }),
       seed: session.seed,
       steps: session.steps,
       humanSteps: session.humanSteps,
@@ -857,7 +891,7 @@ export class GameStore {
         };
       } else {
         const options = {
-          ...styleOption(snapshot.style ?? DEFAULT_STYLE),
+          ...styleOption(snapshot.style ?? DEFAULT_STYLE, snapshot.styleOptions),
           ...(snapshot.dealtByDice === true ? {} : { dealer: snapshot.firstDealer ?? SEAT }),
           excludedHands: snapshot.excludedHands ?? [],
         };
