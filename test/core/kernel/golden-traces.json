@@ -135,30 +135,30 @@
     ]
   },
   "singapore-0": {
-    "hash": "5a5d323808563127711fe150b816f983efe5004eb0794d6e3b4daa7be20cf1b5",
+    "hash": "03c3b3c65022f42002634a7a652c4ddb2d393551fcbfba17bd718eac9b383a1c",
     "hands": 3,
     "results": [
       "E singapore self-drawn 1",
-      "drawn",
-      "N triplets off E 2"
+      "E lesser-sequence off N 1",
+      "W singapore self-drawn 1"
     ]
   },
   "singapore-1": {
-    "hash": "eb26fc6f1aa5c0239a93c3f4df657bb7b6a0c63e61d7d17df7df7eef1a04b14b",
+    "hash": "bc41776e5afe36aa074c93ba73ae2aa2607787a754fa7503fbf09216e0486a59",
     "hands": 3,
     "results": [
-      "W singapore off N 2",
-      "S singapore self-drawn 1",
-      "E singapore self-drawn 2"
+      "N singapore off E 3",
+      "N singapore off S 1",
+      "S lesser-sequence off E 2"
     ]
   },
   "singapore-2": {
-    "hash": "0aa2807096655ceb0ed3e77b8d58d05448c55fea26df5f90cab1939ec99625cb",
+    "hash": "ebf04975d4ce2eff1b26e57fee507103988ce72f39a7772c44ec085cfefc41b2",
     "hands": 3,
     "results": [
-      "S singapore off N 1",
-      "drawn",
-      "E singapore self-drawn 1"
+      "E lesser-sequence self-drawn 4",
+      "E singapore self-drawn 1",
+      "E singapore off W 1"
     ]
   }
 }

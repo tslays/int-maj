@@ -36,6 +36,7 @@
 
 import { BOT_LEVELS, DEFAULT_BOT_LEVEL, isBotLevel, type BotLevel } from "../../../kernel/game/bot-level.ts";
 import type { Action } from "../../../kernel/game/actions.ts";
+import { slip, unseenCounts } from "../../../kernel/game/bot-kit.ts";
 import { seatIndex, SEATS, type Seat } from "../../../kernel/game/state.ts";
 import type { GameView } from "../../../kernel/game/view.ts";
 import { PATTERNS } from "../patterns/table.ts";
@@ -123,35 +124,9 @@ function playing(seat: Seat, level: BotLevel): Temperament & { readonly noise: n
   };
 }
 
-/** A number in [0, 1) fixed by the view and the tile: a misjudgement without a random source. */
-function slip(view: GameView, tile: string): number {
-  const text = `${view.seat}|${view.wallRemaining}|${view.player.hand.join("")}|${view.player.discards.length}|${tile}`;
-  let hash = 0x811c9dc5;
-  for (let index = 0; index < text.length; index++) {
-    hash ^= text.charCodeAt(index);
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-  return hash / 0x100000000;
-}
-
 function seatWindOf(view: GameView, seat: Seat): (typeof WINDS)[number] {
   const offset = (seatIndex(seat) - seatIndex(view.dealer) + SEATS.length) % SEATS.length;
   return WINDS[offset]!;
-}
-
-function unseenFor(view: GameView): Counts {
-  const seen = countsOf([
-    ...view.player.hand,
-    ...view.player.melds.flatMap((meld) => meld.tiles),
-    ...view.player.discards,
-    ...view.opponents.flatMap((opponent) => [
-      ...opponent.discards,
-      ...opponent.melds.flatMap((meld) => meld.tiles),
-    ]),
-  ]);
-  const unseen = new Int8Array(KINDS);
-  for (let index = 0; index < KINDS; index++) unseen[index] = Math.max(0, 4 - seen[index]!);
-  return unseen;
 }
 
 /** Everything the planner needs from one seat's view, with that seat's ambition. */
@@ -163,7 +138,7 @@ export function situationFor(view: GameView, seat: Seat, level: BotLevel = DEFAU
       tiles: meld.tiles,
       exposed: meld.exposed,
     })),
-    unseen: unseenFor(view),
+    unseen: unseenCounts(view),
     draws: Math.max(0, Math.floor(view.wallRemaining / 4)),
     seatWind: seatWindOf(view, seat),
     prevailingWind: view.prevailingWind,

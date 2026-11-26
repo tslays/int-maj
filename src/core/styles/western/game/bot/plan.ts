@@ -33,30 +33,12 @@ import { TIER_POINTS, type Tier } from "../../patterns/types.ts";
 import { isExcluded } from "../../match.ts";
 import { PATTERNS } from "../../patterns/table.ts";
 import { scoreHand } from "../../score.ts";
-import { PLAY_TILE_KEYS, type Wind } from "../../../../kernel/tiles.ts";
+import type { Wind } from "../../../../kernel/tiles.ts";
+import { countsOf, indexOf, KEYS, KINDS, type Counts } from "../../../../kernel/game/bot-kit.ts";
 import { SPECIAL_TARGETS } from "./targets.ts";
 
-export const KEYS = PLAY_TILE_KEYS;
-export const KINDS = KEYS.length;
-const INDEX: ReadonlyMap<string, number> = new Map(KEYS.map((key, index) => [key, index]));
-
-export function indexOf(key: string): number {
-  const index = INDEX.get(key);
-  if (index === undefined) throw new Error(`not a play tile: ${key}`);
-  return index;
-}
-
-/** Tile counts by PLAY_TILE_KEYS index. */
-export type Counts = Int8Array;
-
-export function countsOf(keys: readonly string[]): Counts {
-  const counts = new Int8Array(KINDS);
-  for (const key of keys) {
-    const index = INDEX.get(key);
-    if (index !== undefined) counts[index]! += 1;
-  }
-  return counts;
-}
+// The tile counts are the kernel's, shared with every style's bot.
+export { countsOf, indexOf, KEYS, KINDS, type Counts } from "../../../../kernel/game/bot-kit.ts";
 
 export interface PlanMeld {
   readonly kind: "chow" | "pung" | "kong";

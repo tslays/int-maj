@@ -78,7 +78,7 @@ What the shared types leave room for:
 - **View:** `viewFor` shows a seat's animals (`animals`, only when it has any).
 
 `STYLES` lists every style the engine knows; `PLAYABLE_STYLES` the ones the API
-and rooms accept. Singapore joins it once its table is ready.
+and rooms accept (Western and Singapore).
 
 The kernel never imports a style's code: `src/core/styles/index.ts` registers
 every style with `registerStyle`, the public surfaces import it, and any
@@ -106,18 +106,29 @@ the whole win; a fresh tile konged with 7 or fewer left pays the whole kong.
 Eight flowers win at once, and seven win on the eighth (S-035); the kernel
 lets `onBonusExposed` end the hand.
 
-Bots (`bot.ts`, `Style.bot`): a greedy policy from the seat's own view. It
-always wins and kongs; it pongs dragons, winds of value and tiles a triplets
-or one-suit plan wants, and chows sparingly. It throws the tile its hand needs
-least. Medium and hard also avoid discards that complete an opponent's
-high-risk display; hard also avoids fresh tiles with 7 or fewer left. The
-table, rooms and scenarios ask `styleFor(state).bot`; `npm run bot-duel --
-<hands> <challenger> <field> <prefix> --style=singapore` measures it.
+Bots (`bot.ts` and `bot/`, `Style.bot`): a planner from the seat's own view
+that plays for tai. `bot/plan.ts` prices the hand's lines of play (any hand
+with its value pongs and bonus tiles, triplets, sequence, half and full
+flush in the main suit, Thirteen Wonders) by the kernel's shanten and
+acceptance (`kernel/game/bot-kit.ts`), the draws left and what the tai pay
+under the table's minimum and limit (read from `GameView.styleOptions`),
+counting the bonus tiles still to come. `bot/defence.ts` prices a discard's
+danger: how ready each opponent looks, how likely the tile is its winner,
+the shooter's share, and paying for all (S-111, S-113). The policy always
+wins and draws, declares every concealed or added kong, claims only when the
+hand is worth more after the claim, and throws the tile whose loss, plus its
+danger, costs least. Levels: Easy plays for the plain hand only, calls
+freely, never defends and misjudges widely; Medium prices every line,
+defends a little and misjudges a little; Hard prices every line, defends,
+and never misjudges. Each seat has a temperament. The table, rooms and
+scenarios ask `styleFor(state).bot`; `npm run bot-duel -- <hands>
+<challenger> <field> <prefix> --style=singapore` and `node
+scripts/bot-soak.ts <hands> --style=singapore [--level=...]
+[--options='{...}']` measure it (docs/BALANCE.md, "Singapore bots").
 
 Not yet modelled: the paying-for-all cases measured in exposed tai, the
 hidden eighth flower (S-036), a Thirteen Wonders robbing a concealed kong,
-the Heavenly Hand, and the H-8 option to kong the last tile. Singapore is not
-in `PLAYABLE_STYLES` until it has a bot and a table.
+the Heavenly Hand, and the H-8 option to kong the last tile.
 
 **Adding a style:** add its id to `STYLES`, write its rule documents in
 tslays/int-maj-rules (`rules/<style>/`), implement `Style` in
