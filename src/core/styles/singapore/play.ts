@@ -296,6 +296,8 @@ export function finishDrawn(draft: Draft, reason: string, emit: Emit): void {
     // S-130: the dealer deals again unless a kong was declared this hand.
     nextDealer: kongs > 0 ? nextSeat(draft.dealer) : draft.dealer,
     reason,
+    // The result screen says why the deal passed, or did not (S-130).
+    details: { drawn: true, kongs, dealer: draft.dealer, nextDealer: kongs > 0 ? nextSeat(draft.dealer) : draft.dealer },
   };
   emit({ type: "DrawnHand", reason, dealer: draft.dealer });
 }

@@ -39,6 +39,22 @@ export function singaporeDetails(details: unknown): SingaporeDetails | null {
   return value as SingaporeDetails;
 }
 
+/**
+ * The line under a drawn Singapore hand that says why the deal moved or stayed
+ * (S-130): a declared kong passes it on, no kong keeps it. `details` is what
+ * `finishDrawn` puts on the result; null when it is not that. `name` puts a
+ * seat into words ("You", "East").
+ */
+export function drawnDealerNote(details: unknown, name: (seat: Seat) => string): string | null {
+  if (typeof details !== "object" || details === null) return null;
+  const value = details as { drawn?: unknown; kongs?: unknown; dealer?: unknown; nextDealer?: unknown };
+  if (value.drawn !== true || typeof value.kongs !== "number") return null;
+  if (typeof value.dealer !== "string" || typeof value.nextDealer !== "string") return null;
+  const who = (seat: Seat): string => (name(seat) === "You" ? "you" : name(seat));
+  if (value.kongs === 0) return `No kong was made in this hand, so the deal stays with ${who(value.dealer as Seat)} (S-130).`;
+  return `A kong was made in this hand, so the deal passes to ${who(value.nextDealer as Seat)} (S-130).`;
+}
+
 const TILE_NAMES: Readonly<Record<string, string>> = {
   a1: "Cat",
   a2: "Mouse",

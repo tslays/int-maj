@@ -11,7 +11,7 @@ import { playExchange } from "./exchange.ts";
 import { openingPref } from "./opening.ts";
 import { pace } from "./pace.ts";
 import { explainSettlement, paidSummary } from "./settlement.ts";
-import { instantLines, payoutLines, singaporeDetails, taiRows, taiTotal } from "./result-singapore.ts";
+import { drawnDealerNote, instantLines, payoutLines, singaporeDetails, taiRows, taiTotal } from "./result-singapore.ts";
 import { sound } from "./sound.ts";
 import { statsHand } from "./stats.ts";
 import { counterSet, countersFor, isChips, payable, stickColor } from "./sticks.ts";
@@ -115,6 +115,13 @@ function renderOutcome(outcome: OutcomePayload): void {
     reason.className = "result-description";
     reason.textContent = outcome.reason;
     main.append(reason);
+    const dealerNote = onTable().style === "singapore" ? drawnDealerNote(outcome.details, seatName) : null;
+    if (dealerNote !== null) {
+      const note = document.createElement("p");
+      note.className = "result-description";
+      note.textContent = dealerNote;
+      main.append(note);
+    }
   }
 
   if (win) {
