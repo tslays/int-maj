@@ -124,6 +124,8 @@ export interface ReplayOptions {
   readonly dealer?: Seat;
   /** House rule the game was dealt with: hands the table plays without. */
   readonly excludedHands?: readonly string[];
+  /** The style's house rules the game was dealt with (`GameState.styleOptions`); absent means its defaults. */
+  readonly styleOptions?: Readonly<Record<string, unknown>>;
 }
 
 export function replaySteps(
@@ -135,6 +137,7 @@ export function replaySteps(
     ...(options.style === undefined ? {} : { style: options.style }),
     ...(options.dealer === undefined ? {} : { dealer: options.dealer }),
     ...(options.excludedHands === undefined ? {} : { excludedHands: options.excludedHands }),
+    ...(options.styleOptions === undefined ? {} : { styleOptions: options.styleOptions }),
   });
   const rest = replayFrom(start.state, steps);
   return { state: rest.state, events: [...start.events, ...rest.events] };

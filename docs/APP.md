@@ -766,6 +766,15 @@ beside them.
   -----END REPLAY-----
   ```
 
+  A game in another style than Western swaps the Goulash and House rules
+  lines for `Style: Singapore` and `House rules: scale standard, ...,
+  earlyDeclaration hidden` (every Singapore house rule in force, H-1 to H-9,
+  by its `SingaporeOptions` key), and leaves out Rules chosen (the Western
+  Rules tab). Its replay block adds `"style":"singapore"` and, when the game
+  was dealt with house rules other than the defaults, `"styleOptions"`; a
+  block without `style` is Western, so every older report still replays. The
+  issue title then reads `Report: <note> [Singapore <version> <build>]`.
+
   The JSON is the seed, the first dealer and every decision in order, bots
   included, as `ReplayStep`s (public actions: discards, claims, wins). It
   carries no `GameState`, checkpoint or tile lists; the seed deals the wall, so

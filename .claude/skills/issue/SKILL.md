@@ -66,8 +66,10 @@ Version: 0.1.0-alpha.20          <- the release the tester ran
 Build: 84202d6                   <- the commit it was built from
 User agent: ...                  <- device: "iPad"/"iPhone"/"Macintosh"...
 Hand: 13 (discard)               <- hand number and phase when sent
-Goulash: no (...)
+Goulash: no (...)                <- Western only; a Singapore report has
+                                    "Style: Singapore" here instead
 House rules: hand set all, ...   <- the rules in force in this hand
+                                    (Singapore: minTai, limit, ... H-1 to H-9)
 Decisions: 1870 (yours: 453)
 Settings: bot level medium, pace faster, ... sort off
 Pinned hands: none
@@ -91,6 +93,7 @@ Read these fields out and write them down before going further:
 | Note | the `Note:` line. `(none)` means the tester wrote nothing: the photos are then the only description. |
 | Version, Build | `Version:` and `Build:` lines |
 | Device | from `User agent:` (iPhone, iPad, Mac, Android, Windows) |
+| Style | the `Style:` line (`Singapore`); no such line means Western. The issue title names it too: `[Singapore <version> <build>]`. Replay needs nothing extra: the replay block carries the style. |
 | Hand / phase | `Hand:` line |
 | House rules, Settings | their lines; a bug often turns on one of them |
 | **Photo keys** | **every** line `Photo k of N, in the private store (not public): \`<key>\``. The key is the UUID between the backticks. Collect them **in order k = 1..N**. |
