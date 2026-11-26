@@ -27,7 +27,7 @@ import { discardLayout } from "./discard-layout.ts";
 import { roundLayersWanted } from "./layout.ts";
 import { level } from "./level.ts";
 import { gameStyle } from "./game-style.ts";
-import { sameSgRules, sgRules, sgRulesOf, type SgRules } from "./sg-rules.ts";
+import { SG_CHOICES, sameSgRules, sgRules, sgRulesOf, type SgRules } from "./sg-rules.ts";
 import { openingPref } from "./opening.ts";
 import { pace } from "./pace.ts";
 import { sound } from "./sound.ts";
@@ -120,15 +120,12 @@ function rulesStyle(): "western" | "singapore" {
 const SG_GROUPS: readonly { readonly id: string; readonly key: keyof SgRules }[] = [
   { id: "sg-min-tai", key: "minTai" },
   { id: "sg-limit", key: "limit" },
-  { id: "sg-stack", key: "stack" },
+  { id: "sg-scale", key: "scale" },
 ];
 
-/** Under the Singapore choices: the booklet's values, and what a 10-tai limit costs. */
-function sgRulesNote(chosen: SgRules): string {
-  const booklet = "The club booklet plays 1 tai, a 5-tai limit and 200 units. In a room, the player who starts the game brings their rules.";
-  return chosen.limit === 10 && chosen.stack < 2000
-    ? `At a 10-tai limit one hand can cost a player 1,024 units, so pick a bigger stack. ${booklet}`
-    : booklet;
+/** Under the Singapore choices: the booklet's values. */
+function sgRulesNote(): string {
+  return "The club booklet plays 1 tai, a 5-tai limit and standard payments. In a room, the player who starts the game brings their rules.";
 }
 
 /** Show the Singapore choices; true while the game on the table was dealt with others. */
@@ -139,7 +136,7 @@ function showSgRules(): boolean {
       button.setAttribute("aria-checked", String(button.dataset.sgValue === String(chosen[key])));
     }
   }
-  $("#sg-rules-note").textContent = sgRulesNote(chosen);
+  $("#sg-rules-note").textContent = sgRulesNote();
   // Pending: the Singapore game on the table was dealt with other rules.
   const payload = state.payload;
   return payload?.style === "singapore" && !sameSgRules(sgRulesOf(payload.view.styleOptions), chosen);
@@ -499,11 +496,14 @@ export function installOptions({ mainMenu }: { mainMenu: () => void }): void {
     showRules();
   });
 
-  /* Singapore: minimum tai, tai limit and starting stack, for the next new Singapore game. */
+  /* Singapore: minimum tai, tai limit and payment scale, for the next new Singapore game. */
   for (const { id, key } of SG_GROUPS) {
     $(`#${id}`).addEventListener("click", (event) => {
       const button = (event.target as Element).closest<HTMLElement>("[data-sg-value]");
-      if (button === null || !sgRules.set(key, Number(button.dataset.sgValue))) return;
+      if (button === null) return;
+      // The button names the choice as text ("10", "half"): set the offered value it stands for.
+      const choice = SG_CHOICES[key].find((offered) => String(offered) === button.dataset.sgValue);
+      if (choice === undefined || !sgRules.set(key, choice)) return;
       showRules();
     });
   }

@@ -228,15 +228,15 @@ async function resultCard(page: Page): Promise<void> {
       table: { seat: string }[];
       scoresBefore?: Record<string, number>;
       style: string;
-      view: { ledger: { from: string; to: string; points: number | null }[]; styleOptions?: { stack?: number } };
+      view: { ledger: { from: string; to: string; points: number | null }[]; styleOptions?: Record<string, unknown> };
     };
     return payload.table.map((entry) => {
       const net = payload.view.ledger.reduce((sum, item) => {
         if (item.points === null) return sum;
         return sum + (item.to === entry.seat ? item.points : item.from === entry.seat ? -item.points : 0);
       }, 0);
-      // A Western game starts from the book's 16,000; a Singapore one from its stack, 200 units unless chosen.
-      const start = payload.style === "western" ? 16000 : (payload.view.styleOptions?.stack ?? 200);
+      // A Western game starts from the book's 16,000; a Singapore one from 200 units.
+      const start = payload.style === "western" ? 16000 : 200;
       return String(start + (payload.scoresBefore?.[entry.seat] ?? 0) + net);
     });
   });
@@ -1126,9 +1126,9 @@ async function startScreen(browser: Browser, origin: string, shots: string | nul
 
 /**
  * A Singapore game from the start screen's Rules choice, dealt with the
- * Singapore house rules set in Settings, Rules (minimum tai, stack): the
+ * Singapore house rules set in Settings, Rules (minimum tai, payment scale): the
  * Western panels stay out of sight, the walls hold 148 tiles, play goes on
- * and the scores count from the stack. Rules back to Western brings Practice back.
+ * and the scores count from 200 u. Rules back to Western brings Practice back.
  */
 async function singaporeGame(browser: Browser, origin: string, shots: string | null): Promise<void> {
   const errors: string[] = [];
@@ -1159,8 +1159,8 @@ async function singaporeGame(browser: Browser, origin: string, shots: string | n
   assert.equal(await page.locator("#rules-western").isVisible(), false, "singapore: no Western house rules");
   assert.equal(await page.isDisabled("#rules-reset"), true, "singapore: the booklet's rules are the defaults");
   await page.click('#sg-min-tai [data-sg-value="2"]');
-  await page.click('#sg-stack [data-sg-value="1000"]');
-  assert.equal(await page.getAttribute('#sg-stack [data-sg-value="1000"]', "aria-checked"), "true");
+  await page.click('#sg-scale [data-sg-value="half"]');
+  assert.equal(await page.getAttribute('#sg-scale [data-sg-value="half"]', "aria-checked"), "true");
   assert.equal(await page.isDisabled("#rules-reset"), false);
   if (shots !== null) await page.screenshot({ path: join(shots, "rules-singapore.png") });
   await page.click("#options-close");
@@ -1170,7 +1170,7 @@ async function singaporeGame(browser: Browser, origin: string, shots: string | n
   assert.equal(payload.style, "singapore", "singapore: the game is dealt in Singapore");
   assert.deepEqual(
     (payload.view as { styleOptions?: unknown }).styleOptions,
-    { minTai: 2, limit: 5, stack: 1000 },
+    { minTai: 2, limit: 5, scale: "half" },
     "singapore: dealt with the house rules chosen",
   );
   assert.equal(payload.wall.size, 148, "singapore: 148 tiles");

@@ -1,6 +1,6 @@
 /**
  * The Singapore house rules in Settings, Rules (`app/src/sg-rules.ts`): the
- * minimum tai, the tai limit and the starting stack. Their choices and
+ * minimum tai, the tai limit and the payment scale (H-3). Their choices and
  * defaults are the engine's own (the booklet's), they are kept on the device,
  * and a new game sends them as `styleOptions` the engine accepts.
  */
@@ -22,7 +22,7 @@ function memory(initial: Record<string, string> = {}) {
   };
 }
 
-const KEYS = ["minTai", "limit", "stack"] as const;
+const KEYS = ["minTai", "limit", "scale"] as const;
 
 describe("Singapore house rules (Settings, Rules)", () => {
   it("offers the engine's choices, with the booklet's defaults", () => {
@@ -30,7 +30,7 @@ describe("Singapore house rules (Settings, Rules)", () => {
       assert.deepEqual(SG_CHOICES[key], singaporeChoices(key), key);
       assert.equal(SG_DEFAULT_RULES[key], DEFAULT_OPTIONS[key], key);
     }
-    assert.deepEqual(SG_DEFAULT_RULES, { minTai: 1, limit: 5, stack: 200 });
+    assert.deepEqual(SG_DEFAULT_RULES, { minTai: 1, limit: 5, scale: "standard" });
   });
 
   it("keeps a choice on the device, refuses one Singapore does not offer, and resets", () => {
@@ -38,10 +38,10 @@ describe("Singapore house rules (Settings, Rules)", () => {
     const rules = createSgRules({ storage: store });
     assert.equal(rules.isDefault, true);
     assert.equal(rules.set("minTai", 2), true);
-    assert.equal(rules.set("stack", 1000), true);
+    assert.equal(rules.set("scale", "half"), true);
     assert.equal(rules.set("limit", 7), false);
-    assert.equal(rules.set("stack", "500"), false, "a string is not a stack");
-    assert.deepEqual(createSgRules({ storage: store }).rules, { minTai: 2, limit: 5, stack: 1000 }, "a reload agrees");
+    assert.equal(rules.set("scale", "double"), false, "a scale Singapore does not offer");
+    assert.deepEqual(createSgRules({ storage: store }).rules, { minTai: 2, limit: 5, scale: "half" }, "a reload agrees");
     assert.equal(rules.isDefault, false);
     rules.reset();
     assert.deepEqual(createSgRules({ storage: store }).rules, SG_DEFAULT_RULES);
@@ -51,7 +51,7 @@ describe("Singapore house rules (Settings, Rules)", () => {
     for (const saved of ["not json", "null", "[1]", '{"minTai":3,"limit":10}']) {
       const rules = createSgRules({ storage: memory({ [SG_RULES_KEY]: saved }) }).rules;
       assert.equal(rules.minTai, 1, saved);
-      assert.equal(rules.stack, 200, saved);
+      assert.equal(rules.scale, "standard", saved);
     }
     assert.equal(createSgRules({ storage: memory({ [SG_RULES_KEY]: '{"minTai":3,"limit":10}' }) }).rules.limit, 10);
     const refusing = { getItem: () => { throw new Error("no"); }, setItem: () => { throw new Error("no"); } };
@@ -64,24 +64,25 @@ describe("Singapore house rules (Settings, Rules)", () => {
   it("sends options the engine accepts, and reads a game's back", () => {
     const rules = createSgRules({ storage: memory() });
     rules.set("limit", 10);
-    rules.set("stack", 2000);
+    rules.set("scale", "half");
     assert.doesNotThrow(() => checkSingaporeOptions(rules.styleOptions()));
-    assert.deepEqual(sgRulesOf(rules.styleOptions()), { minTai: 1, limit: 10, stack: 2000 });
+    assert.deepEqual(sgRulesOf(rules.styleOptions()), { minTai: 1, limit: 10, scale: "half" });
     assert.deepEqual(sgRulesOf(undefined), SG_DEFAULT_RULES);
-    assert.deepEqual(sgRulesOf({ minTai: 2, scale: "half" }), { minTai: 2, limit: 5, stack: 200 });
+    assert.deepEqual(sgRulesOf({ minTai: 2, stack: 1000 }), { minTai: 2, limit: 5, scale: "standard" }, "a saved stack is ignored");
   });
 
   it("are shown in the Rules tab, one style at a time, and no longer hidden in a Singapore game", () => {
     const html = readFileSync(new URL("../../app/index.html", import.meta.url), "utf8");
     const css = readFileSync(new URL("../../app/styles.css", import.meta.url), "utf8");
     const panel = html.slice(html.indexOf('id="panel-rules"'), html.indexOf("</section>", html.indexOf('id="panel-rules"')));
-    for (const id of ["rules-singapore", "rules-western", "sg-min-tai", "sg-limit", "sg-stack", "sg-rules-pending"]) {
+    for (const id of ["rules-singapore", "rules-western", "sg-min-tai", "sg-limit", "sg-scale", "sg-rules-pending"]) {
       assert.match(panel, new RegExp(`id="${id}"`), id);
     }
-    for (const [id, key] of [["sg-min-tai", "minTai"], ["sg-limit", "limit"], ["sg-stack", "stack"]] as const) {
+    for (const [id, key] of [["sg-min-tai", "minTai"], ["sg-limit", "limit"], ["sg-scale", "scale"]] as const) {
       const group = panel.slice(panel.indexOf(`id="${id}"`), panel.indexOf("</div>", panel.indexOf(`id="${id}"`)));
-      assert.deepEqual([...group.matchAll(/data-sg-value="(\d+)"/g)].map((match) => Number(match[1])), SG_CHOICES[key], id);
+      assert.deepEqual([...group.matchAll(/data-sg-value="(\w+)"/g)].map((match) => match[1]), SG_CHOICES[key].map(String), id);
     }
+    assert.doesNotMatch(html, /id="sg-stack"/, "no starting-stack choice");
     assert.doesNotMatch(css, /data-game="singapore"\] #tab-rules/);
   });
 });

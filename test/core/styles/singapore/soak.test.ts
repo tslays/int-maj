@@ -21,7 +21,7 @@
  * every third action a seeded random legal one instead (a win when there is
  * one), so hands are won and scored and odd paths still get walked. The hands
  * also cycle through the house rules a player can set in Settings › Rules
- * (minimum tai 1 or 2, a limit of 5 or 10, every starting stack), so a
+ * (minimum tai 1 or 2, a limit of 5 or 10, both payment scales), so a
  * non-default table gets the same checks. `npm test` plays
  * 24 hands; `npm run soak` plays 300 (`SOAK_SEEDS` sets the count).
  */
@@ -106,16 +106,16 @@ function assertPayments(entries: readonly { from: string; to: string; points: nu
 
 /**
  * The house rules of hand `index`: every pairing of minimum tai and limit in
- * turn, so hand 0 keeps the defaults, with the starting stack cycled on top.
+ * turn, so hand 0 keeps the defaults, with the payment scale cycled on top.
  */
-function houseRules(index: number): { minTai: 1 | 2; limit: 5 | 10; stack: 200 | 500 | 1000 | 2000 } {
+function houseRules(index: number): { minTai: 1 | 2; limit: 5 | 10; scale: "standard" | "half" } {
   const minTais = singaporeChoices("minTai");
   const limits = singaporeChoices("limit");
-  const stacks = singaporeChoices("stack");
+  const scales = singaporeChoices("scale");
   return {
     minTai: minTais[index % minTais.length]!,
     limit: limits[Math.floor(index / minTais.length) % limits.length]!,
-    stack: stacks[index % stacks.length]!,
+    scale: scales[index % scales.length]!,
   };
 }
 

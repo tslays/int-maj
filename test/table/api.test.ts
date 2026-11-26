@@ -302,15 +302,18 @@ describe("table API", () => {
   });
 
   it("deals a Singapore game with its house rules, and refuses ones it does not offer", async () => {
-    const styleOptions = { minTai: 2, limit: 10, stack: 1000 };
+    const styleOptions = { minTai: 2, limit: 10, scale: "half" };
     const created = await post<ApiPayload>("/api/new", { seed: "api-sg-rules", style: "singapore", styleOptions });
     assert.equal(created.status, 200);
     assert.deepEqual(store.state(created.body.game)!.styleOptions, styleOptions);
     assert.deepEqual(created.body.view.styleOptions, styleOptions);
     const plain = await post<ApiPayload>("/api/new", { seed: "api-sg-rules", style: "singapore" });
     assert.equal("styleOptions" in store.state(plain.body.game)!, false, "no options: the defaults, stored as nothing");
+    // The retired starting-stack option, still sent by a page loaded before it went, is accepted and ignored.
+    const legacy = await post<ApiPayload>("/api/new", { seed: "api-sg-rules", style: "singapore", styleOptions: { stack: 500 } });
+    assert.equal(legacy.status, 200);
     for (const [body, error] of [
-      [{ style: "singapore", styleOptions: { stack: 300 } }, /stack cannot be 300/],
+      [{ style: "singapore", styleOptions: { scale: "double" } }, /scale cannot be double/],
       [{ style: "singapore", styleOptions: { tai: 3 } }, /unknown Singapore option: tai/],
       [{ style: "singapore", styleOptions: [1] }, /styleOptions must be an object/],
       [{ styleOptions: { minTai: 2 } }, /a Western game takes no styleOptions/],
@@ -322,7 +325,7 @@ describe("table API", () => {
   });
 
   it("keeps a Singapore game's house rules through a save and a restore", async () => {
-    const styleOptions = { minTai: 2, stack: 500 };
+    const styleOptions = { minTai: 2, scale: "half" };
     const created = await post<ApiPayload>("/api/new", { seed: "api-sg-save", style: "singapore", styleOptions });
     const snapshot = JSON.parse(JSON.stringify(store.snapshot(created.body.game)));
     assert.deepEqual(snapshot.styleOptions, styleOptions);

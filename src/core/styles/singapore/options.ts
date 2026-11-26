@@ -30,13 +30,6 @@ export interface SingaporeOptions {
    * effect on play.
    */
   readonly earlyDeclaration: "hidden" | "free";
-  /**
-   * S-104 (owner, Q-55): the units each player starts with. Only a starting
-   * balance for the scores the table shows: payments stay zero-sum and nobody
-   * is knocked out, so it has no effect on play. A table on a 10-tai limit
-   * (H-2) picks a larger one.
-   */
-  readonly stack: 200 | 500 | 1000 | 2000;
 }
 
 export const DEFAULT_OPTIONS: SingaporeOptions = Object.freeze({
@@ -49,7 +42,6 @@ export const DEFAULT_OPTIONS: SingaporeOptions = Object.freeze({
   minTai: 1,
   limit: 5,
   earlyDeclaration: "hidden",
-  stack: 200,
 });
 
 const CHOICES: { readonly [K in keyof SingaporeOptions]: readonly SingaporeOptions[K][] } = {
@@ -62,8 +54,14 @@ const CHOICES: { readonly [K in keyof SingaporeOptions]: readonly SingaporeOptio
   minTai: [1, 2],
   limit: [5, 10],
   earlyDeclaration: ["hidden", "free"],
-  stack: [200, 500, 1000, 2000],
 };
+
+/**
+ * `stack` was a house rule until the starting stack became fixed (S-104: 200 u,
+ * shown by the app, no effect on play). A page loaded before that, or a room
+ * saved with it, may still send it: it is accepted and ignored.
+ */
+const RETIRED = ["stack"];
 
 /** The values a Singapore option may take, for the table's settings. */
 export function singaporeChoices<K extends keyof SingaporeOptions>(key: K): readonly SingaporeOptions[K][] {
@@ -75,6 +73,7 @@ export function checkSingaporeOptions(raw: Readonly<Record<string, unknown>> | u
   if (raw === undefined) return;
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) throw new Error("Singapore options must be an object");
   for (const [key, value] of Object.entries(raw)) {
+    if (RETIRED.includes(key)) continue;
     const allowed = (CHOICES as Record<string, readonly unknown[]>)[key];
     if (allowed === undefined) throw new Error(`unknown Singapore option: ${key}`);
     if (!allowed.includes(value)) throw new Error(`Singapore option ${key} cannot be ${String(value)}`);
