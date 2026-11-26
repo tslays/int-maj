@@ -5,7 +5,7 @@
  */
 
 import { D, TABLE, makeTile, poseFaceDown } from "./tiles.ts";
-import { breakFor, breakStyle, wallLook, wallPlan, wallSlotX, wallStacksFor } from "./layout.ts";
+import { breakFor, breakStyle, wallLook, wallPlan, wallSlotX, wallStacksFor, wallStanding } from "./layout.ts";
 import { easeOutCubic, tween } from "./stage.ts";
 import type { Seat } from "engine";
 import type { Board, WallState } from "./board.ts";
@@ -114,15 +114,16 @@ export const wallMethods = {
         }),
       );
     };
-    const apply = (list: readonly TileObject[], head: number, tail: number) => {
+    const up = wallStanding(wall.plan, look.goneHead, look.goneTail);
+    const apply = (list: readonly TileObject[]) => {
       list.forEach((tile, index) => {
-        const visible = index >= head && index < list.length - tail;
+        const visible = up[index]!;
         if (tile.visible === visible) return;
         if (!visible && animated && changed <= 4) lift(tile);
         else tile.visible = visible;
       });
     };
-    apply(wall.tiles, look.goneHead, look.goneTail);
+    apply(wall.tiles);
     // Loose tiles: new ones are set down on top; one used lifts away.
     const arrived = held - (wall.held - (used - wall.used));
     for (const which of ["far", "near"] as const) {
@@ -159,7 +160,9 @@ export const wallMethods = {
     const note = (rel: number, slot: number) => {
       extent[rel] = Math.max(extent[rel]!, slot + 1);
     };
-    wall.plan.tiles.slice(look.goneHead, wall.plan.tiles.length - look.goneTail).forEach((entry) => note(entry.rel, entry.slot));
+    wall.plan.tiles.forEach((entry, index) => {
+      if (up[index]) note(entry.rel, entry.slot);
+    });
     for (const place of look.markers) note(place.rel, place.slot);
     wall.extent = extent;
     return work;
