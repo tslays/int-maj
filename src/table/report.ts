@@ -50,6 +50,8 @@ export interface ReportSettings {
   readonly tips: boolean;
   /** Sort: the game keeps the hand in order; off, the tiles stay where the player put them. */
   readonly sort: boolean;
+  /** Calls: on, or off. Off, a window offering only a Pung, Kong or Chow is passed for the player, so a call "not offered" is not an engine fault. */
+  readonly calls: boolean;
   /** The look (Settings, Style): the theme, or the felt, backs, fronts, room, buttons and faces chosen. */
   readonly look: string;
   /** The hands pinned to the panel, in pin order. */
@@ -148,7 +150,7 @@ function settingsLines(settings: ReportSettings, inForce: HouseRules, western: b
     chosen.goulashNoHalfLimit === inForce.goulashNoHalfLimit &&
     chosen.winNeedsFish === inForce.winNeedsFish;
   return [
-    `Settings: bot level ${word(settings.botLevel)}, pace ${word(settings.pace)}, hint style ${word(settings.hintStyle)}, animations ${onOff(settings.animations)}, sound ${onOff(settings.sound)}, phone discards ${word(settings.phoneDiscards)}, tile numbers ${onOff(settings.tileNumbers)}, discards ${word(settings.discards)}, hints ${onOff(settings.hints)}, tips ${onOff(settings.tips)}, sort ${onOff(settings.sort)}, look ${oneLine(settings.look, 120)}`,
+    `Settings: bot level ${word(settings.botLevel)}, pace ${word(settings.pace)}, hint style ${word(settings.hintStyle)}, animations ${onOff(settings.animations)}, sound ${onOff(settings.sound)}, phone discards ${word(settings.phoneDiscards)}, tile numbers ${onOff(settings.tileNumbers)}, discards ${word(settings.discards)}, hints ${onOff(settings.hints)}, tips ${onOff(settings.tips)}, sort ${onOff(settings.sort)}, calls ${onOff(settings.calls)}, look ${oneLine(settings.look, 120)}`,
     `Pinned hands: ${pinned.length === 0 ? "none" : pinned.join(", ")}`,
     // The Rules tab is the Western house rules; another style's game does not play them.
     ...(western ? [`Rules chosen: ${rulesText(chosen)} (${same ? "in force in this hand" : "change starts next hand"})`] : []),
