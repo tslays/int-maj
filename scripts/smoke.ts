@@ -592,6 +592,10 @@ async function playThrough(browser: Browser, origin: string, shots: string | nul
   await page.click(".guide-next");
   const nextTop = await page.$eval("#guide-body", (el) => el.scrollTop);
   if (nextTop !== 0) throw new Error(`the guide's Next topic opened scrolled to ${nextTop}, not the top`);
+  // The Western guide is Western only: no Singapore tab or tai anywhere in it.
+  const westernGuide = await guideText(page);
+  assert.deepEqual(westernGuide.tabs, ["Basics", "Your turn", "Calls", "Helpers", "More"], "guide: the Western tabs");
+  assert.doesNotMatch(westernGuide.text, /\btai\b|Singapore|animals/i, "guide: nothing from Singapore in the Western guide");
   await page.click("#help-close");
   await page.waitForSelector("#help-sheet", { state: "hidden", timeout: 5000 });
   // Support: a row under More; its sheet's one button opens int-maj's Ko-fi page. Escape closes just the sheet.
@@ -1130,6 +1134,18 @@ async function startScreen(browser: Browser, origin: string, shots: string | nul
  * Western panels stay out of sight, the walls hold 148 tiles, play goes on
  * and the scores count from 200 u. Rules back to Western brings Practice back.
  */
+/** Every tab of the open guide: the tab names, and all their cards' text. */
+async function guideText(page: Page): Promise<{ tabs: string[]; text: string }> {
+  const tabs = await page.$$eval(".guide-tab", (items) => items.map((item) => item.textContent ?? ""));
+  let text = "";
+  for (let i = 1; i <= tabs.length; i++) {
+    await page.click(`.guide-tab:nth-child(${i})`);
+    text += `${(await page.textContent("#guide-body")) ?? ""}\n`;
+  }
+  await page.click(".guide-tab:nth-child(1)");
+  return { tabs, text };
+}
+
 async function singaporeGame(browser: Browser, origin: string, shots: string | null): Promise<void> {
   const errors: string[] = [];
   const page = await openPage(browser, errors);
@@ -1181,6 +1197,18 @@ async function singaporeGame(browser: Browser, origin: string, shots: string | n
     assert.equal(await page.locator(id).isVisible(), false, `singapore: ${id} is not shown`);
   }
   await assertDrawn(page, "singapore-table", shots);
+  // The guide at a Singapore table is the Singapore guide alone, with who deals next after a kong.
+  await page.click("#options");
+  await page.click("#tab-more");
+  await page.click("#help");
+  await page.waitForSelector("#guide-body .guide-card-item", { timeout: 5000 });
+  const sgGuide = await guideText(page);
+  assert.deepEqual(sgGuide.tabs, ["Basics", "Your turn", "Calls", "Scoring", "More"], "singapore: the guide's own tabs");
+  assert.doesNotMatch(sgGuide.text, /Goulash|Fishing|Reshuffle|Closest hands|Companion|Western/, "singapore: nothing from Western in its guide");
+  assert.match(sgGuide.text, /unless a kong was made in it/, "singapore: the guide says a kong moves the deal on");
+  if (shots !== null) await page.screenshot({ path: join(shots, "guide-singapore.png") });
+  await page.click("#help-close");
+  await page.click("#options-close");
   // A few decisions, as the Western walk-through plays (a whole hand is the table API test's): the scores count from the 200 u start.
   for (let step = 0; step < 5 && payload.view.phase !== "finished"; step++) {
     const actions = payload.legalActions;
