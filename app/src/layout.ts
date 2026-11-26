@@ -598,8 +598,10 @@ function stackTiles(stacks: readonly WallStack[]): WallTile[] {
  * has it: each used pair is made good again, p. 62).
  *
  * Ordinary draws take the head of `plan.tiles`; replacements, and the pair
- * that refills the loose tiles for each two used, take whole columns off its
- * tail. The two meet in the end, so every tile is used. Nothing else moves.
+ * that refills the loose tiles for each two used, come off its tail, the top
+ * of each stack before the one beneath (`wallStanding`), so no tile is ever
+ * left in the air. The two meet in the end, so every tile is used. Nothing
+ * else moves.
  *
  * The marker (owner's rulings on presentation, issues #56 and #60; the book's
  * detail diagram, I p. 19, shows the 2nd and 7th stacks instead, with the same
@@ -613,6 +615,29 @@ function stackTiles(stacks: readonly WallStack[]): WallTile[] {
  * Returns { goneHead, goneTail, markers: [{ which, rel, slot, level }] }:
  * tiles gone from the head and from the tail of `plan.tiles`.
  */
+/**
+ * Which of `plan.tiles` still stand, by index, with `goneHead` tiles gone from
+ * the head and `goneTail` from the tail. The head goes in list order (each
+ * stack's top tile, then the one beneath); the tail goes stack by stack from
+ * the other end, again top tile first, past any tile the head already took.
+ * So a stack with one tile left always keeps its bottom tile: nothing floats.
+ */
+export function wallStanding(plan: WallPlan, goneHead: number, goneTail: number): boolean[] {
+  const total = plan.tiles.length;
+  const standing = plan.tiles.map((_, index) => index >= goneHead);
+  let left = Math.max(0, Math.min(goneTail, total - goneHead));
+  // plan.tiles pairs each stack as [top, bottom]: walk the pairs from the end, top first.
+  for (let start = total - 2; start >= 0 && left > 0; start -= 2) {
+    for (const index of [start, start + 1]) {
+      if (left > 0 && standing[index]) {
+        standing[index] = false;
+        left--;
+      }
+    }
+  }
+  return standing;
+}
+
 export interface WallMarker extends WallTile {
   which: "far" | "near";
 }
@@ -632,7 +657,8 @@ export function wallLook(
   }
   const goneHead = Math.max(0, Math.min(front, total));
   const goneTail = Math.max(0, Math.min(used + held - 2, total - goneHead));
-  const standing = plan.tiles.slice(goneHead, total - goneTail);
+  const up = wallStanding(plan, goneHead, goneTail);
+  const standing = plan.tiles.filter((_, index) => up[index]);
   // The end column: the stack of the last tile still standing at the tail;
   // with nothing left, where the last column was, so the loose tiles still lie.
   const end = standing.at(-1) ?? plan.tiles.at(-1)!;

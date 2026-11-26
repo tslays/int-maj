@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { breakFor, DRAWN_SLIDE, handTileStart, wallLook, wallPlan, discardRect, discardSlot, frameRect, handRects, latestPlate, pondExtent, pondPad, meldLayout, ROUND_LAYER, roundLayersWanted, roundLayerZ, handTiles, meldRects, claimsSeatAt, OWN_LANE_NEAR, TABLE, wallRects, WALL_INNER, W, H, EVEN_WALLS, wallStacksFor, wallTileCount, breakStyle, type WallStacks } from "../../app/src/layout.ts";
+import { breakFor, DRAWN_SLIDE, handTileStart, wallLook, wallPlan, discardRect, discardSlot, frameRect, handRects, latestPlate, pondExtent, pondPad, meldLayout, ROUND_LAYER, roundLayersWanted, roundLayerZ, handTiles, meldRects, claimsSeatAt, OWN_LANE_NEAR, TABLE, wallRects, WALL_INNER, W, H, EVEN_WALLS, wallStacksFor, wallTileCount, breakStyle, wallStanding, type WallStacks } from "../../app/src/layout.ts";
 
 interface Rect {
   readonly minX: number;
@@ -531,6 +531,48 @@ describe("wall draw (I p. 18-19 rules 6-8, p. 62)", () => {
     }
   });
 
+  it("never leaves a tile in the air, however far the wall is drawn from either end", () => {
+    // A top tile (level 1) stands only on its own bottom tile; a loose tile only on a column as high as its level.
+    const check = (plan: ReturnType<typeof wallPlan>, front: number, used: number, held: number, what: string) => {
+      const look = wallLook(plan, front, used, held);
+      const up = wallStanding(plan, look.goneHead, look.goneTail);
+      const height = new Map<string, number>();
+      const levels = new Set<string>();
+      plan.tiles.forEach((tile, index) => {
+        if (!up[index]) return;
+        levels.add(`${tile.rel}:${tile.slot}:${tile.level}`);
+        height.set(`${tile.rel}:${tile.slot}`, (height.get(`${tile.rel}:${tile.slot}`) ?? 0) + 1);
+      });
+      for (const key of levels) {
+        const [rel, slot, level] = key.split(":");
+        if (level === "1") assert.ok(levels.has(`${rel}:${slot}:0`), `${what}: ${rel}:${slot} top tile floats`);
+      }
+      for (const marker of look.markers) {
+        assert.ok(marker.level <= (height.get(`${marker.rel}:${marker.slot}`) ?? 0) + (marker.which === "near" && held >= 2 ? 1 : 0), `${what}: loose tile floats`);
+      }
+    };
+    for (const [rel, count] of [[0, 3], [1, 10], [3, 12]] as const) {
+      const plan = wallPlan(rel, count);
+      const total = plan.tiles.length;
+      for (let used = 0; used <= 20; used++) {
+        for (let front = 0; front + used <= total; front++) {
+          check(plan, front, used, 2 - (used % 2), `western ${rel}/${count} front ${front} used ${used}`);
+          check(plan, front, used, 0, `western ${rel}/${count} front ${front} used ${used}, none held`);
+        }
+      }
+    }
+    for (let dealer = 0; dealer < 4; dealer++) {
+      const walls = wallStacksFor("singapore", dealer as 0 | 1 | 2 | 3);
+      for (const [rel, count] of [[0, 3], [1, 10], [2, 18], [3, 1]] as const) {
+        const plan = wallPlan(rel, count, walls, { lift: false });
+        const total = plan.tiles.length;
+        for (let used = 0; used <= 21; used++) {
+          for (let front = 0; front + used <= total; front++) check(plan, front, used, 0, `singapore ${dealer} ${rel}/${count} front ${front} used ${used}`);
+        }
+      }
+    }
+  });
+
   it("breaks a Singapore wall between stacks, on three dice (S-014)", () => {
     // The rule's own picture: a roll of 10 on an 18-stack wall leaves 8 stacks to the left, 10 to the right.
     const walls = wallStacksFor("singapore", 0); // you deal: your wall and the far one are 19, the sides 18
@@ -543,6 +585,9 @@ describe("wall draw (I p. 18-19 rules 6-8, p. 62)", () => {
     // Nothing sits on top: what is drawn goes from the head, what is replaced from the tail.
     assert.deepEqual(wallLook(plan, 53, 0, 2), { goneHead: 53, goneTail: 0, markers: [] });
     assert.deepEqual(wallLook(plan, 60, 3, 1), { goneHead: 60, goneTail: 3, markers: [] });
+    // One replacement takes the top tile of the stack just right of the break; the one beneath stays.
+    const one = wallStanding(plan, 53, wallLook(plan, 53, 1, 0).goneTail);
+    assert.deepEqual([one.at(-2), one.at(-1)], [false, true]);
     // Three dice: 3 to 18, picking the wall the same way round; the first two are a Western throw's.
     const sides = new Set<number>();
     for (let n = 0; n < 400; n++) {
