@@ -162,7 +162,63 @@ Report under every tab.
 On a landscape phone the Rules tab scrolls a little when Rare is chosen;
 Game and Table fit.
 
-## 8. Still to measure
+## 8. Still to measure (Western)
 
 Rerun the soak with a seat that chases rare hands, to see the drawn rate a
 player meets, and record points per win.
+
+## 9. Singapore bots: Easy, Medium and Hard (2026-11-26)
+
+The first Singapore bot was a greedy rule-of-thumb policy that never priced
+tai and read none of the house rules; its three levels differed by a few
+switches. `node scripts/bot-duel.ts 400 <a> <b> duel --style=singapore` (one
+South seat at level a against three at level b; 25 % of the wins is no edge):
+
+| Duel | Before: South's share of wins | Fed a winner |
+| --- | --- | --- |
+| Hard against three Easy | 27 % | 55 |
+| Hard against three Medium | 27 % | 60 |
+| Medium against three Easy | 26 % | 56 |
+
+The levels were in effect one bot. The planner that replaced it
+(`src/core/styles/singapore/bot/`, docs/ENGINE.md "Singapore") was tuned
+against the old bot (one new seat against three old Hard), on seeds
+`sw-*` / `pa-*` / `pb-*` / `pc-*`:
+
+- **The race discount (`haste`)** is the setting that matters. At 0.7 the new
+  Hard chased far tai lines and won 9 % of wins; at 0.5 34 %, at 0.35 46 %.
+- **Defence** at full weight cost wins and did not cut feeding; at a quarter
+  weight it fed least (28-37 in 300 hands against 38-44 with none) for the
+  same points. Hard uses 0.25, Medium 0.1, Easy none.
+- **Bonus tiles to come** are priced in: a plain hand with no tai yet still
+  expects an animal or own flower, and the 4-tai Sequence Hand is worth that
+  only while no bonus tile is likely.
+
+Settings (`SKILLS` in `bot.ts`), and the check on fresh seeds `confirm-*`
+(800 hands each):
+
+| Level | Lines | haste | Defence | Noise | Duel | South's share | Fed |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Easy | plain hand | 0.6 | 0 | 0.3 | | | |
+| Medium | all | 0.5 | 0.1 | 0.2 | Medium v three Easy | 35 % | 118 |
+| Hard | all | 0.35 | 0.25 | 0 | Hard v three Medium | 32 % | 117 |
+| | | | | | Hard v three Easy | 47 % | 96 |
+
+Against three old Hard bots the new Hard wins 46 % of wins, Medium 36 %,
+Easy 22 % (Easy, which never defends, loses points: it feeds most). With the
+house rules at their extremes it keeps its edge (250 hands each): minimum 2
+tai 39 %, limit 10 38 %, shooter pays all 37 %.
+
+Bot-only soak, `node scripts/bot-soak.ts 400 --style=singapore --level=<l>`:
+
+| | Drawn | Calls a hand | Tai a win | Paid for all | Kongs a hand |
+| --- | --- | --- | --- | --- | --- |
+| Old bot | 20 % | 5.8 | 2.53 | 0 | 0.93 |
+| Easy | 16 % | 7.3 | 1.90 | 10 | 0.57 |
+| Medium | 9 % | 4.5 | 2.28 | 1 | 0.40 |
+| Hard | 3 % | 4.0 | 2.24 | 1 | 0.34 |
+| Hard, minimum 2, limit 10 | 11 % | 3.9 | 2.88 (no 1-tai wins) | 3 | 0.42 |
+
+A decision takes about 1.5 ms. Still to measure: how the levels feel to a
+human player; whether Hard should fold harder late in the hand against a
+seat showing three sets.

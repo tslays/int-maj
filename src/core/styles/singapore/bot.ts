@@ -1,146 +1,235 @@
 /**
- * The Singapore bot: a greedy, deterministic policy that decides from its own
- * view only (`viewFor`), like the Western bot.
+ * The Singapore bot: a deterministic policy that decides from its own view
+ * only (`viewFor`), like the Western bot, and plays for tai.
  *
- *   - it always wins when it can, and always kongs (a kong is paid at once)
- *   - it pongs dragons and winds of value, and tiles a triplets or one-suit
- *     plan wants; it chows only for a one-suit plan (hard) or when the chow
- *     joins a hand that already has a tai source
- *   - it throws the tile its hand needs least; medium and hard also avoid a
- *     tile that completes an opponent's high-risk display (S-111), and hard
- *     avoids fresh tiles once 7 or fewer are left (S-113)
+ * Every decision is priced by the planner (bot/plan.ts): the expected points
+ * of the hand's lines of play (value pongs, triplets, sequence, flushes,
+ * Thirteen Wonders) under the table's minimum tai and limit, less the danger
+ * of the tile thrown (bot/defence.ts). The policy:
+ *
+ *   1. Win whenever a win is legal; always draw; always declare a concealed or
+ *      added kong (paid at once, S-040, S-041).
+ *   2. Claim a pong, chow or kong only when the hand is worth more after the
+ *      claim (and the best discard that follows) than before it. Exposing a
+ *      set gives up the Fully Concealed Hand (H-5) and narrows the lines, so a
+ *      good concealed hand lets a discard go.
+ *   3. Discard the tile whose loss costs least, less its danger: an opponent
+ *      that looks ready, a one-suit display, a tile that would make the thrower
+ *      pay for all (S-111, S-113).
+ *
+ * Each seat has a temperament, and the table sets a level:
+ *   - Easy plays for the plain hand only (value pongs its sole tai), calls
+ *     almost anything, never defends, and misjudges its discards widely.
+ *   - Medium prices every line, defends half as hard, and misjudges a little.
+ *   - Hard prices every line in full, defends fully, and makes no slips.
+ * The misjudgement is a hash of the view (`slip`), never a random source, so
+ * the same view at the same level gives the same action.
  */
 
 import type { Action } from "../../kernel/game/actions.ts";
 import { DEFAULT_BOT_LEVEL, type BotLevel } from "../../kernel/game/bot-level.ts";
-import { SEATS, type MeldState, type Seat } from "../../kernel/game/state.ts";
+import { countsOf, indexOf, slip, unseenCounts, type Counts } from "../../kernel/game/bot-kit.ts";
+import { SEATS, type Seat } from "../../kernel/game/state.ts";
 import type { GameView } from "../../kernel/game/view.ts";
 import { WINDS, type Wind } from "../../kernel/tiles.ts";
-import { FRESH_KONG_ZONE } from "./liability.ts";
+import { DEFAULT_OPTIONS, type SingaporeOptions } from "./options.ts";
+import { danger, type DefenceTable } from "./bot/defence.ts";
+import { handValue, without, POINTS_PER_UNIT, type PlanHand, type PlanMeld, type PlanTable, type PlanTune } from "./bot/plan.ts";
 
-const DRAGONS = new Set(["dR", "dG", "dW"]);
-const isSuit = (key: string): boolean => /^[bco][1-9]$/.test(key);
+/** A seat's playing style. */
+interface Temperament {
+  readonly greed: number;
+  readonly callMargin: number;
+  readonly caution: number;
+}
 
-function seatWind(view: GameView): Wind {
-  const offset = (SEATS.indexOf(view.seat) - SEATS.indexOf(view.dealer) + SEATS.length) % SEATS.length;
+const TEMPERAMENTS: readonly Temperament[] = [
+  { greed: 1, callMargin: 0.1, caution: 1 }, // steady
+  { greed: 1.1, callMargin: 0.2, caution: 0.85 }, // ambitious
+  { greed: 0.9, callMargin: 0, caution: 0.9 }, // quick
+  { greed: 1, callMargin: 0.15, caution: 1.3 }, // careful
+];
+
+interface Skill {
+  readonly simple: boolean;
+  readonly greed: number;
+  readonly haste: number;
+  readonly caution: number;
+  readonly callShift: number;
+  readonly noise: number;
+}
+
+const SKILLS: Readonly<Record<BotLevel, Skill>> = {
+  easy: { simple: true, greed: 0.6, haste: 0.6, caution: 0, callShift: -0.4, noise: 0.3 },
+  medium: { simple: false, greed: 0.8, haste: 0.5, caution: 0.1, callShift: 0, noise: 0.2 },
+  hard: { simple: false, greed: 1, haste: 0.35, caution: 0.25, callShift: 0, noise: 0 },
+};
+
+interface Playing extends PlanTune {
+  readonly caution: number;
+  readonly callMargin: number;
+  readonly noise: number;
+}
+
+function playing(seat: Seat, level: BotLevel): Playing {
+  const base = TEMPERAMENTS[SEATS.indexOf(seat)]!;
+  const skill = SKILLS[level];
+  return {
+    simple: skill.simple,
+    haste: skill.haste,
+    greed: Math.min(1, base.greed * skill.greed),
+    caution: base.caution * skill.caution,
+    callMargin: base.callMargin + skill.callShift,
+    noise: skill.noise,
+  };
+}
+
+function windOf(view: GameView, seat: Seat): Wind {
+  const offset = (SEATS.indexOf(seat) - SEATS.indexOf(view.dealer) + SEATS.length) % SEATS.length;
   return WINDS[offset]!;
 }
 
-/** Honours worth a pong to this seat (S-063, S-064). */
-function valuable(view: GameView, key: string): boolean {
-  return DRAGONS.has(key) || key === `w${seatWind(view)}` || key === `w${view.prevailingWind}`;
+function optionsOfView(view: GameView): SingaporeOptions {
+  return { ...DEFAULT_OPTIONS, ...(view.styleOptions as Partial<SingaporeOptions> | undefined) };
 }
 
-function count(keys: readonly string[], key: string): number {
-  return keys.reduce((n, k) => n + (k === key ? 1 : 0), 0);
+/** Bonus-tile tai the seat already holds (S-060-S-062). */
+function bonusTai(view: GameView): number {
+  const own = WINDS.indexOf(windOf(view, view.seat)) + 1;
+  const animals = view.player.animals ?? [];
+  let tai = animals.length + (animals.length === 4 ? 1 : 0);
+  for (const key of [...view.player.flowers, ...view.player.seasons]) if (Number(key[1]) === own) tai += 1;
+  if (view.player.flowers.length === 4) tai += 1;
+  if (view.player.seasons.length === 4) tai += 1;
+  return tai;
 }
 
-/** The suit most of the seat's tiles are in, and how many are. */
-function mainSuit(view: GameView): { suit: string | null; share: number } {
-  const keys = [...view.player.hand, ...view.player.melds.flatMap((meld) => meld.tiles)].filter(isSuit);
-  let best: string | null = null;
-  let most = 0;
-  for (const suit of ["b", "c", "o"]) {
-    const n = keys.filter((key) => key[0] === suit).length;
-    if (n > most) {
-      most = n;
-      best = suit;
+interface Context {
+  readonly view: GameView;
+  readonly play: Playing;
+  readonly table: PlanTable;
+  readonly defence: DefenceTable;
+  readonly bonusTai: number;
+  readonly hasBonus: boolean;
+}
+
+function contextFor(view: GameView, level: BotLevel): Context {
+  const options = optionsOfView(view);
+  const unseen = unseenCounts(view);
+  let pool = 0;
+  for (const copies of unseen) pool += copies;
+  const shown = (key: string): number => {
+    let seen = 0;
+    for (const discards of [view.player.discards, ...view.opponents.map((o) => o.discards)]) seen += discards.filter((k) => k === key).length;
+    if (options.freshTile === "unseen") {
+      for (const melds of [view.player.melds, ...view.opponents.map((o) => o.melds)]) {
+        for (const meld of melds) if (meld.exposed) seen += meld.tiles.filter((k) => k === key).length;
+      }
     }
-  }
-  const total = view.player.hand.length + view.player.melds.reduce((n, meld) => n + Math.min(3, meld.tiles.length), 0);
-  return { suit: best, share: total === 0 ? 0 : most / total };
+    return seen;
+  };
+  const bonus = view.player.flowers.length + view.player.seasons.length + (view.player.animals?.length ?? 0);
+  // Bonus tiles not yet set out by anyone: what the seat's later draws may bring.
+  const shownBonus = new Set(
+    [view.player, ...view.opponents].flatMap((player) => [...player.flowers, ...player.seasons, ...(player.animals ?? [])]),
+  );
+  const own = WINDS.indexOf(windOf(view, view.seat)) + 1;
+  const bonusKeys = [1, 2, 3, 4].flatMap((n) => [`f${n}`, `s${n}`, `a${n}`]);
+  const hidden = bonusKeys.filter((key) => !shownBonus.has(key));
+  const scoring = hidden.filter((key) => key[0] === "a" || Number(key[1]) === own);
+  const drawPool = pool + hidden.length;
+  return {
+    view,
+    play: playing(view.seat, level),
+    table: {
+      seatWind: windOf(view, view.seat),
+      prevailingWind: view.prevailingWind,
+      options,
+      unseen,
+      pool,
+      draws: Math.max(0, Math.floor(view.drawsLeft / 4)),
+      bonusChance: drawPool > 0 ? hidden.length / drawPool : 0,
+      taiBonusChance: drawPool > 0 ? scoring.length / drawPool : 0,
+    },
+    defence: {
+      options,
+      drawsLeft: view.drawsLeft,
+      prevailingWind: view.prevailingWind,
+      windOf: (seat) => windOf(view, seat),
+      unseen,
+      live: (key) => unseen[indexOf(key)]!,
+      fresh: (key) => shown(key) === 0,
+    },
+    bonusTai: bonusTai(view),
+    hasBonus: bonus > 0,
+  };
 }
 
-/** How much the hand wants `key`: copies, neighbours, value, the main suit. */
-function keep(view: GameView, hand: readonly string[], key: string, level: BotLevel): number {
-  const copies = count(hand, key);
-  let score = copies >= 3 ? 9 : copies === 2 ? 5 : 0;
-  if (isSuit(key)) {
-    const suit = key[0]!;
-    const rank = Number(key[1]);
-    for (const [delta, weight] of [[-2, 1], [-1, 2], [1, 2], [2, 1]] as const) {
-      const near = rank + delta;
-      if (near >= 1 && near <= 9 && hand.includes(`${suit}${near}`)) score += weight;
-    }
-    if (rank === 1 || rank === 9) score -= 0.5;
-    if (level !== "easy") {
-      const plan = mainSuit(view);
-      if (plan.suit === suit && plan.share >= 0.6) score += 3;
-    }
-  } else {
-    if (valuable(view, key)) score += copies >= 2 ? 4 : 1.5;
-    else score -= 1;
-  }
-  return score;
+function planHand(context: Context, concealed: Counts, melds: readonly PlanMeld[]): PlanHand {
+  return { concealed, melds, bonusTai: context.bonusTai, hasBonus: context.hasBonus };
 }
 
-/** Copies of `key` the seat can see: discards and exposed sets of everyone, and its own hand. */
-function visible(view: GameView, key: string): number {
-  let seen = count(view.player.hand, key) + count(view.player.discards, key);
-  for (const meld of view.player.melds) seen += count(meld.tiles, key);
-  for (const other of view.opponents) {
-    seen += count(other.discards, key);
-    for (const meld of other.melds) if (meld.exposed) seen += count(meld.tiles, key);
-  }
-  return seen;
+function ownMelds(view: GameView): PlanMeld[] {
+  return view.player.melds.map((meld) => ({ kind: meld.kind as PlanMeld["kind"], tiles: meld.tiles, exposed: meld.exposed }));
 }
 
-/** S-114: no copy on the table (the bot's own hand aside). */
-function fresh(view: GameView, key: string): boolean {
-  return visible(view, key) - count(view.player.hand, key) === 0;
+/** What throwing `key` from `concealed` leaves the hand worth, less its danger. */
+function discardScore(context: Context, concealed: Counts, melds: readonly PlanMeld[], key: string): number {
+  const after = without(concealed, [key]);
+  if (after === null) return -Infinity;
+  const value = handValue(planHand(context, after, melds), context.table, context.play);
+  const risk = context.play.caution > 0 ? context.play.caution * danger(key, context.view.opponents, context.defence) : 0;
+  return value - risk;
 }
 
-/** S-111: would this discard complete an opponent's high-risk display? */
-function risky(melds: readonly MeldState[], key: string): boolean {
-  const shown = melds.filter((meld) => meld.exposed);
-  const triplets = shown.filter((meld) => meld.kind !== "chow").map((meld) => meld.tiles[0]!);
-  const dragons = triplets.filter((k) => DRAGONS.has(k));
-  if (dragons.length >= 2 && DRAGONS.has(key)) return true;
-  const winds = triplets.filter((k) => k[0] === "w");
-  if (winds.length >= 3 && key[0] === "w") return true;
-  if (shown.length >= 3) {
-    const groups = new Set(shown.flatMap((meld) => meld.tiles).map((k) => (isSuit(k) ? k[0] : "h")));
-    if (groups.size === 1 && groups.has(isSuit(key) ? key[0]! : "h")) return true;
-  }
-  return false;
-}
-
-function chooseDiscard(view: GameView, options: readonly Action[], level: BotLevel): Action {
-  const hand = view.player.hand;
-  let best: Action = options[0]!;
-  let bestScore = Infinity;
-  for (const action of options) {
-    if (action.type !== "Discard") continue;
-    const key = action.tile;
-    let score = keep(view, hand, key, level);
-    if (level !== "easy" && view.opponents.some((other) => risky(other.melds, key))) score += 20;
-    if (level === "hard" && view.drawsLeft <= FRESH_KONG_ZONE && fresh(view, key)) score += 15;
-    if (score < bestScore) {
+/** The best discard from a hand, with its score. */
+function bestDiscard(context: Context, concealed: Counts, melds: readonly PlanMeld[], keys: readonly string[], noisy: boolean): { key: string; score: number } {
+  const scored = [...new Set(keys)].map((key) => ({ key, score: discardScore(context, concealed, melds, key) }));
+  const top = Math.max(...scored.map((entry) => entry.score));
+  const spread = context.play.noise * Math.abs(top);
+  let best = scored[0]!;
+  let bestScore = -Infinity;
+  for (const entry of scored) {
+    const score = entry.score + (noisy && spread > 0 ? spread * slip(context.view, entry.key) : 0);
+    if (score > bestScore + 1e-9) {
+      best = entry;
       bestScore = score;
-      best = action;
     }
   }
   return best;
 }
 
+function chooseDiscard(context: Context, legal: readonly Action[]): Action {
+  const discards = legal.filter((action): action is Action & { type: "Discard" } => action.type === "Discard");
+  const concealed = countsOf(context.view.player.hand);
+  const pick = bestDiscard(context, concealed, ownMelds(context.view), discards.map((action) => action.tile), true);
+  return discards.find((action) => action.tile === pick.key) ?? discards[0]!;
+}
+
 /** Whether to take a set off a discard. */
-function wantsClaim(view: GameView, action: Action & { type: "Claim" }, level: BotLevel): boolean {
+function wantsClaim(context: Context, action: Action & { type: "Claim" }): boolean {
+  const view = context.view;
   const tile = view.claimWindow?.tile ?? action.tiles[0]!;
-  if (action.kind === "kong") return true;
-  if (action.kind === "pung") {
-    if (valuable(view, tile)) return true;
-    const pairs = new Set(view.player.hand.filter((key) => count(view.player.hand, key) >= 2)).size;
-    if (pairs >= 3) return true;
-    const plan = mainSuit(view);
-    return level !== "easy" && isSuit(tile) && plan.suit === tile[0] && plan.share >= 0.6;
+  const concealed = countsOf(view.player.hand);
+  const melds = ownMelds(view);
+  const stay = handValue(planHand(context, concealed, melds), context.table, context.play);
+  const fromHand = [...action.tiles];
+  fromHand.splice(fromHand.indexOf(tile), 1);
+  const left = without(concealed, fromHand);
+  if (left === null) return false;
+  const meld: PlanMeld = { kind: action.kind as PlanMeld["kind"], tiles: action.tiles, exposed: true };
+  const after = [...melds, meld];
+  let value: number;
+  if (action.kind === "kong") {
+    // S-040: an exposed kong is paid 2 by each other player at once.
+    const paid = 6;
+    value = handValue(planHand(context, left, after), context.table, context.play) + paid;
+  } else {
+    const remaining = [...new Set(view.player.hand)].filter((key) => left[indexOf(key)]! > 0);
+    if (remaining.length === 0) return false;
+    value = bestDiscard(context, left, after, remaining, false).score;
   }
-  if (action.kind === "chow") {
-    const plan = mainSuit(view);
-    if (level === "hard" && plan.suit === tile[0] && plan.share >= 0.7) return true;
-    const hasValue = view.player.melds.some((meld) => meld.kind !== "chow" && valuable(view, meld.tiles[0]!));
-    return hasValue && level !== "easy";
-  }
-  return false;
+  return value > stay * (1 + context.play.callMargin) + 0.25;
 }
 
 export function chooseSingaporeAction(view: GameView, seat: Seat, level: BotLevel = DEFAULT_BOT_LEVEL): Action | null {
@@ -153,9 +242,13 @@ export function chooseSingaporeAction(view: GameView, seat: Seat, level: BotLeve
   if (draw !== undefined) return draw;
   const kong = legal.find((action) => action.type === "ConcealedKong" || action.type === "AddedKong");
   if (kong !== undefined) return kong;
-  if (legal.some((action) => action.type === "Discard")) return chooseDiscard(view, legal, level);
+  const context = contextFor(view, level);
+  if (legal.some((action) => action.type === "Discard")) return chooseDiscard(context, legal);
+  // Easy takes every kong; the others price it like any claim.
   for (const action of legal) {
-    if (action.type === "Claim" && action.kind !== "mahjong" && wantsClaim(view, action, level)) return action;
+    if (action.type !== "Claim" || action.kind === "mahjong") continue;
+    if (action.kind === "kong" && level === "easy") return action;
+    if (wantsClaim(context, action)) return action;
   }
   return legal.find((action) => action.type === "Pass") ?? legal[0]!;
 }

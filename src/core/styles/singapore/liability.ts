@@ -35,7 +35,7 @@ function exposedSets(melds: readonly MeldState[]): MeldState[] {
 }
 
 /** True when taking `tile` (to win on it or to complete a set) breaks a high-risk display (S-111). */
-export function completesDisplay(state: GameState, melds: readonly MeldState[], tile: string): boolean {
+export function completesDisplay(state: Pick<GameState, "styleOptions">, melds: readonly MeldState[], tile: string): boolean {
   const shown = exposedSets(melds);
   const triplets = shown.filter((meld) => meld.kind !== "chow").map((meld) => meld.tiles[0]!);
   const dragonSets = triplets.filter((key) => DRAGONS.includes(key));

@@ -185,16 +185,16 @@ const TABLE = {
 
   sgresult: {
     title: "A Singapore win: its tai and who paid",
-    // East wins a Triplets Hand with a dragon pong and two animals: 5 tai.
-    seed: "sg-board-46",
+    // East draws its own win: a Lesser Sequence Hand, two animals and its own flower, 4 tai.
+    seed: "sg-board-0",
     style: "singapore",
     at: (_view, state) => state.result !== null && state.result.kind === "win" && state.result.winner === "E",
   },
 
   sgkong: {
     title: "A Singapore concealed kong to declare, paid at once",
-    // Your kong of b7: each of the others pays you at once (S-040), called out over your seat.
-    seed: "sg-kong-20",
+    // Your kong of West winds: each of the others pays you at once (S-040), called out over your seat.
+    seed: "sg-kong-142",
     style: "singapore",
     at: (view) => view.turn === view.seat && view.legalActions.some((action) => action.type === "ConcealedKong"),
   },
@@ -204,7 +204,7 @@ const TABLE = {
     // Your draw is the only move, so the table makes it at once: the bonus
     // tile it brings completes a bite, which the others pay at once (S-031),
     // celebrated with the banner and the chips flying to you.
-    seed: "sg-bite-10",
+    seed: "sg-bite-32",
     style: "singapore",
     at: (view, state) => {
       if (!(view.legalActions.length === 1 && view.legalActions[0]!.type === "Draw")) return false;

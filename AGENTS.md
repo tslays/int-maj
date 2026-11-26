@@ -91,7 +91,9 @@ src/core/     the rules engine: pure and deterministic; index.ts and
                 its registry); never imports a style's code
     game/       the turn engine: reduce (apply), with deal, draws, legal,
                 view and replay working on the draft copy (state, events,
-                actions); asks the game's style through `styleFor(state)`
+                actions); asks the game's style through `styleFor(state)`;
+                bot-level and bot-kit (counts, shanten, acceptance, odds:
+                the tools every style's bot shares)
   styles/       index.ts registers every style with the kernel
     western/    the Western style: index.ts (`westernStyle`), patterns/
                 (the catalogue), match, score, fishing, check, arrange
@@ -101,7 +103,7 @@ src/core/     the rules engine: pure and deterministic; index.ts and
     singapore/  the Singapore style (offered on the start screen): index.ts
                 (`singaporeStyle`), options (house rules), hand-state, tai,
                 play (claims, wins, settlement), payments (instant),
-                liability (paying for all), bot
+                liability (paying for all), bot and bot/ (plan, defence)
 src/table/    the table service: sessions, bots, saving, `routeApi`
 src/worker/   the Cloudflare Workers: files a problem report as a GitHub issue,
               hosts online rooms (room-object, in its own Worker), and keeps
