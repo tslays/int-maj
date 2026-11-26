@@ -8,12 +8,18 @@
  * hints and the result screen work as they do against the bots. Your moves go
  * up the socket (`send`), and the table moves when the room answers.
  *
+ * A room plays one style for the whole game: the creator's Rules choice on
+ * the start screen (`game-style.ts`), which anyone seated may change in the
+ * lobby until the deal. A shared link names it (`?room=CODE&rules=singapore`),
+ * so the join sheet says which rules the table plays before you sit down.
+ *
  * The room and your seat token are kept in localStorage, so a reload or a
  * dropped connection takes the same seat back. Rejoining is the only way back
  * to a seat: there are no accounts.
  */
 
 import type { Action, LobbyPayload, RoomPayload, Seat, StatePayload, TablePayload } from "engine";
+import { gameStyle, roomLink, rulesEntry } from "./game-style.ts";
 import { houseRules } from "./options.ts";
 import { $, onTable, state, storage, toast, type ApplyAnswer } from "./shared.ts";
 
@@ -311,9 +317,13 @@ export function openRoomSheet(): void {
   openSheet();
 }
 
-function openSheet(prefill = ""): void {
+function openSheet(prefill = "", rules: string | null = null): void {
   $<HTMLInputElement>("#room-name").value = read(NAME_KEY) ?? "";
   $<HTMLInputElement>("#room-code").value = prefill;
+  // A shared link says which rules its table plays; a typed code shows them in the lobby.
+  const invite = $("#room-invite");
+  invite.hidden = prefill === "";
+  invite.textContent = prefill === "" ? "" : `Room ${prefill} · ${rulesEntry(rules).label} rules`;
   renderLobby();
   $("#room-sheet").hidden = false;
 }
@@ -338,6 +348,14 @@ function renderLobby(): void {
       return item;
     }),
   );
+  const rules = rulesEntry(lobby.settings.style);
+  $("#room-rules-name").textContent = lobby.started ? `${rules.label}, for this game` : rules.kicker;
+  for (const button of document.querySelectorAll<HTMLElement>("#room-rules button")) {
+    const on = button.dataset.roomRules === rules.id;
+    button.classList.toggle("on", on);
+    button.setAttribute("aria-checked", String(on));
+  }
+  $("#room-rules").hidden = lobby.started;
   const timer = lobby.settings.turnSeconds;
   for (const button of document.querySelectorAll<HTMLElement>("#room-timer button")) {
     const on = String(timer) === button.dataset.seconds;
@@ -353,7 +371,12 @@ async function createRoom(): Promise<void> {
   const name = $<HTMLInputElement>("#room-name").value.trim();
   $<HTMLButtonElement>("#room-create").disabled = true;
   try {
-    const answer = await fetch("/api/room/new", { method: "POST" });
+    // The room plays the Rules picked on the start screen; the lobby can still change them.
+    const answer = await fetch("/api/room/new", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ style: gameStyle.id }),
+    });
     const body = (await answer.json().catch(() => ({}))) as { code?: string; error?: string };
     if (!answer.ok) throw new Error(body.error ?? "Rooms are not available here");
     join(body.code ?? "", name);
@@ -367,9 +390,11 @@ async function createRoom(): Promise<void> {
 
 async function share(): Promise<void> {
   if (lobby === null) return;
-  const url = `${window.location.origin}${window.location.pathname}?room=${lobby.code}`;
+  const style = lobby.settings.style;
+  const url = roomLink(`${window.location.origin}${window.location.pathname}`, lobby.code, style);
+  const text = `Join my ${rulesEntry(style).label} mahjong table: room ${lobby.code}`;
   try {
-    if (typeof navigator.share === "function") await navigator.share({ text: `Join my mahjong table: room ${lobby.code}`, url });
+    if (typeof navigator.share === "function") await navigator.share({ text, url });
     else {
       await navigator.clipboard.writeText(url);
       toast("Link copied");
@@ -456,6 +481,9 @@ export function installOnline(next: OnlineHooks): boolean {
     send({ type: "configure", settings: { houseRules: houseRules() } });
     send({ type: "start" });
   });
+  for (const button of document.querySelectorAll<HTMLElement>("#room-rules button")) {
+    button.addEventListener("click", () => send({ type: "configure", settings: { style: button.dataset.roomRules } }));
+  }
   for (const button of document.querySelectorAll<HTMLElement>("#room-timer button")) {
     button.addEventListener("click", () => {
       const seconds = button.dataset.seconds === "null" ? null : Number(button.dataset.seconds);
@@ -469,13 +497,14 @@ export function installOnline(next: OnlineHooks): boolean {
     if (wasPlaying) hooks?.leftRoom();
   });
 
-  const linked = new URLSearchParams(window.location.search).get("room")?.toUpperCase() ?? null;
+  const query = new URLSearchParams(window.location.search);
+  const linked = query.get("room")?.toUpperCase() ?? null;
   const saved = savedSeat();
   if (linked !== null && CODE.test(linked)) {
     window.history.replaceState(null, "", window.location.pathname);
     if (saved?.code !== linked) {
       // A shared link: ask for a name first; the phone's own game waits underneath.
-      openSheet(linked);
+      openSheet(linked, query.get("rules"));
       return false;
     }
   }

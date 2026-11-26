@@ -38,7 +38,7 @@ import "../core/styles/index.ts";
 import { handDetail, handIndex, HINT_STYLES, type HintStyle } from "../core/styles/western/game/closest.ts";
 import { HAND_SET_EXCLUDED, HAND_SETS } from "../core/styles/western/patterns/table.ts";
 import { isPracticeKind, practiceQuestion, PRACTICE_KINDS } from "./practice.ts";
-import { describeEventFor } from "../core/styles/western/game/describe.ts";
+import { describeForSeat } from "../core/kernel/game/describe.ts";
 import { BOT_LEVELS, DEFAULT_BOT_LEVEL, isBotLevel } from "../core/styles/western/game/bot.ts";
 import type { Action } from "../core/kernel/game/actions.ts";
 import { viewFor, type GameView } from "../core/kernel/game/view.ts";
@@ -157,7 +157,7 @@ function responsePayload(update: SessionUpdate, extraEvents: readonly string[] =
   return {
     ...statePayload(update.session),
     events: [
-      ...update.events.flatMap((event) => describeEventFor(event, update.session.seat).split("\n")),
+      ...update.events.flatMap((event) => describeForSeat(event, update.session.seat).split("\n")),
       ...extraEvents,
     ],
   };
@@ -176,7 +176,7 @@ function routeGet(context: ApiContext, request: ApiRequest): ApiResponse | null 
       ...statePayload(session),
       state: name,
       title: SCENARIOS[name].title,
-      events: session.events.flatMap((event) => describeEventFor(event, session.seat).split("\n")),
+      events: session.events.flatMap((event) => describeForSeat(event, session.seat).split("\n")),
     });
   }
 
@@ -283,7 +283,7 @@ function routePost(context: ApiContext, request: ApiRequest): ApiResponse | null
     return ok({
       ...statePayload(update.session),
       events: [
-        ...update.session.events.flatMap((event) => describeEventFor(event, update.session.seat).split("\n")),
+        ...update.session.events.flatMap((event) => describeForSeat(event, update.session.seat).split("\n")),
         "Undid the previous decision.",
       ],
       replaceLog: true,
@@ -297,7 +297,7 @@ function routePost(context: ApiContext, request: ApiRequest): ApiResponse | null
     return ok({
       ...statePayload(update.session),
       events: [
-        ...update.session.events.flatMap((event) => describeEventFor(event, update.session.seat).split("\n")),
+        ...update.session.events.flatMap((event) => describeForSeat(event, update.session.seat).split("\n")),
         "Playing this hand again.",
       ],
       replaceLog: true,

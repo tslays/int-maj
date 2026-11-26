@@ -9,7 +9,7 @@ import { describe, it } from "node:test";
 
 import { PLAYABLE_STYLES } from "../../src/core/kernel/style.ts";
 
-const { createGameStyle, GAME_STYLES, GAME_STYLE_KEY } = await import("../../app/src/game-style.ts");
+const { createGameStyle, GAME_STYLES, GAME_STYLE_KEY, roomLink, rulesEntry } = await import("../../app/src/game-style.ts");
 
 function memory(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));
@@ -55,5 +55,19 @@ describe("game style", () => {
     assert.equal(style.id, "western");
     assert.equal(style.set("singapore"), true);
     assert.equal(style.id, "singapore");
+  });
+});
+
+describe("room rules", () => {
+  it("names a room's style, and reads anything unknown as Western", () => {
+    assert.equal(rulesEntry("singapore").label, "Singapore");
+    assert.equal(rulesEntry(undefined).id, "western");
+    assert.equal(rulesEntry("chinese").id, "western");
+  });
+
+  it("puts a non-Western style in the shared link, and leaves Western links as they were", () => {
+    assert.equal(roomLink("https://x/", "K7QX", "singapore"), "https://x/?room=K7QX&rules=singapore");
+    assert.equal(roomLink("https://x/", "K7QX", "western"), "https://x/?room=K7QX");
+    assert.equal(roomLink("https://x/", "K7QX", undefined), "https://x/?room=K7QX");
   });
 });

@@ -377,7 +377,7 @@ its best few targets. The bot then:
   that opponent shows the fish.
 
 Other seats see only that a player is fishing, never the wait (`viewFor`,
-`describeEventFor`).
+`describeForSeat`).
 
 Each seat has a temperament (`temperamentOf`: steady, ambitious, quick,
 careful) that scales its appetite for special hands, calls and caution. On top

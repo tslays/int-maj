@@ -37,7 +37,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-import type { Browser, BrowserContextOptions, Page } from "playwright";
+import type { Browser, BrowserContext, BrowserContextOptions, Page } from "playwright";
 
 import { newGame } from "../src/core/game/index.ts";
 import type { Seat } from "../src/core/game/index.ts";
@@ -45,6 +45,8 @@ import { SCENARIO_NAMES, type ScenarioName } from "../src/table/scenarios.ts";
 import { build } from "./build.ts";
 import type { TablePayload } from "../src/table/app-types.ts";
 import { serve } from "./preview.ts";
+import { RoomObject, type RoomObjectState, type RoomSocket } from "../src/worker/room-object.ts";
+import { handleRoom } from "../src/worker/room-route.ts";
 
 /** A phone on its side: the layout the testers use. */
 const VIEWPORT = { width: 844, height: 390 };
@@ -1163,6 +1165,139 @@ async function singaporeGame(browser: Browser, origin: string, shots: string | n
   await page.context().close();
 }
 
+/**
+ * One online room for the smoke run. `npm run dev` serves no rooms Worker, so
+ * the real room object runs here, and each phone's `/api/room/*` requests
+ * reach it through Playwright's routing: `route` for opening a room,
+ * `routeWebSocket` for the socket. Its alarms are plain timers.
+ */
+function smokeRoom() {
+  const data = new Map<string, unknown>();
+  const sockets: RoomSocket[] = [];
+  let alarm: ReturnType<typeof setTimeout> | undefined;
+  const state: RoomObjectState = {
+    storage: {
+      get: async <T>(key: string) => structuredClone(data.get(key)) as T | undefined,
+      put: async (key, value) => void data.set(key, structuredClone(value)),
+      delete: async (key) => data.delete(key),
+      deleteAll: async () => data.clear(),
+      setAlarm: async (time) => {
+        clearTimeout(alarm);
+        alarm = setTimeout(() => void object.alarm(), Math.max(0, time - Date.now()));
+      },
+      deleteAlarm: async () => clearTimeout(alarm),
+    },
+    acceptWebSocket: (socket) => void sockets.push(socket),
+    getWebSockets: () => [...sockets],
+  };
+  const object: RoomObject = new RoomObject(state, {}, {
+    now: () => Date.now(),
+    random: () => crypto.randomUUID(),
+    pair: () => assert.fail("sockets come through routeWebSocket"),
+    upgrade: () => assert.fail("sockets come through routeWebSocket"),
+  });
+  const rooms = { idFromName: (name: string) => name, get: () => ({ fetch: (request: Request) => object.fetch(request) }) };
+
+  return {
+    /** Send this phone's room requests to the room. */
+    async attach(context: BrowserContext): Promise<void> {
+      await context.route("**/api/room/new", async (route) => {
+        const request = route.request();
+        const answer = await handleRoom(
+          new Request("https://int/api/room/new", { method: "POST", body: request.postData() ?? "" }),
+          { ROOMS: rooms },
+        );
+        await route.fulfill({ status: answer.status, contentType: "application/json", body: await answer.text() });
+      });
+      await context.routeWebSocket(/\/api\/room\/[A-Z0-9]{4}$/, (ws) => {
+        let attachment: unknown = { seat: null };
+        const socket: RoomSocket = {
+          send: (message) => ws.send(message),
+          close: () => void ws.close(),
+          serializeAttachment: (value) => void (attachment = structuredClone(value)),
+          deserializeAttachment: () => attachment,
+        };
+        state.acceptWebSocket(socket);
+        ws.onMessage((message) => void object.webSocketMessage(socket, String(message)));
+        ws.onClose(() => {
+          sockets.splice(sockets.indexOf(socket), 1);
+          void object.webSocketClose(socket);
+        });
+      });
+    },
+    close: () => clearTimeout(alarm),
+  };
+}
+
+/** Two phones in one Singapore room: the creator's Rules choice, the shared link, the lobby, the deal, a rejoin. */
+async function singaporeRoom(browser: Browser, origin: string, shots: string | null): Promise<void> {
+  const errors: string[] = [];
+  const room = smokeRoom();
+  const phone = async () => {
+    const page = await openPage(browser, errors, { viewport: VIEWPORT, hasTouch: true, serviceWorkers: "block" });
+    await room.attach(page.context());
+    await page.addInitScript(() => {
+      localStorage.setItem("int-maj.pace", "faster");
+      localStorage.setItem("int-maj.opening", "off");
+    });
+    return page;
+  };
+  try {
+    const ann = await phone();
+    await ann.goto(`${origin}/`);
+    await ann.waitForSelector("#start", { state: "visible", timeout: READY_MS });
+    await ann.click('#start-rules [data-rules="singapore"]');
+    await ann.click("#start-friends");
+    await ann.fill("#room-name", "Ann");
+    await ann.click("#room-create");
+    await ann.waitForSelector("#room-lobby-view", { state: "visible", timeout: READY_MS });
+    const rulesOn = (page: Page) => page.getAttribute('#room-rules [aria-checked="true"]', "data-room-rules");
+    assert.equal(await rulesOn(ann), "singapore", "room: a new room plays the Rules picked on the start screen");
+    assert.match((await ann.textContent("#room-rules-name")) ?? "", /Singapore/);
+    const code = ((await ann.textContent("#room-code-text")) ?? "").trim();
+
+    const bo = await phone();
+    await bo.goto(`${origin}/?room=${code}&rules=singapore`);
+    await bo.waitForSelector("#room-sheet", { state: "visible", timeout: READY_MS });
+    assert.equal(await bo.textContent("#room-invite"), `Room ${code} · Singapore rules`, "room: the join sheet names the rules");
+    await bo.fill("#room-name", "Bo");
+    await bo.click("#room-join-form button[type=submit]");
+    await bo.waitForSelector("#room-lobby-view", { state: "visible", timeout: READY_MS });
+    await ann.waitForFunction(() => document.querySelectorAll("#room-seats .room-seat:not(.room-bot)").length === 2);
+    assert.equal(await rulesOn(bo), "singapore", "room: the lobby shows the room's rules to who joins");
+
+    // Anyone seated may change the rules before the deal; every phone follows.
+    await bo.click('#room-rules [data-room-rules="western"]');
+    await ann.waitForFunction(() => document.querySelector('#room-rules [aria-checked="true"]')?.getAttribute("data-room-rules") === "western");
+    await bo.click('#room-rules [data-room-rules="singapore"]');
+    await ann.waitForFunction(() => document.querySelector('#room-rules [aria-checked="true"]')?.getAttribute("data-room-rules") === "singapore");
+    await ann.click('#room-timer [data-seconds="null"]');
+    if (shots !== null) await ann.screenshot({ path: join(shots, "room-singapore-lobby.png") });
+
+    await ann.click("#room-start");
+    for (const page of [ann, bo]) {
+      await page.waitForFunction(() => window.mahjong?.online() === true && window.mahjong.state()?.style === "singapore", null, {
+        timeout: READY_MS,
+      });
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.game), "singapore", "room: the table is Singapore's");
+    }
+    const seats = await Promise.all([ann, bo].map((page) => page.evaluate(() => window.mahjong!.state()!.seat)));
+    assert.notEqual(seats[0], seats[1], "room: each phone has its own seat");
+    if (shots !== null) await bo.screenshot({ path: join(shots, "room-singapore-table.png") });
+
+    // A reload takes the same seat back, still at the Singapore table.
+    await bo.reload();
+    await bo.waitForFunction(() => window.mahjong?.online() === true && window.mahjong.state()?.style === "singapore", null, {
+      timeout: READY_MS,
+    });
+    assert.equal(await bo.evaluate(() => window.mahjong!.state()!.seat), seats[1], "room: a reload rejoins the same seat");
+    assert.deepEqual(errors, [], "room: no errors");
+    for (const page of [ann, bo]) await page.context().close();
+  } finally {
+    room.close();
+  }
+}
+
 function option(argv: readonly string[], name: string): string | undefined {
   const index = argv.indexOf(name);
   return index >= 0 ? argv[index + 1] : undefined;
@@ -1177,6 +1312,7 @@ const PARTS = {
     ["A game, as a player", playThrough],
     ["Auto zoom", (browser, origin) => autoZoomCheck(browser, origin)],
     ["A Singapore game", singaporeGame],
+    ["A Singapore room, two phones", singaporeRoom],
   ],
   screens: [
     ["Loading", (browser, origin) => loadTiming(browser, origin)],

@@ -29,7 +29,7 @@ import {
   undoLastDecision,
   type PlaySession,
 } from "../src/cli/console.ts";
-import { describeEvent, describeEventFor, formatAction } from "../src/core/styles/western/game/describe.ts";
+import { describeEvent, describeForSeat, formatAction } from "../src/core/kernel/game/describe.ts";
 import { viewFor } from "../src/core/kernel/game/view.ts";
 import type { Event } from "../src/core/kernel/game/events.ts";
 import type { Seat } from "../src/core/kernel/game/state.ts";
@@ -42,7 +42,7 @@ const MAX_DECISIONS = 5000;
  */
 function printEvents(events: readonly Event[], from: number, viewer: Seat | null): void {
   for (const event of events.slice(from)) {
-    console.log(viewer === null ? describeEvent(event) : describeEventFor(event, viewer));
+    console.log(viewer === null ? describeEvent(event) : describeForSeat(event, viewer));
   }
 }
 

@@ -134,9 +134,23 @@ All four slices are released (alpha.16). A two-browser check on the main of
 both Workers and the Durable Object locally) created a room, joined it by
 link, dealt, played moves from both phones and rejoined after a reload.
 
-Known gap: the two-page smoke test planned for M3 is not in `npm run smoke`,
-because `npm run dev` serves the app without the rooms Worker. It would need
-the smoke run to start `wrangler dev` as above.
+The two-page smoke test planned for M3 is in `npm run smoke` since the
+Singapore rooms (2026-11-26): `npm run dev` serves no rooms Worker, so the
+smoke run hosts the real room object itself and routes each page's
+`/api/room/*` to it through Playwright (`smokeRoom` in `scripts/smoke.ts`).
+Two pages open a Singapore room, join it by link, deal and rejoin after a
+reload.
+
+**Styles (2026-11-26, sg-alpha step 2):** a room plays one style for the whole
+game. `POST /api/room/new` takes an optional `{ style }` (the creator's Rules
+choice on the start screen), passed to the room object as `/create?style=`;
+anyone seated may change it with `configure` until the deal. The lobby and
+the join sheet of a shared link (`?room=CODE&rules=singapore`) show it. The
+event text every seat reads is the kernel's (`describeForSeat` in
+`src/core/kernel/game/describe.ts`), so a Singapore room needs no words of its
+own. A change to the room object is first seen on int-dev after merging (see
+M2), so on a pull-request preview a new room starts Western and the lobby's
+Rules switch picks Singapore.
 
 ## Out of scope for now
 
