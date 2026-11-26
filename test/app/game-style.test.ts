@@ -10,7 +10,7 @@ import { describe, it } from "node:test";
 
 import { PLAYABLE_STYLES } from "../../src/core/kernel/style.ts";
 
-const { createGameStyle, GAME_STYLES, GAME_STYLE_KEY, roomLink, rulesEntry } = await import("../../app/src/game-style.ts");
+const { createGameStyle, GAME_STYLES, GAME_STYLE_KEY, roomLink, rulesEntry, stylesByName } = await import("../../app/src/game-style.ts");
 
 function memory(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));
@@ -34,6 +34,10 @@ describe("game style", () => {
       assert.match(entry.accent, /^#[0-9a-f]{6}$/);
     }
     assert.equal(rulesEntry("singapore").status, "Alpha");
+  });
+
+  it("lists the styles on the start screen alphabetically: Singapore before Western", () => {
+    assert.deepEqual(stylesByName().map((entry: { id: string }) => entry.id), ["singapore", "western"]);
   });
 
   it("chooses nothing for a new player, then remembers the choice", () => {

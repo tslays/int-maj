@@ -3925,8 +3925,7 @@ html[data-game="singapore"] #fish-note {
 }
 .start-bots .start-go {
   flex: 1;
-  /* "Play Singapore vs bots" stays on one line; the level moves under it where the card is narrow. */
-  min-width: min(100%, 15em);
+  min-width: 0;
   padding: 6px 10px;
   border: 0;
   background: none;
@@ -3975,14 +3974,26 @@ html[data-game="singapore"] #fish-note {
   box-shadow: 0 0 0 5px rgba(229, 161, 47, 0.16), 0 10px 26px rgba(0, 0, 0, 0.45);
 }
 #start-continue[hidden] + .start-bots .start-go b {
+  /* "Play Singapore vs bots" on one line beside the level. */
   white-space: nowrap;
   color: var(--gold-1);
   font-style: italic;
-  font-size: 20px;
+  font-size: 18px;
 }
 @media (max-width: 600px) {
   .start-inner {
     grid-template-columns: 1fr;
+  }
+}
+/* A phone on its side: the style's own tiles head its plate, so the title's row of tiles and the
+   plate's line make room for the choices beside them. */
+@media (max-height: 440px) and (orientation: landscape) {
+  .start-tiles,
+  .start-style-text span {
+    display: none;
+  }
+  .start-head h1 {
+    margin-top: 0.35em;
   }
 }
 /* Practice: a question, four choices, and what the tiles make. */

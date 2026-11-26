@@ -68,6 +68,11 @@ export const GAME_STYLES: readonly GameStyleEntry[] = [
   },
 ];
 
+/** The start screen's order of the styles: alphabetical by name, so a new style takes its place. */
+export function stylesByName(): GameStyleEntry[] {
+  return [...GAME_STYLES].sort((a, b) => a.name.localeCompare(b.name, "en"));
+}
+
 /** A style id as the room sheet names it; anything unknown reads as Western. */
 export function rulesEntry(id: string | null | undefined): GameStyleEntry {
   return GAME_STYLES.find((entry) => entry.id === id) ?? GAME_STYLES[0]!;

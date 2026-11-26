@@ -984,11 +984,6 @@ async function startScreen(browser: Browser, origin: string, shots: string | nul
   if (shots !== null) await page.screenshot({ path: join(shots, "install-first.png") });
   await page.click("#install-later");
   await page.waitForSelector("#install-sheet", { state: "hidden", timeout: READY_MS });
-  // Show me how opens the same steps, without the put-off button.
-  await page.click("#start-app-how");
-  await page.waitForSelector("#install-sheet:not([hidden])", { timeout: READY_MS });
-  assert.equal(await page.locator("#install-later").isVisible(), false, "install: Show me how has only the close");
-  await page.click("#install-close");
   // A first visit asks which mahjong before anything is played: no Play button until a style is picked.
   assert.equal(await page.getAttribute("#start", "data-step"), "styles", "start: a first visit asks which mahjong");
   assert.equal(await page.locator("#start-play").isVisible(), false, "start: no Play button before a style is picked");
@@ -996,6 +991,11 @@ async function startScreen(browser: Browser, origin: string, shots: string | nul
   await page.click('#start-style-list [data-style="western"]');
   assert.equal(await page.getAttribute("#start", "data-step"), "home", "start: a picked style opens its home");
   assert.equal(await page.textContent("#start-play-label"), "Play Western vs bots", "start: Play names the style");
+  // Show me how (on the style's home) opens the same steps, without the put-off button.
+  await page.click("#start-app-how");
+  await page.waitForSelector("#install-sheet:not([hidden])", { timeout: READY_MS });
+  assert.equal(await page.locator("#install-later").isVisible(), false, "install: Show me how has only the close");
+  await page.click("#install-close");
   if (shots !== null) await page.screenshot({ path: join(shots, "start-upright.png") });
 
   // Practice needs no table: it works upright, and the phone's back returns to the menu.

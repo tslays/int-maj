@@ -9,10 +9,11 @@
  *   comes back here.
  * - `home`: the picked style's own screen. Its name and colour head it, and
  *   its play button names it ("Play Singapore vs bots").
- * The cards are made from `GAME_STYLES`, so a new style needs no markup.
+ * The cards are made from `GAME_STYLES`, alphabetical by name, so a new
+ * style needs no markup.
  */
 
-import { GAME_STYLES, gameStyle, rulesEntry, type GameStyleEntry } from "./game-style.ts";
+import { gameStyle, rulesEntry, stylesByName, type GameStyleEntry } from "./game-style.ts";
 import { $, faceChip } from "./shared.ts";
 
 /** True while the player looks at the styles again from a style's home. */
@@ -73,9 +74,9 @@ function card(entry: GameStyleEntry): HTMLButtonElement {
   return button;
 }
 
-/** The styles step: one card per playable style. */
+/** The styles step: one card per playable style, alphabetical by name. */
 export function renderStyleCards(): void {
-  $("#start-style-list").replaceChildren(...GAME_STYLES.map(card));
+  $("#start-style-list").replaceChildren(...stylesByName().map(card));
 }
 
 /** Which step shows: the styles until one is picked or while changing, else the style's home. */
