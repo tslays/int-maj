@@ -1,0 +1,101 @@
+/** `npm run tester-guide`: the Singapore alpha's tester page and WhatsApp messages (docs/alpha/). */
+
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { describe, it } from "node:test";
+
+import {
+  ALPHA_PAGE,
+  ALPHA_SITE,
+  PAGE,
+  guideVersion,
+  inline,
+  markdown,
+  messages,
+  problems,
+  releases,
+  renderPage,
+  whatsapp,
+} from "../../scripts/tester-guide.ts";
+
+const testing = readFileSync(new URL("../../docs/alpha/TESTING.md", import.meta.url), "utf8");
+const releasesText = readFileSync(new URL("../../docs/alpha/RELEASES.md", import.meta.url), "utf8");
+
+const SAMPLE = `# Releases
+
+<!-- releases:start -->
+
+## sg-alpha.2 (29 November 2026)
+
+Commit: \`abc1234\`
+
+**Fixed**
+- A bite pays the right player (#340 → #342)
+
+## sg-alpha.1 (26 November 2026)
+
+Commit: \`0123abc\`
+
+**New**
+- Singapore mahjong against three bots (#320)
+
+<!-- releases:end -->
+`;
+
+describe("tester guide", () => {
+  it("the committed page is what the docs render (run npm run tester-guide after editing them)", () => {
+    assert.equal(readFileSync(PAGE, "utf8"), renderPage(testing, releasesText));
+  });
+
+  it("the docs pass their own check", () => {
+    assert.deepEqual(problems(testing, releasesText, renderPage(testing, releasesText)), []);
+  });
+
+  it("the page is noindex, has every section, and plays on the alpha site", () => {
+    const html = renderPage(testing, releasesText);
+    assert.match(html, /<meta name="robots" content="noindex, nofollow" \/>/);
+    for (const tag of html.match(/<a\b[^>]*\bdata-play\b[^>]*>/g) ?? []) assert.match(tag, new RegExp(`href="${ALPHA_SITE}"`));
+    assert.doesNotMatch(html, /\stitle=/, "no browser tooltips (AGENTS.md)");
+  });
+
+  it("reads the releases newest first, with their commits", () => {
+    const list = releases(SAMPLE);
+    assert.deepEqual(
+      list.map((r) => [r.name, r.commit]),
+      [
+        ["sg-alpha.2", "abc1234"],
+        ["sg-alpha.1", "0123abc"],
+      ],
+    );
+    assert.doesNotMatch(list[0]!.body, /Commit/);
+  });
+
+  it("finds a guide that disagrees with the newest release", () => {
+    const html = renderPage(testing, SAMPLE);
+    assert.equal(guideVersion(testing), "sg-alpha.1");
+    assert.match(problems(testing, SAMPLE, html).join("\n"), /guide is for sg-alpha\.1 but the newest release in RELEASES\.md is sg-alpha\.2/);
+    // The changelog shows on the page, without the commits.
+    assert.match(html, /<h3>sg-alpha\.2 \(29 November 2026\)<\/h3>/);
+    assert.match(html, /<h4>Fixed<\/h4>/);
+    assert.doesNotMatch(html, /abc1234/);
+  });
+
+  it("renders the Markdown the docs use", () => {
+    assert.equal(
+      markdown("## Install it {#install}\n\n1. Open **Safari**,\n   then Share.\n2. Add.\n\n- one\n- two"),
+      '<h2 id="install">Install it</h2>\n<ol><li>Open <strong>Safari</strong>, then Share.</li><li>Add.</li></ol>\n<ul><li>one</li><li>two</li></ul>',
+    );
+    assert.equal(
+      inline("Go to **https://int-dev.mah-jong.workers.dev**. Or [the rules](https://www.mah-jong.workers.dev/singapore-rules)."),
+      'Go to <strong><a href="https://int-dev.mah-jong.workers.dev">int-dev.mah-jong.workers.dev</a></strong>. Or <a href="https://www.mah-jong.workers.dev/singapore-rules">the rules</a>.',
+    );
+  });
+
+  it("writes WhatsApp text: one line per paragraph, its own bold, and the links", () => {
+    assert.equal(whatsapp("**Hi** there,\nall.\n\nBye"), "*Hi* there, all.\n\nBye\n");
+    const text = messages(testing);
+    for (const name of ["welcome", "install", "release"] as const) assert.ok(text[name].includes(ALPHA_PAGE), name);
+    assert.ok(text.install.includes(ALPHA_SITE));
+    assert.doesNotMatch(Object.values(text).join("\n"), /\*\*|<!--/);
+  });
+});

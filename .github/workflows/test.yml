@@ -32,6 +32,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The whole history: the build's alpha label (sg-alpha.N, or N+ once
+          # more has merged) counts the commits since the release's section.
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc

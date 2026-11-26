@@ -2073,6 +2073,20 @@ button.detail-rule {
   font-style: italic;
   font-weight: 800;
 }
+/* The Singapore alpha's mark on its Rules choice (start screen); dropped at the public launch. */
+.seg-alpha {
+  margin-left: 5px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, var(--gold-1), var(--gold-2));
+  color: #3a2608;
+  font-size: 8.5px;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+}
 /* Settings, Style: themes that may wrap, and round swatches with a gold ring on the chosen one. */
 .seg-wrap {
   flex-wrap: wrap;
