@@ -26,7 +26,9 @@
 
 import {
   acceptance,
+  acceptedTiles,
   completionChance,
+  KEYS,
   KINDS,
   shanten,
   wondersShanten,
@@ -82,6 +84,13 @@ export interface PlanTune {
   readonly haste: number;
   /** Weight of tai: 1 prices doubling in full, lower flattens it. */
   readonly greed: number;
+  /**
+   * Count the tai the hand holds, not the ones it may grow: no credit for a
+   * pair of value tiles or for a chance of the Fully Concealed Hand, and the
+   * Sequence Hand at its 4 tai while no bonus tile is held. A hint shows what
+   * a line pays as the hand stands; a bot prices expectations.
+   */
+  readonly held?: boolean;
 }
 
 export interface Line {
@@ -91,6 +100,8 @@ export interface Line {
   readonly chance: number;
   /** Expected points. */
   readonly value: number;
+  /** The tiles that would bring the line nearer, with the unseen copies of each; only when asked for (`linesOf`'s `tiles`). */
+  readonly helpful?: readonly { readonly key: string; readonly left: number }[];
 }
 
 const SUIT_RANGES: readonly (readonly [number, number])[] = [
@@ -176,16 +187,17 @@ interface LineSpec {
 /** The lines this hand can still play for. */
 function specs(hand: PlanHand, table: PlanTable, tune: PlanTune): LineSpec[] {
   const exposed = hand.melds.some((meld) => meld.exposed);
-  const concealedBonus = table.options.fullyConcealed && !exposed ? 0.35 : 0;
+  const concealedBonus = table.options.fullyConcealed && !exposed && tune.held !== true ? 0.35 : 0;
+  const pairs = (credit: number): number => (tune.held === true ? 0 : credit);
   const base = hand.bonusTai + concealedBonus;
-  const out: LineSpec[] = [{ id: "base", tai: base + valueTai(hand, table, 0.5), open: true }];
+  const out: LineSpec[] = [{ id: "base", tai: base + valueTai(hand, table, pairs(0.5)), open: true }];
   if (tune.simple) return out;
   if (hand.melds.every((meld) => meld.kind !== "chow")) {
-    out.push({ id: "triplets", rules: PUNGS, tai: base + 2 + valueTai(hand, table, 0.8), open: true });
+    out.push({ id: "triplets", rules: PUNGS, tai: base + 2 + valueTai(hand, table, pairs(0.8)), open: true });
   }
   if (hand.melds.every((meld) => meld.kind === "chow")) {
     // 4 tai only if no bonus tile ever comes (S-070); with one, the Lesser Sequence's 1 (S-071).
-    const clean = hand.hasBonus ? 0 : (1 - table.bonusChance) ** table.draws;
+    const clean = hand.hasBonus ? 0 : tune.held === true ? 1 : (1 - table.bonusChance) ** table.draws;
     out.push({ id: "sequence", rules: CHOWS, tai: base + 1 + 3 * clean, open: true, odds: 0.7 });
   }
   const main = mainSuit(hand);
@@ -198,7 +210,7 @@ function specs(hand: PlanHand, table: PlanTable, tune: PlanTune): LineSpec[] {
     });
   if (main.tiles >= 5) {
     if (meldsIn(true)) {
-      out.push({ id: "half-flush", keep: (index) => inSuit(index) || index >= HONOUR_FROM, tai: base + 2 + valueTai(hand, table, 0.5), open: true });
+      out.push({ id: "half-flush", keep: (index) => inSuit(index) || index >= HONOUR_FROM, tai: base + 2 + valueTai(hand, table, pairs(0.5)), open: true });
     }
     if (meldsIn(false)) out.push({ id: "full-flush", keep: inSuit, tai: base + 4, open: true });
   }
@@ -206,8 +218,12 @@ function specs(hand: PlanHand, table: PlanTable, tune: PlanTune): LineSpec[] {
   return out;
 }
 
-/** Every line the hand can play for, priced. */
-export function linesOf(hand: PlanHand, table: PlanTable, tune: PlanTune): Line[] {
+/**
+ * Every line the hand can play for, priced. With `tiles` each line also names
+ * the tiles that would bring it nearer (a hint's "tiles you still need"); the
+ * bot never asks, so its choices cost what they did.
+ */
+export function linesOf(hand: PlanHand, table: PlanTable, tune: PlanTune, tiles = false): Line[] {
   const need = 4 - hand.melds.length;
   const counts = new Int8Array(hand.concealed) as Counts;
   const lines: Line[] = [];
@@ -217,19 +233,35 @@ export function linesOf(hand: PlanHand, table: PlanTable, tune: PlanTune): Line[
       : (c: Counts) => shanten(c, need, spec.rules, spec.keep);
     const distance = measure(counts);
     let chance: number;
+    let helpfulTiles: { key: string; left: number }[] | undefined;
     if (distance < 0) {
       chance = 1;
+      if (tiles) helpfulTiles = [];
     } else {
       // Thirteen Wonders far from ready is not worth pricing.
       if (spec.wonders === true && distance > 3) continue;
-      const helpful = acceptance(counts, table.unseen, measure, spec.keep);
+      let helpful: number;
+      if (tiles) {
+        const accepted = acceptedTiles(counts, table.unseen, measure, spec.keep);
+        helpfulTiles = accepted.map(({ index, left }) => ({ key: KEYS[index]!, left }));
+        helpful = accepted.reduce((sum, { left }) => sum + left, 0);
+      } else {
+        helpful = acceptance(counts, table.unseen, measure, spec.keep);
+      }
       const perDraw = table.pool > 0 ? helpful / table.pool : 0;
       // Discards widen the chance: the last tile can come from any player,
       // the others by pong (anyone) or chow (the player on the left).
       const reach = spec.open ? 1.5 : 1;
       chance = completionChance(distance + 1, Math.round(table.draws * reach), perDraw) * tune.haste ** distance * (spec.odds ?? 1);
     }
-    lines.push({ id: spec.id, tai: spec.tai, shanten: distance, chance, value: chance * payout(spec.tai, table, tune) });
+    lines.push({
+      id: spec.id,
+      tai: spec.tai,
+      shanten: distance,
+      chance,
+      value: chance * payout(spec.tai, table, tune),
+      ...(helpfulTiles === undefined ? {} : { helpful: helpfulTiles }),
+    });
   }
   return lines;
 }

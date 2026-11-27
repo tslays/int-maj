@@ -271,7 +271,7 @@ function receive(data: string): void {
       hooks?.enterRoom();
     }
     if (dealt) waitingNext = false;
-    state.api?.remember(payload.game, payload.view);
+    state.api?.remember(payload.game, payload.view, payload.style);
     sentFor = null;
     await hooks?.apply(payload, first || dealt ? { animated: false, opening: dealt } : {});
     if (first) $("#room-sheet").hidden = true;

@@ -56,8 +56,14 @@ export interface ReportSettings {
   readonly calls: boolean;
   /** The look (Settings, Style): the theme, or the felt, backs, fronts, room, buttons and faces chosen. */
   readonly look: string;
-  /** The hands pinned to the panel, in pin order. */
+  /** The hands pinned to the panel, in pin order (Western; Singapore has no pins). */
   readonly pinned: readonly string[];
+  /**
+   * Singapore Hints: the targets the panel shows right now, nearest first;
+   * empty when it shows none or Hints is off. What the player saw, which the
+   * replay (the hand's end) cannot say.
+   */
+  readonly hintTargets?: readonly { readonly id: string; readonly tai: number; readonly away: number }[];
   /** The house rules chosen for the next deal; they differ from the hand's in force when pending. */
   readonly rules: HouseRules;
   /**
@@ -120,6 +126,7 @@ export interface ReportInfo {
 
 /** Most pinned hands the panel holds; the report lists no more. */
 const MAX_PINNED = 3;
+const MAX_HINT_TARGETS = 6;
 /** Most finished hands the Hands line lists, the latest ones. */
 const MAX_HANDS = 8;
 /** Most caught errors a report lists, the latest ones. */
@@ -203,14 +210,23 @@ function settingsLines(settings: ReportSettings, inForce: HouseRules, state: Gam
     chosen.handSet === inForce.handSet &&
     chosen.goulashNoHalfLimit === inForce.goulashNoHalfLimit &&
     chosen.winNeedsFish === inForce.winNeedsFish;
+  // Hint style and pins choose among the Western catalogue's hands; Singapore's panel is its scoring targets.
+  const hintStyle = western ? `hint style ${word(settings.hintStyle)}, ` : "";
   return [
-    `Settings: bot level ${word(settings.botLevel)}, pace ${word(settings.pace)}, hint style ${word(settings.hintStyle)}, animations ${onOff(settings.animations)}, sound ${onOff(settings.sound)}, phone discards ${word(settings.phoneDiscards)}, tile numbers ${onOff(settings.tileNumbers)}, discards ${word(settings.discards)}, hints ${onOff(settings.hints)}, tips ${onOff(settings.tips)}, sort ${onOff(settings.sort)}, calls ${onOff(settings.calls)}, look ${oneLine(settings.look, 120)}`,
-    `Pinned hands: ${pinned.length === 0 ? "none" : pinned.join(", ")}`,
+    `Settings: bot level ${word(settings.botLevel)}, pace ${word(settings.pace)}, ${hintStyle}animations ${onOff(settings.animations)}, sound ${onOff(settings.sound)}, phone discards ${word(settings.phoneDiscards)}, tile numbers ${onOff(settings.tileNumbers)}, discards ${word(settings.discards)}, hints ${onOff(settings.hints)}, tips ${onOff(settings.tips)}, sort ${onOff(settings.sort)}, calls ${onOff(settings.calls)}, look ${oneLine(settings.look, 120)}`,
+    western ? `Pinned hands: ${pinned.length === 0 ? "none" : pinned.join(", ")}` : hintsLine(settings),
     // The Rules tab is the Western house rules; another style's game does not play them.
     ...(western
       ? [`Rules chosen: ${rulesText(chosen)} (${same ? "in force in this hand" : "change starts next hand"})`]
       : styleRulesLines(settings.styleRules, state)),
   ];
+}
+
+/** The Hints line of a Singapore report: the toggle, and the targets the panel showed. */
+function hintsLine(settings: ReportSettings): string {
+  if (!settings.hints) return "Hints: off";
+  const shown = (settings.hintTargets ?? []).slice(0, MAX_HINT_TARGETS).map((target) => `${oneLine(target.id, 30)} (${target.tai} tai, ${target.away} away)`);
+  return `Hints: on, showing ${shown.length === 0 ? "nothing" : shown.join(", ")}`;
 }
 
 /**

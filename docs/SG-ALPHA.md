@@ -37,7 +37,7 @@ The limits written down in step 7 (and the Known limits of the tester page), eac
 - [x] **C. All hands for Singapore.** The index of all hands lists every tai element and limit hand the scorer can emit (`TAI_ELEMENTS` in `tai.ts`, shown by `hand-index.ts` and `handbook-singapore.ts`), with its tai, a line and example tiles, and opens from All hands in a Singapore game. A test fails when `tai.ts` can emit an id the index lacks. Hints stay hidden: that is F.
 - [x] **D. H-8 kong on the last tile (engine only).** The option (H-8, S-131) to kong the last tile of the wall; the engine only, no screen for it.
 - [x] **E. Thirteen Wonders robs a concealed kong.** S-042. A concealed kong opens the rob window when a seat would complete Thirteen Wonders with its tile (the Style hook `robsConcealedKong`; Western says false). The kong is not paid, and every loser, the robbed player included, pays the limit at the self-draw rate (S-102). The Robbing the Kong tai (S-097) is listed but adds nothing to a limit.
-- [ ] **F. Singapore Hints.** The Hints button is Western-only and hidden in a Singapore game.
+- [x] **F. Singapore Hints.** The Hints button, the panel and the hand sheet work in a Singapore game: the scoring targets nearest to your own tiles, each with its tai, the tiles still needed and a chance band, from the bot's planner (`bot/plan.ts`) through the style's `hints` hook and `GET /api/closest`. Each sheet links to its entry in All hands (C). The report block says whether Hints is on and what the panel showed. The last Singapore line is off the Known limits.
 
 ## Phase 2: the tester pack (days 4–6, a docs PR)
 

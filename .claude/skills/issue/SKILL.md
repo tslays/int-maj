@@ -78,7 +78,9 @@ Decisions: 1870 (yours: 453)
 Integrity: dealt on build 84202d6 (this build), hands restarted after an
            update 0, undos 2, retries 0
 Settings: bot level medium, pace faster, ... sort off
-Pinned hands: none
+Pinned hands: none               <- Western; a Singapore report has "Hints: on,
+                                    showing half-flush (2 tai, 3 away), ..." here:
+                                    the targets the panel showed (or "Hints: off")
 Rules chosen: ...                <- for the NEXT hand/game; may differ
 Device: screen 390x844 at 3x, portrait, installed app, language en-SG
 Errors: none                     <- or the latest errors the page caught
@@ -107,7 +109,7 @@ Read these fields out and write them down before going further:
 | Table | `Table:` line: the round (prevailing wind), the dealer, and the tester's seat and **wind** |
 | Scores, Hands | `Scores:` (points, or Singapore units from a 200 stack) and `Hands:` (each finished hand: its dealer and how it ended). A question about the deal passing, the winds or a payment often reads straight off these two lines. |
 | Integrity | `Integrity:` line: the build the game was dealt on, and how often an update, undo or retry rewrote the step log. `an earlier build` or a restart above 0 means the replay at `main` may differ from what the tester saw (Step 3). |
-| House rules, Settings | their lines; a bug often turns on one of them. `Rules chosen` is what the tester picked for the next hand (Western) or the next new game (Singapore): compare it with `House rules`, which is what was played. |
+| House rules, Settings, Hints | their lines; a bug often turns on one of them. A Singapore report's `Hints:` line is what the panel showed, which the replay (the hand's end) cannot say. `Rules chosen` is what the tester picked for the next hand (Western) or the next new game (Singapore): compare it with `House rules`, which is what was played. |
 | Device, Errors | `Device:` (screen size, pixel ratio, orientation, installed or browser tab) matters for visual reports. `Errors:` lists what the page caught; anything other than `none` is evidence in itself: quote it in the triage. |
 | **Photo keys** | **every** line `Photo k of N, in the private store (not public): \`<key>\``. The key is the UUID between the backticks. Collect them **in order k = 1..N**. |
 

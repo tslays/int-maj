@@ -3940,13 +3940,36 @@ button.start-card:active,
 html[data-pick="singapore"] #start-hands {
   display: none;
 }
-/* A Singapore game on the table: the Western panels (docs/APP.md, "Western panels") are not shown. The index of all hands is: it has its own list (handbook-singapore.ts). */
-html[data-game="singapore"] #hints,
-html[data-game="singapore"] #closest,
-html[data-game="singapore"] #hand-detail,
+/* A Singapore game on the table: the Western panels (docs/APP.md, "Western panels") are not shown. The index of all hands is: it has its own list (handbook-singapore.ts). Hints are: the scoring targets nearest to you (hints-singapore.ts). */
 html[data-game="singapore"] #goulash,
 html[data-game="singapore"] #fish-note {
   display: none !important;
+}
+/* Hint style picks among the Western catalogue's hands; Singapore has none (options.ts). */
+#hint-style-setting[hidden] {
+  display: none;
+}
+/* Singapore Hints' sheet: the link to the target's entry in All hands. */
+.detail-link {
+  display: block;
+  margin: 12px 0 0;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--gold-1);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+/* The entry All hands scrolled to from a hint. */
+.index-card-focus {
+  outline: 2px solid var(--gold-1);
+  outline-offset: 2px;
+  transition: outline-color 0.4s;
 }
 /* Settings, Rules: the house rules of one style at a time (options.ts, rulesStyle). */
 .rules-style {

@@ -1226,11 +1226,40 @@ async function singaporeGame(browser: Browser, origin: string, shots: string | n
   assert.equal(await page.evaluate(() => document.documentElement.dataset.game), "singapore");
   assert.equal(await page.textContent("#style-chip"), "Singapore", "singapore: the table names its style");
   assert.equal(await page.locator("#style-chip").isVisible(), true, "singapore: the style chip is in view");
-  // Hints stay Western for now; the index of all hands is shown (its own Singapore list).
-  for (const id of ["#hints", "#closest", "#goulash"]) {
-    assert.equal(await page.locator(id).isVisible(), false, `singapore: ${id} is not shown`);
-  }
+  // The Western Goulash bar stays out of sight; Hints and the index of all hands are shown, each with its Singapore content.
+  assert.equal(await page.locator("#goulash").isVisible(), false, "singapore: #goulash is not shown");
+  assert.equal(await page.locator("#hints").isVisible(), true, "singapore: the Hints button is offered");
   assert.equal(await page.locator("#index-open").isVisible(), true, "singapore: the index of all hands is offered");
+  // Hints: the scoring targets nearest to your tiles (or a line that none is in reach yet), a sheet behind each, a link to its entry in All hands.
+  await page.waitForSelector("#closest:not([hidden])", { timeout: READY_MS });
+  assert.equal(await page.textContent("#closest .closest-title"), "Nearest scoring hands", "singapore hints: the panel is Singapore's");
+  const targets = await page.locator("#closest .closest-item").count();
+  assert.ok(targets <= 3, "singapore hints: at most three targets");
+  if (targets === 0) {
+    assert.match((await page.textContent("#closest .closest-empty")) ?? "", /Nothing in reach that scores yet/, "singapore hints: says so when nothing scores yet");
+  } else {
+    assert.match((await page.textContent("#closest .closest-item .closest-meta")) ?? "", /\d+ tai|Limit/, "singapore hints: a row says what it pays");
+    if (shots !== null) await page.screenshot({ path: join(shots, "hints-singapore.png") });
+    await page.click("#closest .closest-item >> nth=0");
+    await page.waitForSelector("#hand-detail:not([hidden]) .detail-yours", { timeout: 5000 });
+    assert.match((await page.textContent("#hand-detail .detail-facts")) ?? "", /Pays/, "singapore hints: the sheet says what it pays");
+    if (shots !== null) await page.screenshot({ path: join(shots, "hints-singapore-sheet.png") });
+    const link = page.locator("#hand-detail .detail-link");
+    if ((await link.count()) > 0) {
+      await link.click();
+      await page.waitForSelector("#hand-index:not([hidden]) .index-card.index-card-focus", { timeout: READY_MS });
+      assert.equal(await page.locator("#hand-detail").isVisible(), false, "singapore hints: the sheet closes for the index");
+      await page.click("#index-close");
+      await page.waitForSelector("#hand-index", { state: "hidden", timeout: 5000 });
+    } else {
+      await page.click("#hand-detail .detail-close");
+    }
+  }
+  // Hints off hides the panel; on brings it back.
+  await page.click("#hints");
+  await page.waitForSelector("#closest", { state: "hidden", timeout: 5000 });
+  await page.click("#hints");
+  await page.waitForSelector("#closest:not([hidden])", { timeout: READY_MS });
   await assertDrawn(page, "singapore-table", shots);
   // The index of all hands: Singapore's own list, every tai element with its tiles, filters and search; nothing opens from a card.
   await page.click("#index-open");
@@ -1239,7 +1268,7 @@ async function singaporeGame(browser: Browser, origin: string, shots: string | n
   assert.equal(await page.locator('.index-card[data-pattern="sequence"] .index-value').textContent(), "4 tai", "singapore index: a hand's tai");
   assert.equal(await page.locator('.index-card[data-pattern="thirteen-wonders"] .index-value').textContent(), "Limit", "singapore index: a limit hand says Limit");
   assert.ok((await page.locator('.index-card[data-pattern="sequence"] .index-tiles .chip').count()) >= 14, "singapore index: example tiles");
-  assert.equal(await page.locator(".index-card.is-pinned, .index-away, .index-pin").count(), 0, "singapore index: no pins or chances without Hints");
+  assert.equal(await page.locator(".index-card.is-pinned, .index-away, .index-pin").count(), 0, "singapore index: no pins or chances on its cards");
   assert.equal(await page.locator("#index-filters section").count(), 2, "singapore index: Kind and Value filters");
   const everything = await page.locator(".index-card").count();
   await page.fill("#index-search", "dragon");

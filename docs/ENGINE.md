@@ -52,6 +52,7 @@ asks the game's style for everything a rule family decides, through
 | Claims and winning | `claimOptions`, `completesAsChow`, `winsOnDiscard`, `robsConcealedKong`, `isWinningHand`, `waitsOf` | catalogue hands; chow from the right or to win; no hand robs a concealed kong | missed and sacred discards, Thirteen Wonders priority (S-026-S-028); minimum 1 tai (S-051); a Thirteen Wonders robs a concealed kong (S-042) |
 | Settlement and progression | `finishWin`, `finishDrawn` (each sets `result.nextDealer`) | payments, fishing, settlement levels (R94) | tai to payment table, cap 5, shooter rule H-4, paying for all (S-100-S-114); a drawn hand passes the deal only after a kong (S-130) |
 | Extras | `afterDiscard`, `extraActions`, `applyExtra`, `viewExtras` | fishing (announce phase), Goulash (exchange phase), reshuffle, false Mah Jong | none planned |
+| Advisory | `bot(view, seat, level)`, optional `hints(view, limit)` | the bot; hints are the catalogue's `closestHands`, not this hook | the bot; `hints` returns the scoring targets nearest to the seat (`HintTarget`: tai, tiles needed, chance) |
 
 Rounds and the end of the game (`endsRound`, `endsGame`) stay in the kernel:
 a round ends when the deal returns to the seat that opened it, which is true
@@ -153,6 +154,21 @@ would never offer it; the Singapore style offers and applies it itself
 (`extraActions` / `applyExtra` in `play.ts`). The hidden eighth flower (S-036)
 is not a gap: a bonus tile is always set out at once (S-030), so no hand can
 hold one.
+
+Singapore Hints (`src/core/styles/singapore/hints.ts`) are the same planner
+as the bot, asked differently: `singaporeHints(view, limit)` prices the seat's
+lines with `linesOf` (`bot/plan.ts`) in the context the bot builds
+(`planningOf`), with `held: true` so a line shows the tai the hand holds, not
+the ones it may grow, and a milder per-tile discount than a bot's racing
+temperament (the planner counts a useful tile on every draw, so far lines would
+otherwise read as sure). `linesOf(..., tiles)` also names the tiles that bring a line
+nearer (`acceptedTiles` in `bot-kit.ts`); nothing else of the bot's logic is
+copied. A line is a target only when it reaches the table's minimum tai and some
+unseen tile can still bring it nearer. With 14 tiles a complete line stands and
+the others are measured after the discard that brings each nearest (equal
+discards pool their tiles). The hook reads a `GameView` only, so another seat's
+concealed tiles cannot reach it (`test/core/styles/singapore/hints.test.ts`).
+`/api/closest` asks `styleFor(state).hints` for any style but Western.
 
 **Adding a style:** add its id to `STYLES`, write its rule documents in
 tslays/int-maj-rules (`rules/<style>/`), implement `Style` in

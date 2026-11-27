@@ -7,7 +7,10 @@
  * exercise exactly the same game, bots and projections.
  *
  *   GET  /api/state?game=     one seat's view, legal actions and wait panel
- *   GET  /api/closest?game=   the catalogue hands your tiles are nearest to
+ *   GET  /api/closest?game=   the catalogue hands your tiles are nearest to;
+ *                             a Singapore game answers `{ game, style, targets }`: the scoring
+ *                             targets nearest to you, each with its tai, the tiles still needed
+ *                             and a chance (`&limit=` up to 6; no styles, pins or seen)
  *                             (&style=likeliest|mixed|discovery picks them; &seen=id:n,id:n
  *                             says how familiar hands are, for the discovery places)
  *                             (`&limit=` up to 100 instead of the default three;
@@ -57,6 +60,7 @@ import {
   isDone,
   isHandSet,
   statePayload,
+  targetsForView,
   type HouseRules,
   type SessionUpdate,
   type StyleOptions,
@@ -90,10 +94,12 @@ export interface ApiContext {
   readonly scenarios: Map<ScenarioName, string>;
   /** Views of games played elsewhere (an online room), by id, for `/api/closest`. */
   readonly views: Map<string, GameView>;
+  /** The style of each view in `views` (Western when absent). */
+  readonly viewStyles: Map<string, StyleId>;
 }
 
 export function createApiContext(store: GameStore = new GameStore()): ApiContext {
-  return { store, scenarios: new Map(), views: new Map() };
+  return { store, scenarios: new Map(), views: new Map(), viewStyles: new Map() };
 }
 
 export class ApiError extends Error {
@@ -212,12 +218,17 @@ function routeGet(context: ApiContext, request: ApiRequest): ApiResponse | null 
     const limit = Number(request.query.get("limit") ?? "");
     const style = request.query.get("style") ?? "likeliest";
     if (!(HINT_STYLES as readonly string[]).includes(style)) return fail(400, `style must be one of ${HINT_STYLES.join(", ")}`);
-    // The closest hands are the Western catalogue's: another style has none to offer.
-    if (session !== undefined && styleOf(session.state) !== "western") return ok({ game: id, hands: [], pinned: [] });
+    // The player's own view only, from the game here or the room's latest.
+    const view = session === undefined ? remote! : viewFor(session.state, session.seat);
+    // Another style offers its own targets, not the Western catalogue's hands.
+    const gameStyle = session === undefined ? (context.viewStyles.get(id) ?? DEFAULT_STYLE) : styleOf(session.state);
+    if (gameStyle !== "western") {
+      return ok(targetsForView(id, gameStyle, view, Number.isInteger(limit) && limit > 0 ? limit : undefined), request.query.has("pretty"));
+    }
     return ok(
       closestForView(
         id,
-        session === undefined ? remote! : viewFor(session.state, session.seat),
+        view,
         Number.isInteger(limit) && limit > 0 ? Math.min(limit, 100) : undefined,
         (request.query.get("pins") ?? "").split(",").filter((id) => id.length > 0),
         { style: style as HintStyle, familiarity: parseSeen(request.query.get("seen") ?? "") },

@@ -70,6 +70,34 @@ export interface StyleViewExtras {
 
 export type KongKind = "concealed" | "added" | "claimed";
 
+/**
+ * One scoring target in a hint, for a style that scores in tai (Singapore):
+ * what the seat could build, what it would pay, and what is still missing. Only lines that reach the
+ * table's minimum tai are offered: a hand that cannot be declared is no target.
+ * Worked out from the seat's own view alone, so it never shows another
+ * seat's concealed tiles.
+ */
+export interface HintTarget {
+  /** The style's id for the line of play ("half-flush", "triplets", ...). */
+  readonly id: string;
+  /** The line's name as the style's index of hands spells it. */
+  readonly name: string;
+  /** The id of this line's entry in the style's index of all hands, or null when it has none. */
+  readonly entry: string | null;
+  /** Tai the hand would score as it stands, rounded; the cap for a limit hand. */
+  readonly tai: number;
+  /** A limit hand: it pays the cap by itself. */
+  readonly limit: boolean;
+  /** Tiles still to collect; 0 means the hand in front of you is already complete in this line. */
+  readonly away: number;
+  /** Tiles that would bring the line nearer, one key per kind, most plentiful first. */
+  readonly need: readonly string[];
+  /** Copies of each key in `need` the seat has not seen (in the wall or an opponent's hand). */
+  readonly unseen: Readonly<Record<string, number>>;
+  /** The chance (0..1) of completing the line before the wall runs out, playing only for it from here. */
+  readonly chance: number;
+}
+
 export interface Style {
   readonly id: StyleId;
 
@@ -174,6 +202,12 @@ export interface Style {
   // Advisory ------------------------------------------------------------------
   /** The bot's choice for `seat`, from its own view only; null when it has no action. */
   bot(view: GameView, seat: Seat, level?: BotLevel): Action | null;
+  /**
+   * The scoring targets nearest to the seat, best first, from its own view
+   * only (`limit` caps how many). Absent for a style whose hints are a
+   * catalogue of named hands (Western: `closestHands`).
+   */
+  hints?(view: GameView, limit?: number): readonly HintTarget[];
 }
 
 const registry = new Map<StyleId, Style>();
