@@ -132,6 +132,17 @@ export function claimOptions(
   return options;
 }
 
+/**
+ * H-8 "kong" (S-131): the player who has just drawn the last available tile may
+ * kong with it (a concealed kong of four, or an added kong to a pung). Nothing
+ * is left to replace it, so the kernel pays it (`onKong`) and ends the hand
+ * drawn, unless a player robs an added kong. With the default "win-only" the
+ * last tile can only win.
+ */
+export function kongWithoutReplacement(state: GameState, seat: Seat, tile: string): boolean {
+  return optionsOf(state).lastTile === "kong" && state.lastDraw?.seat === seat && state.lastDraw.tile === tile;
+}
+
 /** A chow claim is never itself the win: a win on the discard is claimed as Mahjong. */
 export function completesAsChow(): boolean {
   return false;

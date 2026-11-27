@@ -32,6 +32,7 @@ import {
 } from "./state.ts";
 import { type ApplyError, type ApplyResult, type Draft, type Emit, addMeld, countOf, draftOf, draftPlayer, noteFirstDiscardClaim, removeKeys, sameTiles, sortKeys, takeDiscard } from "./draft.ts";
 import { drawFrom, replaceBonus } from "./draws.ts";
+import { kongTileAvailable } from "./legal.ts";
 
 /** Open the claim window on the last discard, or pass the turn when nobody can claim. */
 export function openClaims(draft: Draft, discarder: Seat, events: Event[], emit: Emit): void {
@@ -357,7 +358,7 @@ function applyKong(
   }
   if (draft.turn !== seat) return { error: `not your turn: ${seat}`, state: draft as GameState };
   const player = draftPlayer(draft, seat);
-  if (tilesLeft(draft as GameState) === 0) {
+  if (!kongTileAvailable(draft as GameState, seat, tile)) {
     return { error: "no replacement tile available for a kong", state: draft as GameState };
   }
 

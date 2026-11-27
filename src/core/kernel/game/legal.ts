@@ -21,6 +21,14 @@ function distinct(keys: readonly string[]): string[] {
   return [...new Set(keys)];
 }
 
+/**
+ * True when `seat` may kong `tile` as far as the wall goes: a replacement tile
+ * is left, or the style lets a kong be made without one (`kongWithoutReplacement`).
+ */
+export function kongTileAvailable(state: GameState, seat: Seat, tile: string): boolean {
+  return tilesLeft(state) > 0 || styleFor(state).kongWithoutReplacement?.(state, seat, tile) === true;
+}
+
 export function legalActions(state: GameState, seat: Seat): Action[] {
   if (state.phase === "finished") return [];
   return [...sharedActions(state, seat), ...styleFor(state).extraActions(state, seat)];
@@ -40,16 +48,14 @@ function sharedActions(state: GameState, seat: Seat): Action[] {
       tile,
     }));
 
-    if (tilesLeft(state) > 0) {
-      for (const tile of distinct(player.hand)) {
-        const copies = player.hand.filter((key) => key === tile).length;
-        if (copies === 4) actions.push({ type: "ConcealedKong", seat, tile });
-      }
-      for (const meld of player.melds) {
-        if (meld.kind !== "pung") continue;
-        const tile = meld.tiles[0]!;
-        if (player.hand.includes(tile)) actions.push({ type: "AddedKong", seat, tile });
-      }
+    for (const tile of distinct(player.hand)) {
+      const copies = player.hand.filter((key) => key === tile).length;
+      if (copies === 4 && kongTileAvailable(state, seat, tile)) actions.push({ type: "ConcealedKong", seat, tile });
+    }
+    for (const meld of player.melds) {
+      if (meld.kind !== "pung") continue;
+      const tile = meld.tiles[0]!;
+      if (player.hand.includes(tile) && kongTileAvailable(state, seat, tile)) actions.push({ type: "AddedKong", seat, tile });
     }
 
     if (

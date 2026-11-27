@@ -13,9 +13,10 @@
  *     tai to the cap, and on fresh tiles (S-110-S-114)
  *   - eight flowers and Robbing the Eighth (S-035)
  *   - the Heavenly Hand, a win on the dealt tiles (S-090; `play.ts` offers it)
+ *   - the last available tile: it can only win, or with the H-8 option be konged
+ *     (paid, no replacement; the Style hook `kongWithoutReplacement`, S-131)
  *
- * Not yet modelled: a Thirteen Wonders robbing a concealed kong (S-042), and
- * kongs on the last tile (the H-8 option).
+ * Not yet modelled: a Thirteen Wonders robbing a concealed kong (S-042).
  *
  * Not modelled, and not a gap: the hidden eighth flower (S-036). It needs a
  * player to hold a bonus tile, but a bonus tile is always set out at once
@@ -40,6 +41,7 @@ import {
   finishDrawn,
   finishWin,
   isWinningHand,
+  kongWithoutReplacement,
   onClaimed,
   onPass,
   waitsOf,
@@ -70,6 +72,7 @@ export const singaporeStyle: Style = {
     checkEightFlowers(draft, seat, tile, emit);
   },
   onKong,
+  kongWithoutReplacement,
   onPass,
   onClaimed,
 

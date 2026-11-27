@@ -21,8 +21,10 @@
  * every third action a seeded random legal one instead (a win when there is
  * one), so hands are won and scored and odd paths still get walked. The hands
  * also cycle through the house rules a player can set in Settings › Rules
- * (minimum tai 1 or 2, a limit of 5 or 10, both payment scales), so a
- * non-default table gets the same checks. `npm test` plays
+ * (minimum tai 1 or 2, a limit of 5 or 10, both payment scales) and the
+ * engine-only last-tile rule (H-8: won only, or konged), so a
+ * non-default table gets the same checks. A kong made with nothing left to
+ * draw must end the hand (drawn, or won by a robber) and take no replacement. `npm test` plays
  * 24 hands; `npm run soak` plays 300 (`SOAK_SEEDS` sets the count).
  */
 
@@ -46,6 +48,7 @@ import {
 } from "../../../../src/core/game/index.ts";
 import { BOT_LEVELS } from "../../../../src/core/kernel/game/bot-level.ts";
 import { createRng } from "../../../../src/core/kernel/rng.ts";
+import { tilesLeft } from "../../../../src/core/kernel/game/state.ts";
 import { singaporeStyle } from "../../../../src/core/styles/singapore/index.ts";
 import { singaporeChoices } from "../../../../src/core/styles/singapore/options.ts";
 
@@ -108,14 +111,17 @@ function assertPayments(entries: readonly { from: string; to: string; points: nu
  * The house rules of hand `index`: every pairing of minimum tai and limit in
  * turn, so hand 0 keeps the defaults, with the payment scale cycled on top.
  */
-function houseRules(index: number): { minTai: 1 | 2; limit: 5 | 10; scale: "standard" | "half" } {
+function houseRules(index: number): { minTai: 1 | 2; limit: 5 | 10; scale: "standard" | "half"; lastTile: "win-only" | "kong" } {
   const minTais = singaporeChoices("minTai");
   const limits = singaporeChoices("limit");
   const scales = singaporeChoices("scale");
+  const lastTiles = singaporeChoices("lastTile");
   return {
     minTai: minTais[index % minTais.length]!,
     limit: limits[Math.floor(index / minTais.length) % limits.length]!,
     scale: scales[index % scales.length]!,
+    // H-8, on top of the four minimum-tai and limit pairings.
+    lastTile: lastTiles[Math.floor(index / (minTais.length * limits.length)) % lastTiles.length]!,
   };
 }
 
@@ -125,6 +131,8 @@ interface Stats {
   selfDrawn: number;
   claims: number;
   kongs: number;
+  /** Kongs made with the last available tile (H-8). */
+  lastTileKongs: number;
   payments: number;
   replays: number;
   roundTrips: number;
@@ -175,8 +183,15 @@ function playHand(index: number, stats: Stats): void {
       legal.some((candidate) => JSON.stringify(candidate) === JSON.stringify(action)),
       `${where}: the policy chose an illegal ${action.type} for ${actor}`,
     );
+    const lastTileKong = (action.type === "ConcealedKong" || action.type === "AddedKong") && tilesLeft(state) === 0;
+    if (lastTileKong) assert.equal(rules.lastTile, "kong", `${where}: a kong with the last tile under win-only`);
     const result = apply(state, action);
     if (isApplyError(result)) assert.fail(`${where}: apply rejected a legal ${action.type}: ${result.error}`);
+    if (lastTileKong) {
+      assert.ok(!result.events.some((event) => event.type === "KongReplacementDrawn"), `${where}: the last-tile kong took a replacement`);
+      assert.ok(result.state.phase === "finished" || result.state.claimWindow?.kind === "kong", `${where}: the hand went on after a last-tile kong`);
+      stats.lastTileKongs += 1;
+    }
     state = result.state;
     log.push(...result.events);
     actions.push(action);
@@ -229,6 +244,7 @@ it(`self-plays ${SOAK_SEEDS} seeded Singapore hands and asserts the table invari
     selfDrawn: 0,
     claims: 0,
     kongs: 0,
+    lastTileKongs: 0,
     payments: 0,
     replays: 0,
     roundTrips: 0,
@@ -249,7 +265,7 @@ it(`self-plays ${SOAK_SEEDS} seeded Singapore hands and asserts the table invari
   }
   console.log(
     `singapore soak: ${SOAK_SEEDS} hands, ${stats.wins} wins (${stats.selfDrawn} self-drawn), ${stats.drawn} drawn, ` +
-      `${stats.claims} claims, ${stats.kongs} kongs, ${stats.payments} payments, ` +
+      `${stats.claims} claims, ${stats.kongs} kongs (${stats.lastTileKongs} on the last tile), ${stats.payments} payments, ` +
       `${stats.replays} replays, ${stats.roundTrips} round-trips; wins by min/limit ` +
       Object.entries(stats.winsByRules)
         .map(([rules, count]) => `${rules} ${count}`)

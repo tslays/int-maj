@@ -301,6 +301,18 @@ describe("table API", () => {
     assert.match(unknown.body.error, /style must be one of western/);
   });
 
+  it("deals a Singapore game with the last tile konged (H-8), and refuses a value it does not offer", async () => {
+    for (const lastTile of ["win-only", "kong"]) {
+      const created = await post<ApiPayload>("/api/new", { seed: "api-sg-last", style: "singapore", styleOptions: { lastTile } });
+      assert.equal(created.status, 200);
+      assert.deepEqual(store.state(created.body.game)!.styleOptions, { lastTile });
+      assert.deepEqual(created.body.view.styleOptions, { lastTile });
+    }
+    const refused = await post<ApiError>("/api/new", { seed: "api-sg-last", style: "singapore", styleOptions: { lastTile: "discard" } });
+    assert.equal(refused.status, 400);
+    assert.match(refused.body.error, /lastTile cannot be discard/);
+  });
+
   it("deals a Singapore game with its house rules, and refuses ones it does not offer", async () => {
     const styleOptions = { minTai: 2, limit: 10, scale: "half" };
     const created = await post<ApiPayload>("/api/new", { seed: "api-sg-rules", style: "singapore", styleOptions });
