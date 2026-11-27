@@ -138,15 +138,27 @@ function checkoutLine(): string {
   return `checkout   ${dirty ? "uncommitted changes" : "clean"}, ${behind === 0 ? "level with" : `${behind} behind`} origin/main`;
 }
 
+/**
+ * Where an alpha's list of merged work starts: the newest alpha's commit, or,
+ * before the first alpha, the last tester tag. Tags are looked up only then,
+ * because a shallow clone (a cloud session) may not hold them.
+ */
+export function alphaSince(lastCommit: string | null, lastTag: () => string): { since: string; tag: string | null } {
+  if (lastCommit !== null) return { since: lastCommit, tag: null };
+  const tag = lastTag();
+  return { since: tag, tag };
+}
+
 function alpha(): void {
   const text = readFileSync(join(ROOT, "docs", "alpha", "RELEASES.md"), "utf8");
   const last = releases(text)[0] ?? null;
   if (last !== null && last.commit === null) throw new Error(`${last.name} in docs/alpha/RELEASES.md has no Commit: line`);
-  const tag = git("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*.[0-9]*.[0-9]*", "origin/main");
-  const since = last === null ? tag : last.commit!;
+  const { since, tag } = alphaSince(last?.commit ?? null, () =>
+    git("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*.[0-9]*.[0-9]*", "origin/main"),
+  );
   const lines = [
     last === null
-      ? `last alpha none yet (since the last tester tag ${tag}, ${git("log", "-1", "--format=%cs", tag)})`
+      ? `last alpha none yet (since the last tester tag ${tag}, ${git("log", "-1", "--format=%cs", tag!)})`
       : `last alpha ${last.title}, covering ${last.commit}`,
     `next alpha ${nextAlpha(last?.name ?? null)}`,
     `covers     origin/main ${git("rev-parse", "--short", "origin/main")} (the Commit: line of the new section)`,
