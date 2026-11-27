@@ -11,6 +11,7 @@
  */
 
 import { PLAY_TILE_KEYS } from "../../kernel/tiles.ts";
+import type { Action } from "../../kernel/game/actions.ts";
 import {
   SEATS,
   effectiveCount,
@@ -26,7 +27,7 @@ import { type ApplyError, type Draft, type Emit, countOf, sortKeys } from "../..
 import type { Event } from "../../kernel/game/events.ts";
 import { capOf, optionsOf } from "./options.ts";
 import { handOf, updateHand } from "./hand-state.ts";
-import { isThirteenWonders, scoreWin, unitFor, type TaiElement, type TaiScore } from "./tai.ts";
+import { isHeavenly, isThirteenWonders, scoreWin, unitFor, type TaiElement, type TaiScore } from "./tai.ts";
 import { completesDisplay, liableOnDiscard } from "./liability.ts";
 
 function barredFor(state: GameState, seat: Seat): readonly string[] {
@@ -54,6 +55,32 @@ export function isWinningHand(state: GameState, seat: Seat, winningTile: string)
   const player = playerOf(state, seat);
   if (effectiveCount(player) !== 14) return false;
   return scoreWin(state, seat, { concealed: player.hand, winningTile, selfDrawn: true }) !== null;
+}
+
+/**
+ * The dealer's dealt tiles (S-090): the turn engine offers a self-drawn win only
+ * for a tile drawn this turn (`lastDraw`), and the dealer has drawn nothing. So
+ * the win on the deal is this style's own action, in the same shape as any
+ * self-drawn win, which keeps the bots and the table's button as they are. It
+ * is open only before any discard, while the dealer holds all 14 tiles; the
+ * "winning tile" is the last of them, which only has to be in the hand.
+ */
+function dealtWinTile(state: GameState, seat: Seat): string | null {
+  if (state.phase !== "discard" || state.turn !== seat || state.lastDraw !== null) return null;
+  if (!isHeavenly(state, seat)) return null;
+  const hand = playerOf(state, seat).hand;
+  const tile = hand[hand.length - 1];
+  return tile !== undefined && isWinningHand(state, seat, tile) ? tile : null;
+}
+
+export function extraActions(state: GameState, seat: Seat): Action[] {
+  return dealtWinTile(state, seat) === null ? [] : [{ type: "Win", seat, kind: "self-drawn" }];
+}
+
+export function applyExtra(draft: Draft, action: Action, _events: Event[], emit: Emit): ApplyError | null | undefined {
+  if (action.type !== "Win" || action.kind !== "self-drawn") return undefined;
+  const tile = dealtWinTile(draft as GameState, action.seat);
+  return tile === null ? undefined : finishWin(draft, action.seat, null, true, tile, emit);
 }
 
 export function waitsOf(state: GameState, seat: Seat): string[] {

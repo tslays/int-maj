@@ -284,7 +284,7 @@ function shapeElements(state: GameState, seat: Seat, shape: Shape, context: WinC
   return out;
 }
 
-/** Tai for how the hand was won (S-091, S-094-S-099). */
+/** Tai for how the hand was won (S-094-S-099). */
 function howWonElements(state: GameState, seat: Seat, context: WinContext, melds: readonly MeldState[]): TaiElement[] {
   const out: TaiElement[] = [];
   const options = optionsOf(state);
@@ -317,6 +317,16 @@ function isEarthly(state: GameState, seat: Seat): boolean {
   return state.players.every((player) => player.melds.every((meld) => !meld.exposed));
 }
 
+/**
+ * S-090: the dealer wins on the dealt tiles, after every replacement and before
+ * any discard: no one has a set out (a kong needs a draw, a claim needs a
+ * discard) and no one has discarded, since the dealer discards first.
+ */
+export function isHeavenly(state: GameState, seat: Seat): boolean {
+  if (seat !== state.dealer) return false;
+  return state.players.every((other) => other.melds.length === 0 && other.discards.length === 0);
+}
+
 function total(elements: readonly TaiElement[], cap: number): { base: number; raw: number; limit: boolean } {
   const limit = elements.some((element) => element.limit === true && element.howWon !== true);
   const base = limit ? cap : elements.filter((element) => element.howWon !== true).reduce((sum, e) => sum + e.tai, 0);
@@ -344,13 +354,14 @@ export function scoreWin(state: GameState, seat: Seat, context: WinContext): Tai
   const bonus = bonusElements(state, seat);
   const howWon = howWonElements(state, seat, context, melds);
   const earthly = isEarthly(state, seat) ? [LIMIT(cap, "earthly", "Earthly Hand", "S-091")] : [];
+  const heavenly = context.selfDrawn && isHeavenly(state, seat) ? [LIMIT(cap, "heavenly", "Heavenly Hand", "S-090")] : [];
 
   const candidates: TaiElement[][] = [];
   if (isThirteenWonders(context.concealed, melds)) {
     candidates.push([LIMIT(cap, "thirteen-wonders", "Thirteen Wonders", "S-086"), ...bonus]);
   }
   for (const shape of shapesOf(melds, context.concealed)) {
-    candidates.push([...shapeElements(state, seat, shape, context, melds), ...bonus, ...earthly]);
+    candidates.push([...shapeElements(state, seat, shape, context, melds), ...bonus, ...earthly, ...heavenly]);
   }
 
   let best: TaiScore | null = null;

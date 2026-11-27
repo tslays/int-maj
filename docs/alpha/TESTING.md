@@ -102,8 +102,7 @@ These are known and on the list; no need to report them.
 
 - Paying for all is only charged for the risky discards. The cases counted
   by how many tai a player has exposed are not in yet.
-- The hidden eighth flower, a Thirteen Wonders that robs a concealed kong,
-  and the Heavenly Hand are not in yet.
+- A Thirteen Wonders that robs a concealed kong is not in yet.
 - A kong on the very last tile of the wall is not offered yet.
 - The Hints button and the index of all hands are for Western games only;
   they are hidden in a Singapore game.
