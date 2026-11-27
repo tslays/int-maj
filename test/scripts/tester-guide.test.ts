@@ -71,9 +71,11 @@ describe("tester guide", () => {
   });
 
   it("finds a guide that disagrees with the newest release", () => {
-    const html = renderPage(testing, SAMPLE);
-    assert.equal(guideVersion(testing), "sg-alpha.1");
-    assert.match(problems(testing, SAMPLE, html).join("\n"), /guide is for sg-alpha\.1 but the newest release in RELEASES\.md is sg-alpha\.2/);
+    // The real guide moves on with every release: pin this one to sg-alpha.1.
+    const stale = testing.replace(/## What to test in sg-alpha\.\d+/, "## What to test in sg-alpha.1");
+    const html = renderPage(stale, SAMPLE);
+    assert.equal(guideVersion(stale), "sg-alpha.1");
+    assert.match(problems(stale, SAMPLE, html).join("\n"), /guide is for sg-alpha\.1 but the newest release in RELEASES\.md is sg-alpha\.2/);
     // The changelog shows on the page, without the commits.
     assert.match(html, /<h3>sg-alpha\.2 \(29 November 2026\)<\/h3>/);
     assert.match(html, /<h4>Fixed<\/h4>/);

@@ -14,6 +14,25 @@ request, `(#330)`, or the report and its fix, `(#340 → #342)`.
 
 <!-- releases:start -->
 
+## sg-alpha.2 (27 November 2026)
+
+Commit: `319a53f`
+
+**New**
+- Hints work in Singapore: they show the scoring hands nearest to your tiles, with their tai, the tiles you need and a chance (#359)
+- All hands lists every tai and limit hand, with its tai, a line about it and example tiles (#355)
+- The result screen says where the deal goes after a win, and when a round ends (#350 → #351)
+- Practice for Singapore: count the tai, find the winning tile, work out who pays (#349)
+- A drawn hand says why the deal passes or stays (#341 → #346)
+- House rules: pick standard or half bite and kong payments (#343)
+
+**Changed**
+- You pay for all when your discard takes a near-cap display to the cap (#354)
+- How to play shows only the style you play, with smaller cards (#348)
+
+**Fixed**
+- The start screen fits narrow phones, such as an iPhone with Display Zoom (#342)
+
 ## sg-alpha.1 (26 November 2026)
 
 Commit: `babc945`
