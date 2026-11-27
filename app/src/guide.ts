@@ -704,12 +704,15 @@ function build(style: string): void {
 
 /**
  * The style the guide is opened for: the game on the table, or on the start
- * screen the style chosen there.
+ * screen the style chosen there. Null before any style is picked
+ * (`gameStyle.id` still reads Western then, only as the table's default):
+ * there is no guide to open, so no style's rules are taught as everyone's.
  */
-function styleInView(): string {
+function styleInView(): string | null {
   const start = $maybe("#start");
-  if (start !== null && !start.hidden) return gameStyle.id;
-  return state.payload?.style ?? gameStyle.id;
+  const onTable = start !== null && !start.hidden ? undefined : state.payload?.style;
+  if (onTable !== undefined) return onTable;
+  return gameStyle.chosen ? gameStyle.id : null;
 }
 
 /**
@@ -718,7 +721,9 @@ function styleInView(): string {
  * click handler passes its event) it opens at the first tab.
  */
 export function openGuide(cardId?: unknown): void {
-  build(styleInView());
+  const style = styleInView();
+  if (style === null) return;
+  build(style);
   const id = typeof cardId === "string" ? cardId : null;
   const at = id === null ? -1 : tabsInView.findIndex((tab) => tab.cards.some((card) => card.id === id));
   showTab(Math.max(0, at));

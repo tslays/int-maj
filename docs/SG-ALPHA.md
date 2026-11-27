@@ -46,7 +46,7 @@ The limits written down in step 7 (and the Known limits of the tester page), eac
 **One web page:** `site/alpha/index.html` on the landing Worker, at `https://www.mah-jong.workers.dev/alpha`. It has no index link from the public page yet, plus `noindex`. Sections:
 1. Welcome: what int-maj is, what the alpha is, what we need from you, for how long (2 weeks).
 2. **Install it:** iPhone Safari › Share › Add to Home Screen; Android Chrome › Install. Then turn the phone sideways and play from the icon. Mention that the game updates itself when reopened. Note that this is the alpha address and that saved games stay on it.
-3. **Start a Singapore game:** Rules › Singapore on the start screen, bot level, house rules in Settings › Rules. The rule sheet link.
+3. **Start a Singapore game:** pick Singapore mahjong on the start screen, bot level, house rules in Settings › Rules. The rule sheet link.
 4. **Play with friends:** create a room, share the code or link, bots fill empty seats.
 5. **What to test this round:** a numbered checklist from this release's section, as below.
 6. **How to report:** Settings › More › Report a problem. Add one line and up to three photos, and send it right after you see the problem, because the report carries the game's replay. Rule questions go to WhatsApp; bugs go to the Report button.
