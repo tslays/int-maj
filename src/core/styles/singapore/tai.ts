@@ -205,6 +205,37 @@ function hasBonus(state: GameState, seat: Seat): boolean {
   return player.flowers.length + player.seasons.length + (player.animals?.length ?? 0) > 0;
 }
 
+/** Tai of pongs and kongs of value: dragons, the seat wind and the prevailing wind (S-063, S-064). */
+function valueSetElements(tripletKeys: readonly string[], seatWind: Wind, prevailing: Wind): TaiElement[] {
+  const out: TaiElement[] = [];
+  for (const key of tripletKeys.filter((tile) => DRAGONS.has(tile))) {
+    out.push({ id: "dragon-pong", name: `Pong of ${key}`, tai: 1, rule: "S-063" });
+  }
+  for (const key of tripletKeys) {
+    if (key === windKey(seatWind)) out.push({ id: "seat-wind", name: "Pong of the seat wind", tai: 1, rule: "S-064" });
+    if (key === windKey(prevailing)) out.push({ id: "prevailing-wind", name: "Pong of the prevailing wind", tai: 1, rule: "S-064" });
+  }
+  return out;
+}
+
+const sumOf = (elements: readonly TaiElement[]): number => elements.reduce((sum, element) => sum + element.tai, 0);
+
+/**
+ * The tai a seat shows on the table (S-111, the cap - 1 and cap - 2 rows): its
+ * exposed pongs and kongs of value plus its bonus tiles, which are all face up.
+ * A concealed kong is not shown; chows are worth nothing. `melds` defaults to
+ * the seat's own, and is given to look at the melds before a claim.
+ */
+export function exposedTai(state: GameState, seat: Seat, melds: readonly MeldState[] = playerOf(state, seat).melds): number {
+  const shown = melds.filter((meld) => meld.exposed && meld.kind !== "chow").map((meld) => meld.tiles[0]!);
+  return sumOf(valueSetElements(shown, seatWindOf(state, seat), state.prevailingWind)) + sumOf(bonusElements(state, seat));
+}
+
+/** The tai a pong or kong of `tile` is worth to `seat`: 1 for a dragon or a wind of value, 2 for the double wind, else 0. */
+export function pongTai(state: GameState, seat: Seat, tile: string): number {
+  return sumOf(valueSetElements([tile], seatWindOf(state, seat), state.prevailingWind));
+}
+
 const LIMIT = (cap: number, id: string, name: string, rule: string): TaiElement => ({ id, name, tai: cap, limit: true, rule });
 
 /** Tai of one way of reading the hand, before how it was won. */
@@ -224,11 +255,7 @@ function shapeElements(state: GameState, seat: Seat, shape: Shape, context: WinC
 
   // Sets of value (S-063, S-064).
   const dragonPongs = tripletKeys.filter((key) => DRAGONS.has(key));
-  for (const key of dragonPongs) out.push({ id: "dragon-pong", name: `Pong of ${key}`, tai: 1, rule: "S-063" });
-  for (const key of tripletKeys) {
-    if (key === windKey(seatWind)) out.push({ id: "seat-wind", name: "Pong of the seat wind", tai: 1, rule: "S-064" });
-    if (key === windKey(prevailing)) out.push({ id: "prevailing-wind", name: "Pong of the prevailing wind", tai: 1, rule: "S-064" });
-  }
+  out.push(...valueSetElements(tripletKeys, seatWind, prevailing));
 
   // Limit hands (S-075-S-091).
   const windPongs = tripletKeys.filter((key) => WIND_KEYS.has(key));

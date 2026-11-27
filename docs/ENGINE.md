@@ -102,7 +102,11 @@ own record (payments made, kongs, barred tiles) in `styleHand`
 
 Paying for all (`liability.ts`, S-110-S-114, S-043): a discard that a
 high-risk display wins on, or that completes the display before a self-draw,
-and a fresh tile won on with 5 or fewer tiles left, make the discarder pay
+a tile of value (a dragon, the prevailing wind, the seat wind; the double
+wind is worth 2) that takes the player's exposed tai (`exposedTai` in
+`tai.ts`: exposed pongs and kongs of value plus bonus tiles) to the cap, so
+at 4 or 3 tai with a 5-tai cap and 9 or 8 with a 10-tai cap (under H-4 only
+before a self-draw), and a fresh tile won on with 5 or fewer tiles left, make the discarder pay
 the whole win; a fresh tile konged with 7 or fewer left pays the whole kong.
 Eight flowers win at once, and seven win on the eighth (S-035); the kernel
 lets `onBonusExposed` end the hand.
@@ -127,9 +131,8 @@ scenarios ask `styleFor(state).bot`; `npm run bot-duel -- <hands>
 scripts/bot-soak.ts <hands> --style=singapore [--level=...]
 [--options='{...}']` measure it (docs/BALANCE.md, "Singapore bots").
 
-Not yet modelled: the paying-for-all cases measured in exposed tai, a
-Thirteen Wonders robbing a concealed kong, and the H-8 option to kong the
-last tile. The Heavenly Hand (S-090) is in: the dealer holds 14 tiles and has
+Not yet modelled: a Thirteen Wonders robbing a concealed kong, and the H-8
+option to kong the last tile. The Heavenly Hand (S-090) is in: the dealer holds 14 tiles and has
 drawn nothing, so the turn engine's self-drawn win (which needs `lastDraw`)
 would never offer it; the Singapore style offers and applies it itself
 (`extraActions` / `applyExtra` in `play.ts`). The hidden eighth flower (S-036)
