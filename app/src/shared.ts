@@ -6,6 +6,7 @@
 import type { LedgerEntry, LocalApi, Seat, TablePayload } from "engine";
 import { appearance } from "./appearance.ts";
 import { Board } from "./board.ts";
+import { errorLog } from "./diagnostics.ts";
 import { startingPoints } from "./sticks.ts";
 
 export const SEATS: readonly Seat[] = ["E", "S", "W", "N"];
@@ -69,7 +70,13 @@ export function storage(): Storage | null {
 /** Ask the in-page table; `T` is the shape that path answers (`engine`'s payload types). */
 export async function request<T = TablePayload>(path: string, body?: unknown): Promise<T> {
   if (state.api === null) throw new Error("the table is not ready");
-  return (await state.api.request(path, body)) as T;
+  try {
+    return (await state.api.request(path, body)) as T;
+  } catch (error) {
+    // A refused request is kept for the problem report; the query string is left out.
+    errorLog.note(`request ${path.split("?")[0]}`, error);
+    throw error;
+  }
 }
 
 export function seatName(seat: Seat): string {

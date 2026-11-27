@@ -342,6 +342,11 @@ export function practiceOpen(): boolean {
   return !$("#practice").hidden;
 }
 
+/** The drill on screen, for a problem report; null when Practice is closed. */
+export function practiceWhere(): { style: PracticeStyle; drill: string } | null {
+  return practiceOpen() ? { style, drill: String(kind) } : null;
+}
+
 export function openPractice(): void {
   // The style picked on the start screen: Singapore has drills of its own.
   const picked: PracticeStyle = gameStyle.id === "singapore" ? "singapore" : "western";

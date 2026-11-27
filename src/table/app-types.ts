@@ -45,7 +45,7 @@ export type {
   SgPracticeRules,
   SgPracticeScore,
 } from "./practice-singapore.ts";
-export type { ReportInfo, ReportSettings } from "./report.ts";
+export type { ReportDevice, ReportInfo, ReportScreen, ReportSettings } from "./report.ts";
 export type { LobbyPayload, LobbySeat, RoomPayload, RoomSettings } from "./room.ts";
 export type { LocalApi } from "./local.ts";
 

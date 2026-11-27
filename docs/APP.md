@@ -807,12 +807,19 @@ beside them.
   Build: <build id>
   User agent: <navigator.userAgent>
   Hand: <n> (<phase>)
+  Screen: <this device's game | online room <code>, your seat <S> hand <n> (<phase>) <wind> round dealer <S> | Practice, <style>, drill <kind> | review board <state>>[, open: <panels>][ - the replay below is this device's own game, not this screen]
+  Table: <wind> round, dealer <S>, you sit at seat E with the <wind> wind
+  Scores: E <+n> (you), S <n>, W <n>, N <n> (<points | units; every stack started at 200>, since the start of the game)
+  Hands: <none finished yet | <hand> dealer <S>: <seat won self-drawn|on <S>, <pattern> (<score>) | drawn>; ... the latest eight>
   Goulash: <no (this hand is not a Goulash) | yes, half-limit hands barred|allowed in this hand>
   House rules: hand set <set>, half-limit hands in a Goulash <barred|allowed>, a win <needs the fish shown|needs no announcement>
   Decisions: <all steps> (yours: <human steps>)
+  Integrity: dealt on build <id> (<this build|an earlier build>) | unknown, hands restarted after an update <n>, undos <n>, retries <n>
   Settings: bot level <easy|medium|hard>, pace <slower|normal|faster>, hint style <likeliest|mixed|discovery>, animations <on|off>, sound <on|off>, large discards <on|off>, tile numbers <on|off>, discards <rows|pile>, hints <on|off>, tips <on|off>, sort <on|off>, look <theme | felt <id>, backs <id>, fronts <id>, room <id>, buttons <id>>
   Pinned hands: <none | the pinned hands, at most three>
   Rules chosen: hand set <set>, half-limit hands in a Goulash <barred|allowed>, a win <needs the fish shown|needs no announcement> (<in force in this hand|change starts next hand>)
+  Device: screen <w>x<h> at <ratio>x, <portrait|landscape>, <installed app|browser tab>, language <tag>
+  Errors: <none | the latest five the page caught, " | " between them>
   Note: <one line, 280 characters at most, or (none)>
 
   -----BEGIN REPLAY-----
@@ -823,11 +830,27 @@ beside them.
   A game in another style than Western swaps the Goulash and House rules
   lines for `Style: Singapore` and `House rules: scale standard, ...,
   earlyDeclaration hidden` (every Singapore house rule in force, H-1 to H-9,
-  by its `SingaporeOptions` key), and leaves out Rules chosen (the Western
-  Rules tab). Its replay block adds `"style":"singapore"` and, when the game
+  by its `SingaporeOptions` key), and its Rules chosen line is that style's
+  Settings › Rules panel (`minTai 1, limit 5, scale standard (in force in this
+  game | starts with the next new game)`). Its replay block adds `"style":"singapore"` and, when the game
   was dealt with house rules other than the defaults, `"styleOptions"`; a
   block without `style` is Western, so every older report still replays. The
   issue title then reads `Report: <note> [Singapore <version> <build>]`.
+
+  The lines between Hand and Decisions say where the report was sent from and
+  where the table stands, so a report about the deal, the winds or the score
+  reads without a replay. The tester always sits at seat E (the bottom of the
+  screen); the dice decide that seat's wind, which the Table line names. The
+  Hands line comes from the game's events: a game restored from storage holds
+  its current hand's only, so the line then starts there. Integrity says
+  whether the step log is the game as played: the build it was dealt on
+  (`createLocalApi(storage, { build })`, kept in the save as `history`), and
+  how often undo, retry or an update (a hand restarted on resume) rewrote it.
+  Device and Errors come from the page (`app/src/diagnostics.ts` keeps the
+  latest uncaught errors, unhandled rejections and refused table requests in
+  memory only). Sent from an online room or Practice with no game on the
+  device, the report still goes: `Hand: none (no game on this device)`, and an
+  empty replay block marked `"noGame":true`.
 
   The JSON is the seed, the first dealer and every decision in order, bots
   included, as `ReplayStep`s (public actions: discards, claims, wins). It

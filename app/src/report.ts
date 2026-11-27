@@ -20,7 +20,11 @@ import { sound } from "./sound.ts";
 import { sortPref } from "./sort-pref.ts";
 import { tipsOn } from "./tips.ts";
 import { appearance } from "./appearance.ts";
-import type { ReportSettings } from "engine";
+import { errorLog } from "./diagnostics.ts";
+import { roomWhere } from "./online.ts";
+import { practiceWhere } from "./practice.ts";
+import { sgRules } from "./sg-rules.ts";
+import type { ReportDevice, ReportScreen, ReportSettings } from "engine";
 
 const SEND_TIMEOUT_MS = 15000;
 /** Below this much visible height (a landscape phone with its keyboard up) the sheet drops its small print. */
@@ -101,6 +105,64 @@ function settingsNow(): ReportSettings {
     look: lookNow(),
     pinned: pinnedHands(),
     rules: houseRules(),
+    styleRules: sgRules.rules,
+  };
+}
+
+/* Where the tester is: the report's replay is this device's own game, so a
+   room, Practice or a review board must say that it is somewhere else. */
+function screenNow(): ReportScreen {
+  const room = roomWhere();
+  if (room !== null) {
+    const view = state.payload?.view;
+    return {
+      kind: "room",
+      code: room.code,
+      ...(room.seat === null ? {} : { seat: room.seat }),
+      ...(view === undefined
+        ? {}
+        : { hand: view.handNumber, phase: view.phase, round: view.prevailingWind, dealer: view.dealer }),
+    };
+  }
+  const drill = practiceWhere();
+  if (drill !== null) return { kind: "practice", style: drill.style, drill: drill.drill };
+  const review = new URLSearchParams(window.location.search).get("state");
+  if (review !== null) return { kind: "review", scenario: review };
+  return { kind: "game" };
+}
+
+/* The panels open over the table, by the names a tester would use; Settings
+   is left out, as Report is always sent from it. */
+const PANELS: readonly (readonly [string, string])[] = [
+  ["#result", "result"],
+  ["#start", "start screen"],
+  ["#hand-index", "hand index"],
+  ["#hand-detail", "hand detail"],
+  ["#closest", "hints"],
+  ["#help-sheet", "help"],
+  ["#room-sheet", "room sheet"],
+];
+
+function panelsNow(): string[] {
+  return PANELS.filter(([selector]) => {
+    const element = document.querySelector<HTMLElement>(selector);
+    return element !== null && !element.hidden;
+  }).map(([, name]) => name);
+}
+
+function deviceNow(): ReportDevice {
+  const viewport = window.visualViewport;
+  const width = Math.round(viewport?.width ?? window.innerWidth);
+  const height = Math.round(viewport?.height ?? window.innerHeight);
+  const installed =
+    window.matchMedia?.("(display-mode: standalone)").matches === true ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  return {
+    viewport: `${width}x${height}`,
+    pixelRatio: Math.round((window.devicePixelRatio || 1) * 100) / 100,
+    orientation: width > height ? "landscape" : "portrait",
+    installed,
+    language: navigator.language || "unknown",
   };
 }
 
@@ -113,6 +175,10 @@ function reportText(): string | null {
     userAgent: navigator.userAgent,
     note: note.value,
     settings: settingsNow(),
+    screen: screenNow(),
+    panels: panelsNow(),
+    device: deviceNow(),
+    errors: errorLog.entries(),
   });
 }
 

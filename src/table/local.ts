@@ -16,7 +16,7 @@
 import { createApiContext, routeApi } from "./api.ts";
 import type { GameView } from "../core/kernel/game/view.ts";
 import { describeForSeat } from "../core/kernel/game/describe.ts";
-import { buildReport, type ReportInfo } from "./report.ts";
+import { buildReport, buildScreenReport, type ReportInfo } from "./report.ts";
 import { isSessionSnapshot, statePayload } from "./session.ts";
 
 /** The shapes the table receives, for `import type { ... } from "engine"`. */
@@ -42,7 +42,11 @@ export interface LocalApi {
   resume(): unknown;
   /** Forget the saved game. */
   clear(): void;
-  /** The problem-report text for the game being played, or null before one is dealt. */
+  /**
+   * The problem-report text for this device's game, or null before one is
+   * dealt. Sent from another screen (an online room, Practice) with no game
+   * here, it is a report with an empty replay that says where the tester was.
+   */
   report(info: ReportInfo): string | null;
   /**
    * Keep the latest view of a game played elsewhere (an online room) under
@@ -51,7 +55,13 @@ export interface LocalApi {
   remember(game: string, view: unknown): void;
 }
 
-export function createLocalApi(storage: KeyValueStorage | null): LocalApi {
+/** What the app tells the table about itself. */
+export interface LocalApiOptions {
+  /** The app's build id: a newly dealt game records it, and its report names it. */
+  readonly build?: string;
+}
+
+export function createLocalApi(storage: KeyValueStorage | null, options: LocalApiOptions = {}): LocalApi {
   const context = createApiContext();
   // Only the dealt game is saved; review scenarios never overwrite it.
   let saved: string | null = null;
@@ -88,7 +98,10 @@ export function createLocalApi(storage: KeyValueStorage | null): LocalApi {
       if (answer.status >= 400) {
         throw new Error(typeof data.error === "string" ? data.error : `HTTP ${answer.status}`);
       }
-      if (url.pathname === "/api/new" && typeof data.game === "string") saved = data.game;
+      if (url.pathname === "/api/new" && typeof data.game === "string") {
+        saved = data.game;
+        if (options.build !== undefined) context.store.noteDealtBuild(saved, options.build);
+      }
       const game = (body as { game?: unknown } | undefined)?.game ?? data.game;
       if (body !== undefined && game === saved && saved !== null) save(saved);
       return data;
@@ -140,7 +153,9 @@ export function createLocalApi(storage: KeyValueStorage | null): LocalApi {
 
     report(info) {
       const session = saved === null ? undefined : context.store.get(saved);
-      return session === undefined ? null : buildReport(session, info);
+      if (session !== undefined) return buildReport(session, info);
+      // From a room or Practice with no game on this device, the header still says where the tester was.
+      return info.screen === undefined || info.screen.kind === "game" ? null : buildScreenReport(info);
     },
   };
 }

@@ -66,14 +66,22 @@ Version: 0.1.0-alpha.20          <- the release the tester ran
 Build: 84202d6                   <- the commit it was built from
 User agent: ...                  <- device: "iPad"/"iPhone"/"Macintosh"...
 Hand: 13 (discard)               <- hand number and phase when sent
+Screen: this device's game       <- WHERE the tester was (see below)
+Table: South round, dealer W, you sit at seat E with the North wind
+Scores: E +120 (you), S -40, ...  <- since the start of the game
+Hands: 11 dealer W: N won on E, ...; 12 dealer W: drawn  <- latest 8
 Goulash: no (...)                <- Western only; a Singapore report has
                                     "Style: Singapore" here instead
 House rules: hand set all, ...   <- the rules in force in this hand
                                     (Singapore: minTai, limit, ... H-1 to H-9)
 Decisions: 1870 (yours: 453)
+Integrity: dealt on build 84202d6 (this build), hands restarted after an
+           update 0, undos 2, retries 0
 Settings: bot level medium, pace faster, ... sort off
 Pinned hands: none
-Rules chosen: ...
+Rules chosen: ...                <- for the NEXT hand/game; may differ
+Device: screen 390x844 at 3x, portrait, installed app, language en-SG
+Errors: none                     <- or the latest errors the page caught
 Note: <the tester's own words: THE PROBLEM>
 
 -----BEGIN REPLAY-----            (or -----BEGIN REPLAY GZIP----- for long
@@ -95,8 +103,30 @@ Read these fields out and write them down before going further:
 | Device | from `User agent:` (iPhone, iPad, Mac, Android, Windows) |
 | Style | the `Style:` line (`Singapore`); no such line means Western. The issue title names it too: `[Singapore <version> <build>]`. Replay needs nothing extra: the replay block carries the style. |
 | Hand / phase | `Hand:` line |
-| House rules, Settings | their lines; a bug often turns on one of them |
+| **Screen** | `Screen:` line. `this device's game` means the replay is what the tester saw. Anything else (an online room, Practice, a review board) ends in "the replay below is this device's own game, not this screen": **then the replay is NOT the reported game** (see the stop rule below). |
+| Table | `Table:` line: the round (prevailing wind), the dealer, and the tester's seat and **wind** |
+| Scores, Hands | `Scores:` (points, or Singapore units from a 200 stack) and `Hands:` (each finished hand: its dealer and how it ended). A question about the deal passing, the winds or a payment often reads straight off these two lines. |
+| Integrity | `Integrity:` line: the build the game was dealt on, and how often an update, undo or retry rewrote the step log. `an earlier build` or a restart above 0 means the replay at `main` may differ from what the tester saw (Step 3). |
+| House rules, Settings | their lines; a bug often turns on one of them. `Rules chosen` is what the tester picked for the next hand (Western) or the next new game (Singapore): compare it with `House rules`, which is what was played. |
+| Device, Errors | `Device:` (screen size, pixel ratio, orientation, installed or browser tab) matters for visual reports. `Errors:` lists what the page caught; anything other than `none` is evidence in itself: quote it in the triage. |
 | **Photo keys** | **every** line `Photo k of N, in the private store (not public): \`<key>\``. The key is the UUID between the backticks. Collect them **in order k = 1..N**. |
+
+Reports filed before these lines existed have no Screen, Table, Scores,
+Hands, Integrity, Device or Errors line: read them as before, and get the
+table position from the replay instead.
+
+**Seat is not wind.** The tester always sits at seat **E**, the bottom of the
+screen. The dice decide which wind that seat holds, so "I am East" in a note
+may mean the wind, not the seat; the `Table:` line names both. In the replay,
+seat letters are seats; `next deal: hand N, dealer X` names the dealer's seat,
+and the dealer holds the East wind.
+
+**Stop rule.** If `Screen:` is not `this device's game`, do not sort the
+report from its replay: it is a different game. Triage from the note, the
+photos and the header (the room's code, seat, hand, round and dealer are on
+the Screen line), say so in the `Replay:` line, and, for a room, ask the owner
+whether the room's log is needed. `Hand: none (no game on this device)` means
+the replay block is empty (`"noGame":true`).
 
 Check the photo count: the number of keys you collected must equal the `N`
 in "of N". If the body has no `Photo` line at all, the report has no photos;
@@ -156,8 +186,19 @@ The replay is long (every draw and discard), so never print it whole: use
 `tail`, or `grep -n` for a tile or word. The tester sits at seat **E** (the
 bottom of the screen); bots are S, W, N. Tiles are short codes (`src/core/kernel/tiles.ts`): `b1`-`b9`
 Bamboo, `c1`-`c9` Characters, `o1`-`o9` Circles, `wE wS wW wN` winds,
-`dR dG dW` dragons, `f1`-`f4` flowers, `s1`-`s4` seasons. If replay prints an error, the block was copied
-wrong: copy it again rather than giving up.
+`dR dG dW` dragons, `f1`-`f4` flowers, `s1`-`s4` seasons. If replay prints an error, first copy the block
+again. If it still fails, and `Integrity:` says the game was dealt on an
+earlier build or a hand was restarted after an update, replay it at the
+report's build in a scratch worktree, never in the checkout:
+
+```bash
+git -C "$CLAUDE_PROJECT_DIR" worktree add --detach <ISSUE_DIR>/N/build <build>
+(cd <ISSUE_DIR>/N/build && npm ci --silent && npm run replay -- ../report.txt > ../replay-at-build.txt 2>&1)
+git -C "$CLAUDE_PROJECT_DIR" worktree remove --force <ISSUE_DIR>/N/build
+```
+
+Then say in the triage whether the problem shows at the build, at `main`, or
+both (`Repro:` line).
 
 A purely visual report (layout, overlap, a button, text cut off) does not
 need a replay; the photo is the evidence.
@@ -175,16 +216,39 @@ Look for a commit whose subject matches the problem, or that names the
 issue. Also check `closed_by_pull_requests` in the `get` result and any
 linked pull request in the comments. If the build is unknown to git, say so.
 
+When a fix is found, say which release carries it: `git tag --contains
+<commit>` for the `int` releases (`v0.1.0-beta.N`), and
+`docs/alpha/RELEASES.md` for the Singapore alpha (`sg-alpha.N`, which goes out
+from `main`). A Version ending in `+` is a build after that release.
+
+Also look for the same problem reported before, open or closed:
+
+```bash
+gh api -X GET search/issues -f q='repo:tslays/int-maj label:report <two or three key words>' --jq '.items[] | "\(.number) \(.state) \(.title)"' | head
+```
+
+Name any duplicate in the `Duplicates:` line, with how it was answered.
+
 ## Step 5: sort it
 
 Put every issue in exactly one bucket (`docs/WORKFLOW.md`, "Handling a wave
 of reports"):
 
-- **as designed:** the game follows the rules; say which rule and cite it by
-  `R-` number and `[I p.N]`/`[C p.N]` page. When the answer turns on what a
-  book says, attach `tslays/int-maj-rules` (`add_repo`) and read the page
-  (AGENTS.md "Rule authority"). Never paste book text into an issue, a reply
-  or this repository.
+- **as designed:** the game follows the rules; say which rule, by the
+  authority of the report's **style**:
+  - **Western:** the `R-` number and its `[I p.N]`/`[C p.N]` page
+    (`rules/RULES.md`). When the answer turns on what a book says, read the
+    page (AGENTS.md "Rule authority").
+  - **Singapore:** the `S-` number in `rules/singapore/RULES.md` (S-001 to
+    S-144) with the source tags it cites (`[SGS p.N]`, `[CON ...]`). A house
+    rule is `H-1` to `H-9` (Part III), and its value in force is on the
+    `House rules:` line. For a contested point, the weighing is under its
+    `Q-` number in `rules/singapore/RESEARCH.md`. The Western books do not
+    govern Singapore, and Singapore's sources do not govern Western.
+
+  Both live in `tslays/int-maj-rules`: attach it (`add_repo`) and clone it
+  beside this one. Never paste book or source text into an issue, a reply or
+  this repository.
 - **needs an owner ruling:** the books leave it open, or it is a design
   choice.
 - **visual:** what the player sees or hears is wrong.
@@ -198,14 +262,19 @@ report):
 
 ```
 ### #259 Report: <short title>  (https://github.com/tslays/int-maj/issues/259)
-- Tester: alpha.20 (84202d6), iPad Safari, hand 13 discard, rules: all hands
+- Tester: alpha.20 (84202d6), iPad Safari, Western, hand 13 discard, rules: all hands
+- Table: <round, dealer, the tester's seat and wind; or "not in this report">
 - Note: <the note, or "(none)">
 - Photos: 1 of 1 fetched and viewed. Photo 1: <what it shows>.
-- Replay: <one line: what the replay shows at the end, or "not needed (visual)">
-- Already fixed: <no / yes, by <commit> (#PR)>
+- Replay: <one line: what the replay shows at the end, "not needed (visual)", or "not this game (Screen: ...)">
+- Repro: <at main yes/no; at the build yes/no, when it was replayed there>
+- Errors: <none, or the caught errors that bear on it>
+- Already fixed: <no / yes, by <commit> (#PR), released in <tag or sg-alpha.N, or "main only">>
+- Duplicates: <none / #N (state, how it was answered)>
 - Sort: <as designed | needs an owner ruling | visual | engine>
 - Why: <two or three sentences in your own words, with rule refs>
 - Next step: <the fix you would make, or the question for the owner>
+- Reply draft: <two or three plain sentences to the tester; never posted by this skill>
 ```
 
 The `Photos:` line is required on every report. It reads `no photos`,
@@ -222,4 +291,9 @@ they can answer all at once before any code is written.
 - [ ] `photos.sh` ran for every issue with photos, with all its keys.
 - [ ] Every saved photo was opened with the Read tool and described.
 - [ ] Any `FAIL` is reported as such, not hidden or guessed around.
+- [ ] `Screen:` was checked: a report not from this device's game was not
+      sorted from its replay.
+- [ ] The rule cited is the report's style's (`R-` Western, `S-`/`H-`
+      Singapore).
+- [ ] A fix found is named with the release that carries it.
 - [ ] Nothing was posted to GitHub and no book text was quoted.

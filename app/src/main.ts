@@ -10,6 +10,8 @@
  */
 
 import { createLocalApi } from "engine";
+import { BUILD } from "./build-info.ts";
+import { watchErrors } from "./diagnostics.ts";
 import type { Action, ActionType, GameView, Seat, StatePayload, StepDone, TablePayload } from "engine";
 import { playOpening } from "./ceremony.ts";
 import { openingPref } from "./opening.ts";
@@ -622,6 +624,8 @@ function ready(): void {
 }
 
 async function boot(): Promise<void> {
+  // First, so a report also names an error the rest of the boot runs into.
+  watchErrors();
   sound.install(window);
   // Every button taps (the sound toggle makes its own, after it has switched).
   document.addEventListener(
@@ -638,7 +642,7 @@ async function boot(): Promise<void> {
   installScreenGuard({ refit: frame, canReload: startOpen });
   initTiles(renderer, requestRender);
   preloadFaces(ALL_FACES);
-  state.api = createLocalApi(storage());
+  state.api = createLocalApi(storage(), { build: BUILD.id });
   statsVisit();
   // Build the index of all hands once the table is up, so "All hands" opens at once.
   setTimeout(() => ("requestIdleCallback" in window ? window.requestIdleCallback(() => warmIndex()) : setTimeout(warmIndex, 0)), 1000);

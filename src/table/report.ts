@@ -14,7 +14,9 @@
  */
 
 import { replaySteps, type ApplyOk, type ReplayOptions, type ReplayStep } from "../core/game/index.ts";
-import { SEATS, type GameState, type Seat } from "../core/kernel/game/state.ts";
+import { SEATS, seatWindOf, type GameState, type Seat } from "../core/kernel/game/state.ts";
+import type { Event } from "../core/kernel/game/events.ts";
+import { ledgerTotals } from "../core/styles/western/game/settle.ts";
 import { DEFAULT_STYLE, isStyleId, styleOf, type StyleId } from "../core/kernel/style.ts";
 import { DEFAULT_OPTIONS as SINGAPORE_DEFAULTS } from "../core/styles/singapore/options.ts";
 import { houseRulesOf, type HouseRules, type WebSession } from "./session.ts";
@@ -58,6 +60,44 @@ export interface ReportSettings {
   readonly pinned: readonly string[];
   /** The house rules chosen for the next deal; they differ from the hand's in force when pending. */
   readonly rules: HouseRules;
+  /**
+   * Another style's house rules chosen in Settings, Rules (Singapore: minTai,
+   * limit, scale), as a new game of that style is dealt with them.
+   */
+  readonly styleRules?: Readonly<Record<string, unknown>>;
+}
+
+/**
+ * Where the tester was when they pressed Report. The replay block is always
+ * this device's own game, so anywhere else it is not what the tester saw, and
+ * the report must say so.
+ */
+export type ReportScreen =
+  | { readonly kind: "game" }
+  /** An online room: its code and what this phone's view of it says. */
+  | {
+      readonly kind: "room";
+      readonly code: string;
+      readonly seat?: string;
+      readonly hand?: number;
+      readonly phase?: string;
+      /** The room's round wind and dealer as this phone's view shows them: public facts. */
+      readonly round?: string;
+      readonly dealer?: string;
+    }
+  | { readonly kind: "practice"; readonly style: string; readonly drill: string }
+  | { readonly kind: "review"; readonly scenario: string };
+
+/** The device's screen and setup: a visual report often turns on one of these. */
+export interface ReportDevice {
+  /** The visible page in CSS pixels, "390x844". */
+  readonly viewport: string;
+  readonly pixelRatio: number;
+  /** "portrait" or "landscape". */
+  readonly orientation: string;
+  /** Running as the installed app (display-mode standalone), not in a browser tab. */
+  readonly installed: boolean;
+  readonly language: string;
 }
 
 /** What the app knows about itself and the tester; the table knows the rest. */
@@ -69,10 +109,21 @@ export interface ReportInfo {
   readonly note?: string;
   /** The player's stored choices; absent, the report carries no Settings lines. */
   readonly settings?: ReportSettings;
+  /** Where the report was sent from; absent means the device's own game. */
+  readonly screen?: ReportScreen;
+  /** The panels open over the table (result, hand index, ...), by name. */
+  readonly panels?: readonly string[];
+  readonly device?: ReportDevice;
+  /** The latest errors the page caught (uncaught errors, failed requests), oldest first. */
+  readonly errors?: readonly string[];
 }
 
 /** Most pinned hands the panel holds; the report lists no more. */
 const MAX_PINNED = 3;
+/** Most finished hands the Hands line lists, the latest ones. */
+const MAX_HANDS = 8;
+/** Most caught errors a report lists, the latest ones. */
+export const MAX_ERRORS = 5;
 
 /** The replayable part of a report. */
 export interface ReportReplay {
@@ -91,6 +142,8 @@ export interface ReportReplay {
   readonly steps: readonly ReplayStep[];
   /** Indices in `steps` that the human chose. */
   readonly humanSteps: readonly number[];
+  /** The device had no game of its own: the block replays nothing the tester saw. */
+  readonly noGame?: true;
 }
 
 const NOTE_LIMIT = 280;
@@ -140,7 +193,8 @@ function rulesLines(state: GameState, inForce: HouseRules): string[] {
  * they stand when the report is filed. The rules line says whether the choice
  * is the one in force in the hand, or waits for the next deal.
  */
-function settingsLines(settings: ReportSettings, inForce: HouseRules, western: boolean): string[] {
+function settingsLines(settings: ReportSettings, inForce: HouseRules, state: GameState | null): string[] {
+  const western = state === null || styleOf(state) === "western";
   const word = (value: string) => oneLine(value, 30);
   const onOff = (on: boolean) => (on ? "on" : "off");
   const pinned = settings.pinned.slice(0, MAX_PINNED).map((id) => oneLine(id, 60));
@@ -153,8 +207,146 @@ function settingsLines(settings: ReportSettings, inForce: HouseRules, western: b
     `Settings: bot level ${word(settings.botLevel)}, pace ${word(settings.pace)}, hint style ${word(settings.hintStyle)}, animations ${onOff(settings.animations)}, sound ${onOff(settings.sound)}, phone discards ${word(settings.phoneDiscards)}, tile numbers ${onOff(settings.tileNumbers)}, discards ${word(settings.discards)}, hints ${onOff(settings.hints)}, tips ${onOff(settings.tips)}, sort ${onOff(settings.sort)}, calls ${onOff(settings.calls)}, look ${oneLine(settings.look, 120)}`,
     `Pinned hands: ${pinned.length === 0 ? "none" : pinned.join(", ")}`,
     // The Rules tab is the Western house rules; another style's game does not play them.
-    ...(western ? [`Rules chosen: ${rulesText(chosen)} (${same ? "in force in this hand" : "change starts next hand"})`] : []),
+    ...(western
+      ? [`Rules chosen: ${rulesText(chosen)} (${same ? "in force in this hand" : "change starts next hand"})`]
+      : styleRulesLines(settings.styleRules, state)),
   ];
+}
+
+/**
+ * Another style's house rules as chosen in Settings, Rules, against the ones
+ * the game was dealt with: a game keeps its rules for all its hands, so a
+ * change waits for the next new game.
+ */
+function styleRulesLines(chosen: Readonly<Record<string, unknown>> | undefined, state: GameState | null): string[] {
+  if (chosen === undefined) return [];
+  const keys = Object.keys(chosen).slice(0, 12);
+  if (keys.length === 0) return [];
+  const inForce: Record<string, unknown> = { ...SINGAPORE_DEFAULTS, ...state?.styleOptions };
+  const same = state !== null && keys.every((key) => inForce[key] === chosen[key]);
+  const text = keys.map((key) => `${oneLine(key, 30)} ${oneLine(String(chosen[key]), 30)}`).join(", ");
+  return [`Rules chosen: ${text} (${same ? "in force in this game" : "starts with the next new game"})`];
+}
+
+/** Where the report was sent from, and whether the replay below is that game. */
+function screenLine(info: ReportInfo, hasGame: boolean): string {
+  const screen = info.screen ?? { kind: "game" as const };
+  const panels = (info.panels ?? []).slice(0, 6).map((name) => oneLine(name, 30));
+  const open = panels.length === 0 ? "" : `, open: ${panels.join(", ")}`;
+  const notThis = hasGame
+    ? " - the replay below is this device's own game, not this screen"
+    : " - this device has no game of its own, so the replay block is empty";
+  switch (screen.kind) {
+    case "game":
+      return `Screen: this device's game${open}`;
+    case "room": {
+      const where = [
+        screen.seat === undefined ? "" : `your seat ${oneLine(screen.seat, 4)}`,
+        screen.hand === undefined ? "" : `hand ${screen.hand}`,
+        screen.phase === undefined ? "" : `(${oneLine(screen.phase, 20)})`,
+        screen.round === undefined ? "" : `${oneLine(screen.round, 4)} round`,
+        screen.dealer === undefined ? "" : `dealer ${oneLine(screen.dealer, 4)}`,
+      ].filter((part) => part !== "").join(" ");
+      return `Screen: online room ${oneLine(screen.code, 12)}${where === "" ? "" : `, ${where}`}${open}${notThis}`;
+    }
+    case "practice":
+      return `Screen: Practice, ${oneLine(screen.style, 20)}, drill ${oneLine(screen.drill, 30)}${open}${notThis}`;
+    case "review":
+      return `Screen: review board ${oneLine(screen.scenario, 40)}${open}${notThis}`;
+  }
+}
+
+/**
+ * Where the table stands: the round, the dealer and the tester's own seat and
+ * wind. The tester always sits at seat E (the bottom of the screen); the dice
+ * decide which wind that seat holds, so seat and wind differ in most games.
+ */
+function tableLine(session: WebSession): string {
+  const { state } = session;
+  const wind = { E: "East", S: "South", W: "West", N: "North" } as const;
+  return (
+    `Table: ${wind[state.prevailingWind]} round, dealer ${state.dealer}, ` +
+    `you sit at seat ${session.seat} with the ${wind[seatWindOf(state, session.seat)]} wind` +
+    (state.gameOver === true ? ", the game is over" : "")
+  );
+}
+
+function signed(value: number): string {
+  return value > 0 ? `+${value}` : `${value}`;
+}
+
+/** Each seat's change since the deal of hand 1: the hands before this one, and this hand's ledger. */
+function scoresLine(session: WebSession): string {
+  const { totals, unknown } = ledgerTotals(session.state);
+  const before = session.handStart.scoresBefore;
+  const seats = SEATS.map((seat) => `${seat} ${signed(before[seat] + totals[seat])}${seat === session.seat ? " (you)" : ""}`);
+  const unit = styleOf(session.state) === "singapore" ? "units; every stack started at 200" : "points";
+  return `Scores: ${seats.join(", ")} (${unit}, since the start of the game${unknown > 0 ? `; ${unknown} unscored` : ""})`;
+}
+
+/** One hand's outcome as the Hands line prints it. */
+function outcomeOf(event: Event): string | null {
+  if (event.type === "WinDeclared") {
+    const how = event.selfDrawn ? "self-drawn" : `on ${event.from ?? "?"}`;
+    const score =
+      event.tier === null
+        ? `${event.points} tai`
+        : `${event.tier}${event.points === null ? ", calculate" : ` ${event.points}`}`;
+    return `${event.seat} won ${how}, ${oneLine(event.patternId, 40)} (${score})`;
+  }
+  if (event.type === "DrawnHand") return "drawn";
+  return null;
+}
+
+/**
+ * The finished hands, one short entry each: who dealt and how it ended. It
+ * reads without a replay, and it shows the deal passing or staying. A game
+ * restored from storage holds the events of its current hand only, so the
+ * line then starts there.
+ */
+function handsLine(session: WebSession): string {
+  const nextDeals = session.events.filter((event) => event.type === "NextDeal").length;
+  let hand = session.state.handNumber - nextDeals;
+  let dealer: Seat | "?" = hand === 1 ? (session.firstDealer ?? "E") : nextDeals === 0 ? session.state.dealer : "?";
+  let outcome: string | null = null;
+  const done: string[] = [];
+  for (const event of session.events) {
+    const ended = outcomeOf(event);
+    if (ended !== null) outcome = ended;
+    if (event.type === "NextDeal") {
+      done.push(`${hand} dealer ${dealer}: ${outcome ?? "?"}`);
+      hand = event.hand;
+      dealer = event.dealer;
+      outcome = null;
+    }
+  }
+  if (session.state.phase === "finished") done.push(`${hand} dealer ${dealer}: ${outcome ?? "?"}`);
+  if (done.length === 0) return "Hands: none finished yet";
+  const earlier = session.state.handNumber - nextDeals > 1 || done.length > MAX_HANDS ? "(earlier hands not listed) " : "";
+  return `Hands: ${earlier}${done.slice(-MAX_HANDS).join("; ")}`;
+}
+
+/** Whether the step log is the game as the tester played it, and the build it was dealt on. */
+function integrityLine(session: WebSession, build: string): string {
+  const history = session.history ?? {};
+  const dealt = history.dealtBuild === undefined ? "unknown" : oneLine(history.dealtBuild, 40);
+  const sameBuild = history.dealtBuild === undefined ? "" : history.dealtBuild === build ? " (this build)" : " (an earlier build)";
+  return (
+    `Integrity: dealt on build ${dealt}${sameBuild}, ` +
+    `hands restarted after an update ${history.restarts ?? 0}, undos ${history.undos ?? 0}, retries ${history.retries ?? 0}`
+  );
+}
+
+function deviceLine(device: ReportDevice): string {
+  return (
+    `Device: screen ${oneLine(device.viewport, 20)} at ${Number.isFinite(device.pixelRatio) ? device.pixelRatio : "?"}x, ` +
+    `${oneLine(device.orientation, 20)}, ${device.installed ? "installed app" : "browser tab"}, language ${oneLine(device.language, 20)}`
+  );
+}
+
+function errorsLine(errors: readonly string[]): string {
+  const latest = errors.slice(-MAX_ERRORS).map((text) => oneLine(text, 160));
+  return `Errors: ${latest.length === 0 ? "none" : latest.join(" | ")}`;
 }
 
 /**
@@ -192,9 +384,51 @@ export function buildReport(session: WebSession, info: ReportInfo): string {
     `Build: ${oneLine(info.build, 40)}`,
     `User agent: ${oneLine(info.userAgent, 300)}`,
     `Hand: ${session.state.handNumber} (${session.state.phase})`,
+    screenLine(info, true),
+    tableLine(session),
+    scoresLine(session),
+    handsLine(session),
     ...rulesLines(session.state, inForce),
     `Decisions: ${session.steps.length} (yours: ${session.humanSteps.length})`,
-    ...(info.settings === undefined ? [] : settingsLines(info.settings, inForce, style === "western")),
+    integrityLine(session, info.build),
+    ...(info.settings === undefined ? [] : settingsLines(info.settings, inForce, session.state)),
+    ...(info.device === undefined ? [] : [deviceLine(info.device)]),
+    ...(info.errors === undefined ? [] : [errorsLine(info.errors)]),
+    `Note: ${note === "" ? "(none)" : note}`,
+    "",
+    REPLAY_BEGIN,
+    JSON.stringify(replay),
+    REPLAY_END,
+    "",
+  ].join("\n");
+}
+
+/**
+ * A report from a device with no game of its own (an online room or Practice
+ * before any game here): the header says where the tester was, and the replay
+ * block is empty and marked so, which the replay tool says rather than
+ * dealing an unrelated hand.
+ */
+export function buildScreenReport(info: ReportInfo): string {
+  const replay: ReportReplay = {
+    format: REPORT_FORMAT,
+    seed: "none",
+    dealer: "E",
+    steps: [],
+    humanSteps: [],
+    noGame: true,
+  };
+  const note = oneLine(info.note ?? "", NOTE_LIMIT);
+  return [
+    "int-maj problem report",
+    `Version: ${oneLine(info.version, 40)}`,
+    `Build: ${oneLine(info.build, 40)}`,
+    `User agent: ${oneLine(info.userAgent, 300)}`,
+    "Hand: none (no game on this device)",
+    screenLine(info, false),
+    ...(info.settings === undefined ? [] : settingsLines(info.settings, info.settings.rules, null)),
+    ...(info.device === undefined ? [] : [deviceLine(info.device)]),
+    ...(info.errors === undefined ? [] : [errorsLine(info.errors)]),
     `Note: ${note === "" ? "(none)" : note}`,
     "",
     REPLAY_BEGIN,
@@ -223,8 +457,9 @@ export function parseReport(text: string): ReportReplay | { readonly error: stri
   if (record.format !== REPORT_FORMAT) return { error: "unknown report format" };
   if (typeof record.seed !== "string" && typeof record.seed !== "number") return { error: "report has no seed" };
   if (!SEATS.includes(record.dealer as Seat)) return { error: "report has no dealer" };
-  const { steps, humanSteps, excludedHands, dice, style, styleOptions } = record;
+  const { steps, humanSteps, excludedHands, dice, style, styleOptions, noGame } = record;
   if (dice !== undefined && dice !== true) return { error: "report has a malformed dice flag" };
+  if (noGame !== undefined && noGame !== true) return { error: "report has a malformed no-game flag" };
   if (style !== undefined && !isStyleId(style)) return { error: "report names an unknown style" };
   if (
     styleOptions !== undefined &&
@@ -257,6 +492,7 @@ export function parseReport(text: string): ReportReplay | { readonly error: stri
     ...(styleOptions === undefined ? {} : { styleOptions: styleOptions as Record<string, unknown> }),
     steps: steps as ReplayStep[],
     humanSteps: humanSteps as number[],
+    ...(noGame === true ? { noGame: true as const } : {}),
   };
 }
 

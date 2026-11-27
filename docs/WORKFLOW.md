@@ -298,6 +298,11 @@ Testers send reports in batches. The way that worked for alpha.7 (#118-#122):
    `/issue N` (one report) or `/issue` (every open issue) runs this triage
    step by step (`.claude/skills/issue/SKILL.md`, with `photos.sh` to fetch
    and check the photos).
+   Read the `Screen:` line first: a report sent from an online room or
+   Practice carries this device's own game as its replay, not the one the
+   tester saw. `Table:`, `Hands:` and `Integrity:` say where the table stood,
+   how each hand ended and whether the replay at `main` is still the game as
+   played (`docs/APP.md`, "Report a problem", has every line).
 2. **Sort each report** as one of four: *as designed* (answer with the rule's
    page), *needs an owner ruling* (a rule the books leave open, or a design
    choice), *visual*, or *engine*. Ask the owner every ruling up front, in one
