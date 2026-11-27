@@ -254,7 +254,8 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   players learn them), `goulash.ts` (the small Goulash banner over the middle of the
   table during the three exchanges: which exchange, who your tiles go to, how
   many are picked; what a Goulash is lives in the first-game tip), `hints.ts` (closest-hands panel, the hand
-  sheet with the book's own sample hand, and the Hints toggle; `hint-style.ts` and `familiar.ts` are its style and memory), `handbook.ts`
+  sheet with the book's own sample hand, and the Hints toggle; `hint-style.ts` and `familiar.ts` are its style and memory;
+  `hints-singapore.ts` is Singapore's panel and sheet, `sg-hints.ts` its words, `chance-ring.ts` and `hint-tiles.ts` the pieces both share), `handbook.ts`
   (the index of all hands; `handbook-singapore.ts` is Singapore's), `result.ts` (the result card and the final
   standings), `menu.ts`
   (the Calls and Sort buttons and closing the help sheet), `guide.ts`
@@ -460,6 +461,32 @@ quicker, coarser estimate), the sheet lists the tiles still needed with, under
 each, how many copies you have not seen yet, and **Order** can sort the
 likeliest hands first.
 
+**Singapore Hints.** In a Singapore game the Hints button and the panel top right
+(`#closest`) show the scoring targets nearest to your own tiles
+(`app/src/hints-singapore.ts`, `GET /api/closest?game=&limit=3`, answered as
+`{ game, style, targets }` by the style's `hints` hook,
+`src/core/styles/singapore/hints.ts`). A target is one of the bot's lines of
+play (`bot/plan.ts`: the plain hand with its value tiles, Triplets, Sequence,
+Half and Full Flush, Thirteen Wonders), priced through the planner's own
+context so a hint and a bot never disagree. Each row shows a chance ring (a
+band, never a number, with an arrow when it moved a band since your last
+decision), the name, what it pays ("4 tai", or "Limit") and how many tiles away
+it is, nearest first; only lines that reach the table's minimum tai are
+offered, and a line whose every needed tile is in sight is left out. The tai
+are those the hand holds (a pair of value tiles earns nothing yet; the
+Sequence Hand shows 4 while you hold no bonus tile and the Lesser Sequence
+Hand, 1, after). On your own turn (14 tiles) a line is measured after the
+discard that suits it best. A row opens the hand sheet: what it pays, how far
+it is, the chance band (its note opens on tap), how this line is counted, the
+tiles that bring it nearer with how many of each are unseen, and **See it in
+All hands**, which opens the index at that entry. It is worked out from your
+own view only (never another seat's concealed tiles), and as in Western it is
+built at your decisions and stays put while the bots play. There are no pins and
+no hint styles (Settings, Game hides Hint style); Hints off hides the panel.
+`test/core/styles/singapore/hints.test.ts`, `test/table/api.test.ts` and
+`test/app/sg-hints.test.ts` pin it, and a report says what the panel showed
+(the Hints line, below).
+
 In a Singapore game **All hands** opens the same panel with Singapore's own
 index (`app/src/handbook-singapore.ts`, `GET /api/hands?style=singapore`): every
 element a win can show, one card each, with its name, its value ("2 tai" or
@@ -468,8 +495,8 @@ minimum or only on top of another tai, and its rule number. The rail filters by
 **Kind of hand** (Bonus tiles, Sets of value, Hands, Limit hands, How you win)
 and **Value** (the Limit chip names the cap in force, 5 or 10); the search matches
 words in a name, its line, its heading, its value and its rule. A card opens
-nothing: there is no hand sheet, no pinning and no chance badge until Singapore
-has Hints. The list is built from `TAI_ELEMENTS`, the elements `scoreWin` can
+nothing: there is no hand sheet, no pinning and no chance badge; a hint's sheet
+links to its entry (the list scrolls to it and marks it, `focusSingaporeHand`). The list is built from `TAI_ELEMENTS`, the elements `scoreWin` can
 emit (`src/core/styles/singapore/tai.ts`), plus `hand-index.ts`, which adds the
 heading, the line and the tiles; `test/core/styles/singapore/hand-index.test.ts`
 reads the scorer's source and fails when an element id it can emit is not in
@@ -557,12 +584,12 @@ only:
   `sticks.ts`, `exchange.ts` (the Illustrated's counter values)
 - the house-rule options of the start screen (`options.ts`)
 
-In a Singapore game CSS hides the Hints button, the closest-hands panel and its
-hand sheet, the Goulash bar and the fishing note (`html[data-game="singapore"]`);
-while Singapore is picked the start screen leaves out All hands
-(`html[data-pick]`). All hands is shown in a Singapore game, with its own list
-(next paragraph). The table sends
-no wait panel, fishing marks or closest hands for it, and the result screen
+In a Singapore game CSS hides the Goulash bar and the fishing note
+(`html[data-game="singapore"]`); while Singapore is picked the start screen
+leaves out All hands (`html[data-pick]`). All hands is shown in a Singapore game,
+with its own list (the paragraph after Singapore Hints below), and so are the Hints button,
+the panel and the hint sheet, with Singapore's own content. The table sends
+no wait panel or fishing marks for it, and the result screen
 shows the hand's tai instead of the Western score sheet (`result-singapore.ts`:
 each tai element with the tile it names, the total and the cap, how the win
 was paid, who paid for all, and the bites, sets and kongs paid during the hand,
@@ -832,7 +859,8 @@ beside them.
   Decisions: <all steps> (yours: <human steps>)
   Integrity: dealt on build <id> (<this build|an earlier build>) | unknown, hands restarted after an update <n>, undos <n>, retries <n>
   Settings: bot level <easy|medium|hard>, pace <slower|normal|faster>, hint style <likeliest|mixed|discovery>, animations <on|off>, sound <on|off>, large discards <on|off>, tile numbers <on|off>, discards <rows|pile>, hints <on|off>, tips <on|off>, sort <on|off>, look <theme | felt <id>, backs <id>, fronts <id>, room <id>, buttons <id>>
-  Pinned hands: <none | the pinned hands, at most three>
+  Pinned hands: <none | the pinned hands, at most three>      (Western; Singapore prints the Hints line below instead)
+  Hints: <off | on, showing nothing | on, showing <target> (<n> tai, <n> away), ...>      (Singapore)
   Rules chosen: hand set <set>, half-limit hands in a Goulash <barred|allowed>, a win <needs the fish shown|needs no announcement> (<in force in this hand|change starts next hand>)
   Device: screen <w>x<h> at <ratio>x, <portrait|landscape>, <installed app|browser tab>, language <tag>
   Errors: <none | the latest five the page caught, " | " between them>

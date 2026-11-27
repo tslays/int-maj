@@ -209,6 +209,29 @@ export function acceptance(counts: Counts, unseen: Counts, measure: (counts: Cou
 }
 
 /**
+ * The tiles that would bring the hand nearer under `measure`, by index, with
+ * how many copies of each are unseen: `acceptance` itemised, for a hint that
+ * names the tiles.
+ */
+export function acceptedTiles(
+  counts: Counts,
+  unseen: Counts,
+  measure: (counts: Counts) => number,
+  keep?: (index: number) => boolean,
+): { readonly index: number; readonly left: number }[] {
+  const now = measure(counts);
+  const out: { index: number; left: number }[] = [];
+  for (let index = 0; index < KINDS; index++) {
+    if (unseen[index] === 0 || counts[index]! >= 4) continue;
+    if (keep !== undefined && !keep(index)) continue;
+    counts[index]! += 1;
+    if (measure(counts) < now) out.push({ index, left: unseen[index]! });
+    counts[index]! -= 1;
+  }
+  return out;
+}
+
+/**
  * The chance of drawing at least `needed` useful tiles in `draws` draws when
  * each draw is useful with chance `chance` (a binomial tail).
  */

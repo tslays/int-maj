@@ -165,6 +165,17 @@ function contextFor(view: GameView, level: BotLevel): Context {
   };
 }
 
+/**
+ * What the planner reads from the seat's own view: the table as it sees it and
+ * what its bonus tiles already score. The hints (`hints.ts`) price the seat's
+ * lines through the same context the bot does, so the two cannot disagree on
+ * the tai or the odds.
+ */
+export function planningOf(view: GameView): { readonly table: PlanTable; readonly bonusTai: number; readonly hasBonus: boolean; readonly melds: readonly PlanMeld[] } {
+  const context = contextFor(view, "hard");
+  return { table: context.table, bonusTai: context.bonusTai, hasBonus: context.hasBonus, melds: ownMelds(view) };
+}
+
 function planHand(context: Context, concealed: Counts, melds: readonly PlanMeld[]): PlanHand {
   return { concealed, melds, bonusTai: context.bonusTai, hasBonus: context.hasBonus };
 }

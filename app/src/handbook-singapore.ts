@@ -2,8 +2,8 @@
  * The index of all hands in a Singapore game: every element a win can show,
  * with its tai, a short line and example tiles. It fills the same panel as the
  * Western index (`handbook.ts` picks which to open) and is read-only: there is
- * no hand sheet, no pinning and no chance badge, because Singapore has no
- * Hints yet. The list comes from `GET /api/hands?style=singapore`, built from
+ * no hand sheet and no pinning. Singapore Hints (`hints-singapore.ts`) link
+ * here, to one entry (`focusSingaporeHand`). The list comes from `GET /api/hands?style=singapore`, built from
  * the elements the scorer can emit (`src/core/styles/singapore/hand-index.ts`).
  *
  * Filters are the kind of element (bonus tiles, sets of value, hands, limit
@@ -209,6 +209,19 @@ export async function showSingaporeIndex(): Promise<boolean> {
   renderFilters();
   renderList();
   return true;
+}
+
+/**
+ * Show one entry: the filters are cleared so it is in the list, it is scrolled
+ * into view and marked for a moment. Call after `showSingaporeIndex` resolved.
+ */
+export function focusSingaporeHand(id: string): void {
+  reset();
+  const item = cards.get(id);
+  if (item === undefined) return;
+  item.scrollIntoView({ block: "start" });
+  item.classList.add("index-card-focus");
+  setTimeout(() => item.classList.remove("index-card-focus"), 2400);
 }
 
 /** The search box was typed in. */

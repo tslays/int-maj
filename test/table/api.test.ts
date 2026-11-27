@@ -24,6 +24,8 @@ import { createApiContext, routeApi, type ApiContext } from "../../src/table/api
 import { GameStore, type StatePayload, type WaitPanelEntry } from "../../src/table/session.ts";
 import { viewFor } from "../../src/core/kernel/game/view.ts";
 import { chooseSingaporeAction } from "../../src/core/styles/singapore/bot.ts";
+import { singaporeHints } from "../../src/core/styles/singapore/hints.ts";
+import { newGame } from "../../src/core/game/index.ts";
 import { seedWithDealer, seedYouDeal } from "../helpers/seeds.ts";
 
 interface ApiPayload extends StatePayload {
@@ -358,12 +360,17 @@ describe("table API", () => {
     const lines: string[] = [...created.body.events];
     let payload = created.body;
     for (let step = 0; step < 600 && payload.view.phase !== "finished"; step++) {
-      // The Western helpers stay quiet: no wait panel, no fishing marks, no closest hands.
+      // The Western helpers stay quiet: no wait panel, no fishing marks, no catalogue hands.
       assert.deepEqual(payload.checker, { size: null, errors: [] });
       assert.deepEqual(payload.fishingDiscards, []);
       for (const seat of payload.table) assert.ok(Array.isArray(seat.animals), `${seat.seat} has no animals list`);
       if (payload.legalActions.length > 0) {
-        assert.deepEqual(call<{ hands: unknown[] }>("GET", `/api/closest?game=${game}`).body.hands, []);
+        const closest = call<{ game: string; style: string; targets: { tai: number; away: number; chance: number }[]; hands?: unknown }>("GET", `/api/closest?game=${game}`);
+        assert.equal(closest.status, 200);
+        assert.equal(closest.body.style, "singapore");
+        assert.equal(closest.body.hands, undefined, "the Western catalogue is not offered");
+        assert.ok(closest.body.targets.length <= 3);
+        for (const target of closest.body.targets) assert.ok(target.tai >= 1 && target.away >= 0 && target.chance >= 0 && target.chance <= 1);
         const action = chooseSingaporeAction(payload.view, payload.seat) ?? payload.legalActions[0]!;
         const moved = await post<ApiPayload>("/api/move", { game, action });
         assert.equal(moved.status, 200);
@@ -382,6 +389,41 @@ describe("table API", () => {
     assert.deepEqual(outcome.matches, []);
     if (outcome.kind === "win") assert.ok(Array.isArray((outcome.details as { elements?: unknown }).elements));
     assert.ok(!lines.some((line) => /null/.test(line)), lines.find((line) => /null/.test(line)));
+  });
+
+  it("answers /api/closest in a Singapore game with the seat's own scoring targets", async () => {
+    const created = await post<ApiPayload>("/api/new", { seed: "api-sg-hints", style: "singapore" });
+    const game = created.body.game;
+    const answer = call<{ game: string; style: string; targets: { id: string; name: string; tai: number; need: string[] }[] }>("GET", `/api/closest?game=${game}&limit=6`);
+    assert.equal(answer.status, 200);
+    assert.equal(answer.body.game, game);
+    assert.equal(answer.body.style, "singapore");
+    assert.ok(answer.body.targets.length > 0 && answer.body.targets.length <= 6);
+    // The same targets the style computes from the seat's own view, and the limit is honoured.
+    const view = viewFor(store.state(game)!, "E");
+    assert.deepEqual(answer.body.targets, JSON.parse(JSON.stringify(singaporeHints(view, 6))));
+    assert.equal(call<{ targets: unknown[] }>("GET", `/api/closest?game=${game}&limit=1`).body.targets.length, 1);
+    // Another seat's concealed tiles are nowhere in it.
+    const text = JSON.stringify(answer.body);
+    assert.ok(!text.includes("hand"), "no hand in the answer");
+    // The Western hint style is not read for a Singapore game, but it is still checked.
+    assert.equal(call("GET", `/api/closest?game=${game}&style=bogus`).status, 400);
+  });
+
+  it("answers /api/closest for an online Singapore room from the view the phone remembered, and Western when the style is not Singapore", async () => {
+    const { state } = newGame("api-sg-room", { style: "singapore" });
+    const view = viewFor(state, "E");
+    context.views.clear();
+    context.viewStyles.clear();
+    context.views.set("room:ABCD", view);
+    const western = call<{ hands?: unknown[] }>("GET", "/api/closest?game=room:ABCD");
+    assert.ok(Array.isArray(western.body.hands), "an unlabelled view is a Western one");
+    context.viewStyles.set("room:ABCD", "singapore");
+    const answer = call<{ style: string; targets: unknown[] }>("GET", "/api/closest?game=room:ABCD");
+    assert.equal(answer.body.style, "singapore");
+    assert.deepEqual(answer.body.targets, JSON.parse(JSON.stringify(singaporeHints(view))));
+    context.views.clear();
+    context.viewStyles.clear();
   });
 
   it("rejects an illegal move with the reducer's wording and changes nothing", async () => {

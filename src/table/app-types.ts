@@ -7,11 +7,12 @@
 
 import type { StatePayload } from "./session.ts";
 import type { practiceQuestion } from "./practice.ts";
-import type { closestForView, houseRulesPayload } from "./session.ts";
+import type { closestForView, houseRulesPayload, StyleHintsPayload } from "./session.ts";
 import type { handIndex } from "../core/styles/western/game/closest.ts";
 import type { singaporeHandIndex } from "../core/styles/singapore/hand-index.ts";
 
 export type { Seat } from "../core/kernel/game/state.ts";
+export type { HintTarget } from "../core/kernel/style.ts";
 export type { LedgerEntry, MeldState, Phase, HandResult } from "../core/kernel/game/state.ts";
 export type { Wind, Tile } from "../core/kernel/tiles.ts";
 export type { Action, ActionType, ClaimKind, WinKind } from "../core/kernel/game/actions.ts";
@@ -72,6 +73,8 @@ export interface StepDone {
 }
 
 export type ClosestPayload = ReturnType<typeof closestForView>;
+/** `/api/closest` in a Singapore game: the scoring targets nearest to you. */
+export type StyleHintsAnswer = StyleHintsPayload;
 export type HandIndexPayload = ReturnType<typeof handIndex>;
 export type SingaporeHandIndexPayload = ReturnType<typeof singaporeHandIndex>;
 export type HouseRulesPayload = ReturnType<typeof houseRulesPayload>;

@@ -19,7 +19,7 @@
 import "../core/styles/index.ts";
 import { checkHand, summarizeMatch, type MatchSummary } from "../core/styles/western/check.ts";
 import { tileKey } from "../core/kernel/tiles.ts";
-import { DEFAULT_STYLE, getStyle, isStyleId, styleFor, styleOf, type StyleId } from "../core/kernel/style.ts";
+import { DEFAULT_STYLE, getStyle, isStyleId, styleFor, styleOf, type HintTarget, type StyleId } from "../core/kernel/style.ts";
 import { decisionOf, type Action } from "../core/kernel/game/actions.ts";
 import { DEFAULT_BOT_LEVEL, type BotLevel } from "../core/kernel/game/bot-level.ts";
 import { closestWithPins, handIndex, type ClosestHand, type HintOptions, type PinnedHand } from "../core/styles/western/game/closest.ts";
@@ -752,6 +752,23 @@ export function closestForView(
 ): { readonly game: string; readonly hands: readonly ClosestHand[]; readonly pinned: readonly PinnedHand[] } {
   if (view.phase === "finished") return { game, hands: [], pinned: [] };
   return { game, ...closestWithPins(view, pins, limit, options) };
+}
+
+/** What `/api/closest` answers for a style whose hints are scoring targets (Singapore). */
+export interface StyleHintsPayload {
+  readonly game: string;
+  readonly style: StyleId;
+  readonly targets: readonly HintTarget[];
+}
+
+/**
+ * The scoring targets nearest to the seat, for a style that offers them
+ * (`Style.hints`), from the seat's own projection alone. Empty once the hand
+ * is over, and for a style with none.
+ */
+export function targetsForView(game: string, style: StyleId, view: GameView, limit?: number): StyleHintsPayload {
+  const hints = getStyle(style).hints;
+  return { game, style, targets: view.phase === "finished" || hints === undefined ? [] : hints(view, limit) };
 }
 
 export interface GameStoreOptions {

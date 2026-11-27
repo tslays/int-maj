@@ -7,10 +7,13 @@
  */
 
 import { bandOdds, bandRank, chanceBand, chanceWords, needGroups } from "./chance.ts";
+import { chanceBadge, chanceMark, chanceRing } from "./chance-ring.ts";
+import { factChip, tileWords, withLeft } from "./hint-tiles.ts";
 import { familiar } from "./familiar.ts";
 import { exposedBarred, exposedBarredNote, readingBarred } from "./goulash-bar.ts";
 import { barredNote, nearerNote, versionNote } from "./nearer.ts";
 import { hintStyle } from "./hint-style.ts";
+import { refreshSingaporeHints } from "./hints-singapore.ts";
 import { bookPages, visibleSamples } from "./pages.ts";
 import { createPins, MAX_PINS } from "./pins.ts";
 import type { ClosestHand, ClosestPayload, HandDetail, HandReading, HandSample, PageRefs, PinnedHand, Tier } from "engine";
@@ -72,12 +75,17 @@ export function onHintsChange(listener: (on: boolean) => void): void {
  * beat alone. With Hints off only the pinned hands show: they are your choice.
  */
 export async function refreshHints(force = false): Promise<void> {
+  // A Singapore game has its own panel: the scoring targets nearest to you, no pins.
+  if (state.payload !== null && onTable().style === "singapore") {
+    await refreshSingaporeHints(hintsOn, force);
+    return;
+  }
   const panel = $("#closest");
   const mine = pinsNow();
   if (
     (!hintsOn && mine.length === 0) ||
     state.payload === null ||
-    // The closest hands are the Western catalogue's.
+    // The catalogue is Western's (a Singapore game was handled above).
     onTable().style !== "western" ||
     onTable().outcome !== null ||
     onTable().view.phase === "finished"
@@ -165,66 +173,7 @@ export function playWord(concealedOnly: boolean): string {
  * without fixing on percentages the estimate is not that precise about.
  */
 
-export { chanceBand, chanceWords };
-
-/**
- * The chance as a ring that fills clockwise from the top, in its band's
- * colour. The band's name is always written beside it, so colour is never
- * the only sign.
- */
-export function chanceRing(chance: number): SVGSVGElement {
-  const ns = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(ns, "svg");
-  svg.setAttribute("viewBox", "0 0 16 16");
-  svg.setAttribute("class", "chance-ring");
-  svg.setAttribute("aria-hidden", "true");
-  const radius = 6;
-  const around = 2 * Math.PI * radius;
-  const track = document.createElementNS(ns, "circle");
-  track.setAttribute("class", "chance-track");
-  const fill = document.createElementNS(ns, "circle");
-  fill.setAttribute("class", "chance-fill");
-  for (const circle of [track, fill]) {
-    circle.setAttribute("cx", "8");
-    circle.setAttribute("cy", "8");
-    circle.setAttribute("r", String(radius));
-  }
-  const share = Math.max(0, Math.min(1, chance));
-  // Anything above nothing shows at least a sliver, so "under 1%" is not an empty ring (a remote hand's ring is almost empty).
-  const shown = share === 0 ? 0 : Math.max(share, 0.02);
-  fill.setAttribute("stroke-dasharray", `${(shown * around).toFixed(2)} ${around.toFixed(2)}`);
-  svg.classList.add(`chance-${chanceBand(share).id}`);
-  svg.append(track, fill);
-  return svg;
-}
-
-/**
- * The ring and the band's name together (the hand's sheet, the index), with an arrow when the hand moved
- * up or down a band since your previous decision (`trend`: bands moved).
- */
-export function chanceBadge(chance: number, trend = 0): HTMLSpanElement {
-  const badge = chanceMark(chance, trend);
-  const band = document.createElement("span");
-  band.className = "chance-band";
-  band.textContent = chanceBand(chance).name;
-  badge.insertBefore(band, badge.querySelector(".chance-trend"));
-  return badge;
-}
-
-/** The ring alone, with its arrow when the hand moved a band: the panel's row. */
-function chanceMark(chance: number, trend = 0): HTMLSpanElement {
-  const mark = document.createElement("span");
-  mark.className = "chance";
-  mark.append(chanceRing(chance));
-  if (trend !== 0) {
-    const arrow = document.createElement("span");
-    arrow.className = trend > 0 ? "chance-trend chance-up" : "chance-trend chance-down";
-    arrow.setAttribute("aria-hidden", "true");
-    arrow.textContent = trend > 0 ? "\u25b2" : "\u25bc";
-    mark.append(arrow);
-  }
-  return mark;
-}
+export { chanceBand, chanceBadge, chanceRing, chanceWords, tileWords };
 
 /**
  * Each hand's chance as the panel shows it now, and as it showed it at your
@@ -464,52 +413,6 @@ function pinControl(pattern: string): { button: HTMLButtonElement; note: HTMLPar
   });
   show();
   return { button, note };
-}
-
-/** A small value chip: a muted label and the words. */
-function factChip(label: string | null, words: string): HTMLSpanElement {
-  const chip = document.createElement("span");
-  chip.className = "detail-fact";
-  if (label !== null) {
-    const tag = document.createElement("small");
-    tag.textContent = label;
-    chip.append(tag);
-  }
-  chip.append(words);
-  return chip;
-}
-
-/** The words for a tile key ("c1" is "1 character"), for a sentence about the player's own tiles. */
-export function tileWords(key: string): string {
-  const suit = ({ c: "character", o: "circle", b: "bamboo" } as Record<string, string>)[key[0] ?? ""];
-  if (suit !== undefined) return `${key.slice(1)} ${suit}`;
-  const wind = ({ E: "East wind", S: "South wind", W: "West wind", N: "North wind" } as Record<string, string>)[key[1] ?? ""];
-  if (key[0] === "w" && wind !== undefined) return wind;
-  const dragon = ({ R: "red dragon", G: "green dragon", W: "white dragon" } as Record<string, string>)[key[1] ?? ""];
-  return key[0] === "d" && dragon !== undefined ? dragon : key;
-}
-
-/**
- * A needed tile with, under it, how many copies are still out of sight (in
- * the wall or another player's hand): the evidence behind the chance. When
- * the hand needs several copies the chips overlap in a small fan, so three
- * White Dragons over a single "4" show at a glance that you need three of
- * the four still unseen. A tile whose count is not known shows the chips alone.
- */
-function withLeft(key: string, count: number, left: number | undefined): Node {
-  const fan = document.createElement("span");
-  fan.className = "need-fan";
-  for (let copy = 0; copy < count; copy++) fan.append(faceChip(key));
-  if (left === undefined) return count > 1 ? fan : fan.firstChild!;
-  const stack = document.createElement("span");
-  stack.className = "need-tile";
-  const note = document.createElement("span");
-  note.className = "need-left";
-  note.textContent = String(left);
-  stack.append(fan, note);
-  stack.setAttribute("aria-label", `${count > 1 ? `${count} ` : ""}${tileWords(key)}${count > 1 ? "s" : ""}, ${left} left`);
-  stack.setAttribute("role", "img");
-  return stack;
 }
 
 /**

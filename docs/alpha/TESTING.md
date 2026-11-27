@@ -98,10 +98,8 @@ the WhatsApp group. Bugs go to the Report button.
 
 ## Known limits {#limits}
 
-These are known and on the list; no need to report them.
-
-- The Hints button is for Western games only; it is hidden in a Singapore
-  game. (**All hands** is there: it lists every tai and limit hand.)
+Nothing is on the list right now. If something looks like a gap to you,
+report it.
 
 ## Questions {#faq}
 

@@ -146,6 +146,8 @@ function showRules(): void {
   const singapore = rulesStyle() === "singapore";
   $("#rules-singapore").hidden = !singapore;
   $("#rules-western").hidden = singapore;
+  // Hint style picks among the Western catalogue's hands: Singapore's hints are its scoring targets.
+  $("#hint-style-setting").hidden = singapore;
   const sgPending = singapore && showSgRules();
   $("#sg-rules-pending").hidden = !sgPending;
   for (const button of document.querySelectorAll<HTMLElement>("#hand-set [data-set]")) {

@@ -31,6 +31,7 @@ import { checkSingaporeOptions } from "./options.ts";
 import { emptyHand } from "./hand-state.ts";
 import { onBonusExposed, onKong } from "./payments.ts";
 import { chooseSingaporeAction } from "./bot.ts";
+import { singaporeHints } from "./hints.ts";
 import {
   afterDiscard,
   applyExtra,
@@ -95,4 +96,5 @@ export const singaporeStyle: Style = {
   viewExtras: () => ({ fishingDrawOnly: [], goulash: null, excludedHands: [], winNeedsFish: false }),
 
   bot: chooseSingaporeAction,
+  hints: singaporeHints,
 };

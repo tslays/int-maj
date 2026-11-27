@@ -14,7 +14,8 @@ import { bookPages } from "./pages.ts";
 import { barredInGoulash, exposedBarred } from "./goulash-bar.ts";
 import type { ClosestHand, ClosestPayload, HandDetail, HandGroup, HandIndexPayload, Tier } from "engine";
 import { $, companionRules, faceChip, handSetInForce, request, state } from "./shared.ts";
-import { searchSingapore, showSingaporeIndex, warmSingaporeIndex } from "./handbook-singapore.ts";
+import { focusSingaporeHand, searchSingapore, showSingaporeIndex, warmSingaporeIndex } from "./handbook-singapore.ts";
+import { onSingaporeEntry } from "./hints-singapore.ts";
 
 /** A hand of the index, with the words a search looks through. */
 type IndexHand = HandDetail & { search: string };
@@ -382,7 +383,7 @@ async function refreshProgress(): Promise<void> {
 export async function openIndex(): Promise<void> {
   if (state.api === null) return;
   if (singaporeTable()) {
-    // No Hints in Singapore yet: no chances, no pins, no hand sheet.
+    // Singapore's index is a plain list: no chances, no pins, no hand sheet.
     if (await showSingaporeIndex()) $("#hand-index").hidden = false;
     return;
   }
@@ -408,6 +409,12 @@ function closeIndex(): void {
 }
 
 onPinsChange(applyPins);
+// A Singapore hint's sheet links to its entry here.
+onSingaporeEntry((entry) => {
+  void openIndex().then(() => {
+    if (!$("#hand-index").hidden) focusSingaporeHand(entry);
+  });
+});
 $("#index-open").addEventListener("click", () => void openIndex());
 $("#index-close").addEventListener("click", closeIndex);
 $("#hand-index").addEventListener("click", (event) => {

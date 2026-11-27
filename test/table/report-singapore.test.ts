@@ -66,6 +66,19 @@ describe("problem report, Singapore", () => {
     assert.match(text, /^Settings: bot level medium/m);
   });
 
+  it("records the hint state: the toggle and the targets the panel showed, not the Western hint style or pins", () => {
+    const session = playedHand("sg-report-hints");
+    const shown = { ...SETTINGS, hintTargets: [{ id: "half-flush", tai: 2, away: 3 }, { id: "sequence", tai: 4, away: 1 }] };
+    const text = buildReport(session, { ...INFO, settings: shown });
+    assert.match(text, /^Hints: on, showing half-flush \(2 tai, 3 away\), sequence \(4 tai, 1 away\)$/m);
+    assert.doesNotMatch(text, /hint style/);
+    assert.doesNotMatch(text, /^Pinned hands:/m);
+    assert.match(text, /^Settings: bot level medium, pace normal, animations on, .*hints on, tips on/m);
+    // On with nothing to show, and off.
+    assert.match(buildReport(session, { ...INFO, settings: SETTINGS }), /^Hints: on, showing nothing$/m);
+    assert.match(buildReport(session, { ...INFO, settings: { ...SETTINGS, hints: false } }), /^Hints: off$/m);
+  });
+
   it("replays as Singapore to the identical state", () => {
     const live = playedHand("sg-report-2");
     const parsed = parseReport(buildReport(live, INFO));

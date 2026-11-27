@@ -15,6 +15,7 @@
 
 import { createApiContext, routeApi } from "./api.ts";
 import type { GameView } from "../core/kernel/game/view.ts";
+import { isPlayableStyle } from "../core/kernel/style.ts";
 import { describeForSeat } from "../core/kernel/game/describe.ts";
 import { buildReport, buildScreenReport, type ReportInfo } from "./report.ts";
 import { isSessionSnapshot, statePayload } from "./session.ts";
@@ -52,7 +53,7 @@ export interface LocalApi {
    * Keep the latest view of a game played elsewhere (an online room) under
    * `game`, so `/api/closest?game=` answers for it like a local game.
    */
-  remember(game: string, view: unknown): void;
+  remember(game: string, view: unknown, style?: string): void;
 }
 
 /** What the app tells the table about itself. */
@@ -146,9 +147,11 @@ export function createLocalApi(storage: KeyValueStorage | null, options: LocalAp
 
     clear,
 
-    remember(game, view) {
+    remember(game, view, style) {
       context.views.clear();
+      context.viewStyles.clear();
       context.views.set(game, view as GameView);
+      if (isPlayableStyle(style)) context.viewStyles.set(game, style);
     },
 
     report(info) {
