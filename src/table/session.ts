@@ -172,6 +172,40 @@ export interface WebSession {
   readonly events: readonly Event[];
   /** The current hand as it was dealt: resume and undo replay from here. */
   readonly handStart: HandStart;
+  /** What happened to the game's log besides play; a problem report prints it. */
+  readonly history?: SessionHistory;
+}
+
+/**
+ * The game's life outside its decisions: the build it was dealt on, and every
+ * time the step log was rewritten (undo, retry, a hand restarted after an
+ * update). A report needs these to tell whether its replay is the game the
+ * tester saw; none of them changes play. Absent fields count as none.
+ */
+export interface SessionHistory {
+  /** The app build the game was dealt on (`createLocalApi`'s build id). */
+  readonly dealtBuild?: string;
+  /** Hands that had to start again because a new version no longer replayed them. */
+  readonly restarts?: number;
+  readonly undos?: number;
+  readonly retries?: number;
+}
+
+/** `history` with one counter raised by one. */
+function counted(history: SessionHistory | undefined, key: "restarts" | "undos" | "retries"): SessionHistory {
+  return { ...history, [key]: (history?.[key] ?? 0) + 1 };
+}
+
+function isSessionHistory(value: unknown): value is SessionHistory {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
+  const count = (field: unknown) => field === undefined || (Number.isInteger(field) && (field as number) >= 0);
+  return (
+    (record.dealtBuild === undefined || typeof record.dealtBuild === "string") &&
+    count(record.restarts) &&
+    count(record.undos) &&
+    count(record.retries)
+  );
 }
 
 /**
@@ -750,6 +784,8 @@ export interface SessionSnapshot {
     readonly state: GameState;
     readonly scoresBefore: Readonly<Record<Seat, number>>;
   };
+  /** The game's history (`WebSession.history`); absent in games saved before it. */
+  readonly history?: SessionHistory;
 }
 
 export function isSessionSnapshot(value: unknown): value is SessionSnapshot {
@@ -768,7 +804,8 @@ export function isSessionSnapshot(value: unknown): value is SessionSnapshot {
     (record.dealtByDice === undefined || record.dealtByDice === true) &&
     (record.excludedHands === undefined ||
       (Array.isArray(record.excludedHands) && record.excludedHands.every((id) => typeof id === "string"))) &&
-    (record.handStart === undefined || isHandStartRecord(record.handStart, record.steps.length))
+    (record.handStart === undefined || isHandStartRecord(record.handStart, record.steps.length)) &&
+    (record.history === undefined || isSessionHistory(record.history))
   );
 }
 
@@ -852,7 +889,15 @@ export class GameStore {
         state: session.handStart.state,
         scoresBefore: session.handStart.scoresBefore,
       },
+      ...(session.history === undefined ? {} : { history: session.history }),
     };
+  }
+
+  /** Record the build a game was dealt on; the report names it. */
+  noteDealtBuild(id: string, build: string): void {
+    const session = this.sessions.get(id);
+    if (session === undefined) return;
+    this.sessions.set(id, { ...session, history: { ...session.history, dealtBuild: build } });
   }
 
   /**
@@ -923,6 +968,11 @@ export class GameStore {
       humanSteps: [...humanSteps],
       events: replayed.events,
       handStart,
+      ...(restartedHand
+        ? { history: counted(snapshot.history, "restarts") }
+        : snapshot.history === undefined
+          ? {}
+          : { history: snapshot.history }),
     };
     this.sessions.set(id, session);
     const update = { session, events: [...session.events] };
@@ -997,6 +1047,7 @@ export class GameStore {
       steps,
       humanSteps: session.humanSteps.slice(0, -1),
       events: [...session.events.slice(0, handStart.eventIndex), ...replayed.events],
+      history: counted(session.history, "undos"),
     };
     this.sessions.set(id, next);
     return { session: next, events: [] };
@@ -1019,6 +1070,7 @@ export class GameStore {
       steps: session.steps.slice(0, handStart.step),
       humanSteps: session.humanSteps.filter((index) => index < handStart.step),
       events: session.events.slice(0, handStart.eventIndex),
+      history: counted(session.history, "retries"),
     };
     this.sessions.set(id, next);
     return { session: next, events: [] };

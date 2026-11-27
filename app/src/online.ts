@@ -110,6 +110,11 @@ export function isOnline(): boolean {
   return seat !== null && state.online === true;
 }
 
+/** The room this phone plays in and its seat there, for a problem report; null when not in one. */
+export function roomWhere(): { code: string; seat: Seat | null } | null {
+  return isOnline() && seat !== null ? { code: seat.code, seat: you } : null;
+}
+
 /** Waiting for the others to ask for the next hand. */
 export function awaitingNextHand(): boolean {
   return waitingNext;
