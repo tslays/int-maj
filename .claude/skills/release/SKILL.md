@@ -89,12 +89,29 @@ On the session's `claude/...` branch, restarted from `main`.
   `## What to test in sg-alpha.N {#test}`, then a numbered list of 4 to 6
   things to try, starting with what changed in this release and what was
   fixed from reports. Update **Known limits** where one was fixed or found.
-  Replace the `whatsapp-release` message: the version in bold, 3 or 4
-  highlights in one paragraph, a thank-you naming what was fixed from a
-  report (never a tester's name unless the owner gives it), "Close the game
-  and open it again", "Settings › More › **Report a problem**", and the link
-  https://www.mah-jong.workers.dev/alpha. Leave the other sections alone
-  unless something in them is no longer true.
+  Replace the `whatsapp-release` message in this shape (the owner's format;
+  keep the wording of the fixed lines, fill in the rest from the new section):
+
+  ```text
+  sg-alpha.N is out.
+
+  NEW: <the New items in one paragraph, plain words>
+
+  CHANGED: <the Changed items in one paragraph>
+
+  FIXED: <the Fixed items in one paragraph; a fixed report is named as a fix, never a tester>
+
+  Already playing? Close the game and open it again at https://int-dev.mah-jong.workers.dev. The label by Settings reads sg-alpha.N.
+
+  What did change exactly, how to install, what to try, and how to report: https://www.mah-jong.workers.dev/alpha
+
+  See something wrong? Settings › More › **Report a problem**, straight away.
+  ```
+
+  Each of NEW, CHANGED and FIXED gets its own paragraph, and an empty one is
+  left out, as in RELEASES.md. Never a tester's name unless the owner gives
+  it. Leave the other sections alone unless something in them is no longer
+  true.
 - `npm run tester-guide`: it must print `check: sg-alpha.N OK`. Fix and rerun
   until it does. It rewrites `site/alpha/index.html`; commit that too.
 - `npm test`, `npm run typecheck`, commit, push, open the pull request:
