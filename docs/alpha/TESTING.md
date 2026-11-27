@@ -50,8 +50,9 @@ games belong to this alpha address, so keep using the same icon.
 3. Tap **Play Singapore vs bots**.
 
 Your table's house rules are in **Settings › Rules**: the minimum tai (1 or
-2), the tai limit (5 or 10) and the starting stack. A change starts with the
-next new game. **Settings › More › How to play** has a Singapore section,
+2), the tai limit (5 or 10) and standard or half payments for bites and
+kongs. The starting stack is fixed at 200. A change starts with the next new
+game. **Settings › More › How to play** has a Singapore section,
 and the whole rule sheet is at https://www.mah-jong.workers.dev/singapore-rules.
 
 ## Play with friends {#friends}
@@ -66,19 +67,22 @@ and the whole rule sheet is at https://www.mah-jong.workers.dev/singapore-rules.
 
 <!-- guide:start -->
 
-## What to test in sg-alpha.1 {#test}
+## What to test in sg-alpha.2 {#test}
 
-1. Install the game from the alpha address, pick **Singapore** on the start
-   screen and play one whole game against the bots, to the final scores.
-2. Watch the instant payments: a bite, a set of animals or flowers, and a
-   kong should each pay at once. Tell us if one pays the wrong amount or not
-   at all.
-3. Check the tai on the result screen against what you would count at home.
-4. Change the house rules (for example 2 tai minimum and a 10-tai limit) and
-   play another game.
-5. Play one room with at least one friend, in Singapore rules.
-6. Read **How to play › Singapore**. Is anything unclear or different from
-   how you play?
+1. Tap **Hints** during a Singapore game. Does the panel show the scoring
+   hands nearest to your tiles, with their tai and the tiles you need? Does
+   the chance look right for your hand?
+2. Open **All hands** and look up a hand you know from home. Are the tai, the
+   line about it and the example tiles right?
+3. Win or lose a hand and read the result screen: does it say where the deal
+   goes next, and when a round ends? Let a hand draw and check that it says
+   why the deal passes or stays.
+4. Try **Practice**: count the tai, find the winning tile and work out who
+   pays. Tell us if an answer looks wrong.
+5. In **Settings › Rules**, switch the bite and kong payments between
+   standard and half, and play a hand. Are the payments what you expect?
+6. If you have an iPhone with Display Zoom or another small screen, open the
+   start screen: does everything fit?
 
 <!-- guide:end -->
 
@@ -130,11 +134,9 @@ Thank you for testing!
 <!-- whatsapp-welcome:end -->
 
 <!-- whatsapp-release:start -->
-**sg-alpha.1 is out.** The first Singapore alpha: the start screen asks which mahjong you play, then a whole Singapore game against three bots, instant payments, your house rules in Settings › Rules, and Singapore rooms with friends.
+**sg-alpha.2 is out.** Hints now work in Singapore, All hands lists every tai and limit hand with example tiles, the result screen says where the deal goes next, and there is a Singapore Practice.
 
-New here? Open https://int-dev.mah-jong.workers.dev on your phone and add it to your home screen (iPhone: Safari › Share › Add to Home Screen; Android: Chrome › ⋮ › Install app). Already playing? Close the game and open it again: the label by Settings reads **sg-alpha.1**.
-
-Your first game: under **Which mahjong do you play?** tap **Singapore**, then play one game against the bots to the end.
+Thank you for your reports: the deal after a win and after a drawn hand is now explained on screen. Already playing? Close the game and open it again at https://int-dev.mah-jong.workers.dev: the label by Settings reads **sg-alpha.2**.
 
 What to try, and how to report: https://www.mah-jong.workers.dev/alpha
 
