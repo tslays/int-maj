@@ -1165,7 +1165,29 @@ async function singaporeGame(browser: Browser, origin: string, shots: string | n
   assert.equal(await page.getAttribute("#start", "data-step"), "home");
   assert.equal(await page.textContent("#start-play-label"), "Play Singapore vs bots", "singapore: Play names the style");
   assert.match((await page.textContent("#start-style-name")) ?? "", /Singapore mahjong/, "singapore: the home names the style");
-  assert.equal(await page.locator("#start-practice").isVisible(), false, "singapore: Practice is Western only");
+  assert.equal(await page.locator("#start-practice").isVisible(), true, "singapore: Practice is offered");
+  assert.match((await page.textContent("#start-practice-note")) ?? "", /Count tai/, "singapore: Practice names its drills");
+  // Singapore practice, by the club rules: its own three drills, each answered once.
+  await page.click("#start-practice");
+  await page.waitForSelector("#practice", { state: "visible", timeout: READY_MS });
+  assert.deepEqual(
+    await page.locator("#practice-kind [data-kind]").evaluateAll((buttons) => buttons.map((button) => (button as HTMLElement).dataset.kind)),
+    ["tai", "wait", "pay"],
+    "singapore practice: its own drills",
+  );
+  assert.match((await page.textContent("#practice-rules")) ?? "", /club rules: 1-tai minimum · 5-tai limit/, "singapore practice: says which rules grade it");
+  assert.equal(await page.locator("#practice-see").isVisible(), false, "singapore practice: no Western hand to open");
+  for (const drill of ["tai", "wait", "pay"]) {
+    await page.click(`#practice-kind [data-kind="${drill}"]`);
+    await page.waitForFunction(() => document.querySelectorAll("#practice-options .practice-option").length === 4, null, { timeout: READY_MS });
+    assert.match((await page.textContent("#practice-context")) ?? "", /seat · \w+ round/, `singapore practice ${drill}: the seat and round`);
+    await page.click("#practice-options .practice-option >> nth=0");
+    await page.waitForSelector("#practice-result", { state: "visible", timeout: READY_MS });
+    assert.equal(await page.locator("#practice-options .practice-right").count(), 1, `singapore practice ${drill}: the answer is shown`);
+    if (shots !== null) await page.screenshot({ path: join(shots, `practice-sg-${drill}.png`) });
+  }
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("#start", { state: "visible", timeout: READY_MS });
   assert.equal(await page.locator("#start-hands").isVisible(), false, "singapore: All hands is Western only");
   if (shots !== null) await page.screenshot({ path: join(shots, "start-singapore.png") });
   // Settings, Rules over the start screen shows the Singapore house rules; the next game is dealt with them.
@@ -1180,6 +1202,16 @@ async function singaporeGame(browser: Browser, origin: string, shots: string | n
   assert.equal(await page.isDisabled("#rules-reset"), false);
   if (shots !== null) await page.screenshot({ path: join(shots, "rules-singapore.png") });
   await page.click("#options-close");
+  // Practice now follows the house rule, and says so: marked on the rules line, and a note once.
+  await page.click("#start-practice");
+  await page.waitForSelector("#practice", { state: "visible", timeout: READY_MS });
+  assert.match((await page.textContent("#practice-rules")) ?? "", /your house rules: 2-tai minimum \(house rule; the club plays 1-tai minimum\)/, "singapore practice: a house rule is marked as one");
+  await page.waitForSelector(".practice-notice", { state: "visible", timeout: 5000 });
+  if (shots !== null) await page.screenshot({ path: join(shots, "practice-sg-house.png") });
+  await page.click(".practice-notice button");
+  assert.equal(await page.locator(".practice-notice").count(), 0, "singapore practice: the note goes once read");
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("#start", { state: "visible", timeout: READY_MS });
   await page.click("#start-play");
   await page.waitForSelector("#start", { state: "hidden", timeout: READY_MS });
   let payload = await yourMove(page);

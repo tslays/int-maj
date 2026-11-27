@@ -40,6 +40,7 @@ import "../core/styles/index.ts";
 import { handDetail, handIndex, HINT_STYLES, type HintStyle } from "../core/styles/western/game/closest.ts";
 import { HAND_SET_EXCLUDED, HAND_SETS } from "../core/styles/western/patterns/table.ts";
 import { isPracticeKind, practiceQuestion, PRACTICE_KINDS } from "./practice.ts";
+import { isSgPracticeKind, sgPracticeQuestion, SG_PRACTICE_KINDS, type SgPracticeRules } from "./practice-singapore.ts";
 import { describeForSeat } from "../core/kernel/game/describe.ts";
 import { BOT_LEVELS, DEFAULT_BOT_LEVEL, isBotLevel } from "../core/styles/western/game/bot.ts";
 import type { Action } from "../core/kernel/game/actions.ts";
@@ -233,6 +234,22 @@ function routeGet(context: ApiContext, request: ApiRequest): ApiResponse | null 
   }
 
   if (request.path === "/api/practice") {
+    const style = request.query.get("style") ?? "western";
+    if (style !== "western" && style !== "singapore") return fail(400, "style must be western or singapore");
+    if (style === "singapore") {
+      const kind = request.query.get("kind") ?? "tai";
+      if (!isSgPracticeKind(kind)) return fail(400, `kind must be one of ${SG_PRACTICE_KINDS.join(", ")}`);
+      const seed = request.query.get("seed") ?? "";
+      if (seed.length === 0) return fail(400, "seed is required");
+      // The player's house rules (H-1, H-2): the questions are graded by them.
+      const minTai = Number(request.query.get("minTai") ?? "1");
+      const limit = Number(request.query.get("limit") ?? "5");
+      if (minTai !== 1 && minTai !== 2) return fail(400, "minTai must be 1 or 2");
+      if (limit !== 5 && limit !== 10) return fail(400, "limit must be 5 or 10");
+      const rules: SgPracticeRules = { minTai, limit };
+      const focus = (request.query.get("focus") ?? "").split(",").filter((id) => id.length > 0).slice(0, 8);
+      return ok(sgPracticeQuestion(seed, kind, rules, focus), request.query.has("pretty"));
+    }
     const kind = request.query.get("kind") ?? "name";
     if (!isPracticeKind(kind)) return fail(400, `kind must be one of ${PRACTICE_KINDS.join(", ")}`);
     const set = request.query.get("set") ?? "all";

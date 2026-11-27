@@ -289,7 +289,17 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   streak and the best streak, and the hands you missed (asked again sooner),
   kept on the device; the next question fetched while you read; See this hand
   opens the hand's sheet; Menu, Escape or the phone's back return to the start
-  screen. Like the start screen it works upright), `start-note.ts` (the
+  screen. Like the start screen it works upright. With Singapore picked the
+  same screen asks Singapore's drills, `practice-singapore.ts`: Count the tai
+  (a finished win: its tai, or no win), Winning tile (thirteen tiles; a tile
+  that completes the shape but scores no tai is no winning tile) and Pay the
+  win (one player's payment, or the winner's whole collection), graded by
+  the player's house rules (minimum tai, limit) and shown with the seat, the
+  round, the bonus tiles, the melds and how the hand is won; a rules line says
+  which rules grade it and marks a house rule as one, a note says so once for
+  each set of house rules, and an answer the house rule changed says what the
+  club rules would give; its own streak, best and missed list; no See this
+  hand), `start-note.ts` (the
   Continue card's words, pure for Node tests), `options.ts` (the
   Settings sheet: four tabs of settings, Game (Bot level, Pace, Hint style, Table animations), Table (Sound, Tile numbers, Phone discards Zoom, Large or Off on phones, Discards Rows or Pile), Style (the look, `style-options.ts`) and Rules (the house rules), each ending in its own reset, and a fifth tab, More,
   with How to play, Report a problem, Support, Install app, Licence and notices and Reset all settings; Main menu (Room while in a room) sits in the header, and not over the start screen) and `report.ts` (report a problem). Modules that need the loop (`input`,
@@ -524,7 +534,8 @@ the style chip under the menu (`#style-chip`, in the style's colour), and
 only:
 
 - the catalogue and its help: `handbook.ts`, `nearer.ts`, `pins.ts`,
-  `chance.ts`, `hints.ts`, `hint-style.ts`, `practice.ts`
+  `chance.ts`, `hints.ts`, `hint-style.ts`, and `practice.ts`'s Western
+  drills (Singapore's are `practice-singapore.ts`)
 - fishing: `fishing-marks.ts`
 - the Goulash: `goulash.ts`, `goulash-bar.ts`, `received.ts`
 - scoring and payment: `breakdown.ts`, `settlement.ts`, `standings.ts`,
@@ -534,7 +545,7 @@ only:
 In a Singapore game CSS hides the Hints button, the closest-hands panel and its
 hand sheet, the index button, the Goulash bar, the fishing note and the Rules
 tab (`html[data-game="singapore"]`); while Singapore is picked the start
-screen leaves out Practice and All hands (`html[data-pick]`). The table sends
+screen leaves out All hands (`html[data-pick]`). The table sends
 no wait panel, fishing marks or closest hands for it, and the result screen
 shows the hand's tai instead of the Western score sheet (`result-singapore.ts`:
 each tai element with the tile it names, the total and the cap, how the win
@@ -604,7 +615,7 @@ tests and bug reports. Presentation only: the engine's draws do not depend on it
 | `GET /api/closest` | `game=<id>` | the catalogue hands your tiles are nearest to (`closestHands`), at most three; `limit=<n>` raises that to at most 100 |
 | `GET /api/hand` | `pattern=<id>` | one catalogue hand's conditions: composition, concealed-only, self-drawn, concealed and open value, its example, book headings and the page in each book (`handDetail`) |
 | `GET /api/hands` | - | the whole catalogue for the index: every hand as above, and the book's headings with their hands in book order (`handIndex`) |
-| `GET /api/practice` | `seed=<s>&kind=name\|wait\|aim&set=<hand set>&focus=<ids>` | one practice question (`src/table/practice.ts`): fourteen tiles of a hand (its example, often with the suits swapped) and four hand names; or thirteen of them and four tiles; or thirteen dealt tiles and four hands to aim for. Gives the one right choice, the hand and its grouping, any other hands the tiles make, every winning tile, and for `aim` how the hint panel rates each choice. Built and graded by `checkHand` and `closestHands`; `focus` hands (ones the player missed) are asked about half the time |
+| `GET /api/practice` | `seed=<s>&kind=name\|wait\|aim&set=<hand set>&focus=<ids>` | one practice question (`src/table/practice.ts`): fourteen tiles of a hand (its example, often with the suits swapped) and four hand names; or thirteen of them and four tiles; or thirteen dealt tiles and four hands to aim for. Gives the one right choice, the hand and its grouping, any other hands the tiles make, every winning tile, and for `aim` how the hint panel rates each choice. Built and graded by `checkHand` and `closestHands`; `focus` hands (ones the player missed) are asked about half the time. With `style=singapore`: `kind=tai\|wait\|pay&minTai=1\|2&limit=5\|10&focus=<themes>` (`src/table/practice-singapore.ts`): a generated hand with its seat and round winds, bonus tiles, melds and how it is won, four choices and the one right one, graded by `scoreWin` and the settlement's `winEntries` under those house rules; the engine's tai breakdown, every winning tile and the tiles that only complete the shape, or every payment; and `underDefaults`, what the club rules would give where it differs |
 | `GET /api/scenario` | `state=<name>` | one fixed review board and its events |
 | `POST /api/new` | `{ "seed": "..." }` | a new game and its first state |
 | `POST /api/move` | `{ "game": "...", "action": {...} }` | the new state plus `events` as text lines |

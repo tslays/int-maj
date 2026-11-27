@@ -161,7 +161,8 @@ function liableFor(state: GameState, seat: Seat, from: Seat | null, selfDrawn: b
   return hand.liable[seat] ?? null;
 }
 
-function winEntries(state: GameState, seat: Seat, from: Seat | null, selfDrawn: boolean, score: TaiScore, liable: Seat | null): LedgerEntry[] {
+/** The ledger entries a scored win pays (S-101-S-103, S-110); Practice grades its payment drill by them. */
+export function winEntries(state: GameState, seat: Seat, from: Seat | null, selfDrawn: boolean, score: TaiScore, liable: Seat | null): LedgerEntry[] {
   const unit = unitFor(score.tai, capOf(state));
   const losers = SEATS.filter((other) => other !== seat);
   const entry = (payer: Seat, points: number, reason: string): LedgerEntry => ({ from: payer, to: seat, points, reason, kind: "win" });

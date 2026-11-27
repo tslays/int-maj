@@ -3919,8 +3919,7 @@ button.start-card:active,
 .style-chip[hidden] {
   display: none;
 }
-/* Practice and the index of all hands are the Western catalogue's: not offered while Singapore is picked. */
-html[data-pick="singapore"] #start-practice,
+/* The index of all hands is the Western catalogue's: not offered while Singapore is picked. */
 html[data-pick="singapore"] #start-hands {
   display: none;
 }
@@ -4198,6 +4197,107 @@ html[data-game="singapore"] #fish-note {
 }
 .practice-needs > small {
   margin-right: 6px;
+}
+/* Singapore practice: the rules that grade it, the seat and bonus tiles, the tai breakdown. */
+.practice-rules-box {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: min(560px, 100%);
+}
+.practice-rules {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+}
+.practice-rules.practice-house {
+  color: var(--ink);
+}
+.practice-house-rule {
+  color: var(--gold-1);
+}
+.practice-notice {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 224, 138, 0.45);
+  border-radius: 12px;
+  background: rgba(255, 224, 138, 0.08);
+  font-size: 13px;
+  text-align: center;
+}
+.practice-notice p {
+  margin: 0;
+  line-height: 1.4;
+}
+.practice-context {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.practice-facts {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+.practice-facts b {
+  color: var(--ink);
+}
+.practice-facts .practice-tai {
+  color: var(--gold-1);
+}
+.practice-sets {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 12px;
+}
+.practice-sets .chip {
+  width: 28px;
+  height: 38px;
+}
+.practice-bonus {
+  padding: 2px 4px;
+  border-radius: 6px;
+  background: rgba(255, 224, 138, 0.1);
+}
+.practice-tiles .practice-won {
+  margin-left: 10px;
+  outline: 2px solid var(--gold-1);
+  outline-offset: 1px;
+}
+.practice-tai-rows {
+  display: grid;
+  gap: 2px;
+  width: min(340px, 100%);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.practice-tai-rows li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.practice-tai-rows .is-how-won span::after {
+  content: " (how it was won)";
+  color: var(--muted);
+  font-size: 11px;
+}
+.practice-tai-total {
+  margin-top: 2px;
+  padding-top: 3px;
+  border-top: 1px solid rgba(233, 228, 214, 0.16);
+}
+.practice-pay {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
 }
 .practice-streak.practice-record {
   color: var(--gold-1);
