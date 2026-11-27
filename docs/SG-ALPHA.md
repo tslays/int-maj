@@ -28,6 +28,17 @@ Each gap is one PR, following the normal workflow (`docs/WORKFLOW.md`). Order = 
 
 Gate for the first alpha release: 1–5 merged, `npm test`, `npm run typecheck` and `npm run smoke` green, plus a 300-hand Singapore soak (`npm run soak`) and a play-through on the owner's iPhone and in one 2-phone room.
 
+## Phase 1b: known limits fixed before sg-alpha.2
+
+The limits written down in step 7 (and the Known limits of the tester page), each one a PR that takes its line out of `docs/alpha/TESTING.md` when it lands. Tick it here in that PR.
+
+- [x] **A. Heavenly Hand + hidden eighth.** The dealer's win on the dealt tiles scores the limit (S-090). The hidden eighth flower (S-036) is not built: a bonus tile is always set out at once (S-030), so no hand can hold one, and it is off the Known limits.
+- [ ] **B. Paying for all by exposed tai.** The cases counted by how many tai a player has exposed (S-110-S-114), not only the risky discards.
+- [ ] **C. All hands for Singapore.** The index of all hands is Western-only and hidden in a Singapore game.
+- [ ] **D. H-8 kong on the last tile (engine only).** The option (H-8, S-131) to kong the last tile of the wall; the engine only, no screen for it.
+- [ ] **E. Thirteen Wonders robs a concealed kong.** S-042.
+- [ ] **F. Singapore Hints.** The Hints button is Western-only and hidden in a Singapore game.
+
 ## Phase 2: the tester pack (days 4–6, a docs PR)
 
 **Done** (with steps 5–7 and phase 3, in one PR): `docs/alpha/`, `scripts/tester-guide.ts`, `site/alpha/`. The page waits for the first `/release` to fill in its changelog.

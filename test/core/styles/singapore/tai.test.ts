@@ -9,16 +9,19 @@ import { describe, it } from "node:test";
 import { scoreWin, unitFor } from "../../../../src/core/styles/singapore/tai.ts";
 import { board, type SeatSetup } from "./helpers.ts";
 
-/** East's tai winning `tile` (already in `hand`), on a discard unless `selfDrawn`. */
+/**
+ * East's tai winning `tile` (already in `hand`), on a discard unless `selfDrawn`.
+ * West has discarded, so East's win is an ordinary one and not the Heavenly Hand (S-090).
+ */
 function tai(setup: SeatSetup, tile: string, selfDrawn = false, styleOptions?: Record<string, unknown>): number | null {
-  const state = board({ E: setup }, styleOptions === undefined ? {} : { styleOptions });
+  const state = board({ E: setup, W: { discards: "c5" } }, styleOptions === undefined ? {} : { styleOptions });
   const hand = (setup.hand ?? "").trim().split(/\s+/);
   const score = scoreWin(state, "E", { concealed: hand, winningTile: tile, selfDrawn });
   return score === null ? null : score.tai;
 }
 
 function ids(setup: SeatSetup, tile: string, selfDrawn = false): string[] {
-  const state = board({ E: setup });
+  const state = board({ E: setup, W: { discards: "c5" } });
   const hand = (setup.hand ?? "").trim().split(/\s+/);
   return scoreWin(state, "E", { concealed: hand, winningTile: tile, selfDrawn })?.elements.map((e) => e.id) ?? [];
 }
@@ -71,6 +74,37 @@ describe("Singapore tai", () => {
 
   it("Thirteen Wonders is the limit (S-086)", () => {
     assert.equal(tai({ hand: "b1 b9 c1 c9 o1 o9 wE wS wW wN dR dG dW dW" }, "dW"), 5);
+  });
+
+  it("Heavenly Hand: the dealer's self-drawn win before any discard is the limit (S-090)", () => {
+    // The closed-wait hand has no tai of its own (see below); on the deal it is the limit all the same.
+    const hand = "b1 b2 b3 b4 b5 b6 c2 c3 c4 o7 o8 o9 dR dR";
+    assert.equal(tai({ hand }, "o8", true), null);
+    assert.equal(tai({ hand }, "o8", true, { fullyConcealed: false }), null);
+    const state = board({ E: { hand } });
+    const score = scoreWin(state, "E", { concealed: hand.split(" "), winningTile: "dR", selfDrawn: true });
+    assert.equal(score?.tai, 5);
+    assert.equal(score?.limit, true);
+    assert.ok(score?.elements.some((element) => element.id === "heavenly" && element.rule === "S-090"));
+    // A 10-tai limit (H-2) is the cap the Heavenly Hand scores.
+    const high = board({ E: { hand } }, { styleOptions: { limit: 10 } });
+    assert.equal(scoreWin(high, "E", { concealed: hand.split(" "), winningTile: "dR", selfDrawn: true })?.tai, 10);
+  });
+
+  it("no Heavenly Hand for a non-dealer, after a discard, or with a set out (S-090, S-091)", () => {
+    const hand = "b1 b2 b3 b4 b5 b6 c2 c3 c4 o7 o8 o9 dR dR";
+    const heavenly = (state: ReturnType<typeof board>, seat: "E" | "S"): boolean =>
+      scoreWin(state, seat, { concealed: hand.split(" "), winningTile: "dR", selfDrawn: true })?.elements.some((e) => e.id === "heavenly") ?? false;
+    // The dealer on a self-draw with nobody having discarded: yes.
+    assert.equal(heavenly(board({ E: { hand } }), "E"), true);
+    // The same tiles in South's hand are the Earthly Hand, not the Heavenly.
+    const south = board({ S: { hand } });
+    assert.equal(heavenly(south, "S"), false);
+    assert.ok(scoreWin(south, "S", { concealed: hand.split(" "), winningTile: "dR", selfDrawn: true })?.elements.some((e) => e.id === "earthly"));
+    // Once anyone has discarded, the dealer's win is an ordinary one.
+    assert.equal(heavenly(board({ E: { hand }, W: { discards: "c5" } }), "E"), false);
+    // With a set out (here a claim by someone else) it is no longer the dealt hand.
+    assert.equal(heavenly(board({ E: { hand }, N: { melds: [{ kind: "pung", tiles: "o1 o1 o1" }] } }), "E"), false);
   });
 
   it("tai for how the hand was won never meet the minimum (S-052)", () => {

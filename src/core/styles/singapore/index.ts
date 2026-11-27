@@ -11,11 +11,16 @@
  *
  *   - paying for all (包) on high-risk displays and fresh tiles (S-110-S-114)
  *   - eight flowers and Robbing the Eighth (S-035)
+ *   - the Heavenly Hand, a win on the dealt tiles (S-090; `play.ts` offers it)
  *
- * Not yet modelled: the paying-for-all cases measured in exposed tai, the
- * hidden eighth flower (S-036, which needs a held bonus tile), a Thirteen
- * Wonders robbing a concealed kong (S-042), the Heavenly Hand (S-090), and
- * kongs on the last tile (the H-8 option).
+ * Not yet modelled: the paying-for-all cases measured in exposed tai, a
+ * Thirteen Wonders robbing a concealed kong (S-042), and kongs on the last
+ * tile (the H-8 option).
+ *
+ * Not modelled, and not a gap: the hidden eighth flower (S-036). It needs a
+ * player to hold a bonus tile, but a bonus tile is always set out at once
+ * (S-030), so no hand can reach it; only a house rule that let players hold
+ * one would.
  */
 
 import { animal, createTileSet } from "../../kernel/tiles.ts";
@@ -26,10 +31,12 @@ import { onBonusExposed, onKong } from "./payments.ts";
 import { chooseSingaporeAction } from "./bot.ts";
 import {
   afterDiscard,
+  applyExtra,
   checkEightFlowers,
   claimOptions,
   claimRank,
   completesAsChow,
+  extraActions,
   finishDrawn,
   finishWin,
   isWinningHand,
@@ -77,8 +84,8 @@ export const singaporeStyle: Style = {
   finishDrawn,
 
   afterDiscard,
-  extraActions: () => [],
-  applyExtra: () => undefined,
+  extraActions,
+  applyExtra,
   viewExtras: () => ({ fishingDrawOnly: [], goulash: null, excludedHands: [], winNeedsFish: false }),
 
   bot: chooseSingaporeAction,

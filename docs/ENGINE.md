@@ -127,9 +127,14 @@ scenarios ask `styleFor(state).bot`; `npm run bot-duel -- <hands>
 scripts/bot-soak.ts <hands> --style=singapore [--level=...]
 [--options='{...}']` measure it (docs/BALANCE.md, "Singapore bots").
 
-Not yet modelled: the paying-for-all cases measured in exposed tai, the
-hidden eighth flower (S-036), a Thirteen Wonders robbing a concealed kong,
-the Heavenly Hand, and the H-8 option to kong the last tile.
+Not yet modelled: the paying-for-all cases measured in exposed tai, a
+Thirteen Wonders robbing a concealed kong, and the H-8 option to kong the
+last tile. The Heavenly Hand (S-090) is in: the dealer holds 14 tiles and has
+drawn nothing, so the turn engine's self-drawn win (which needs `lastDraw`)
+would never offer it; the Singapore style offers and applies it itself
+(`extraActions` / `applyExtra` in `play.ts`). The hidden eighth flower (S-036)
+is not a gap: a bonus tile is always set out at once (S-030), so no hand can
+hold one.
 
 **Adding a style:** add its id to `STYLES`, write its rule documents in
 tslays/int-maj-rules (`rules/<style>/`), implement `Style` in

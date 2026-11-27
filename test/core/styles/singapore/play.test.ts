@@ -142,6 +142,63 @@ describe("Singapore settlement (S-101-S-103, S-121, S-130)", () => {
   });
 });
 
+describe("Singapore Heavenly Hand (S-090)", () => {
+  // Four sets and a pair as dealt: only the dealer's own 14 tiles, no draw.
+  const dealt = { E: { hand: "b1 b2 b3 b4 b5 b6 c2 c3 c4 o7 o8 o9 dR dR" } };
+  const isWin = (action: { type: string; kind?: string }): boolean => action.type === "Win" && action.kind === "self-drawn";
+
+  it("the dealer may declare a self-drawn win on the dealt tiles, though nothing was drawn", () => {
+    const state = board(dealt);
+    assert.equal(state.lastDraw, null);
+    assert.equal(state.phase, "discard");
+    assert.ok(legalActions(state, "E").some(isWin));
+    // Only the dealer, and only the dealer's own turn.
+    for (const seat of ["S", "W", "N"] as const) assert.ok(!legalActions(state, seat).some(isWin));
+  });
+
+  it("winning pays the limit from all three, and the dealer stays", () => {
+    const result = apply(board(dealt), { type: "Win", seat: "E", kind: "self-drawn" });
+    assert.ok(!isApplyError(result), isApplyError(result) ? result.error : "");
+    const { state } = result;
+    assert.equal(state.phase, "finished");
+    assert.equal(state.result!.kind, "win");
+    assert.equal(state.result!.winner, "E");
+    assert.equal(state.result!.patternId, "heavenly");
+    assert.equal(state.result!.points, 5);
+    assert.equal(state.result!.selfDrawn, true);
+    // A limit self-draw: 16, doubled to 32 by each of the others (as Thirteen Wonders above).
+    assert.deepEqual(state.ledger.map((entry) => entry.points), [32, 32, 32]);
+    assert.equal(state.result!.nextDealer, "E");
+  });
+
+  it("a dealt hand that does not win offers and accepts no win", () => {
+    const state = board({ E: { hand: "b1 b2 b3 b4 b5 b6 c2 c3 c4 o7 o8 o9 dR dG" } });
+    assert.ok(!legalActions(state, "E").some(isWin));
+    assert.ok(isApplyError(apply(state, { type: "Win", seat: "E", kind: "self-drawn" })));
+  });
+
+  it("it is gone after the dealer's first discard: a winning 14 then needs a real draw", () => {
+    const first = apply(board(dealt), { type: "Discard", seat: "E", tile: "dR" });
+    assert.ok(!isApplyError(first));
+    for (const seat of ["E", "S", "W", "N"] as const) assert.ok(!legalActions(first.state, seat).some(isWin));
+    // Forcing the dealer's turn again with 14 winning tiles, nothing drawn: no win is offered.
+    const again = draftOf(first.state);
+    again.turn = "E";
+    again.phase = "discard";
+    again.players[0]!.hand = dealt.E.hand.split(" ");
+    again.claimWindow = null;
+    assert.ok(!legalActions(again as GameState, "E").some(isWin));
+    assert.ok(isApplyError(apply(again as GameState, { type: "Win", seat: "E", kind: "self-drawn" })));
+  });
+
+  it("on a real deal the win is offered exactly when it is accepted", () => {
+    const { state } = newGame("sg-heavenly-none", { style: "singapore" });
+    const offered = legalActions(state, state.dealer).some(isWin);
+    const win = apply(state, { type: "Win", seat: state.dealer, kind: "self-drawn" });
+    assert.equal(!isApplyError(win), offered);
+  });
+});
+
 describe("Singapore games", () => {
   it("deals 148 tiles, keeps 15 undrawn, and every hand's ledger sums to zero", () => {
     let hands = 0;
