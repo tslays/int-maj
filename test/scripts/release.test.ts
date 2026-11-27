@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { nextAlpha, parseLog, resolveTag, versionLabel } from "../../scripts/release-prep.ts";
+import { alphaSince, nextAlpha, parseLog, resolveTag, versionLabel } from "../../scripts/release-prep.ts";
 
 describe("release-prep", () => {
   it("counts on in the stage of the last tag", () => {
@@ -49,5 +49,14 @@ describe("release-prep", () => {
     assert.equal(nextAlpha("sg-alpha.1"), "sg-alpha.2");
     assert.equal(nextAlpha("sg-alpha.12"), "sg-alpha.13");
     assert.throws(() => nextAlpha("beta.2"), /not an alpha/);
+  });
+
+  it("starts the alpha list at the newest alpha's commit and needs no tag then", () => {
+    const noTags = (): string => {
+      throw new Error("no tags in a shallow clone");
+    };
+    assert.deepEqual(alphaSince("babc945", noTags), { since: "babc945", tag: null });
+    assert.deepEqual(alphaSince(null, () => "v0.1.0-beta.6"), { since: "v0.1.0-beta.6", tag: "v0.1.0-beta.6" });
+    assert.throws(() => alphaSince(null, noTags), /no tags/);
   });
 });
