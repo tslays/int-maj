@@ -576,8 +576,13 @@ const SINGAPORE_TABS: GuideTab[] = [
     cards: [
       {
         title: "Start screen",
-        text: "Continue a saved game, play vs bots or with friends, and Settings. Change style picks another mahjong; Menu, Main menu brings it back.",
+        text: "Continue a saved game, play vs bots or with friends, Practice and Settings. Change style picks another mahjong; Menu, Main menu brings it back.",
         picture: () => row(act("Continue", "win"), act("Play", "claim")),
+      },
+      {
+        title: "Practice",
+        text: "On the start screen: count the tai, find the winning tile, or work out who pays what. It follows your house rules (Settings, Rules), says so, and tells you when the club rules would answer differently. Missed ones come back sooner.",
+        picture: () => row(ghost("Count the tai", true), ghost("Winning tile"), ghost("Pay the win")),
       },
       FRIENDS,
       {

@@ -569,7 +569,7 @@
             <b>Play with friends</b><small id="start-friends-note">A room code, each on their own phone</small>
           </button>
           <button class="start-card" id="start-practice" type="button">
-            <b>Practice</b><small>Spot hands, winning tiles and the best aim</small>
+            <b>Practice</b><small id="start-practice-note">Spot hands, winning tiles and the best aim</small>
           </button>
           <div class="start-app" id="start-app" role="note" hidden>
             <p><b>Play full screen</b><span id="start-app-note">Add it to your Home Screen: no browser bars.</span></p>
@@ -594,7 +594,9 @@
           </div>
           <span class="practice-streak" id="practice-streak" aria-live="polite"></span>
         </header>
+        <div class="practice-rules-box" id="practice-rules" hidden></div>
         <p class="practice-prompt" id="practice-prompt"></p>
+        <div id="practice-context" hidden></div>
         <div class="practice-tiles" id="practice-tiles"></div>
         <div class="practice-options" id="practice-options"></div>
         <div class="practice-result" id="practice-result" role="status" hidden>

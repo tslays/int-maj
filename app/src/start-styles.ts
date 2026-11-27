@@ -110,6 +110,8 @@ export function showPickedStyle(): void {
   if (tag !== null) kicker.append(" ", tag);
   $("#start-style-line").textContent = entry.tagline;
   $("#start-friends-note").textContent = `A ${entry.label} room, each on their own phone`;
+  $("#start-practice-note").textContent =
+    entry.id === "singapore" ? "Count tai, find winning tiles, work out payments" : "Spot hands, winning tiles and the best aim";
 }
 
 /** The play button's words for the picked style: "Play Singapore vs bots", or "New Singapore game" over a game in progress. */

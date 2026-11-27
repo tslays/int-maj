@@ -14,6 +14,10 @@
  * are the hands you missed: they come back sooner until you get them right.
  * The next question is fetched while you read. Back (the button, Escape or
  * the phone's back) returns to the start screen.
+ *
+ * With Singapore picked the same screen asks Singapore's own drills (Count
+ * the tai, Winning tile, Pay the win: `practice-singapore.ts`), graded by the
+ * player's house rules, with their own streak, best and missed list.
  */
 
 import { chanceBand } from "./chance.ts";
@@ -22,45 +26,75 @@ import { houseRules } from "./options.ts";
 import { storedString } from "./prefs.ts";
 import { $, faceChip, request, toast } from "./shared.ts";
 import { sound } from "./sound.ts";
+import { gameStyle } from "./game-style.ts";
+import {
+  SG_KIND_LABEL,
+  SG_KINDS,
+  sgContext,
+  sgMissId,
+  sgNotes,
+  sgPath,
+  sgPrompt,
+  sgReveal,
+  sgRulesLine,
+  sgRulesNotice,
+  sgTiles,
+  sgVerdictLine,
+} from "./practice-singapore.ts";
 import { focusForKeys } from "./start.ts";
 import { tileOrder } from "./tile-order.ts";
-import type { PracticeAim, PracticeHand, PracticeKind, PracticeQuestion } from "engine";
+import type { PracticeAim, PracticeHand, PracticeKind, PracticeQuestion, SgPracticeKind, SgPracticeQuestion } from "engine";
 
-const BEST_KEY = "int-maj.practice-best";
-const KIND_KEY = "int-maj.practice-kind";
-const MISSED_KEY = "int-maj.practice-missed";
+type Kind = PracticeKind | SgPracticeKind;
+type Question = PracticeQuestion | SgPracticeQuestion;
+type PracticeStyle = "western" | "singapore";
+const isSingapore = (question: Question): question is SgPracticeQuestion => "style" in question && question.style === "singapore";
+
 const KINDS: readonly PracticeKind[] = ["name", "wait", "aim"];
-const isKind = (value: unknown): value is PracticeKind => (KINDS as readonly unknown[]).includes(value);
+const KIND_LABEL: Readonly<Record<PracticeKind, string>> = { name: "Name the hand", wait: "Winning tile", aim: "Best aim" };
 const PROMPT: Readonly<Record<PracticeKind, string>> = {
   name: "Which hand do these tiles make?",
   wait: "Which tile completes the hand?",
   aim: "Your deal: which hand should you aim for?",
 };
 
-const best = storedString(BEST_KEY);
-const kindPref = storedString(KIND_KEY);
-const missedStore = storedString(MISSED_KEY);
-const storedKind = kindPref.read();
-let kind: PracticeKind = isKind(storedKind) ? storedKind : "name";
+/** Each style keeps its own drill, streak, best and missed list (Western under the keys it always had). */
+function storesFor(of: PracticeStyle) {
+  const prefix = of === "singapore" ? "int-maj.practice-sg" : "int-maj.practice";
+  return {
+    kinds: (of === "singapore" ? SG_KINDS : KINDS) as readonly Kind[],
+    labels: (of === "singapore" ? SG_KIND_LABEL : KIND_LABEL) as Readonly<Record<string, string>>,
+    best: storedString(`${prefix}-best`),
+    kind: storedString(`${prefix}-kind`),
+    missed: storedString(`${prefix}-missed`),
+  };
+}
+const STORES = { western: storesFor("western"), singapore: storesFor("singapore") };
+
+let style: PracticeStyle = "western";
+const stores = () => STORES[style];
+const isKind = (value: unknown): value is Kind => (stores().kinds as readonly unknown[]).includes(value);
+const firstKind = STORES.western.kind.read();
+let kind: Kind = (KINDS as readonly unknown[]).includes(firstKind) ? (firstKind as Kind) : "name";
 let streak = 0;
-let question: PracticeQuestion | null = null;
-/** The next question, asked for while the player reads the last answer. */
+let question: Question | null = null;
 /** The next question, asked ahead so it is ready when wanted. */
 interface Asked {
-  kind: PracticeKind;
-  question: Promise<PracticeQuestion>;
+  style: PracticeStyle;
+  kind: Kind;
+  question: Promise<Question>;
 }
 let pending: Asked | null = null;
 let onBack = () => {};
 
 const sorted = (tiles: readonly string[]) => [...tiles].sort((a, b) => tileOrder(a) - tileOrder(b));
-const bestStreak = () => Number(best.read() ?? 0) || 0;
+const bestStreak = () => Number(stores().best.read() ?? 0) || 0;
 
 /* ------------------------------------------------ the hands you missed */
 
 function missed(): Record<string, number> {
   try {
-    const value = JSON.parse(missedStore.read() ?? "{}");
+    const value = JSON.parse(stores().missed.read() ?? "{}");
     return value !== null && typeof value === "object" ? value : {};
   } catch {
     return {};
@@ -73,7 +107,7 @@ function noteMiss(id: string, right: boolean): void {
   const count = Math.max(0, Math.min(3, (counts[id] ?? 0) + (right ? -1 : 1)));
   if (count === 0) delete counts[id];
   else counts[id] = count;
-  missedStore.write(JSON.stringify(counts));
+  stores().missed.write(JSON.stringify(counts));
 }
 
 /** The missed hands to ask again, most missed first. */
@@ -86,13 +120,16 @@ function focus(): string[] {
 
 /* ------------------------------------------------ asking */
 
-function load(of: PracticeKind): Asked {
+function load(of: Kind): Asked {
   const seed = `p-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`;
   const set = encodeURIComponent(houseRules().handSet ?? "all");
-  const path = `/api/practice?kind=${of}&set=${set}&seed=${seed}&focus=${encodeURIComponent(focus().join(","))}`;
-  const question = request<PracticeQuestion>(path);
+  const path =
+    style === "singapore"
+      ? sgPath(of as SgPracticeKind, seed, focus())
+      : `/api/practice?kind=${of}&set=${set}&seed=${seed}&focus=${encodeURIComponent(focus().join(","))}`;
+  const question = request<Question>(path);
   question.catch(() => {}); // a failed prefetch is reported when it is used, if it is
-  return { kind: of, question };
+  return { style, kind: of, question };
 }
 
 /** "Red Lantern · Limit": a hand's name and value. */
@@ -106,6 +143,36 @@ function showScore(record = false): void {
   element.classList.toggle("practice-record", record);
 }
 
+/** The drill buttons of the style practised. */
+function showKinds(): void {
+  const { kinds, labels } = stores();
+  const group = $("#practice-kind");
+  if (group.dataset.style === style) return;
+  group.dataset.style = style;
+  group.replaceChildren(
+    ...kinds.map((id) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.setAttribute("role", "radio");
+      button.dataset.kind = id;
+      button.textContent = labels[id] ?? id;
+      return button;
+    }),
+  );
+}
+
+/** Singapore: which rules grade the questions, and once per house rule a note that practice follows them. */
+function showRules(): void {
+  const box = $("#practice-rules");
+  box.hidden = style !== "singapore";
+  if (style !== "singapore") {
+    box.replaceChildren();
+    return;
+  }
+  const notice = sgRulesNotice();
+  box.replaceChildren(sgRulesLine(), ...(notice === null ? [] : [notice]));
+}
+
 function showKind(): void {
   for (const button of document.querySelectorAll<HTMLElement>("#practice-kind [data-kind]")) {
     button.setAttribute("aria-checked", String(button.dataset.kind === kind));
@@ -113,12 +180,13 @@ function showKind(): void {
 }
 
 async function next(): Promise<void> {
-  const asked = pending !== null && pending.kind === kind ? pending : load(kind);
+  const asked = pending !== null && pending.kind === kind && pending.style === style ? pending : load(kind);
   pending = null;
-  $("#practice-prompt").textContent = kind === "aim" ? "Dealing…" : PROMPT[kind];
+  $("#practice-prompt").textContent =
+    style === "singapore" ? sgPrompt(null, kind as SgPracticeKind) : kind === "aim" ? "Dealing…" : PROMPT[kind as PracticeKind];
   $("#practice-options").replaceChildren();
   $("#practice-result").hidden = true;
-  let received: PracticeQuestion;
+  let received: Question;
   try {
     received = await asked.question;
   } catch (error) {
@@ -126,10 +194,19 @@ async function next(): Promise<void> {
     return;
   }
   // A drill switched while this one was on its way: that one shows instead.
-  if (asked.kind !== kind) return;
+  if (asked.kind !== kind || asked.style !== style) return;
   question = received;
-  $("#practice-prompt").textContent = PROMPT[received.kind];
-  $("#practice-tiles").replaceChildren(...sorted(received.tiles).map((key) => faceChip(key)));
+  if (isSingapore(received)) {
+    $("#practice-prompt").textContent = sgPrompt(received, received.kind);
+    $("#practice-context").replaceChildren(sgContext(received));
+    $("#practice-context").hidden = false;
+    $("#practice-tiles").replaceChildren(...sgTiles(received));
+  } else {
+    $("#practice-prompt").textContent = PROMPT[received.kind];
+    $("#practice-context").replaceChildren();
+    $("#practice-context").hidden = true;
+    $("#practice-tiles").replaceChildren(...sorted(received.tiles).map((key) => faceChip(key)));
+  }
   $("#practice-options").replaceChildren(
     ...received.options.map((option) => {
       const button = document.createElement("button");
@@ -182,7 +259,11 @@ function aimLine(aim: PracticeAim): string {
   return `${aim.away} away · ${chanceBand(aim.chance).name}`;
 }
 
-function reveal(question: PracticeQuestion): void {
+function reveal(question: Question): void {
+  if (isSingapore(question)) {
+    $("#practice-reveal").replaceChildren(...sgReveal(question));
+    return;
+  }
   const parts: HTMLElement[] = [];
   if (question.kind === "aim") {
     const top = question.aims.find((aim) => aim.id === question.hand.id);
@@ -217,7 +298,7 @@ function answer(id: string): void {
     if (shown.correct.includes(button.dataset.id ?? "")) button.classList.add("practice-right");
     else if (button.dataset.id === id) button.classList.add("practice-wrong");
     // Each aim says how near it is.
-    const aim = shown.aims.find((entry) => entry.id === button.dataset.id);
+    const aim = isSingapore(shown) ? undefined : shown.aims.find((entry) => entry.id === button.dataset.id);
     if (aim !== undefined) {
       const line = document.createElement("small");
       line.textContent = aimLine(aim);
@@ -227,19 +308,27 @@ function answer(id: string): void {
   const before = bestStreak();
   streak = right ? streak + 1 : 0;
   const record = streak > before && streak >= 3;
-  if (streak > before) best.write(String(streak));
+  if (streak > before) stores().best.write(String(streak));
   showScore(record);
   sound.cue(record ? "alertWin" : right ? "meld" : "notice");
-  if (shown.kind !== "aim") noteMiss(shown.hand.id, right);
+  if (isSingapore(shown)) noteMiss(sgMissId(shown), right);
+  else if (shown.kind !== "aim") noteMiss(shown.hand.id, right);
 
   const verdict = $("#practice-verdict");
   verdict.className = `practice-verdict ${right ? "is-right" : "is-wrong"}`;
   verdict.textContent = record ? "New best!" : right ? "Right!" : "Not quite.";
-  $("#practice-hand").textContent = shown.kind === "aim" ? `Best aim: ${handLine(shown.hand)}` : handLine(shown.hand);
+  $("#practice-hand").textContent = isSingapore(shown)
+    ? sgVerdictLine(shown)
+    : shown.kind === "aim"
+      ? `Best aim: ${handLine(shown.hand)}`
+      : handLine(shown.hand);
   reveal(shown);
-  const notes = [];
-  if (shown.also.length > 0) notes.push(`These tiles also make ${shown.also.map((hand) => hand.name).join(", ")}.`);
-  if (shown.kind === "aim") notes.push("As the hint panel rates them: the likeliest hand to finish from this deal.");
+  const notes: string[] = [];
+  if (isSingapore(shown)) notes.push(...sgNotes(shown));
+  else {
+    if (shown.also.length > 0) notes.push(`These tiles also make ${shown.also.map((hand) => hand.name).join(", ")}.`);
+    if (shown.kind === "aim") notes.push("As the hint panel rates them: the likeliest hand to finish from this deal.");
+  }
   $("#practice-note").textContent = notes.join(" ");
   $("#practice-note").hidden = notes.length === 0;
   $("#practice-result").hidden = false;
@@ -254,6 +343,20 @@ export function practiceOpen(): boolean {
 }
 
 export function openPractice(): void {
+  // The style picked on the start screen: Singapore has drills of its own.
+  const picked: PracticeStyle = gameStyle.id === "singapore" ? "singapore" : "western";
+  if (picked !== style || !isKind(kind)) {
+    style = picked;
+    const storedKind = stores().kind.read();
+    kind = isKind(storedKind) ? storedKind : stores().kinds[0]!;
+    streak = 0;
+    question = null;
+    pending = null;
+  }
+  showKinds();
+  showRules();
+  // The index of all hands is Western's: Singapore has none to open.
+  $("#practice-see").hidden = style === "singapore";
   showKind();
   showScore();
   $("#practice").hidden = false;
@@ -284,13 +387,13 @@ export function installPractice({ back }: { back: () => void }): void {
   $("#practice-back").addEventListener("click", leave);
   $("#practice-next").addEventListener("click", () => void next());
   $("#practice-see").addEventListener("click", () => {
-    if (question !== null) void openHandDetail(question.hand.id);
+    if (question !== null && !isSingapore(question)) void openHandDetail(question.hand.id);
   });
   $("#practice-kind").addEventListener("click", (event) => {
     const button = (event.target as Element).closest<HTMLElement>("[data-kind]");
     if (button === null || button.dataset.kind === kind || !isKind(button.dataset.kind)) return;
     kind = button.dataset.kind;
-    kindPref.write(kind);
+    stores().kind.write(kind);
     showKind();
     void next();
   });
