@@ -135,7 +135,7 @@
     ]
   },
   "singapore-0": {
-    "hash": "03c3b3c65022f42002634a7a652c4ddb2d393551fcbfba17bd718eac9b383a1c",
+    "hash": "fcbce8a7e4485a2c66ac0f1b9a4c5417fac70a6246d0ee7a27875d0ff8552ed6",
     "hands": 3,
     "results": [
       "E singapore self-drawn 1",
@@ -144,7 +144,7 @@
     ]
   },
   "singapore-1": {
-    "hash": "bc41776e5afe36aa074c93ba73ae2aa2607787a754fa7503fbf09216e0486a59",
+    "hash": "9b9f43d11a9c17e7acd2e034fe05bc38e86e73b6e11cc27229365cf44bba8447",
     "hands": 3,
     "results": [
       "N singapore off E 3",
@@ -153,7 +153,7 @@
     ]
   },
   "singapore-2": {
-    "hash": "ebf04975d4ce2eff1b26e57fee507103988ce72f39a7772c44ec085cfefc41b2",
+    "hash": "f1f565a84f18792d5ab6cbf04a38d2e38ad05c1e123e08ce403f5187b35453f4",
     "hands": 3,
     "results": [
       "E lesser-sequence self-drawn 4",

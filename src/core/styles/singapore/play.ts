@@ -233,6 +233,8 @@ function settle(draft: Draft, seat: Seat, from: Seat | null, selfDrawn: boolean,
     unit: unitFor(score.tai, capOf(draft as GameState)),
     elements: score.elements.map((element) => ({ ...element })),
     ...(liable === null ? {} : { paidForAllBy: liable }),
+    // The result screen says where the deal goes next (S-121, S-122).
+    ...dealNote(draft, seat === draft.dealer ? draft.dealer : nextSeat(draft.dealer)),
   };
   emit({ type: "WinDeclared", seat, from, selfDrawn, tile: winningTile, patternId: score.handId, tier: null, points: score.tai });
   emit({
@@ -275,6 +277,20 @@ function settle(draft: Draft, seat: Seat, from: Seat | null, selfDrawn: boolean,
   };
 }
 
+/**
+ * What the result screen needs to explain the deal: who dealt, who deals next,
+ * the prevailing wind, and whether this hand closes the round (S-122: the deal
+ * is back with the First Dealer) and so the game (S-123: the North round).
+ */
+function dealNote(draft: Draft, nextDealer: Seat): { dealer: Seat; nextDealer: Seat; round: string; roundEnds: boolean } {
+  return {
+    dealer: draft.dealer,
+    nextDealer,
+    round: draft.prevailingWind,
+    roundEnds: nextDealer !== draft.dealer && nextDealer === (draft.roundDealer ?? "E"),
+  };
+}
+
 export function finishDrawn(draft: Draft, reason: string, emit: Emit): void {
   const kongs = handOf(draft as GameState).kongs;
   draft.phase = "finished";
@@ -298,7 +314,7 @@ export function finishDrawn(draft: Draft, reason: string, emit: Emit): void {
     nextDealer: kongs > 0 ? nextSeat(draft.dealer) : draft.dealer,
     reason,
     // The result screen says why the deal passed, or did not (S-130).
-    details: { drawn: true, kongs, dealer: draft.dealer, nextDealer: kongs > 0 ? nextSeat(draft.dealer) : draft.dealer },
+    details: { drawn: true, kongs, ...dealNote(draft, kongs > 0 ? nextSeat(draft.dealer) : draft.dealer) },
   };
   emit({ type: "DrawnHand", reason, dealer: draft.dealer });
 }

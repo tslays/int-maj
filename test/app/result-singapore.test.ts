@@ -13,7 +13,7 @@ import { createApiContext, routeApi } from "../../src/table/api.ts";
 import { GameStore } from "../../src/table/session.ts";
 import type { LedgerEntry, Seat } from "../../src/table/local.ts";
 
-const { drawnDealerNote, instantLines, payoutLines, singaporeDetails, taiRows, taiTotal } = await import("../../app/src/result-singapore.ts");
+const { drawnDealerNote, instantLines, payoutLines, roundEndNote, singaporeDetails, taiRows, taiTotal, winDealerNote } = await import("../../app/src/result-singapore.ts");
 
 const NAME: Record<Seat, string> = { E: "East", S: "South", W: "West", N: "North" };
 const name = (seat: Seat) => NAME[seat];
@@ -135,5 +135,26 @@ describe("Singapore result", () => {
     assert.equal(drawnDealerNote({ ...base, kongs: 1, nextDealer: "W" }, (seat) => (seat === "W" ? "You" : name(seat))), "A kong was made in this hand, so the deal passes to you (S-130).");
     assert.equal(drawnDealerNote(undefined, name), null);
     assert.equal(drawnDealerNote(details, name), null);
+  });
+
+  it("says where the deal goes after a win (S-121) and when a round ends (S-122, S-123)", () => {
+    const you = (seat: Seat) => (seat === "E" ? "You" : name(seat));
+    assert.equal(
+      winDealerNote({ dealer: "S", nextDealer: "S", round: "E", roundEnds: false }, "S", name),
+      "South won as dealer, so the deal stays with South (S-121).",
+    );
+    assert.equal(
+      winDealerNote({ dealer: "N", nextDealer: "E", round: "E", roundEnds: false }, "E", you),
+      "The dealer did not win, so the deal passes to you: you are East next hand (S-121).",
+    );
+    assert.equal(
+      winDealerNote({ dealer: "S", nextDealer: "W", round: "E", roundEnds: false }, "N", name),
+      "The dealer did not win, so the deal passes to West: West is East next hand (S-121).",
+    );
+    assert.equal(winDealerNote({ drawn: true, dealer: "S", nextDealer: "W" }, "N", name), null);
+    assert.equal(winDealerNote(undefined, "N", name), null);
+    assert.equal(roundEndNote({ roundEnds: false, round: "E" }), null);
+    assert.equal(roundEndNote({ roundEnds: true, round: "E" }), "The East round is over, so the South round begins (S-122).");
+    assert.equal(roundEndNote({ roundEnds: true, round: "N" }), "This was the last hand of the North round, so the game is over (S-123).");
   });
 });
