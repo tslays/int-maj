@@ -91,6 +91,8 @@ export const westernStyle: Style = {
   claimOptions,
   completesAsChow,
   winsOnDiscard,
+  // No Western hand robs a concealed kong (I p. 21: only an added kong is robbed).
+  robsConcealedKong: () => false,
   isWinningHand: (state, seat, winningTile) => handIsComplete(state, seat, winningTile) !== null,
   waitsOf,
 

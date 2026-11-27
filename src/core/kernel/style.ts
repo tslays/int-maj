@@ -134,6 +134,14 @@ export interface Style {
   ): boolean;
   /** True when `seat` may win on another player's `tile` (a discard or a robbed kong). */
   winsOnDiscard(state: GameState, seat: Seat, tile: string): boolean;
+  /**
+   * True when `seat` may rob a concealed kong of `tile` (it wins on it by a hand
+   * the style lets rob one). An added kong is robbed by any `winsOnDiscard`; a
+   * concealed kong opens the same rob window only when some seat says true here,
+   * so a style with no such hand says false (Western). Singapore: a seat that
+   * would complete Thirteen Wonders with the tile (S-042).
+   */
+  robsConcealedKong(state: GameState, seat: Seat, tile: string): boolean;
   /** True when the seat's 14 tiles, `winningTile` drawn last, are a win. */
   isWinningHand(state: GameState, seat: Seat, winningTile: string): boolean;
   /** Every tile that would complete the seat's 13 tiles. */
