@@ -129,7 +129,7 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
   sgresult: async (payload, page) => {
     assert.equal(payload.style, "singapore");
     assert.equal(payload.outcome?.kind, "win");
-    await resultCard(page);
+    await resultCard(page, { chips: true });
     // The tai, line by line, and how it was paid; no Western score sheet.
     assert.ok((await page.locator(".result-tai li").count()) >= 3, "the tai lines");
     assert.match((await page.textContent(".result-tai")) ?? "", /a single share is \d+/, "how it was paid");
@@ -150,6 +150,8 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     // Your draw is made at once; the bonus tile completes a bite, paid by the others at once.
     // The banner says what for, how much and who paid.
     await celebrated(page, /BITE!.*\+\d+.*from /);
+    // The payers' chips fly to the receiver as the banner comes up.
+    assert.ok((await page.locator(".chip-flight .pchip").count()) > 0, "singapore: the bite's payment flies as poker chips");
     const after = await settled(page);
     assert.ok(
       after.view.ledger.some((entry) => entry.during === true && entry.to === after.seat && entry.kind === "singapore:bite"),
@@ -214,9 +216,15 @@ async function buttons(page: Page): Promise<string[]> {
   return page.$$eval("#actions button", (list) => list.map((button) => (button.textContent ?? "").trim()));
 }
 
-async function resultCard(page: Page): Promise<void> {
+async function resultCard(page: Page, { chips = false }: { chips?: boolean } = {}): Promise<void> {
   await page.waitForSelector("#result:not([hidden])", { timeout: READY_MS });
   assert.ok(((await page.textContent("#result")) ?? "").trim().length > 0, "the result card has text");
+  // Singapore pays in poker chips: the settlement is thrown as chips, not sticks. They are skipped silently
+  // under Settings > Table animations > Skip or the device's Reduce motion, so nothing else would notice them go missing.
+  if (chips) {
+    assert.ok((await page.locator(".stick-throw .pchip").count()) > 0, "singapore: the settlement is thrown as poker chips");
+    assert.equal(await page.locator(".stick-throw .stick").count(), 0, "singapore: no Western sticks are thrown");
+  }
   // The counters are thrown over the card; a tap ends the exchange, and every
   // row then shows the total the table sent, the sticks gone.
   await page.click(".result-kicker");
