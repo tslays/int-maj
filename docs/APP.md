@@ -265,7 +265,20 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   Your turn, Calls, Scoring and More, whose More links to the rule sheet,
   `/singapore-rules` on the landing page. It opens for the style on the table,
   or over the start screen the one picked there, and not at all before a style
-  is picked, so no style's rules, the Goulash or fishing, read as everyone's), `tips.ts` (first-game tips: a note at the top of the
+  is picked, so no style's rules, the Goulash or fishing, read as everyone's.
+  Every guide is laid out the same way, by `styles.css` and not by the guide:
+  one text size, cards as wide as their neighbours, one fixed picture-strip
+  height (`--guide-picture-h`), and on a phone on its side one column of
+  identical rows; the guide card pins `text-size-adjust` because iOS Safari
+  enlarges some text in landscape and not the rest. `GUIDES` is keyed by style
+  id, so a new style does not compile until it has a guide, and it never falls
+  back to another style's. A new guide is made from the existing cards and
+  pictures (`tiles`, `act`, `ghost`, `row`, `stack`); a picture too wide for a
+  card is drawn in rows by hand with `stack`, and only a picture that needs the
+  whole row is `wide`. `npm run smoke` (`guideLayout`) opens the guide of every
+  style the start screen offers at four screen sizes and fails on a second text
+  size, unequal cards or picture strips, a picture overflowing its strip,
+  sideways scrolling, or iOS text inflation), `tips.ts` (first-game tips: a note at the top of the
   table the first time each kind of decision comes up, and after the first
   result; at a Singapore table also what a hand needs, the instant payments
   and the end of the wall; each shows once per device, "No more tips" stops them, the guide's
