@@ -51,6 +51,18 @@ export function winsOnDiscard(state: GameState, seat: Seat, tile: string): boole
   return discardWin(state, seat, tile) !== null;
 }
 
+/**
+ * S-042: a concealed kong can be robbed only by a player completing Thirteen
+ * Wonders. The seat must hold the other 13 tiles (no sets out) and the tile must
+ * complete them; a tile it passed up or threw (S-027, S-028) is barred, as for any win.
+ */
+export function robsConcealedKong(state: GameState, seat: Seat, tile: string): boolean {
+  if (barredFor(state, seat).includes(tile)) return false;
+  const player = playerOf(state, seat);
+  if (effectiveCount(player) !== 13) return false;
+  return isThirteenWonders([...player.hand, tile], player.melds);
+}
+
 export function isWinningHand(state: GameState, seat: Seat, winningTile: string): boolean {
   const player = playerOf(state, seat);
   if (effectiveCount(player) !== 14) return false;

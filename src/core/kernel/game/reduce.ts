@@ -89,12 +89,14 @@ function resolveClaims(draft: Draft, events: Event[], emit: Emit): ApplyError | 
         draft,
         kong.seat,
         kong.tile,
-        true,
+        kong.concealed !== true,
         kong.meldIndex,
         events,
         emit,
       );
     }
+    // The robbed kong is never made: the robber takes one of its tiles, and the
+    // konger keeps the rest (the hand ends, and no kong is paid).
     removeKeys(draftPlayer(draft, kong.seat).hand as string[], [kong.tile]);
     const winner = draftPlayer(draft, claims[0]!.seat);
     winner.hand.push(kong.tile);
@@ -345,6 +347,37 @@ function finishKongReplacement(
   return null;
 }
 
+/**
+ * Opens the rob window for a kong of `tile` that `seat` has just declared, when
+ * some other seat may rob it: any seat that wins on the tile for an added kong,
+ * or one the style lets rob a concealed kong (`robsConcealedKong`). The seats
+ * are asked in turn order after the konger. False when no one may rob it.
+ */
+function openRobWindow(draft: Draft, seat: Seat, tile: string, meldIndex: number, concealed: boolean): boolean {
+  const style = styleFor(draft);
+  const pending: Seat[] = [];
+  let candidate = nextSeat(seat);
+  for (let step = 0; step < SEATS.length - 1; step++) {
+    const robs = concealed
+      ? style.robsConcealedKong(draft as GameState, candidate, tile)
+      : style.winsOnDiscard(draft as GameState, candidate, tile);
+    if (robs) pending.push(candidate);
+    candidate = nextSeat(candidate);
+  }
+  if (pending.length === 0) return false;
+  draft.phase = "claim";
+  draft.turn = pending[0]!;
+  draft.claimWindow = {
+    discarder: seat,
+    tile,
+    pending,
+    claims: [],
+    kind: "kong",
+    kong: { seat, tile, meldIndex, ...(concealed ? { concealed: true } : {}) },
+  };
+  return true;
+}
+
 function applyKong(
   draft: Draft,
   seat: Seat,
@@ -366,6 +399,9 @@ function applyKong(
     if (countOf(player.hand, tile) < 4) {
       return { error: `concealed kong needs four copies: ${tile}`, state: draft as GameState };
     }
+    // A concealed kong is robbed only by a hand the style lets rob one
+    // (Singapore: Thirteen Wonders, S-042); Western has none.
+    if (openRobWindow(draft, seat, tile, -1, true)) return null;
     return finishKongReplacement(draft, seat, tile, false, -1, events, emit);
   }
 
@@ -385,27 +421,7 @@ function applyKong(
   // An exposed pung may be robbed by any player who can win on the fourth
   // tile (I p. 21). A concealed pung has no rob window.
   const meld = player.melds[meldIndex]!;
-  if (meld.exposed) {
-    const pending: Seat[] = [];
-    let candidate = nextSeat(seat);
-    for (let step = 0; step < SEATS.length - 1; step++) {
-      if (styleFor(draft).winsOnDiscard(draft as GameState, candidate, tile)) pending.push(candidate);
-      candidate = nextSeat(candidate);
-    }
-    if (pending.length > 0) {
-      draft.phase = "claim";
-      draft.turn = pending[0]!;
-      draft.claimWindow = {
-        discarder: seat,
-        tile,
-        pending,
-        claims: [],
-        kind: "kong",
-        kong: { seat, tile, meldIndex },
-      };
-      return null;
-    }
-  }
+  if (meld.exposed && openRobWindow(draft, seat, tile, meldIndex, false)) return null;
 
   return finishKongReplacement(draft, seat, tile, true, meldIndex, events, emit);
 }

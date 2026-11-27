@@ -15,8 +15,9 @@
  *   - the Heavenly Hand, a win on the dealt tiles (S-090; `play.ts` offers it)
  *   - the last available tile: it can only win, or with the H-8 option be konged
  *     (paid, no replacement; the Style hook `kongWithoutReplacement`, S-131)
- *
- * Not yet modelled: a Thirteen Wonders robbing a concealed kong (S-042).
+ *   - a Thirteen Wonders robbing a concealed kong (the Style hook
+ *     `robsConcealedKong`, S-042): the kong is not paid, and the robbed player pays
+ *     at the self-draw rate (S-102)
  *
  * Not modelled, and not a gap: the hidden eighth flower (S-036). It needs a
  * player to hold a bonus tile, but a bonus tile is always set out at once
@@ -44,6 +45,7 @@ import {
   kongWithoutReplacement,
   onClaimed,
   onPass,
+  robsConcealedKong,
   waitsOf,
   winsOnDiscard,
 } from "./play.ts";
@@ -80,6 +82,7 @@ export const singaporeStyle: Style = {
   claimRank,
   completesAsChow,
   winsOnDiscard,
+  robsConcealedKong,
   isWinningHand,
   waitsOf,
 

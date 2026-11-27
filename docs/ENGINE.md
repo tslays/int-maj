@@ -49,7 +49,7 @@ asks the game's style for everything a rule family decides, through
 |---|---|---|---|
 | Setup | `checkOptions`, `initialState`, `configureGame`, `tileSet`, `resetHand`, `afterDeal`, `beforeNextDeal` | limit, settlement level, Goulash flags; 144 tiles (136 tournament); a drawn hand repeats East once and starts a Goulash | 148 tiles with animals (S-001); house rules H-3-H-9 |
 | Bonus tiles and kongs | `onBonusExposed(…, dealt)`, `onKong(…, kind, from)`, optional `kongWithoutReplacement` | no-ops: paid at the end of the hand; a kong always needs a replacement | instant payments: bites, flower sets, kongs, concealed (dealt) double (S-031-S-041); H-8 kong on the last tile (S-131) |
-| Claims and winning | `claimOptions`, `completesAsChow`, `winsOnDiscard`, `isWinningHand`, `waitsOf` | catalogue hands; chow from the right or to win | missed and sacred discards, Thirteen Wonders priority (S-026-S-028); minimum 1 tai (S-051) |
+| Claims and winning | `claimOptions`, `completesAsChow`, `winsOnDiscard`, `robsConcealedKong`, `isWinningHand`, `waitsOf` | catalogue hands; chow from the right or to win; no hand robs a concealed kong | missed and sacred discards, Thirteen Wonders priority (S-026-S-028); minimum 1 tai (S-051); a Thirteen Wonders robs a concealed kong (S-042) |
 | Settlement and progression | `finishWin`, `finishDrawn` (each sets `result.nextDealer`) | payments, fishing, settlement levels (R94) | tai to payment table, cap 5, shooter rule H-4, paying for all (S-100-S-114); a drawn hand passes the deal only after a kong (S-130) |
 | Extras | `afterDiscard`, `extraActions`, `applyExtra`, `viewExtras` | fishing (announce phase), Goulash (exchange phase), reshuffle, false Mah Jong | none planned |
 
@@ -131,7 +131,17 @@ scenarios ask `styleFor(state).bot`; `npm run bot-duel -- <hands>
 scripts/bot-soak.ts <hands> --style=singapore [--level=...]
 [--options='{...}']` measure it (docs/BALANCE.md, "Singapore bots").
 
-Not yet modelled: a Thirteen Wonders robbing a concealed kong (S-042).
+A Thirteen Wonders can rob a concealed kong (S-042). An added kong opens the
+rob window (`claimWindow.kind === "kong"`) for any seat that wins on the tile;
+a concealed kong opens the same window only for the seats whose
+`robsConcealedKong(state, seat, tile)` is true (the window's `kong.concealed` is
+set, `meldIndex` is -1). Western says false, so its concealed kong never opens
+one. Singapore says true for a seat with no set out that would complete Thirteen
+Wonders with the tile and is not barred from it (S-027, S-028). A robbed kong is
+never made, so `onKong` does not pay it; the win settles as any Thirteen Wonders
+win, at the self-draw rate from every loser, the robbed player included (S-102).
+Robbing the Kong (S-097, 1 tai) is listed with the hand, but the limit already
+is the cap, so it adds nothing.
 The last available tile (S-131) can only win, or with the H-8 option
 (`lastTile: "kong"`, engine only: no Settings toggle) be konged: the optional
 Style hook `kongWithoutReplacement` lets the kernel offer and apply a kong with

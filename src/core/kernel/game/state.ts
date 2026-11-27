@@ -72,11 +72,14 @@ export interface ClaimWindow {
   readonly claims: readonly ClaimRecord[];
   /** A discard window by default; "kong" is a rob-the-kong window. */
   readonly kind?: "discard" | "kong";
-  /** Present on a rob window: the added kong that may be robbed. */
+  /** Present on a rob window: the kong that may be robbed (added to a pung, or concealed). */
   readonly kong?: {
     readonly seat: Seat;
     readonly tile: string;
+    /** The pung the tile is added to; -1 for a concealed kong. */
     readonly meldIndex: number;
+    /** A concealed kong (four in the hand), not an added one. */
+    readonly concealed?: boolean;
   };
 }
 
