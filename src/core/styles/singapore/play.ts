@@ -28,7 +28,7 @@ import type { Event } from "../../kernel/game/events.ts";
 import { capOf, optionsOf } from "./options.ts";
 import { handOf, updateHand } from "./hand-state.ts";
 import { isHeavenly, isThirteenWonders, scoreWin, unitFor, type TaiElement, type TaiScore } from "./tai.ts";
-import { completesDisplay, liableOnDiscard } from "./liability.ts";
+import { completesDisplay, liableOnDiscard, reachesCapOn } from "./liability.ts";
 
 function barredFor(state: GameState, seat: Seat): readonly string[] {
   return handOf(state).barred[seat] ?? [];
@@ -144,10 +144,11 @@ export function claimRank(state: GameState, claim: ClaimRecord, _discarder: Seat
   return isThirteenWonders([...player.hand, tile], player.melds) ? 4 : undefined;
 }
 
-/** S-111: a discard claimed to complete a high-risk display makes its discarder liable for a self-drawn win. */
+/** S-111: a discard claimed to complete a high-risk display, or to take the exposed tai to the cap, makes its discarder liable for a self-drawn win. */
 export function onClaimed(draft: Draft, seat: Seat, claim: ClaimRecord, from: Seat, tile: string): void {
   const before = playerOf(draft as GameState, seat).melds.slice(0, -1);
-  if (claim.kind === "mahjong" || !completesDisplay(draft as GameState, before, tile)) return;
+  if (claim.kind === "mahjong") return;
+  if (!completesDisplay(draft as GameState, before, tile) && !reachesCapOn(draft as GameState, seat, before, tile)) return;
   updateHand(draft, (hand) => ({ liable: { ...hand.liable, [seat]: from } }));
 }
 

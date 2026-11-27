@@ -12,12 +12,12 @@
  *   - the fresh-tile rules (S-113, H-7): with 5 or fewer tiles left, a fresh
  *     discard won on; with 7 or fewer, a fresh discard konged (its kong
  *     payment, and the win on its replacement inside the 5-tile zone)
- * Not modelled: the cases measured in exposed tai (cap - 1, cap - 2).
  * Thirteen Wonders is exempt from the fresh-tile rules (S-112).
  */
 
 import { playerOf, tilesLeft, type GameState, type MeldState, type Seat } from "../../kernel/game/state.ts";
-import { optionsOf } from "./options.ts";
+import { capOf, optionsOf } from "./options.ts";
+import { exposedTai, pongTai } from "./tai.ts";
 
 const DRAGONS = ["dR", "dG", "dW"];
 const WINDS = ["wE", "wS", "wW", "wN"];
@@ -58,6 +58,16 @@ export function completesDisplay(state: Pick<GameState, "styleOptions">, melds: 
   return false;
 }
 
+/**
+ * S-111, the cap - 1 and cap - 2 rows: A's exposed tai (`melds` are A's sets
+ * before the tile) are exactly the cap less what a pong of `tile` is worth, so
+ * taking it reaches the cap.
+ */
+export function reachesCapOn(state: GameState, seat: Seat, melds: readonly MeldState[], tile: string): boolean {
+  const value = pongTai(state, seat, tile);
+  return value > 0 && exposedTai(state, seat, melds) === capOf(state) - value;
+}
+
 /** S-114 (H-7): no copy of `tile` is visible, the copies in `except` aside. */
 export function isFresh(state: GameState, tile: string, exceptMeldOf?: Seat): boolean {
   const options = optionsOf(state);
@@ -76,7 +86,16 @@ export function isFresh(state: GameState, tile: string, exceptMeldOf?: Seat): bo
 
 /** Who pays for all on a win on `from`'s discard, or null. */
 export function liableOnDiscard(state: GameState, winner: Seat, from: Seat, tile: string, thirteenWonders: boolean): Seat | null {
-  if (completesDisplay(state, playerOf(state, winner).melds, tile)) return from;
+  const hand = playerOf(state, winner);
+  if (completesDisplay(state, hand.melds, tile)) return from;
+  // The cap - 1 and cap - 2 rows: A wins with the tile as a set, not as the pair. H-4 leaves only the self-draw.
+  if (
+    optionsOf(state).whoPays !== "shooter" &&
+    hand.hand.filter((key) => key === tile).length >= 3 &&
+    reachesCapOn(state, winner, hand.melds, tile)
+  ) {
+    return from;
+  }
   if (!thirteenWonders && tilesLeft(state) <= FRESH_WIN_ZONE && isFresh(state, tile)) return from;
   return null;
 }

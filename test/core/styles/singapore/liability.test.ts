@@ -87,6 +87,158 @@ describe("Singapore paying for all", () => {
   });
 });
 
+/**
+ * S-111, the cap - 1 and cap - 2 rows. South shows two dragon pongs, the own
+ * flower and an animal: 4 tai exposed, one short of a 5-tai cap. West throws
+ * the prevailing wind (a tile of value), which South takes to reach the cap.
+ */
+describe("Singapore paying for all by exposed tai (S-111)", () => {
+  const shows = {
+    hand: "wE wE wE b2 b3 b4 c5 c5",
+    melds: [
+      { kind: "pung" as const, tiles: "dR dR dR" },
+      { kind: "pung" as const, tiles: "dG dG dG" },
+    ],
+    flowers: "f2",
+    animals: "a1",
+  };
+  const claimed = (hand: string, tile = "wE") => ({
+    hand,
+    melds: [
+      { kind: "pung" as const, tiles: "dR dR dR" },
+      { kind: "pung" as const, tiles: "dG dG dG" },
+      { kind: "pung" as const, tiles: `${tile} ${tile} ${tile}` },
+    ],
+    flowers: "f2",
+    animals: "a1",
+  });
+  const paidFor = (draft: Draft): string | undefined => (draft.result!.details as { paidForAllBy?: string }).paidForAllBy;
+
+  it("cap - 1: a winning discard that takes the exposed tai to the cap pays for all", () => {
+    const draft = draftOf(board({ S: shows }));
+    assert.equal(finishWin(draft, "S", "W", false, "wE", noEmit), null);
+    // 5 tai: unit 16, the whole win 64 from West alone.
+    assert.deepEqual(paid(draft), [["W", "S", 64]]);
+    assert.equal(paidFor(draft), "W");
+  });
+
+  it("cap - 1: the tile only as the pair, or one short of the cap, is paid normally", () => {
+    const pair = draftOf(board({ S: { ...shows, hand: "wE wE b2 b3 b4 c5 c6 c7" } }));
+    finishWin(pair, "S", "W", false, "wE", noEmit);
+    assert.equal(paidFor(pair), undefined);
+    assert.equal(paid(pair).length, 3);
+
+    const short = draftOf(board({ S: { ...shows, animals: undefined } }));
+    finishWin(short, "S", "W", false, "wE", noEmit);
+    assert.equal(paidFor(short), undefined);
+    assert.equal(paid(short).length, 3);
+  });
+
+  it("cap - 1: a tile of no value never makes its discarder liable", () => {
+    const draft = draftOf(board({ S: { ...shows, hand: "wN wN wN b2 b3 b4 c5 c5" } }));
+    finishWin(draft, "S", "W", false, "wN", noEmit);
+    assert.equal(paidFor(draft), undefined);
+  });
+
+  it("cap - 1: a discard claimed to reach the cap pays for a later self-draw", () => {
+    const draft = draftOf(board({ S: claimed("b2 b3 b4 c5 c5") }));
+    onClaimed(draft, "S", { seat: "S", kind: "pung", tiles: ["wE", "wE", "wE"] }, "W", "wE");
+    assert.equal(finishWin(draft, "S", null, true, "c5", noEmit), null);
+    // 5 tai: unit 16, three self-draw shares 96, all from West.
+    assert.deepEqual(paid(draft), [["W", "S", 96]]);
+    assert.equal(paidFor(draft), "W");
+  });
+
+  it("cap - 1: a claimed tile of no value pays nothing extra", () => {
+    const draft = draftOf(board({ S: claimed("b2 b3 b4 c5 c5", "wN") }));
+    onClaimed(draft, "S", { seat: "S", kind: "pung", tiles: ["wN", "wN", "wN"] }, "W", "wN");
+    finishWin(draft, "S", null, true, "c5", noEmit);
+    assert.equal(paid(draft).length, 3);
+    assert.equal(paidFor(draft), undefined);
+  });
+
+  it("cap - 2: the double wind taken with 3 tai exposed pays for all (East: seat and prevailing wind)", () => {
+    const east = {
+      hand: "wE wE wE b2 b3 b4 c5 c5",
+      melds: [
+        { kind: "pung" as const, tiles: "dR dR dR" },
+        { kind: "pung" as const, tiles: "dG dG dG" },
+      ],
+      animals: "a1",
+    };
+    const won = draftOf(board({ E: east }));
+    finishWin(won, "E", "S", false, "wE", noEmit);
+    assert.deepEqual(paid(won), [["S", "E", 64]]);
+    assert.equal(paidFor(won), "S");
+
+    const drawn = draftOf(
+      board({
+        E: {
+          hand: "b2 b3 b4 c5 c5",
+          melds: [...east.melds, { kind: "pung", tiles: "wE wE wE" }],
+          animals: "a1",
+        },
+      }),
+    );
+    onClaimed(drawn, "E", { seat: "E", kind: "pung", tiles: ["wE", "wE", "wE"] }, "S", "wE");
+    finishWin(drawn, "E", null, true, "c5", noEmit);
+    assert.deepEqual(paid(drawn), [["S", "E", 96]]);
+  });
+
+  it("with a 10-tai cap the rows mean 9 and 8 tai exposed, and 4 tai exposed is not enough", () => {
+    const options = { styleOptions: { limit: 10 } };
+    const four = draftOf(board({ S: shows }, options));
+    finishWin(four, "S", "W", false, "wE", noEmit);
+    assert.equal(paidFor(four), undefined);
+
+    // cap - 1 = 9: two dragon pongs (2), four animals and the set of them (5), own flowers f2 and s2 (2).
+    const nine = {
+      hand: "wE wE wE c5 c5",
+      melds: [
+        { kind: "pung" as const, tiles: "dR dR dR" },
+        { kind: "pung" as const, tiles: "dG dG dG" },
+        { kind: "chow" as const, tiles: "b2 b3 b4" },
+      ],
+      flowers: "f2",
+      seasons: "s2",
+      animals: "a1 a2 a3 a4",
+    };
+    const won = draftOf(board({ S: nine }, options));
+    assert.equal(finishWin(won, "S", "W", false, "wE", noEmit), null);
+    // 10 tai: unit 512, the whole win 2048.
+    assert.deepEqual(paid(won), [["W", "S", 2048]]);
+    assert.equal(paidFor(won), "W");
+
+    // cap - 2 = 8: East's own flower f1 in place of the two; the double wind is worth 2.
+    const eight = {
+      hand: "c5 c5",
+      melds: [...nine.melds, { kind: "pung" as const, tiles: "wE wE wE" }],
+      flowers: "f1",
+      animals: "a1 a2 a3 a4",
+    };
+    const drawn = draftOf(board({ E: eight }, options));
+    onClaimed(drawn, "E", { seat: "E", kind: "pung", tiles: ["wE", "wE", "wE"] }, "S", "wE");
+    assert.equal(finishWin(drawn, "E", null, true, "c5", noEmit), null);
+    assert.deepEqual(paid(drawn), [["S", "E", 3072]]);
+    assert.equal(paidFor(drawn), "S");
+  });
+
+  it("under shooter-pays-all (H-4) only a self-draw makes the discarder liable", () => {
+    const options = { styleOptions: { whoPays: "shooter" } };
+    const won = draftOf(board({ S: shows }, options));
+    finishWin(won, "S", "W", false, "wE", noEmit);
+    // The discarder already pays everything, so no liability is recorded.
+    assert.deepEqual(paid(won), [["W", "S", 64]]);
+    assert.equal(paidFor(won), undefined);
+
+    const drawn = draftOf(board({ S: claimed("b2 b3 b4 c5 c5") }, options));
+    onClaimed(drawn, "S", { seat: "S", kind: "pung", tiles: ["wE", "wE", "wE"] }, "W", "wE");
+    finishWin(drawn, "S", null, true, "c5", noEmit);
+    assert.deepEqual(paid(drawn), [["W", "S", 96]]);
+    assert.equal(paidFor(drawn), "W");
+  });
+});
+
 describe("Singapore eight flowers (S-035)", () => {
   it("all eight flowers win at once with the limit", () => {
     const draft = draftOf(board({ E: { flowers: "f1 f2 f3 f4", seasons: "s1 s2 s3 s4" } }));

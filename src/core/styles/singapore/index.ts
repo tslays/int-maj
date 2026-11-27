@@ -9,13 +9,13 @@
  *   - tai, a minimum of 1 (H-1: 2) and a cap of 5 (H-2: 10); payment doubles with each tai
  *     (Part II)
  *
- *   - paying for all (包) on high-risk displays and fresh tiles (S-110-S-114)
+ *   - paying for all (包) on high-risk displays, on a tile that takes the exposed
+ *     tai to the cap, and on fresh tiles (S-110-S-114)
  *   - eight flowers and Robbing the Eighth (S-035)
  *   - the Heavenly Hand, a win on the dealt tiles (S-090; `play.ts` offers it)
  *
- * Not yet modelled: the paying-for-all cases measured in exposed tai, a
- * Thirteen Wonders robbing a concealed kong (S-042), and kongs on the last
- * tile (the H-8 option).
+ * Not yet modelled: a Thirteen Wonders robbing a concealed kong (S-042), and
+ * kongs on the last tile (the H-8 option).
  *
  * Not modelled, and not a gap: the hidden eighth flower (S-036). It needs a
  * player to hold a bonus tile, but a bonus tile is always set out at once
