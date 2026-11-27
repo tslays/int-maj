@@ -1155,6 +1155,110 @@ async function guideText(page: Page): Promise<{ tabs: string[]; text: string }> 
   return { tabs, text };
 }
 
+/**
+ * What the open guide must look like, whatever its style: one text size, every
+ * card as wide as its neighbours (a `.guide-wide` one spans the row), every
+ * picture strip as tall as the others, every title at the same height in its
+ * card, nothing overflowing its picture or the page, and iOS's text inflation
+ * switched off. Returns the problems, empty when the tab is right. It runs in
+ * the page, so it is plain JavaScript.
+ */
+function auditGuideTab(): string[] {
+  const problems: string[] = [];
+  const card = document.querySelector<HTMLElement>(".guide-card")!;
+  const body = document.querySelector<HTMLElement>("#guide-body")!;
+  const near = (a: number, b: number) => Math.abs(a - b) <= 1;
+  const same = (label: string, values: readonly number[]) => {
+    if (values.some((value) => !near(value, values[0]!))) problems.push(`${label} differ: ${[...new Set(values.map(Math.round))].join(", ")}`);
+  };
+
+  const sizes = new Set<string>();
+  for (const node of card.querySelectorAll<HTMLElement>(".guide-tab, #guide-body *")) {
+    // The drawings, and the ▲ ▼ glyphs (icons, not text), keep their own size.
+    if (node.closest("svg, .guide-arrow") !== null) continue;
+    if (![...node.childNodes].some((child) => child.nodeType === 3 && (child.textContent ?? "").trim() !== "")) continue;
+    sizes.add(getComputedStyle(node).fontSize);
+  }
+  if (sizes.size !== 1) problems.push(`more than one text size: ${[...sizes].join(", ")}`);
+
+  const style = getComputedStyle(card) as CSSStyleDeclaration & { textSizeAdjust?: string; webkitTextSizeAdjust?: string };
+  if ((style.textSizeAdjust ?? style.webkitTextSizeAdjust) !== "100%") problems.push("text-size-adjust is not 100%: iOS landscape inflates some of the text");
+
+  const items = [...body.querySelectorAll<HTMLElement>(".guide-card-item")];
+  if (items.length === 0) problems.push("no cards");
+  const plain = items.filter((item) => !item.classList.contains("guide-wide"));
+  same("card widths", plain.map((item) => item.getBoundingClientRect().width));
+  same("picture strip heights", items.map((item) => item.querySelector(".guide-picture")!.getBoundingClientRect().height));
+  same("title heights in their cards", plain.map((item) => item.querySelector("h3")!.getBoundingClientRect().top - item.getBoundingClientRect().top));
+  const grid = body.querySelector<HTMLElement>(".guide-grid")!.getBoundingClientRect();
+  for (const item of items.filter((one) => one.classList.contains("guide-wide"))) {
+    if (!near(item.getBoundingClientRect().width, grid.width)) problems.push(`a wide card (${item.querySelector("h3")!.textContent}) does not span the row`);
+  }
+
+  for (const item of items) {
+    const name = item.querySelector("h3")!.textContent;
+    const strip = item.querySelector<HTMLElement>(".guide-picture")!.getBoundingClientRect();
+    for (const part of item.querySelectorAll<HTMLElement>(".guide-picture *")) {
+      const box = part.getBoundingClientRect();
+      if (box.width === 0 || box.height === 0) continue;
+      if (box.left < strip.left - 1 || box.right > strip.right + 1 || box.top < strip.top - 1 || box.bottom > strip.bottom + 1) {
+        problems.push(`the picture of "${name}" overflows its strip`);
+        break;
+      }
+    }
+    if ((item.querySelector("p")?.textContent ?? "").trim() === "" || (name ?? "").trim() === "") problems.push(`a card has no title or text (${name})`);
+  }
+  if (body.scrollWidth > body.clientWidth + 1) problems.push("the guide scrolls sideways");
+  return problems;
+}
+
+/**
+ * Every style's guide, at a phone upright, a phone on its side (the iPhone
+ * landscape that once showed it with mixed sizes) and a desktop: each tab is
+ * audited (`auditGuideTab`). The styles are the ones the start screen offers,
+ * so a style added later is checked without touching this, and it fails here
+ * if it has no guide.
+ */
+async function guideLayout(browser: Browser, origin: string, shots: string | null): Promise<void> {
+  const errors: string[] = [];
+  const probe = await openPage(browser, errors);
+  await probe.goto(`${origin}/`);
+  await probe.waitForSelector("#start-style-list [data-style]", { state: "visible", timeout: READY_MS });
+  const styles = await probe.$$eval("#start-style-list [data-style]", (cards) => cards.map((card) => (card as HTMLElement).dataset.style ?? ""));
+  await probe.context().close();
+  assert.ok(styles.length >= 2 && styles.every((style) => style !== ""), "guide layout: the start screen offers the styles");
+  const sizes = {
+    "phone upright": { width: 390, height: 780 },
+    "phone on its side": { width: 844, height: 390 },
+    "small phone on its side": { width: 667, height: 375 },
+    desktop: { width: 1280, height: 800 },
+  };
+  for (const style of styles) {
+    for (const [sizeName, viewport] of Object.entries(sizes)) {
+      const page = await openPage(browser, errors, { viewport, hasTouch: true });
+      await page.addInitScript((id) => {
+        localStorage.setItem("int-maj.game-style", id);
+        localStorage.setItem("int-maj.opening", "off");
+      }, style);
+      await page.goto(`${origin}/`);
+      await page.waitForSelector("#start-guide", { state: "visible", timeout: READY_MS });
+      await page.click("#start-guide");
+      await page.waitForSelector("#help-sheet:not([hidden]) .guide-card-item", { timeout: 5000 });
+      const tabs = await page.locator(".guide-tab").count();
+      assert.ok(tabs >= 2, `guide layout: ${style} has a guide with tabs`);
+      for (let tab = 1; tab <= tabs; tab++) {
+        await page.click(`.guide-tab:nth-child(${tab})`);
+        const problems = await page.evaluate(auditGuideTab);
+        assert.deepEqual(problems, [], `guide layout: ${style}, ${sizeName}, tab ${tab}`);
+        if (shots !== null && (tab === 1 || tab === tabs)) await page.screenshot({ path: join(shots, `guide-${style}-${sizeName.replaceAll(" ", "-")}-${tab}.png`) });
+      }
+      await page.context().close();
+    }
+  }
+  assert.deepEqual(errors, [], "guide layout: no errors");
+  console.log(`  ok  the guide of ${styles.join(" and ")}: one text size, equal cards and picture strips, at ${Object.keys(sizes).length} screen sizes`);
+}
+
 async function singaporeGame(browser: Browser, origin: string, shots: string | null): Promise<void> {
   const errors: string[] = [];
   const page = await openPage(browser, errors);
@@ -1496,6 +1600,7 @@ const PARTS = {
     ["Loading", (browser, origin) => loadTiming(browser, origin)],
     ["The opening of a hand", opening],
     ["The first visit on a phone", startScreen],
+    ["The guide of every style", guideLayout],
   ],
 } satisfies Record<string, readonly Step[]>;
 type PartName = keyof typeof PARTS;

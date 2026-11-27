@@ -3206,6 +3206,11 @@ html.booting .rotate {
 .guide-card {
   /* One text size for everything in the guide (tabs, cards, captions, buttons, the table sketch). */
   --guide-text: 13px;
+  /* Every picture strip is this tall (and a card is as wide as its neighbours), so titles line up. */
+  --guide-picture-h: 116px;
+  /* iOS Safari inflates some text in landscape and not the rest; the guide's one size is meant literally. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   width: min(760px, 100%);
   height: min(560px, 100%);
   padding: 0;
@@ -3320,10 +3325,17 @@ html.booting .rotate {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 46px;
+  box-sizing: border-box;
+  min-height: var(--guide-picture-h);
   padding: 4px;
   border-radius: 9px;
   background: radial-gradient(ellipse at 50% 40%, #23695b, #164a40);
+}
+.guide-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
 }
 .guide-tiles,
 .guide-row {
@@ -3421,7 +3433,8 @@ html.booting .rotate {
   font-weight: 800;
 }
 .guide-panel {
-  width: 170px;
+  /* Wide enough that each hand's line stays one line: two hands in two lines each fit the picture strip. */
+  width: min(200px, 100%);
   padding: 6px 9px;
   border-radius: 8px;
   background: var(--panel);
@@ -3438,13 +3451,14 @@ html.booting .rotate {
 .guide-panel-row {
   display: flex;
   flex-direction: column;
-  padding: 3px 0;
+  padding: 2px 0;
 }
 .guide-panel-row + .guide-panel-row {
   border-top: 1px solid rgba(233, 228, 214, 0.1);
 }
 .guide-panel-row small {
   color: var(--muted);
+  font-size: var(--guide-text);
 }
 /* The Singapore tab: the dead wall's two rows of backs, and the rule sheet link. */
 .guide-dead-wall {
@@ -3454,8 +3468,8 @@ html.booting .rotate {
   gap: 1px;
 }
 .guide-dead-wall .chip {
-  width: 16px;
-  height: 22px;
+  width: 20px;
+  height: 28px;
 }
 .guide-link {
   display: inline-block;
@@ -3522,6 +3536,24 @@ html.booting .rotate {
   }
   .guide-body {
     padding: 8px 12px 10px;
+  }
+  /* Three columns of tall cards leave a phone on its side seeing one row: one column of
+     identical cards instead, the picture strip at the left and the words beside it. */
+  .guide-grid {
+    grid-template-columns: 1fr;
+  }
+  .guide-card-item:not(.guide-wide) {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    grid-template-rows: auto 1fr;
+    column-gap: 12px;
+    align-items: start;
+  }
+  .guide-card-item:not(.guide-wide) .guide-picture {
+    grid-row: 1 / span 2;
+  }
+  .guide-card-item:not(.guide-wide) h3 {
+    margin-top: 2px;
   }
 }
 

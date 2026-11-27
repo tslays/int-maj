@@ -29,6 +29,19 @@ describe("start screen: the style comes first", () => {
   it("opens no guide before a style is picked", () => {
     assert.match(guide, /function styleInView\(\): string \| null/);
     assert.match(guide, /return gameStyle\.chosen \? gameStyle\.id : null;/);
-    assert.match(guide, /if \(style === null\) return;\s*build\(style\);/);
+    assert.match(guide, /if \(style === null\) return;\s*const guide = guideTabsFor\(style\);\s*if \(guide === null\) return;\s*build\(style, guide\);/);
+  });
+
+  it("gives every style its own guide and never falls back to another's", () => {
+    assert.match(guide, /const GUIDES: Readonly<Record<GameStyleEntry\["id"\], readonly GuideTab\[\]>>/);
+    assert.match(guide, /Object\.hasOwn\(GUIDES, style\) \? GUIDES\[style as GameStyleEntry\["id"\]\] : null/);
+    assert.doesNotMatch(guide, /\? SINGAPORE_TABS : WESTERN_TABS/);
+  });
+
+  it("keeps the guide's layout rules in the stylesheet: one picture height, no iOS text inflation", () => {
+    const rule = css.slice(css.indexOf(".guide-card {"), css.indexOf("}", css.indexOf(".guide-card {")));
+    assert.match(rule, /--guide-picture-h: \d+px;/);
+    assert.match(rule, /text-size-adjust: 100%;/);
+    assert.match(css, /min-height: var\(--guide-picture-h\);/);
   });
 });

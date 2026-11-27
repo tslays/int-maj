@@ -14,10 +14,22 @@
  * bonus tiles S-030, S-060, S-061; instant payments S-031-S-033, S-040-S-042;
  * missed discards S-027, S-028; paying for all S-110-S-113; the dead wall
  * S-017; the next dealer S-121, S-130.
+ *
+ * Layout: every card is as wide as its neighbours and its picture strip is
+ * one fixed height (`--guide-picture-h`), so the titles line up; a picture
+ * that would not fit a card's width is drawn in rows by hand (`stack`), not
+ * left to wrap. Only a card whose picture needs the whole row (the keyboard
+ * table; a hand of fourteen tiles, which the Western aim shows) is `wide`. On a
+ * phone on its side the cards become one column of identical rows. The guide
+ * card pins `text-size-adjust`, or iOS enlarges some of its text and not the
+ * rest. A guide for a new style needs no layout work of its own: use the
+ * cards, `tiles`, `act`, `ghost`, `row` and `stack`, and `npm run smoke`
+ * (`guideLayout`) fails if a card, a picture or a text size comes out unlike
+ * its neighbours.
  */
 
 import { tipsReset } from "./tips.ts";
-import { gameStyle } from "./game-style.ts";
+import { gameStyle, type GameStyleEntry } from "./game-style.ts";
 import { $, $maybe, faceChip, state } from "./shared.ts";
 import { chanceBadge } from "./hints.ts";
 import { KEY_NOTES, SHORTCUTS } from "./keymap.ts";
@@ -71,6 +83,13 @@ function ghost(label: string, on?: boolean): HTMLElement {
 /** A row of pictures side by side. */
 function row(...items: Node[]): HTMLElement {
   const box = el("div", "guide-row");
+  box.append(...items);
+  return box;
+}
+
+/** Pictures one above the other, each centred: for a picture that must break where we choose, not where it overflows. */
+function stack(...items: Node[]): HTMLElement {
+  const box = el("div", "guide-stack");
   box.append(...items);
   return box;
 }
@@ -500,17 +519,23 @@ const SINGAPORE_TABS: GuideTab[] = [
         title: "The aim",
         text: "Be first to complete four sets and a pair: any mix of suits, as many chows as you like. The hand must be worth at least 1 tai (2 at a stricter table) to win.",
         picture: () =>
-          tiles(
-            [
-              ["c2", "c3", "c4"],
-              ["o6", "o7", "o8"],
-              ["b5", "b5", "b5"],
-              ["dG", "dG", "dG"],
-              ["wS", "wS"],
-            ],
-            ["chow", "chow", "pung", "1 tai", "pair"],
+          stack(
+            tiles(
+              [
+                ["c2", "c3", "c4"],
+                ["o6", "o7", "o8"],
+              ],
+              ["chow", "chow"],
+            ),
+            tiles(
+              [
+                ["b5", "b5", "b5"],
+                ["dG", "dG", "dG"],
+                ["wS", "wS"],
+              ],
+              ["pung", "1 tai", "pair"],
+            ),
           ),
-        wide: true,
       },
       SETS,
       TABLE,
@@ -525,7 +550,6 @@ const SINGAPORE_TABS: GuideTab[] = [
         title: "Who deals next",
         text: "The dealer keeps the deal after winning; any other win moves the deal and the winds to the next seat. A drawn hand is dealt again by the same dealer, unless a kong was made in it: then the deal and the winds move on.",
         picture: () => row(act("Kong", "claim", ["b7"]), el("span", "guide-step", "→ next dealer")),
-        wide: true,
       },
     ],
   },
@@ -567,14 +591,12 @@ const SINGAPORE_TABS: GuideTab[] = [
         title: "Paid at once",
         text: "Paid by each of the other three the moment it happens, win or lose: a bite (Cat and Mouse, Rooster and Centipede, or both your flowers) 2 units; all four animals, or four flowers of one colour, 4. A kong pays 2, a concealed one 4. Half at a half-scale table.",
         picture: () => tiles([["a1", "a2"], ["a3", "a4"], ["f1", "f2", "f3", "f4"]], ["bite", "bite", "set"]),
-        wide: true,
       },
       {
         id: "pay-all",
         title: "Paying for all",
         text: "Throw the tile that completes a dangerous display, such as the third dragon to a player showing two dragon pungs, and if that player wins you pay the whole win. With 5 or fewer tiles left, a tile nobody has seen yet is risky the same way.",
         picture: () => tiles([["dR", "dR", "dR"], ["dG", "dG", "dG"], ["dW"]], ["shown", "shown", "risky"]),
-        wide: true,
       },
       {
         title: "The end of the wall",
@@ -627,9 +649,21 @@ const SINGAPORE_TABS: GuideTab[] = [
   },
 ];
 
-/** The guide's tabs for a style: each style its own guide, never mixed. */
-export function guideTabsFor(style: string): readonly GuideTab[] {
-  return style === "singapore" ? SINGAPORE_TABS : WESTERN_TABS;
+/**
+ * Every style's own guide, never mixed. Keyed by the style's id, so a style
+ * added to `GAME_STYLES` does not compile until its guide is written here: a
+ * new style can never open another style's rules by falling back to them.
+ * A new guide is built from the same cards and pictures (see "Layout" at the
+ * top) and is checked at every screen size by `npm run smoke`.
+ */
+const GUIDES: Readonly<Record<GameStyleEntry["id"], readonly GuideTab[]>> = {
+  western: WESTERN_TABS,
+  singapore: SINGAPORE_TABS,
+};
+
+/** The guide's tabs for a style, or none for a style that has no guide. */
+export function guideTabsFor(style: string): readonly GuideTab[] | null {
+  return Object.hasOwn(GUIDES, style) ? GUIDES[style as GameStyleEntry["id"]] : null;
 }
 
 /* --------------------------------------------------------- the sheet */
@@ -678,11 +712,11 @@ function showTab(index: number): void {
 let keysBound = false;
 
 /** The tab row for a style, built again whenever the style in view changes. */
-function build(style: string): void {
+function build(style: string, guide: readonly GuideTab[]): void {
   const tabs = $("#guide-tabs");
   if (builtFor === style) return;
   builtFor = style;
-  tabsInView = guideTabsFor(style);
+  tabsInView = guide;
   tabs.replaceChildren();
   tabsInView.forEach((tab, index) => {
     const button = el("button", "guide-tab", tab.name);
@@ -723,7 +757,9 @@ function styleInView(): string | null {
 export function openGuide(cardId?: unknown): void {
   const style = styleInView();
   if (style === null) return;
-  build(style);
+  const guide = guideTabsFor(style);
+  if (guide === null) return;
+  build(style, guide);
   const id = typeof cardId === "string" ? cardId : null;
   const at = id === null ? -1 : tabsInView.findIndex((tab) => tab.cards.some((card) => card.id === id));
   showTab(Math.max(0, at));
