@@ -679,16 +679,18 @@ let builtFor: string | null = null;
  * arrow keys would otherwise stay off the edge ("More" in portrait). It is
  * centred as far as the row can scroll. Nothing to do while the sheet is hidden
  * (the row has no width then): `openGuide` calls this again once it shows.
+ * The position is set directly, not animated: iOS Safari drops or cancels a
+ * smooth `scrollTo` that a focus change or a re-layout follows, which is what
+ * a tap on "Next" does.
  */
-function revealTab(index: number, smooth: boolean): void {
+function revealTab(index: number): void {
   const row = $("#guide-tabs");
   const tab = row.children[index] as HTMLElement | undefined;
   if (tab === undefined || row.clientWidth === 0) return;
   const rowBox = row.getBoundingClientRect();
   const box = tab.getBoundingClientRect();
   const left = row.scrollLeft + (box.left - rowBox.left) - (rowBox.width - box.width) / 2;
-  const still = !smooth || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  row.scrollTo({ left: Math.max(0, left), behavior: still ? "auto" : "smooth" });
+  row.scrollLeft = Math.max(0, left);
 }
 
 function showTab(index: number): void {
@@ -698,7 +700,9 @@ function showTab(index: number): void {
     tab.setAttribute("aria-selected", String(i === index));
     (tab as HTMLElement).tabIndex = i === index ? 0 : -1;
   });
-  revealTab(index, true);
+  revealTab(index);
+  // Once the page has settled (the new cards laid out, a tab focused), as the first try can be undone.
+  requestAnimationFrame(() => revealTab(current));
   const body = $("#guide-body");
   body.replaceChildren();
   const tab = tabsInView[index]!;
@@ -783,7 +787,7 @@ export function openGuide(cardId?: unknown): void {
   const at = id === null ? -1 : tabsInView.findIndex((tab) => tab.cards.some((card) => card.id === id));
   showTab(Math.max(0, at));
   $("#help-sheet").hidden = false;
-  revealTab(current, false);
+  revealTab(current);
   $("#help-close").focus();
   if (at >= 0) $maybe(`#guide-${id}`)?.scrollIntoView({ block: "nearest" });
 }
