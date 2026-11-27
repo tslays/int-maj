@@ -48,7 +48,7 @@ asks the game's style for everything a rule family decides, through
 | Hook family | Hooks | Western | Singapore (rules/singapore/RULES.md) |
 |---|---|---|---|
 | Setup | `checkOptions`, `initialState`, `configureGame`, `tileSet`, `resetHand`, `afterDeal`, `beforeNextDeal` | limit, settlement level, Goulash flags; 144 tiles (136 tournament); a drawn hand repeats East once and starts a Goulash | 148 tiles with animals (S-001); house rules H-3-H-9 |
-| Bonus tiles and kongs | `onBonusExposed(…, dealt)`, `onKong(…, kind, from)` | no-ops: paid at the end of the hand | instant payments: bites, flower sets, kongs, concealed (dealt) double (S-031-S-041) |
+| Bonus tiles and kongs | `onBonusExposed(…, dealt)`, `onKong(…, kind, from)`, optional `kongWithoutReplacement` | no-ops: paid at the end of the hand; a kong always needs a replacement | instant payments: bites, flower sets, kongs, concealed (dealt) double (S-031-S-041); H-8 kong on the last tile (S-131) |
 | Claims and winning | `claimOptions`, `completesAsChow`, `winsOnDiscard`, `isWinningHand`, `waitsOf` | catalogue hands; chow from the right or to win | missed and sacred discards, Thirteen Wonders priority (S-026-S-028); minimum 1 tai (S-051) |
 | Settlement and progression | `finishWin`, `finishDrawn` (each sets `result.nextDealer`) | payments, fishing, settlement levels (R94) | tai to payment table, cap 5, shooter rule H-4, paying for all (S-100-S-114); a drawn hand passes the deal only after a kong (S-130) |
 | Extras | `afterDiscard`, `extraActions`, `applyExtra`, `viewExtras` | fishing (announce phase), Goulash (exchange phase), reshuffle, false Mah Jong | none planned |
@@ -131,8 +131,13 @@ scenarios ask `styleFor(state).bot`; `npm run bot-duel -- <hands>
 scripts/bot-soak.ts <hands> --style=singapore [--level=...]
 [--options='{...}']` measure it (docs/BALANCE.md, "Singapore bots").
 
-Not yet modelled: a Thirteen Wonders robbing a concealed kong, and the H-8
-option to kong the last tile. The Heavenly Hand (S-090) is in: the dealer holds 14 tiles and has
+Not yet modelled: a Thirteen Wonders robbing a concealed kong (S-042).
+The last available tile (S-131) can only win, or with the H-8 option
+(`lastTile: "kong"`, engine only: no Settings toggle) be konged: the optional
+Style hook `kongWithoutReplacement` lets the kernel offer and apply a kong with
+nothing left to draw; it is paid by `onKong`, takes no replacement, and the
+hand ends drawn unless a player robs an added kong. Western has no such hook.
+The Heavenly Hand (S-090) is in: the dealer holds 14 tiles and has
 drawn nothing, so the turn engine's self-drawn win (which needs `lastDraw`)
 would never offer it; the Singapore style offers and applies it itself
 (`extraActions` / `applyExtra` in `play.ts`). The hidden eighth flower (S-036)

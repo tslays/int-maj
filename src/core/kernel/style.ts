@@ -99,6 +99,13 @@ export interface Style {
   onBonusExposed(draft: Draft, seat: Seat, tile: string, dealt: boolean, emit: Emit): void;
   /** A kong was made (after the rob window, before its replacement draw). */
   onKong(draft: Draft, seat: Seat, tile: string, kind: KongKind, from: Seat | null, emit: Emit): void;
+  /**
+   * True when `seat` may kong `tile` although no tile is left to replace it
+   * (Singapore's H-8 option, S-131). Such a kong is paid by `onKong` as usual,
+   * takes no replacement, and ends the hand drawn unless a player robs it.
+   * Absent: a kong always needs a replacement tile (Western).
+   */
+  kongWithoutReplacement?(state: GameState, seat: Seat, tile: string): boolean;
 
   /**
    * `seat` claimed `from`'s discard for a set (not a win), after the set is

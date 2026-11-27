@@ -310,6 +310,19 @@ describe("Singapore rooms", () => {
     assert.deepEqual(copy.inspect()!.state.styleOptions, { minTai: 2, limit: 10, scale: "half" });
   });
 
+  it("takes the last-tile house rule (H-8) before the deal and keeps it in a saved room", () => {
+    const room = new Room("SGLT", { style: "singapore" });
+    ok(room.join("Ann", "token-0"));
+    const refused = (settings: object) => (room.configure(settings) as { error?: string }).error ?? "";
+    assert.match(refused({ styleOptions: { lastTile: "discard" } }), /lastTile cannot be discard/);
+    ok(room.configure({ styleOptions: { lastTile: "kong" } }));
+    ok(room.start("sg-last-tile"));
+    assert.deepEqual(room.inspect()!.state.styleOptions, { lastTile: "kong" });
+    assert.deepEqual(room.payloadFor("E").state!.view.styleOptions, { lastTile: "kong" });
+    const copy = ok(Room.restore(JSON.parse(JSON.stringify(room.snapshot()))));
+    assert.deepEqual(copy.inspect()!.state.styleOptions, { lastTile: "kong" });
+  });
+
   it("deals Western without the Singapore rules when the lobby changed its Rules back", () => {
     const room = new Room("SGWB", { style: "singapore" });
     ok(room.join("Ann", "token-0"));
