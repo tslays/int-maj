@@ -2461,6 +2461,23 @@ button.detail-rule {
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
+/* Singapore's cards open nothing: no hover highlight, the whole line shown, names may wrap. */
+.index-card-plain:hover {
+  border-color: rgba(255, 255, 255, 0.09);
+}
+.index-card-plain .index-card-head strong {
+  white-space: normal;
+  text-overflow: clip;
+}
+.index-card-plain .index-text {
+  display: block;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+}
+.index-rule {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
 .index-foot {
   display: flex;
   align-items: center;
@@ -3923,9 +3940,8 @@ button.start-card:active,
 html[data-pick="singapore"] #start-hands {
   display: none;
 }
-/* A Singapore game on the table: the Western panels (docs/APP.md, "Western panels") are not shown. */
+/* A Singapore game on the table: the Western panels (docs/APP.md, "Western panels") are not shown. The index of all hands is: it has its own list (handbook-singapore.ts). */
 html[data-game="singapore"] #hints,
-html[data-game="singapore"] #index-open,
 html[data-game="singapore"] #closest,
 html[data-game="singapore"] #hand-detail,
 html[data-game="singapore"] #goulash,

@@ -255,7 +255,7 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   table during the three exchanges: which exchange, who your tiles go to, how
   many are picked; what a Goulash is lives in the first-game tip), `hints.ts` (closest-hands panel, the hand
   sheet with the book's own sample hand, and the Hints toggle; `hint-style.ts` and `familiar.ts` are its style and memory), `handbook.ts`
-  (the index of all hands), `result.ts` (the result card and the final
+  (the index of all hands; `handbook-singapore.ts` is Singapore's), `result.ts` (the result card and the final
   standings), `menu.ts`
   (the Calls and Sort buttons and closing the help sheet), `guide.ts`
   (Help: a guide in tabs - Basics, Your turn, Calls, Helpers, Singapore, More - of short
@@ -460,6 +460,21 @@ quicker, coarser estimate), the sheet lists the tiles still needed with, under
 each, how many copies you have not seen yet, and **Order** can sort the
 likeliest hands first.
 
+In a Singapore game **All hands** opens the same panel with Singapore's own
+index (`app/src/handbook-singapore.ts`, `GET /api/hands?style=singapore`): every
+element a win can show, one card each, with its name, its value ("2 tai" or
+"Limit"), example tiles, a line in our own words, whether it counts toward the
+minimum or only on top of another tai, and its rule number. The rail filters by
+**Kind of hand** (Bonus tiles, Sets of value, Hands, Limit hands, How you win)
+and **Value** (the Limit chip names the cap in force, 5 or 10); the search matches
+words in a name, its line, its heading, its value and its rule. A card opens
+nothing: there is no hand sheet, no pinning and no chance badge until Singapore
+has Hints. The list is built from `TAI_ELEMENTS`, the elements `scoreWin` can
+emit (`src/core/styles/singapore/tai.ts`), plus `hand-index.ts`, which adds the
+heading, the line and the tiles; `test/core/styles/singapore/hand-index.test.ts`
+reads the scorer's source and fails when an element id it can emit is not in
+the index, or has another name, tai or limit, and it scores every example hand.
+
 The **Fishing** button shows the tiles you wait on. A tile that wins only when
 you draw it yourself (a wait on a self-drawn-only hand such as Buried Treasure,
 whose every tile must come from the wall) is faded, with "self-draw only" after
@@ -543,9 +558,10 @@ only:
 - the house-rule options of the start screen (`options.ts`)
 
 In a Singapore game CSS hides the Hints button, the closest-hands panel and its
-hand sheet, the index button, the Goulash bar, the fishing note and the Rules
-tab (`html[data-game="singapore"]`); while Singapore is picked the start
-screen leaves out All hands (`html[data-pick]`). The table sends
+hand sheet, the Goulash bar and the fishing note (`html[data-game="singapore"]`);
+while Singapore is picked the start screen leaves out All hands
+(`html[data-pick]`). All hands is shown in a Singapore game, with its own list
+(next paragraph). The table sends
 no wait panel, fishing marks or closest hands for it, and the result screen
 shows the hand's tai instead of the Western score sheet (`result-singapore.ts`:
 each tai element with the tile it names, the total and the cap, how the win

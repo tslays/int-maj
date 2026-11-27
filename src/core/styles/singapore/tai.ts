@@ -413,6 +413,66 @@ export function scoreWin(state: GameState, seat: Seat, context: WinContext): Tai
   return best;
 }
 
+/** One kind of element a win can show: what the index of all hands lists (`hand-index.ts`). */
+export interface TaiElementInfo {
+  readonly id: string;
+  /** The name the result screen gives it (a bonus tile or a pong adds the tile's name there). */
+  readonly name: string;
+  /** Tai of the element on its own; a limit hand is `TAI_CAP` (the cap, `capOf`, under H-2). */
+  readonly tai: number;
+  readonly limit?: true;
+  /** Counts only on top of other tai (S-052). */
+  readonly howWon?: true;
+  readonly rule: string;
+}
+
+/**
+ * Every element `scoreWin` can put on a win, in the order of the rules, and
+ * the two limit hands `play.ts` settles itself (S-035). The index of all hands
+ * is built from this list; `test/core/styles/singapore/hand-index.test.ts`
+ * reads the sources above and fails when an element id is emitted that is not
+ * here, or here with another name, tai or limit than the code gives it.
+ */
+export const TAI_ELEMENTS: readonly TaiElementInfo[] = [
+  { id: "animal", name: "Animal", tai: 1, rule: "S-060" },
+  { id: "all-animals", name: "All four animals", tai: 1, rule: "S-060" },
+  { id: "own-flower", name: "Own flower", tai: 1, rule: "S-061" },
+  { id: "flower-set", name: "Set of four red flowers", tai: 1, rule: "S-062" },
+  { id: "season-set", name: "Set of four blue flowers", tai: 1, rule: "S-062" },
+  { id: "dragon-pong", name: "Dragon pong", tai: 1, rule: "S-063" },
+  { id: "seat-wind", name: "Pong of the seat wind", tai: 1, rule: "S-064" },
+  { id: "prevailing-wind", name: "Pong of the prevailing wind", tai: 1, rule: "S-064" },
+  { id: "lesser-sequence", name: "Lesser Sequence Hand", tai: 1, rule: "S-071" },
+  { id: "sequence", name: "Sequence Hand", tai: 4, rule: "S-070" },
+  { id: "triplets", name: "Triplets Hand", tai: 2, rule: "S-072" },
+  { id: "half-flush", name: "Half Flush", tai: 2, rule: "S-073" },
+  { id: "full-flush", name: "Full Flush", tai: 4, rule: "S-074" },
+  { id: "mixed-terminals", name: "Mixed Terminals", tai: 2, rule: "S-077" },
+  { id: "pure-green", name: "Pure Green Suit", tai: 4, rule: "S-084" },
+  { id: "three-lesser-scholars", name: "Three Lesser Scholars", tai: 1, rule: "S-080" },
+  { id: "four-lesser-blessings", name: "Four Lesser Blessings", tai: 2, rule: "S-082" },
+  { id: "full-flush-sequence", name: "Full Flush Sequence Hand", tai: TAI_CAP, limit: true, rule: "S-075" },
+  { id: "full-flush-triplets", name: "Full Flush Triplets Hand", tai: TAI_CAP, limit: true, rule: "S-076" },
+  { id: "pure-terminals", name: "Pure Terminals", tai: TAI_CAP, limit: true, rule: "S-078" },
+  { id: "all-honours", name: "All Honours", tai: TAI_CAP, limit: true, rule: "S-079" },
+  { id: "three-great-scholars", name: "Three Great Scholars", tai: TAI_CAP, limit: true, rule: "S-081" },
+  { id: "four-great-blessings", name: "Four Great Blessings", tai: TAI_CAP, limit: true, rule: "S-083" },
+  { id: "nine-gates", name: "Nine Gates", tai: TAI_CAP, limit: true, rule: "S-085" },
+  { id: "thirteen-wonders", name: "Thirteen Wonders", tai: TAI_CAP, limit: true, rule: "S-086" },
+  { id: "hidden-treasure", name: "Hidden Treasure", tai: TAI_CAP, limit: true, rule: "S-087" },
+  { id: "eighteen-arhats", name: "Eighteen Arhats", tai: TAI_CAP, limit: true, rule: "S-088" },
+  { id: "eight-flowers", name: "Eight Flowers", tai: TAI_CAP, limit: true, rule: "S-035" },
+  { id: "robbing-the-eighth", name: "Robbing the Eighth", tai: TAI_CAP, limit: true, rule: "S-035" },
+  { id: "heavenly", name: "Heavenly Hand", tai: TAI_CAP, limit: true, rule: "S-090" },
+  { id: "earthly", name: "Earthly Hand", tai: TAI_CAP, limit: true, rule: "S-091" },
+  { id: "kong-on-kong", name: "Kong on Kong", tai: TAI_CAP, limit: true, howWon: true, rule: "S-096" },
+  { id: "flower-replacement", name: "Win on a flower replacement", tai: 1, howWon: true, rule: "S-094" },
+  { id: "kong-replacement", name: "Win on a kong replacement", tai: 1, howWon: true, rule: "S-095" },
+  { id: "robbing-kong", name: "Robbing the Kong", tai: 1, howWon: true, rule: "S-097" },
+  { id: "fully-concealed", name: "Fully Concealed Hand", tai: 1, howWon: true, rule: "S-098" },
+  { id: "last-tile", name: "Last available tile", tai: 1, howWon: true, rule: "S-099" },
+];
+
 /** S-101: the value doubles with each tai; one non-discarding loser pays this. */
 export function unitFor(tai: number, cap: number = TAI_CAP): number {
   return 2 ** (Math.max(1, Math.min(cap, tai)) - 1);
