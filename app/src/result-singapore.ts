@@ -10,6 +10,7 @@
  */
 
 import type { LedgerEntry, Seat } from "engine";
+import { handLabel, handNames, type HandNamesId } from "./hand-names.ts";
 
 /** One scoring element as `tai.ts` reports it. */
 export interface TaiElement {
@@ -132,10 +133,10 @@ function tileOf(name: string): string | null {
   return Object.hasOwn(TILE_NAMES, last) ? last : null;
 }
 
-/** An element as the player reads it: tiles by name, not by key. */
-function describe(element: TaiElement): { what: string; tile: string | null } {
+/** An element as the player reads it: tiles by name, not by key, and a hand by the name the player chose. */
+function describe(element: TaiElement, mode: HandNamesId): { what: string; tile: string | null } {
   const tile = tileOf(element.name);
-  if (tile === null) return { what: element.name, tile: null };
+  if (tile === null) return { what: handLabel(element.id, element.name, mode), tile: null };
   const name = TILE_NAMES[tile]!;
   switch (element.id) {
     case "animal":
@@ -150,9 +151,9 @@ function describe(element: TaiElement): { what: string; tile: string | null } {
 }
 
 /** The breakdown rows, in the engine's order: bonus tiles, sets, the hand, then how it was won. */
-export function taiRows(details: SingaporeDetails): TaiRow[] {
+export function taiRows(details: SingaporeDetails, mode: HandNamesId = handNames.id): TaiRow[] {
   return details.elements.map((element) => {
-    const { what, tile } = describe(element);
+    const { what, tile } = describe(element, mode);
     return {
       what,
       value: element.limit === true ? "limit" : `${element.tai} tai`,

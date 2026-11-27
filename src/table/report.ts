@@ -37,6 +37,8 @@ export interface ReportSettings {
   readonly pace: string;
   /** Hint style: likeliest, mixed or discovery. */
   readonly hintStyle: string;
+  /** Hand names (Singapore): english, pinyin or characters. Absent from a report an older page filed. */
+  readonly handNames?: string;
   /** Table animations (dice, dealing, thrown counters) on or skipped. */
   readonly animations: boolean;
   /** Sound on, or muted. */
@@ -211,7 +213,7 @@ function settingsLines(settings: ReportSettings, inForce: HouseRules, state: Gam
     chosen.goulashNoHalfLimit === inForce.goulashNoHalfLimit &&
     chosen.winNeedsFish === inForce.winNeedsFish;
   // Hint style and pins choose among the Western catalogue's hands; Singapore's panel is its scoring targets.
-  const hintStyle = western ? `hint style ${word(settings.hintStyle)}, ` : "";
+  const hintStyle = western ? `hint style ${word(settings.hintStyle)}, ` : settings.handNames === undefined ? "" : `hand names ${word(settings.handNames)}, `;
   return [
     `Settings: bot level ${word(settings.botLevel)}, pace ${word(settings.pace)}, ${hintStyle}animations ${onOff(settings.animations)}, sound ${onOff(settings.sound)}, phone discards ${word(settings.phoneDiscards)}, tile numbers ${onOff(settings.tileNumbers)}, discards ${word(settings.discards)}, hints ${onOff(settings.hints)}, tips ${onOff(settings.tips)}, sort ${onOff(settings.sort)}, calls ${onOff(settings.calls)}, look ${oneLine(settings.look, 120)}`,
     western ? `Pinned hands: ${pinned.length === 0 ? "none" : pinned.join(", ")}` : hintsLine(settings),

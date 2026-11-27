@@ -15,6 +15,7 @@
  * the house rule changed says what the club defaults would give.
  */
 
+import { handNames } from "./hand-names.ts";
 import { payoutLines, taiRows, taiTotal, type SingaporeDetails } from "./result-singapore.ts";
 import { tileWords } from "./hints.ts";
 import { sgRules } from "./sg-rules.ts";
@@ -140,7 +141,7 @@ export function sgContext(question: SgPracticeQuestion): HTMLElement {
     ` · ${WIND_NAME[question.prevailingWind]} round · ${how}`,
   );
   if (question.kind === "pay" && question.score !== null) {
-    facts.append(" · ", el("b", "practice-tai", `${question.score.tai} tai`), ` (${question.score.handName})`);
+    facts.append(" · ", el("b", "practice-tai", `${question.score.tai} tai`), ` (${handOf(question.score)})`);
   }
   box.append(facts);
   const sets = el("div", "practice-sets");
@@ -188,11 +189,16 @@ function noWinLine(question: SgPracticeQuestion): string {
     : "No win: four sets and a pair, but no tai. A hand needs at least 1 tai.";
 }
 
+/** The hand's name as the player chose to read it (Settings, Hand names). */
+function handOf(score: { readonly handId: string; readonly handName: string }): string {
+  return handNames.label(score.handId, score.handName);
+}
+
 /** The line beside the verdict. */
 export function sgVerdictLine(question: SgPracticeQuestion): string {
   const shown = details(question);
-  if (question.kind === "tai") return shown === null ? noWinLine(question) : `${question.score!.handName} · ${taiTotal(shown)}`;
-  if (question.kind === "wait") return `${tileWords(question.correct[0]!)} wins: ${question.score!.handName} · ${question.score!.tai} tai.`;
+  if (question.kind === "tai") return shown === null ? noWinLine(question) : `${handOf(question.score!)} · ${taiTotal(shown)}`;
+  if (question.kind === "wait") return `${tileWords(question.correct[0]!)} wins: ${handOf(question.score!)} · ${question.score!.tai} tai.`;
   return `${question.correct[0]} ${question.pay?.payer === null ? "in all" : "to the winner"}.`;
 }
 

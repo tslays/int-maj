@@ -10,6 +10,7 @@ import { describe, it } from "node:test";
 const { createLevel } = await import("../../app/src/level.ts");
 const { createPace } = await import("../../app/src/pace.ts");
 const { createHintStyle } = await import("../../app/src/hint-style.ts");
+const { createHandNames } = await import("../../app/src/hand-names.ts");
 const { createOpeningPref } = await import("../../app/src/opening.ts");
 const { createPhoneDiscards } = await import("../../app/src/phone-discards.ts");
 const { createTileNumbers } = await import("../../app/src/tile-numbers.ts");
@@ -32,6 +33,7 @@ describe("reset settings", () => {
       { make: createLevel, change: (p: any) => p.set("hard"), read: (p: any) => p.id, fallback: "medium" },
       { make: createPace, change: (p: any) => p.set("faster"), read: (p: any) => p.id, fallback: "normal" },
       { make: createHintStyle, change: (p: any) => p.set("discovery"), read: (p: any) => p.id, fallback: "mixed" },
+      { make: createHandNames, change: (p: any) => p.set("characters"), read: (p: any) => p.id, fallback: "english" },
       { make: createOpeningPref, change: (p: any) => p.set(false), read: (p: any) => p.enabled, fallback: true },
       { make: createPhoneDiscards, change: (p: any) => p.set("zoom"), read: (p: any) => p.id, fallback: "large" },
       { make: createTileNumbers, change: (p: any) => p.set(false), read: (p: any) => p.on, fallback: true },

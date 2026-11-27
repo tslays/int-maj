@@ -41,7 +41,8 @@
   --chance-long-shot: #a8916a;
   --chance-remote: #968a77;
   --chance-trend: rgba(233, 228, 214, 0.6);
-  --font: -apple-system, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+  /* The Chinese faces are for hand names in characters (Settings, Hand names); Latin text never reaches them. */
+  --font: -apple-system, "SF Pro Display", "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
   --safe-l: max(12px, env(safe-area-inset-left));
   --safe-r: max(12px, env(safe-area-inset-right));
   --safe-t: max(8px, env(safe-area-inset-top));
@@ -2457,6 +2458,10 @@ button.detail-rule {
 .index-tiles .chip-white {
   outline-width: 1px;
   outline-offset: -4px;
+}
+.index-english {
+  color: var(--muted);
+  font-size: 12px;
 }
 .index-text {
   display: -webkit-box;

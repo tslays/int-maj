@@ -283,6 +283,16 @@ describe("the player's settings in a report", () => {
     assert.match(text, /^House rules: hand set all, half-limit hands in a Goulash barred, a win needs no announcement$/m);
   });
 
+  it("names the hand-names choice in a Singapore report, in place of the Western hint style", () => {
+    const store = new GameStore();
+    const { session } = store.create("settings-sg", RULES, "singapore");
+    const text = buildReport(session, { ...INFO, settings: { ...SETTINGS, handNames: "characters" } });
+    assert.match(text, /^Settings: bot level \w+, pace \w+, hand names characters, animations /m);
+    assert.doesNotMatch(text, /hint style/);
+    // A report from an older page sends no choice.
+    assert.match(buildReport(session, { ...INFO, settings: SETTINGS }), /^Settings: bot level \w+, pace \w+, animations /m);
+  });
+
   it("says the chosen rules are in force when they are the hand's rules", () => {
     const store = new GameStore();
     const { session } = store.create("settings-2", RULES);

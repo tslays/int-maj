@@ -7,6 +7,7 @@
 import { BUILD } from "./build-info.ts";
 import { closestHandsOn, pinnedHands } from "./hints.ts";
 import { singaporeHintsShown } from "./hints-singapore.ts";
+import { handNames } from "./hand-names.ts";
 import { hintStyle } from "./hint-style.ts";
 import { discardLayout } from "./discard-layout.ts";
 import { phoneDiscards } from "./phone-discards.ts";
@@ -94,6 +95,7 @@ function settingsNow(): ReportSettings {
     botLevel: level.id,
     pace: pace.id,
     hintStyle: hintStyle.id,
+    handNames: handNames.id,
     animations: openingPref.enabled,
     sound: !sound.muted,
     phoneDiscards: phoneDiscards.id,
