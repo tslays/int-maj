@@ -39,6 +39,17 @@ describe("Settings sheet", () => {
     assert.match(section('id="panel-rules"', "</section>"), /id="hand-set-pending"/);
   });
 
+  it("shows no style's house rules until a style is picked", () => {
+    const panel = section('id="panel-rules"', "</section>");
+    assert.match(panel, /<p class="option-note" id="rules-none" hidden>/);
+    assert.ok(panel.indexOf('id="rules-none"') < panel.indexOf('id="rules-singapore"'), "the prompt leads the style groups");
+    // Nothing chosen (`gameStyle.chosen`) is no style: neither group, nor the Western-only Hint style, is shown.
+    assert.match(code, /function rulesStyle\(\): "western" \| "singapore" \| null/);
+    assert.match(code, /!gameStyle\.chosen\) return null/);
+    assert.match(code, /\$\("#rules-western"\)\.hidden = !western/);
+    assert.match(code, /\$\("#hint-style-setting"\)\.hidden = !western/);
+  });
+
   for (const [tab, label] of [
     ["game", "Reset game settings"],
     ["table", "Reset table settings"],

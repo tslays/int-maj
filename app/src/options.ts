@@ -109,10 +109,13 @@ export function houseRules(): HouseRules {
 
 /**
  * Whose house rules the Rules tab shows: the style of the game on the table,
- * or over the start screen (or with no game) the Rules picked there.
+ * or over the start screen the one picked there. Null before a style has been
+ * picked (`gameStyle.id` still reads Western then, only as the table's default):
+ * no style's rules are shown, so none looks chosen.
  */
-function rulesStyle(): "western" | "singapore" {
+function rulesStyle(): "western" | "singapore" | null {
   const onTable = startOpen() ? undefined : state.payload?.style;
+  if (onTable === undefined && !gameStyle.chosen) return null;
   return (onTable ?? gameStyle.id) === "singapore" ? "singapore" : "western";
 }
 
@@ -143,11 +146,15 @@ function showSgRules(): boolean {
 }
 
 function showRules(): void {
-  const singapore = rulesStyle() === "singapore";
+  const style = rulesStyle();
+  const singapore = style === "singapore";
+  const western = style === "western";
+  // Before a style is picked there are no rules to show, only the prompt to pick one.
+  $("#rules-none").hidden = style !== null;
   $("#rules-singapore").hidden = !singapore;
-  $("#rules-western").hidden = singapore;
+  $("#rules-western").hidden = !western;
   // Hint style picks among the Western catalogue's hands: Singapore's hints are its scoring targets.
-  $("#hint-style-setting").hidden = singapore;
+  $("#hint-style-setting").hidden = !western;
   const sgPending = singapore && showSgRules();
   $("#sg-rules-pending").hidden = !sgPending;
   for (const button of document.querySelectorAll<HTMLElement>("#hand-set [data-set]")) {
@@ -172,8 +179,8 @@ function showRules(): void {
     (inForce.handSet !== rules.handSet ||
       inForce.goulashNoHalfLimit !== rules.goulashNoHalfLimit ||
       inForce.winNeedsFish !== rules.winNeedsFish);
-  $("#hand-set-pending").hidden = !pending || singapore;
-  $("#rules-dot").hidden = singapore ? !sgPending : !pending;
+  $("#hand-set-pending").hidden = !pending || !western;
+  $("#rules-dot").hidden = singapore ? !sgPending : !western || !pending;
   $("#goulash-rule").setAttribute("aria-checked", String(rules.goulashNoHalfLimit));
   $("#fish-rule").setAttribute("aria-checked", String(rules.winNeedsFish));
   showResets();
@@ -209,10 +216,12 @@ const TAB_RESETS: Record<string, { label: string; isDefault(): boolean; reset():
   rules: {
     label: "House rules reset",
     isDefault: () =>
-      rulesStyle() === "singapore"
+      rulesStyle() === null ||
+      (rulesStyle() === "singapore"
         ? sgRules.isDefault
-        : (Object.keys(DEFAULT_RULES) as (keyof HouseRules)[]).every((key) => rules[key] === DEFAULT_RULES[key]),
+        : (Object.keys(DEFAULT_RULES) as (keyof HouseRules)[]).every((key) => rules[key] === DEFAULT_RULES[key])),
     reset() {
+      if (rulesStyle() === null) return;
       if (rulesStyle() === "singapore") {
         sgRules.reset();
         return;
