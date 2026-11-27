@@ -3198,6 +3198,8 @@ html.booting .rotate {
 }
 /* The guide (Help): tabs of short cards, each with a picture. */
 .guide-card {
+  /* One text size for everything in the guide (tabs, cards, captions, buttons, the table sketch). */
+  --guide-text: 13px;
   width: min(760px, 100%);
   height: min(560px, 100%);
   padding: 0;
@@ -3233,7 +3235,7 @@ html.booting .rotate {
   background: none;
   color: var(--muted);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--guide-text);
   font-weight: 700;
   cursor: pointer;
 }
@@ -3250,7 +3252,7 @@ html.booting .rotate {
 .guide-intro {
   margin: 0 0 8px !important;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--guide-text);
 }
 /* The guide's With a keyboard card: each key, then what it does. */
 .guide-keys {
@@ -3258,7 +3260,7 @@ html.booting .rotate {
   grid-template-columns: max-content 1fr;
   gap: 5px 14px;
   margin: 0;
-  font-size: 12px;
+  font-size: var(--guide-text);
 }
 .guide-keys dt {
   color: var(--muted);
@@ -3301,11 +3303,11 @@ html.booting .rotate {
 .guide-card-item h3 {
   margin: 6px 0 2px;
   color: var(--gold-1);
-  font-size: 12px;
+  font-size: var(--guide-text);
 }
 .guide-card-item p {
   color: var(--ink);
-  font-size: 12px;
+  font-size: var(--guide-text);
   line-height: 1.35;
 }
 .guide-picture {
@@ -3334,7 +3336,7 @@ html.booting .rotate {
 .guide-group small,
 .guide-throw small {
   color: rgba(233, 228, 214, 0.85);
-  font-size: 10px;
+  font-size: var(--guide-text);
   font-style: italic;
 }
 .guide-faces {
@@ -3360,7 +3362,7 @@ html.booting .rotate {
   animation: none;
   min-height: 28px;
   padding: 0 10px;
-  font-size: 13px;
+  font-size: var(--guide-text);
 }
 .guide-act .chip {
   width: 15px;
@@ -3369,6 +3371,7 @@ html.booting .rotate {
 .guide-ghost {
   display: inline-block;
   min-width: 0;
+  font-size: var(--guide-text);
 }
 .guide-icon svg {
   display: block;
@@ -3377,28 +3380,52 @@ html.booting .rotate {
 }
 .guide-step {
   color: var(--ink);
-  font-size: 12px;
+  font-size: var(--guide-text);
   font-weight: 700;
   font-style: italic;
 }
-.guide-sketch svg {
-  display: block;
+.guide-sketch {
+  position: relative;
   width: 170px;
   max-width: 100%;
+}
+.guide-sketch svg {
+  display: block;
+  width: 100%;
   height: auto;
+}
+/* The sketch's words: text over the drawing, centred on the spot the script gives. */
+.guide-sketch-word {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  color: var(--ink);
+  font-size: var(--guide-text);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.guide-sketch-wind {
+  color: var(--blue-1);
+}
+.guide-sketch-count {
+  font-weight: 800;
+}
+.guide-sketch-you {
+  color: var(--gold-1);
+  font-weight: 800;
 }
 .guide-panel {
   width: 170px;
   padding: 6px 9px;
   border-radius: 8px;
   background: var(--panel);
-  font-size: 11px;
+  font-size: var(--guide-text);
 }
 .guide-panel-head {
   display: block;
   margin-bottom: 2px;
   color: var(--muted);
-  font-size: 9px;
+  font-size: var(--guide-text);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -3427,6 +3454,7 @@ html.booting .rotate {
 .guide-link {
   display: inline-block;
   min-width: 0;
+  font-size: var(--guide-text);
   text-decoration: none;
 }
 .guide-search {
@@ -3434,7 +3462,7 @@ html.booting .rotate {
   border-radius: 999px;
   border: 1px solid rgba(233, 228, 214, 0.25);
   background: var(--panel);
-  font-size: 11px;
+  font-size: var(--guide-text);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -3456,6 +3484,7 @@ html.booting .rotate {
 }
 .guide-tips {
   min-width: 0;
+  font-size: var(--guide-text);
 }
 .guide-tips:disabled {
   opacity: 0.6;
@@ -3468,7 +3497,7 @@ html.booting .rotate {
   background: none;
   color: var(--blue-1);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--guide-text);
   font-weight: 700;
   cursor: pointer;
 }
@@ -3484,7 +3513,6 @@ html.booting .rotate {
   }
   .guide-tab {
     padding: 6px 10px 8px;
-    font-size: 13px;
   }
   .guide-body {
     padding: 8px 12px 10px;
