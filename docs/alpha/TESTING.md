@@ -134,11 +134,15 @@ Thank you for testing!
 <!-- whatsapp-welcome:end -->
 
 <!-- whatsapp-release:start -->
-**sg-alpha.2 is out.** Hints now work in Singapore, All hands lists every tai and limit hand with example tiles, the result screen says where the deal goes next, and there is a Singapore Practice.
+**sg-alpha.2 is out.**
 
-Thank you for your reports: the deal after a win and after a drawn hand is now explained on screen. Already playing? Close the game and open it again at https://int-dev.mah-jong.workers.dev: the label by Settings reads **sg-alpha.2**.
+NEW: Hints now work in Singapore, All hands lists every tai and limit hand with example tiles, the result screen says where the deal goes next, and there is a Singapore Practice.
 
-What to try, and how to report: https://www.mah-jong.workers.dev/alpha
+CHANGED: the deal after a win and after a drawn hand is now explained on screen.
+
+Already playing? Close the game and open it again at https://int-dev.mah-jong.workers.dev. The label by Settings reads **sg-alpha.2**.
+
+What did change exactly, how to install, what to try, and how to report: https://www.mah-jong.workers.dev/alpha
 
 See something wrong? Settings › More › **Report a problem**, straight away.
 <!-- whatsapp-release:end -->
