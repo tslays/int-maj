@@ -673,6 +673,24 @@ let current = 0;
 let tabsInView: readonly GuideTab[] = WESTERN_TABS;
 let builtFor: string | null = null;
 
+/**
+ * Bring the selected tab into view. On a phone the tab row is wider than the
+ * card and scrolls sideways, so a tab reached by a click, by "Next" or by the
+ * arrow keys would otherwise stay off the edge ("More" in portrait). It is
+ * centred as far as the row can scroll. Nothing to do while the sheet is hidden
+ * (the row has no width then): `openGuide` calls this again once it shows.
+ */
+function revealTab(index: number, smooth: boolean): void {
+  const row = $("#guide-tabs");
+  const tab = row.children[index] as HTMLElement | undefined;
+  if (tab === undefined || row.clientWidth === 0) return;
+  const rowBox = row.getBoundingClientRect();
+  const box = tab.getBoundingClientRect();
+  const left = row.scrollLeft + (box.left - rowBox.left) - (rowBox.width - box.width) / 2;
+  const still = !smooth || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  row.scrollTo({ left: Math.max(0, left), behavior: still ? "auto" : "smooth" });
+}
+
 function showTab(index: number): void {
   current = index;
   const tabs = $("#guide-tabs");
@@ -680,6 +698,7 @@ function showTab(index: number): void {
     tab.setAttribute("aria-selected", String(i === index));
     (tab as HTMLElement).tabIndex = i === index ? 0 : -1;
   });
+  revealTab(index, true);
   const body = $("#guide-body");
   body.replaceChildren();
   const tab = tabsInView[index]!;
@@ -764,6 +783,7 @@ export function openGuide(cardId?: unknown): void {
   const at = id === null ? -1 : tabsInView.findIndex((tab) => tab.cards.some((card) => card.id === id));
   showTab(Math.max(0, at));
   $("#help-sheet").hidden = false;
+  revealTab(current, false);
   $("#help-close").focus();
   if (at >= 0) $maybe(`#guide-${id}`)?.scrollIntoView({ block: "nearest" });
 }

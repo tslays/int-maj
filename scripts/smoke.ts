@@ -1219,6 +1219,23 @@ function auditGuideTab(): string[] {
  * so a style added later is checked without touching this, and it fails here
  * if it has no guide.
  */
+/** The selected tab is fully inside the tab row (which scrolls sideways on a phone), once any scrolling has settled. */
+async function assertTabInView(page: Page, message: string): Promise<void> {
+  try {
+    await page.waitForFunction(
+      () => {
+        const row = document.querySelector("#guide-tabs")!.getBoundingClientRect();
+        const box = document.querySelector('#guide-tabs [aria-selected="true"]')!.getBoundingClientRect();
+        return box.left >= row.left - 1 && box.right <= row.right + 1;
+      },
+      null,
+      { timeout: 3000 },
+    );
+  } catch {
+    assert.fail(`${message}: the selected tab is not in view in the tab row`);
+  }
+}
+
 async function guideLayout(browser: Browser, origin: string, shots: string | null): Promise<void> {
   const errors: string[] = [];
   const probe = await openPage(browser, errors);
@@ -1248,10 +1265,21 @@ async function guideLayout(browser: Browser, origin: string, shots: string | nul
       assert.ok(tabs >= 2, `guide layout: ${style} has a guide with tabs`);
       for (let tab = 1; tab <= tabs; tab++) {
         await page.click(`.guide-tab:nth-child(${tab})`);
+        await assertTabInView(page, `guide layout: ${style}, ${sizeName}, tab ${tab}, by tapping it`);
         const problems = await page.evaluate(auditGuideTab);
         assert.deepEqual(problems, [], `guide layout: ${style}, ${sizeName}, tab ${tab}`);
         if (shots !== null && (tab === 1 || tab === tabs)) await page.screenshot({ path: join(shots, `guide-${style}-${sizeName.replaceAll(" ", "-")}-${tab}.png`) });
       }
+      // Walking on with "Next" at the bottom of each page brings every tab into view too, the last ("More") included.
+      await page.click(".guide-tab:nth-child(1)");
+      for (let tab = 2; tab <= tabs; tab++) {
+        await page.click(".guide-next");
+        await assertTabInView(page, `guide layout: ${style}, ${sizeName}, tab ${tab}, by Next`);
+      }
+      // Opened again, the guide starts at the first tab, in view.
+      await page.click("#help-close");
+      await page.click("#start-guide");
+      await assertTabInView(page, `guide layout: ${style}, ${sizeName}, reopened`);
       await page.context().close();
     }
   }
