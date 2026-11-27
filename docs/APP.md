@@ -259,11 +259,13 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   (the index of all hands; `handbook-singapore.ts` is Singapore's), `result.ts` (the result card and the final
   standings), `menu.ts`
   (the Calls and Sort buttons and closing the help sheet), `guide.ts`
-  (Help: a guide in tabs - Basics, Your turn, Calls, Helpers, Singapore, More - of short
-  cards, each with a picture made of tile faces, copies of the game's buttons
-  or a small sketch; it opens at the Singapore tab when Singapore is played or
-  chosen, and that tab links to the rule sheet, `/singapore-rules` on the
-  landing page), `tips.ts` (first-game tips: a note at the top of the
+  (Help: each style has its own guide in tabs of short cards, each with a
+  picture made of tile faces, copies of the game's buttons or a small sketch:
+  Western's Basics, Your turn, Calls, Helpers and More; Singapore's Basics,
+  Your turn, Calls, Scoring and More, whose More links to the rule sheet,
+  `/singapore-rules` on the landing page. It opens for the style on the table,
+  or over the start screen the one picked there, and not at all before a style
+  is picked, so no style's rules, the Goulash or fishing, read as everyone's), `tips.ts` (first-game tips: a note at the top of the
   table the first time each kind of decision comes up, and after the first
   result; at a Singapore table also what a hand needs, the instant payments
   and the end of the wall; each shows once per device, "No more tips" stops them, the guide's
@@ -276,11 +278,13 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   yet) and again from Change style; then the picked style's home, headed by
   its name and colour, with Continue when a
   game of your own is saved (naming its style), Play <style> vs bots or New <style> game (which asks first, naming both styles) with the bot level
-  beside it, Play with friends, Practice, and How to play, All hands and Settings; in a phone's or tablet's browser a "Play full screen" card under the
+  beside it, Play with friends, Practice, and How to play, All hands and Settings
+  (only on the home: the styles step asks one thing, since each style has its
+  own guide and house rules); in a phone's or tablet's browser a "Play full screen" card under the
   choices, with Show me how (the install sheet), stays until the game is
   played from the Home Screen, and on the first visit the install sheet opens
   over it once by itself, with I'll do that later; shown upright on phones too, in one column (the table alone needs
-  landscape); marked How to play on a first visit; a review board or a
+  landscape); How to play marked on a first visit, seen once a style is picked; a review board or a
   `?seed=` link skips it, a room link opens the room sheet over it; the bots
   wait while it is up), `practice.ts` (Practice, from the start screen: Name
   the hand (fourteen tiles, four names), Winning tile (thirteen tiles, four
@@ -754,7 +758,12 @@ beside them.
   next hand" at the top of the Rules tab and an amber light on the tab until then.
   The Rules tab shows one style's house rules (`rulesStyle()` in `options.ts`):
   the style of the game on the table, or over the start screen the style
-  picked there. Singapore's are the minimum tai (H-1: 1 or 2), the tai limit
+  picked there. A line above each setting tab says whose it is
+  (`scopeLine()`): Rules is that style's only ("Only for Western mahjong.
+  Each mahjong has its own house rules."), the others are "The same for every
+  mahjong you play."; neither lists the other styles, so it scales as styles
+  are added, and neither says "style", which the Style tab uses for the look.
+  More has none. Singapore's are the minimum tai (H-1: 1 or 2), the tai limit
   (H-2: 5 or 10) and the instant-payment scale (H-3: standard or half),
   defaults from the club booklet v1.4 (1, 5, standard). They are kept on
   the device (`int-maj:sg-house-rules`, `app/src/sg-rules.ts`) and sent as

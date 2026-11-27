@@ -50,6 +50,16 @@ describe("Settings sheet", () => {
     assert.match(code, /\$\("#hint-style-setting"\)\.hidden = !western/);
   });
 
+  it("says above each setting tab whose settings it holds", () => {
+    const body = section('<div class="options-body">', 'id="panel-game"');
+    assert.match(body, /<p class="options-scope" id="options-scope"><\/p>/);
+    // Neither line lists the other styles, so it scales to any number of them.
+    assert.match(code, /return "The same for every mahjong you play\.";/);
+    assert.match(code, /`Only for \$\{rulesEntry\(style\)\.label\} mahjong\. Each mahjong has its own house rules\.`/);
+    assert.match(code, /if \(name === "more"\) return "";/);
+    assert.match(code, /if \(style === null\) return "";/);
+  });
+
   for (const [tab, label] of [
     ["game", "Reset game settings"],
     ["table", "Reset table settings"],

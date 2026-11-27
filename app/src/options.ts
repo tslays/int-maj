@@ -26,7 +26,7 @@ import { tileNumbers } from "./tile-numbers.ts";
 import { discardLayout } from "./discard-layout.ts";
 import { roundLayersWanted } from "./layout.ts";
 import { level } from "./level.ts";
-import { gameStyle } from "./game-style.ts";
+import { gameStyle, rulesEntry } from "./game-style.ts";
 import { SG_CHOICES, sameSgRules, sgRules, sgRulesOf, type SgRules } from "./sg-rules.ts";
 import { openingPref } from "./opening.ts";
 import { pace } from "./pace.ts";
@@ -183,6 +183,7 @@ function showRules(): void {
   $("#rules-dot").hidden = singapore ? !sgPending : !western || !pending;
   $("#goulash-rule").setAttribute("aria-checked", String(rules.goulashNoHalfLimit));
   $("#fish-rule").setAttribute("aria-checked", String(rules.winNeedsFish));
+  showScope();
   showResets();
 }
 
@@ -251,8 +252,30 @@ function showAll(): void {
   showRules();
 }
 
+/**
+ * Which games the open tab's settings are for, above its panel: Rules is the
+ * picked style's own, the other setting tabs are the same for every style.
+ * Neither names the other styles, so the line stays one line however many
+ * there are, and neither says "style", which the Style tab uses for the look.
+ * More holds no settings, and Rules says nothing before a style is picked.
+ */
+function scopeLine(name: string, style: string | null): string {
+  if (name === "more") return "";
+  if (name !== "rules") return "The same for every mahjong you play.";
+  if (style === null) return "";
+  return `Only for ${rulesEntry(style).label} mahjong. Each mahjong has its own house rules.`;
+}
+
+function showScope(): void {
+  const line = scopeLine(tab, rulesStyle());
+  const scope = $("#options-scope");
+  scope.textContent = line;
+  scope.hidden = line === "";
+}
+
 function showTab(name: string): void {
   tab = name;
+  showScope();
   for (const button of document.querySelectorAll<HTMLElement>("#options-tabs [data-tab]")) {
     const selected = button.dataset.tab === name;
     button.setAttribute("aria-selected", String(selected));

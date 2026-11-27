@@ -1970,6 +1970,12 @@ button.detail-rule {
 .options-panel[hidden] {
   display: none;
 }
+/* Which games the open tab is for (options.ts, scopeLine): every style's, or Rules' one style. */
+.options-scope {
+  margin: 2px 2px 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
 .group-head {
   display: flex;
   align-items: baseline;
@@ -3751,12 +3757,14 @@ button.start-card:active,
 .start-bots {
   flex-wrap: wrap;
 }
-/* The two steps (start-styles.ts): which mahjong, then the picked style's home. */
+/* The two steps (start-styles.ts): which mahjong, then the picked style's home.
+   The styles step asks one thing, so How to play and Settings wait for the pick:
+   each style has its own guide and house rules. */
 #start:not([data-step="styles"]) .start-styles,
 #start:not([data-step="styles"]) .start-lede,
 #start[data-step="styles"] .start-choices,
 #start[data-step="styles"] .start-style,
-#start[data-step="styles"] #start-hands {
+#start[data-step="styles"] .start-links {
   display: none;
 }
 .start-styles {
