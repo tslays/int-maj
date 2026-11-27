@@ -75,33 +75,45 @@ function row(...items: Node[]): HTMLElement {
   return box;
 }
 
-/** The table from above: you at the bottom, the bots round it, the panel in the middle. */
+/**
+ * The table from above: you at the bottom, the bots round it, the panel in the
+ * middle. The shapes are drawn (scaled with the card); the words are real text
+ * laid over them by percentage, so they keep the guide's one text size.
+ */
 function tableSketch(): HTMLElement {
   const box = el("div", "guide-sketch");
   box.innerHTML = `
-    <svg viewBox="0 0 220 120" aria-hidden="true">
-      <rect x="40" y="4" width="140" height="112" rx="10" fill="#1f6b5c" stroke="#0e3f36" stroke-width="2"/>
-      <rect x="92" y="40" width="36" height="36" rx="4" fill="#11191c"/>
-      <text x="110" y="56" fill="#8ccbea" font-size="7" text-anchor="middle" font-weight="700">EAST 1</text>
-      <text x="110" y="68" fill="#e9e4d6" font-size="9" text-anchor="middle" font-weight="800">87</text>
-      <rect x="66" y="12" width="88" height="5" rx="1" fill="#8ccbea"/>
-      <rect x="48" y="28" width="5" height="62" rx="1" fill="#8ccbea"/>
-      <rect x="167" y="28" width="5" height="62" rx="1" fill="#8ccbea"/>
-      <rect x="66" y="96" width="88" height="5" rx="1" fill="#8ccbea"/>
+    <svg viewBox="0 0 220 140" aria-hidden="true">
+      <rect x="40" y="20" width="140" height="112" rx="10" fill="#1f6b5c" stroke="#0e3f36" stroke-width="2"/>
+      <rect x="74" y="56" width="72" height="40" rx="4" fill="#11191c"/>
+      <rect x="66" y="28" width="88" height="5" rx="1" fill="#8ccbea"/>
+      <rect x="48" y="44" width="5" height="62" rx="1" fill="#8ccbea"/>
+      <rect x="167" y="44" width="5" height="62" rx="1" fill="#8ccbea"/>
+      <rect x="66" y="112" width="88" height="5" rx="1" fill="#8ccbea"/>
       <g fill="#f8f6f0">
-        <rect x="58" y="106" width="8" height="12" rx="1.5"/><rect x="68" y="106" width="8" height="12" rx="1.5"/>
-        <rect x="78" y="106" width="8" height="12" rx="1.5"/><rect x="88" y="106" width="8" height="12" rx="1.5"/>
-        <rect x="98" y="106" width="8" height="12" rx="1.5"/><rect x="108" y="106" width="8" height="12" rx="1.5"/>
-        <rect x="118" y="106" width="8" height="12" rx="1.5"/><rect x="128" y="106" width="8" height="12" rx="1.5"/>
-        <rect x="138" y="106" width="8" height="12" rx="1.5"/><rect x="148" y="106" width="8" height="12" rx="1.5"/>
+        <rect x="58" y="122" width="8" height="12" rx="1.5"/><rect x="68" y="122" width="8" height="12" rx="1.5"/>
+        <rect x="78" y="122" width="8" height="12" rx="1.5"/><rect x="88" y="122" width="8" height="12" rx="1.5"/>
+        <rect x="98" y="122" width="8" height="12" rx="1.5"/><rect x="108" y="122" width="8" height="12" rx="1.5"/>
+        <rect x="118" y="122" width="8" height="12" rx="1.5"/><rect x="128" y="122" width="8" height="12" rx="1.5"/>
+        <rect x="138" y="122" width="8" height="12" rx="1.5"/><rect x="148" y="122" width="8" height="12" rx="1.5"/>
       </g>
-      <g font-size="9" font-weight="700" fill="#e9e4d6" text-anchor="middle">
-        <text x="20" y="63">Bot</text><text x="200" y="63">Bot</text>
-      </g>
-      <text x="110" y="30" font-size="8" font-weight="700" fill="#e9e4d6" text-anchor="middle">Bot</text>
-      <text x="200" y="114" font-size="9" font-weight="800" fill="#ffe08a" text-anchor="middle">You</text>
-      <path d="M186 111 L162 111" stroke="#ffe08a" stroke-width="1.5" fill="none"/>
+      <path d="M183 127 L162 127" stroke="#ffe08a" stroke-width="1.5" fill="none"/>
     </svg>`;
+  // Each word's centre in the drawing's own units (220 by 140).
+  const words: readonly [string, number, number, string][] = [
+    ["Bot", 110, 8, ""],
+    ["Bot", 20, 79, ""],
+    ["Bot", 200, 79, ""],
+    ["EAST 1", 110, 68, "guide-sketch-wind"],
+    ["87", 110, 84, "guide-sketch-count"],
+    ["You", 202, 130, "guide-sketch-you"],
+  ];
+  for (const [text, x, y, kind] of words) {
+    const word = el("span", `guide-sketch-word ${kind}`.trim(), text);
+    word.style.left = `${(x / 220) * 100}%`;
+    word.style.top = `${(y / 140) * 100}%`;
+    box.append(word);
+  }
   return box;
 }
 
