@@ -591,22 +591,26 @@ html.pond-zoom .act-claim {
 }
 .result-tiles {
   display: flex;
-  flex-wrap: wrap;
+  /* The winning hand is one row: a hand too wide for the column makes its tiles smaller, not a second row. */
+  flex-wrap: nowrap;
   gap: 8px;
   min-width: 0;
   max-width: 100%;
   margin-bottom: 10px;
 }
-/* A group wraps inside the column when a hand of many tiles (no melds) is too wide for it. */
 .result-group {
   display: inline-flex;
-  flex-wrap: wrap;
-  max-width: 100%;
+  flex: 0 1 auto;
+  min-width: 0;
   gap: 2px;
 }
 .result-tiles .chip {
+  /* 28 x 38 at full size; narrower when the row is squeezed, keeping the tile's proportions. */
+  flex: 0 1 28px;
+  min-width: 0;
   width: 28px;
-  height: 38px;
+  height: auto;
+  aspect-ratio: 28 / 38;
 }
 .result-winning .chip {
   outline: 2px solid var(--gold-1);
