@@ -907,8 +907,9 @@ async function opening(browser: Browser, origin: string, shots: string | null): 
     await page.waitForSelector(".opening", { state: "detached", timeout: 3000 });
     assert.ok(Date.now() - started < 3000, "a tap cuts the opening short");
     // The tap started audio, which fetched and decoded the dice recordings from the built app.
+    // The four dice takes are fetched and decoded one after another after the tap; a busy runner needs the same budget as any other ready wait.
     await page.waitForFunction(() => window.mahjong?.sound.samplesLoaded === 4, null, {
-      timeout: 10_000,
+      timeout: READY_MS,
     });
     const payload = await yourMove(page);
     assert.equal(payload.view.dealer, "S");
