@@ -20,6 +20,7 @@
  */
 
 import { refreshHints } from "./hints.ts";
+import { handNames, HAND_NAME_STYLES } from "./hand-names.ts";
 import { hintStyle, HINT_STYLES } from "./hint-style.ts";
 import { phoneDiscards } from "./phone-discards.ts";
 import { tileNumbers } from "./tile-numbers.ts";
@@ -155,6 +156,8 @@ function showRules(): void {
   $("#rules-western").hidden = !western;
   // Hint style picks among the Western catalogue's hands: Singapore's hints are its scoring targets.
   $("#hint-style-setting").hidden = !western;
+  // Hand names are Singapore's: the Western hands have no Chinese names here.
+  $("#hand-names-setting").hidden = !singapore;
   const sgPending = singapore && showSgRules();
   $("#sg-rules-pending").hidden = !sgPending;
   for (const button of document.querySelectorAll<HTMLElement>("#hand-set [data-set]")) {
@@ -194,11 +197,12 @@ function showRules(): void {
 const TAB_RESETS: Record<string, { label: string; isDefault(): boolean; reset(): void }> = {
   game: {
     label: "Game settings reset",
-    isDefault: () => level.id === "medium" && pace.id === "normal" && hintStyle.id === "mixed" && openingPref.enabled,
+    isDefault: () => level.id === "medium" && pace.id === "normal" && hintStyle.id === "mixed" && handNames.id === "english" && openingPref.enabled,
     reset() {
       level.reset();
       pace.reset();
       hintStyle.reset();
+      handNames.reset();
       openingPref.reset();
       void refreshHints(true);
     },
@@ -246,6 +250,7 @@ function showAll(): void {
   showDiscardLayout();
   showPace();
   showHintStyle();
+  showHandNames();
   showLevel();
   showPickedStyle();
   showOpening();
@@ -324,6 +329,14 @@ function showHintStyle() {
     button.setAttribute("aria-checked", String(button.dataset.hintStyle === hintStyle.id));
   }
   $("#hint-style-note").textContent = HINT_STYLES.find((entry) => entry.id === hintStyle.id)?.about ?? "";
+  showResets();
+}
+
+function showHandNames() {
+  for (const button of document.querySelectorAll<HTMLElement>("#hand-names [data-hand-names]")) {
+    button.setAttribute("aria-checked", String(button.dataset.handNames === handNames.id));
+  }
+  $("#hand-names-note").textContent = HAND_NAME_STYLES.find((entry) => entry.id === handNames.id)?.about ?? "";
   showResets();
 }
 
@@ -489,6 +502,14 @@ export function installOptions({ mainMenu }: { mainMenu: () => void }): void {
     const button = (event.target as Element).closest<HTMLElement>("[data-hint-style]");
     if (button === null || !hintStyle.set(button.dataset.hintStyle ?? "")) return;
     showHintStyle();
+    void refreshHints(true);
+  });
+
+  /* Hand names (Singapore): the hint panel names its hands anew at once; other screens as they are drawn. */
+  $("#hand-names").addEventListener("click", (event) => {
+    const button = (event.target as Element).closest<HTMLElement>("[data-hand-names]");
+    if (button === null || !handNames.set(button.dataset.handNames ?? "")) return;
+    showHandNames();
     void refreshHints(true);
   });
 

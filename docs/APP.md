@@ -319,7 +319,7 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   club rules would give; its own streak, best and missed list; no See this
   hand), `start-note.ts` (the
   Continue card's words, pure for Node tests), `options.ts` (the
-  Settings sheet: four tabs of settings, Game (Bot level, Pace, Hint style, Table animations), Table (Sound, Tile numbers, Phone discards Zoom, Large or Off on phones, Discards Rows or Pile), Style (the look, `style-options.ts`) and Rules (the house rules), each ending in its own reset, and a fifth tab, More,
+  Settings sheet: four tabs of settings, Game (Bot level, Pace, Hint style, Singapore hand names, Table animations), Table (Sound, Tile numbers, Phone discards Zoom, Large or Off on phones, Discards Rows or Pile), Style (the look, `style-options.ts`) and Rules (the house rules), each ending in its own reset, and a fifth tab, More,
   with How to play, Report a problem, Support, Install app, Licence and notices and Reset all settings; Main menu (Room while in a room) sits in the header, and not over the start screen) and `report.ts` (report a problem). Modules that need the loop (`input`,
   `result`, `menu`) get its functions from `main.ts` through an `installX`
   call, so imports never run in a circle.
@@ -500,6 +500,24 @@ All hands**, which opens the index at that entry. It is worked out from your
 own view only (never another seat's concealed tiles), and as in Western it is
 built at your decisions and stays put while the bots play. There are no pins and
 no hint styles (Settings, Game hides Hint style); Hints off hides the panel.
+
+**Singapore hand names.** Settings > Game > Singapore hand names (shown only
+while Singapore is the picked style; `app/src/hand-names.ts`, kept on the
+device, English by default) says how the hands read: *English* (Sequence Hand),
+*Pinyin* (Pínghú) or *Characters* (平胡 pínghú). It is a display preference,
+never part of the game: each player at a table reads the hands their own way,
+and the engine keeps its English names and element ids, so replays and saved
+games are unchanged. The names are those of the club booklet v1.4, section 8
+(`CHINESE_NAMES`, by element id; the two composed flush hands join two of its
+names); the bonus tiles and the wind and dragon pongs have none there and stay
+English (`ENGLISH_ONLY`). The tai lines and title of the result, its payments
+(`winReason` swaps the leading hand name in the engine's words), the Singapore
+hint rows and sheet, Practice and All hands follow it; in the Chinese modes All
+hands keeps the English name under the heading, and its search finds a hand by
+its English name, its pinyin (with or without tone marks) or its characters.
+`--font` lists system Chinese faces after the Latin ones, so no font is bundled.
+`test/app/hand-names.test.ts` fails when a scoring element has neither a Chinese
+name nor a place in `ENGLISH_ONLY`.
 `test/core/styles/singapore/hints.test.ts`, `test/table/api.test.ts` and
 `test/app/sg-hints.test.ts` pin it, and a report says what the panel showed
 (the Hints line, below).
@@ -761,7 +779,7 @@ beside them.
   (their sheets open on top of it), then Reset all settings. The way out sits
   in the header beside the close: Main menu at your own table, Room in an
   online one, nothing over the start screen. There is no footer. Reset all settings asks first, then puts every
-  stored preference (level, pace, hint style, animations, sound, tile numbers, large discards, discard layout,
+  stored preference (level, pace, hint style, Singapore hand names, animations, sound, tile numbers, large discards, discard layout,
   Sort, the look) and the house rules back to their defaults. New game is on the start screen, which asks
   "Start over?" when a game is in progress. It reopens on the last
   tab used while the page is open, and keeps one height so a tab never jumps. The Bot level is a device preference too (`int-maj.level`, `app/src/level.ts`, Medium by default): it is sent as `level` with every `/api/step`, so it takes effect with the bots' next move; the decision is recorded as a step, so undo, Play again and a saved game never depend on it. Pace is a device preference (`int-maj.pace`, `app/src/pace.ts`): `pace.scale(ms)` multiplies every bot beat, call-out hold, tile animation and animation-timed sound delay (Normal 1, Slower 1.5, Faster 0.6); ambient and camera animations stay fixed, and the engine never sees it. A house rule is a preference kept on the device
@@ -880,7 +898,7 @@ beside them.
   House rules: hand set <set>, half-limit hands in a Goulash <barred|allowed>, a win <needs the fish shown|needs no announcement>
   Decisions: <all steps> (yours: <human steps>)
   Integrity: dealt on build <id> (<this build|an earlier build>) | unknown, hands restarted after an update <n>, undos <n>, retries <n>
-  Settings: bot level <easy|medium|hard>, pace <slower|normal|faster>, hint style <likeliest|mixed|discovery>, animations <on|off>, sound <on|off>, large discards <on|off>, tile numbers <on|off>, discards <rows|pile>, hints <on|off>, tips <on|off>, sort <on|off>, look <theme | felt <id>, backs <id>, fronts <id>, room <id>, buttons <id>>
+  Settings: bot level <easy|medium|hard>, pace <slower|normal|faster>, hint style <likeliest|mixed|discovery> (Western) or hand names <english|pinyin|characters> (Singapore), animations <on|off>, sound <on|off>, large discards <on|off>, tile numbers <on|off>, discards <rows|pile>, hints <on|off>, tips <on|off>, sort <on|off>, look <theme | felt <id>, backs <id>, fronts <id>, room <id>, buttons <id>>
   Pinned hands: <none | the pinned hands, at most three>      (Western; Singapore prints the Hints line below instead)
   Hints: <off | on, showing nothing | on, showing <target> (<n> tai, <n> away), ...>      (Singapore)
   Rules chosen: hand set <set>, half-limit hands in a Goulash <barred|allowed>, a win <needs the fish shown|needs no announcement> (<in force in this hand|change starts next hand>)

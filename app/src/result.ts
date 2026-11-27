@@ -4,6 +4,7 @@
 
 import { PAYMENT_NOTES, breakdownRows } from "./breakdown.ts";
 import { familiar } from "./familiar.ts";
+import { handNames, winReason } from "./hand-names.ts";
 import { houseRules } from "./options.ts";
 import { bookPages } from "./pages.ts";
 import { askInstallAgain } from "./install.ts";
@@ -95,7 +96,9 @@ function renderOutcome(outcome: OutcomePayload): void {
       } · Hand ${onTable().view.handNumber}`
     : `Hand ${onTable().view.handNumber} · drawn`;
   const title = document.createElement("h2");
-  title.textContent = win ? (outcome.patternName ?? "Mah Jong") : "Drawn hand";
+  // Singapore: the hand by the name the player chose (Settings, Hand names).
+  const handTitle = outcome.patternName ?? "Mah Jong";
+  title.textContent = win ? (onTable().style === "singapore" ? handNames.label(outcome.patternId, handTitle) : handTitle) : "Drawn hand";
   main.append(head, title);
 
   if (win && outcome.patternDescription) {
@@ -250,8 +253,16 @@ function renderOutcome(outcome: OutcomePayload): void {
     if (during !== null) main.append(during);
   }
 
+  // Singapore's payments name the hand in English ("Sequence Hand, 4 tai"); show the chosen name instead.
+  const settled =
+    onTable().style === "singapore"
+      ? {
+          ...outcome,
+          ledger: outcome.ledger.map((entry) => ({ ...entry, reason: winReason(entry.reason, outcome.patternId, outcome.patternName, handNames.id) })),
+        }
+      : outcome;
   const account = explainSettlement({
-    outcome,
+    outcome: settled,
     you: onTable().seat,
     dealer: onTable().view.dealer,
     name: seatName,

@@ -12,6 +12,7 @@
 
 import type { HintTarget, StyleHintsAnswer } from "engine";
 import { chanceBadge, chanceMark } from "./chance-ring.ts";
+import { handNames } from "./hand-names.ts";
 import { factChip, withLeft } from "./hint-tiles.ts";
 import { awayWords, chanceNote, needNote, rowLabel, targetNote, taiWords, trendOf } from "./sg-hints.ts";
 import { $, onTable, request, state } from "./shared.ts";
@@ -48,7 +49,13 @@ export function hideSingaporeHints(): void {
   shown = [];
 }
 
-function row(target: HintTarget): HTMLLIElement {
+/** A target under the name the player chose (Settings, Hand names); the engine's English name stays for hands the booklet gives no name. */
+function named(target: HintTarget): HintTarget {
+  return { ...target, name: handNames.label(target.entry ?? target.id, target.name) };
+}
+
+function row(raw: HintTarget): HTMLLIElement {
+  const target = named(raw);
   const key = `${state.payload?.game}|${target.id}`;
   shownChance.set(key, target.chance);
   const trend = trendOf(target.chance, previousChance.get(key));
@@ -128,7 +135,8 @@ export async function refreshSingaporeHints(on: boolean, force: boolean): Promis
   }
 }
 
-function openSheet(target: HintTarget): void {
+function openSheet(raw: HintTarget): void {
+  const target = named(raw);
   const sheet = $("#hand-detail");
   const card = document.createElement("div");
   card.className = "detail-card hand-card";

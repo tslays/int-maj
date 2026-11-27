@@ -12,6 +12,7 @@
  */
 
 import type { SingaporeHandIndexPayload } from "engine";
+import { handLabel, handNames } from "./hand-names.ts";
 import { sgRulesOf } from "./sg-rules.ts";
 import { $, faceChip, request, state } from "./shared.ts";
 
@@ -25,10 +26,15 @@ const filter: Filter = { ...FILTER_START };
 
 let catalogue: { groups: readonly Group[]; hands: Searchable[] } | null = null;
 const cards = new Map<string, HTMLElement>();
+// Cards are kept once built; a new choice of names builds them again.
+handNames.onChange(() => {
+  cards.clear();
+  renderList();
+});
 
-/** Lower case, plain dashes: "full flush" finds Full Flush, "1-9" finds 1-9. */
+/** Lower case, plain dashes, no accents: "full flush" finds Full Flush, "1-9" finds 1-9, "pinghu" finds pínghú. */
 function plain(text: string): string {
-  return text.toLowerCase().replace(/[‘’']/g, "").replace(/[–—]/g, "-");
+  return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[‘’']/g, "").replace(/[–—]/g, "-");
 }
 
 /** The cap this table plays with (5, or 10 under the house rule); 5 before a game is dealt. */
@@ -64,7 +70,8 @@ function card(hand: Hand): HTMLElement {
   const head = document.createElement("span");
   head.className = "index-card-head";
   const name = document.createElement("strong");
-  name.textContent = hand.name;
+  const shown = handNames.label(hand.id, hand.name);
+  name.textContent = shown;
   const value = document.createElement("span");
   value.className = "index-value";
   value.textContent = valueOf(hand);
@@ -88,7 +95,15 @@ function card(hand: Hand): HTMLElement {
   rule.textContent = hand.rule;
   foot.append(counts, rule);
 
-  item.append(head, tiles, text, foot);
+  // In pinyin or characters the English name stays under the heading, so the hand can still be matched with the rules.
+  if (shown !== hand.name) {
+    const english = document.createElement("span");
+    english.className = "index-english";
+    english.textContent = hand.name;
+    item.append(head, english, tiles, text, foot);
+  } else {
+    item.append(head, tiles, text, foot);
+  }
   cards.set(hand.id, item);
   return item;
 }
@@ -186,7 +201,8 @@ async function load(): Promise<void> {
     groups: answer.groups,
     hands: answer.hands.map((hand) => ({
       ...hand,
-      search: plain([hand.name, hand.text, names.get(hand.group) ?? "", hand.limit === true ? "limit" : `${hand.tai} tai`, hand.rule].join(" ")),
+      // Whatever the name shown, a hand is found by its English name, its pinyin and its characters.
+      search: plain([hand.name, handLabel(hand.id, hand.name, "characters"), handLabel(hand.id, hand.name, "pinyin"), hand.text, names.get(hand.group) ?? "", hand.limit === true ? "limit" : `${hand.tai} tai`, hand.rule].join(" ")),
     })),
   };
   cards.clear();
