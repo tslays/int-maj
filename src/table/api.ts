@@ -15,6 +15,7 @@
  *   GET  /api/hand?pattern=   one catalogue hand's conditions (concealed or open)
  *   GET  /api/house-rules     the hand sets on offer and the hands each leaves out
  *   GET  /api/hands?set=      the hands in play (set: all, companion, companion-pictured, rare) with the book's headings, for the index
+ *   GET  /api/hands?style=singapore  Singapore's index: every element a win can show, with its tai, a line and example tiles
  *   GET  /api/scenario?state= a fixed review board (turn, claim, win, ...)
  *   POST /api/new             deal a game from `{ seed, houseRules, style, styleOptions }`;
  *                             `style` is optional (Western when absent);
@@ -39,6 +40,7 @@
 import "../core/styles/index.ts";
 import { handDetail, handIndex, HINT_STYLES, type HintStyle } from "../core/styles/western/game/closest.ts";
 import { HAND_SET_EXCLUDED, HAND_SETS } from "../core/styles/western/patterns/table.ts";
+import { singaporeHandIndex } from "../core/styles/singapore/hand-index.ts";
 import { isPracticeKind, practiceQuestion, PRACTICE_KINDS } from "./practice.ts";
 import { isSgPracticeKind, sgPracticeQuestion, SG_PRACTICE_KINDS, type SgPracticeRules } from "./practice-singapore.ts";
 import { describeForSeat } from "../core/kernel/game/describe.ts";
@@ -228,6 +230,9 @@ function routeGet(context: ApiContext, request: ApiRequest): ApiResponse | null 
     return ok(houseRulesPayload(), request.query.has("pretty"));
   }
   if (request.path === "/api/hands") {
+    const style = request.query.get("style") ?? "western";
+    if (style !== "western" && style !== "singapore") return fail(400, "style must be western or singapore");
+    if (style === "singapore") return ok(singaporeHandIndex(), request.query.has("pretty"));
     const set = request.query.get("set") ?? "all";
     if (!isHandSet(set)) return fail(400, `set must be one of ${HAND_SETS.join(", ")}`);
     return ok(handIndex(HAND_SET_EXCLUDED[set]), request.query.has("pretty"));

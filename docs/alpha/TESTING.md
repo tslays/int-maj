@@ -104,8 +104,8 @@ These are known and on the list; no need to report them.
   by how many tai a player has exposed are not in yet.
 - A Thirteen Wonders that robs a concealed kong is not in yet.
 - A kong on the very last tile of the wall is not offered yet.
-- The Hints button and the index of all hands are for Western games only;
-  they are hidden in a Singapore game.
+- The Hints button is for Western games only; it is hidden in a Singapore
+  game. (**All hands** is there: it lists every tai and limit hand.)
 
 ## Questions {#faq}
 

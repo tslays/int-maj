@@ -1225,10 +1225,35 @@ async function singaporeGame(browser: Browser, origin: string, shots: string | n
   assert.equal(await page.evaluate(() => document.documentElement.dataset.game), "singapore");
   assert.equal(await page.textContent("#style-chip"), "Singapore", "singapore: the table names its style");
   assert.equal(await page.locator("#style-chip").isVisible(), true, "singapore: the style chip is in view");
-  for (const id of ["#hints", "#index-open", "#closest", "#goulash"]) {
+  // Hints stay Western for now; the index of all hands is shown (its own Singapore list).
+  for (const id of ["#hints", "#closest", "#goulash"]) {
     assert.equal(await page.locator(id).isVisible(), false, `singapore: ${id} is not shown`);
   }
+  assert.equal(await page.locator("#index-open").isVisible(), true, "singapore: the index of all hands is offered");
   await assertDrawn(page, "singapore-table", shots);
+  // The index of all hands: Singapore's own list, every tai element with its tiles, filters and search; nothing opens from a card.
+  await page.click("#index-open");
+  await page.waitForSelector("#hand-index:not([hidden]) .index-card", { timeout: READY_MS });
+  assert.ok((await page.locator(".index-card").count()) >= 30, "singapore index: every element is listed");
+  assert.equal(await page.locator('.index-card[data-pattern="sequence"] .index-value').textContent(), "4 tai", "singapore index: a hand's tai");
+  assert.equal(await page.locator('.index-card[data-pattern="thirteen-wonders"] .index-value').textContent(), "Limit", "singapore index: a limit hand says Limit");
+  assert.ok((await page.locator('.index-card[data-pattern="sequence"] .index-tiles .chip').count()) >= 14, "singapore index: example tiles");
+  assert.equal(await page.locator(".index-card.is-pinned, .index-away, .index-pin").count(), 0, "singapore index: no pins or chances without Hints");
+  assert.equal(await page.locator("#index-filters section").count(), 2, "singapore index: Kind and Value filters");
+  const everything = await page.locator(".index-card").count();
+  await page.fill("#index-search", "dragon");
+  const dragons = await page.locator(".index-card").count();
+  assert.ok(dragons > 0 && dragons < everything, "singapore index: the search narrows the list");
+  await page.fill("#index-search", "");
+  await page.click('#index-filters button:has-text("Limit hands")');
+  assert.ok((await page.locator(".index-card").count()) < everything, "singapore index: a heading narrows the list");
+  await page.click("#index-filters .index-reset");
+  assert.equal(await page.locator(".index-card").count(), everything, "singapore index: reset shows every hand again");
+  await page.click('.index-card[data-pattern="sequence"]');
+  assert.equal(await page.locator("#hand-detail").isVisible(), false, "singapore index: a card opens no hand sheet");
+  if (shots !== null) await page.screenshot({ path: join(shots, "index-singapore.png") });
+  await page.click("#index-close");
+  await page.waitForSelector("#hand-index", { state: "hidden", timeout: 5000 });
   // The guide at a Singapore table is the Singapore guide alone, with who deals next after a kong.
   await page.click("#options");
   await page.click("#tab-more");

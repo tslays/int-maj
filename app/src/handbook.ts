@@ -14,6 +14,7 @@ import { bookPages } from "./pages.ts";
 import { barredInGoulash, exposedBarred } from "./goulash-bar.ts";
 import type { ClosestHand, ClosestPayload, HandDetail, HandGroup, HandIndexPayload, Tier } from "engine";
 import { $, companionRules, faceChip, handSetInForce, request, state } from "./shared.ts";
+import { searchSingapore, showSingaporeIndex, warmSingaporeIndex } from "./handbook-singapore.ts";
 
 /** A hand of the index, with the words a search looks through. */
 type IndexHand = HandDetail & { search: string };
@@ -352,9 +353,18 @@ async function loadCatalogue(): Promise<void> {
   renderList();
 }
 
+/** A Singapore game on the table has its own index (`handbook-singapore.ts`); every other game has this one. */
+function singaporeTable(): boolean {
+  return document.documentElement.dataset.game === "singapore";
+}
+
 /** Build the index while the panel is still hidden, so the first tap on "All hands" has nothing left to do. */
 export function warmIndex(): void {
   if (state.api === null) return;
+  if (singaporeTable()) {
+    warmSingaporeIndex();
+    return;
+  }
   void loadCatalogue().catch(() => {});
 }
 
@@ -371,11 +381,18 @@ async function refreshProgress(): Promise<void> {
 
 export async function openIndex(): Promise<void> {
   if (state.api === null) return;
+  if (singaporeTable()) {
+    // No Hints in Singapore yet: no chances, no pins, no hand sheet.
+    if (await showSingaporeIndex()) $("#hand-index").hidden = false;
+    return;
+  }
   try {
     await loadCatalogue();
   } catch {
     return;
   }
+  $<HTMLInputElement>("#index-search").placeholder = "Search: dragon, 1-9, pairs, limit\u2026";
+  $<HTMLInputElement>("#index-search").value = filter.text;
   if (progress.size === 0) filter.sort = "book";
   renderFilters();
   renderList();
@@ -397,7 +414,12 @@ $("#hand-index").addEventListener("click", (event) => {
   if (event.target === event.currentTarget) closeIndex();
 });
 $("#index-search").addEventListener("input", (event) => {
-  filter.text = (event.target as HTMLInputElement).value;
+  const text = (event.target as HTMLInputElement).value;
+  if (singaporeTable()) {
+    searchSingapore(text);
+    return;
+  }
+  filter.text = text;
   renderList();
 });
 // Escape closes the hand sheet first (hints.js), the index only when no sheet is open.

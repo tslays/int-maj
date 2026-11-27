@@ -42,7 +42,7 @@ interface ApiError {
   readonly error: string;
 }
 
-const TILE_KEY = /^(?:[bco][1-9]|w[ESWN]|d[RGW]|f[1-4]|s[1-4])$/;
+const TILE_KEY = /^(?:[bco][1-9]|w[ESWN]|d[RGW]|f[1-4]|s[1-4]|a[1-4])$/;
 
 let store: GameStore;
 let context: ApiContext;
@@ -728,6 +728,23 @@ describe("the hand index under a hand set", () => {
     assert.ok(ids(rare).length < ids(pictured).length);
 
     assert.equal(call<ApiError>("GET", "/api/hands?set=most").status, 400);
+  });
+
+  it("gives Singapore its own index, and refuses another style", () => {
+    const answer = call<{
+      style: string;
+      groups: { id: string }[];
+      hands: { id: string; group: string; tai: number; example: string[] }[];
+    }>("GET", "/api/hands?style=singapore");
+    assert.equal(answer.status, 200);
+    assert.equal(answer.body.style, "singapore");
+    assert.ok(answer.body.hands.length > 30);
+    // Every hand is filed under a heading that is offered, and shows real tiles.
+    const headings = new Set(answer.body.groups.map((group) => group.id));
+    assert.ok(answer.body.hands.every((hand) => headings.has(hand.group)));
+    assert.ok(answer.body.hands.every((hand) => hand.example.length > 0 && hand.example.every((key) => TILE_KEY.test(key))));
+    assert.deepEqual(call("GET", "/api/hands?style=western").body, call("GET", "/api/hands").body);
+    assert.equal(call<ApiError>("GET", "/api/hands?style=hongkong").status, 400);
   });
 });
 

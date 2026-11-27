@@ -9,6 +9,7 @@ import type { StatePayload } from "./session.ts";
 import type { practiceQuestion } from "./practice.ts";
 import type { closestForView, houseRulesPayload } from "./session.ts";
 import type { handIndex } from "../core/styles/western/game/closest.ts";
+import type { singaporeHandIndex } from "../core/styles/singapore/hand-index.ts";
 
 export type { Seat } from "../core/kernel/game/state.ts";
 export type { LedgerEntry, MeldState, Phase, HandResult } from "../core/kernel/game/state.ts";
@@ -72,6 +73,7 @@ export interface StepDone {
 
 export type ClosestPayload = ReturnType<typeof closestForView>;
 export type HandIndexPayload = ReturnType<typeof handIndex>;
+export type SingaporeHandIndexPayload = ReturnType<typeof singaporeHandIndex>;
 export type HouseRulesPayload = ReturnType<typeof houseRulesPayload>;
 export type PracticePayload = ReturnType<typeof practiceQuestion>;
 
