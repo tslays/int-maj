@@ -168,6 +168,20 @@ const TABLE = {
       state.fishing.length >= 1,
   },
 
+  special: {
+    title: "A Western special hand won: a half-limit hand",
+    // You win on a discard with Triple Knitting, a printed half-limit hand.
+    seed: "special-5",
+    at: (_view, state) => state.result !== null && state.result.kind === "win" && state.result.winner === "E",
+  },
+
+  limit: {
+    title: "A Western limit hand won",
+    // You win on a discard with Three Philosophers, a printed limit hand.
+    seed: "special-8",
+    at: (_view, state) => state.result !== null && state.result.kind === "win" && state.result.winner === "E",
+  },
+
   claims: {
     title: "Melds, a kong and bonus tiles on the table",
     seed: "claims-v13-150",

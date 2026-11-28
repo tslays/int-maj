@@ -124,6 +124,14 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
   result: async (payload, page) => {
     assert.equal(payload.outcome?.kind, "win");
     await resultCard(page);
+    // Western: points as the big figure; the itemised ground score behind "Score sheet", which takes the summary's place.
+    assert.equal((await page.textContent(".result-unit"))?.trim(), "points", "the figure is in points");
+    assert.equal(await page.locator(".result-sheet").isVisible(), false, "the score sheet starts closed");
+    await page.click(".result-sheet-open");
+    assert.match((await page.textContent(".result-sheet")) ?? "", /Ground score = \d+/, "the ground score, item by item");
+    assert.equal(await page.locator(".result-glance").isVisible(), false, "the sheet takes the summary's place");
+    await page.click(".result-sheet-open");
+    assert.equal(await page.locator(".result-glance").isVisible(), true, "and gives it back");
     // "Play this hand again" deals the same hand from the start.
     const hand = payload.view.handNumber;
     await page.click(".result-again");
@@ -133,14 +141,25 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     assert.equal(again.outcome, null, "the hand is open again");
     assert.ok(again.legalActions.length > 0, "your first discard is up");
   },
+  special: async (payload, page) => {
+    assert.equal(payload.outcome?.tier, "half");
+    await specialCard(page, /half limit/i);
+  },
+  limit: async (payload, page) => {
+    assert.equal(payload.outcome?.tier, "limit");
+    await specialCard(page, /limit/i);
+  },
   sgresult: async (payload, page) => {
     assert.equal(payload.style, "singapore");
     assert.equal(payload.outcome?.kind, "win");
     await resultCard(page, { chips: true });
-    // The tai, line by line, and how it was paid; no Western score sheet.
-    assert.ok((await page.locator(".result-tai li").count()) >= 3, "the tai lines");
-    assert.match((await page.textContent(".result-tai")) ?? "", /a single share is \d+/, "how it was paid");
-    assert.equal(await page.locator(".result-score-open").count(), 0, "no ground score and doubles");
+    // The tai as the big figure, each element a chip, how it was paid over the seats; the full
+    // payout sentences behind the sheet button; no Western score sheet.
+    assert.equal((await page.textContent(".result-unit"))?.trim(), "tai", "the figure is in tai");
+    assert.ok((await page.locator(".result-facts li").count()) >= 3, "the tai elements");
+    assert.match((await page.textContent(".result-payline")) ?? "", /pays \d+/, "how it was paid, in short");
+    assert.match((await page.textContent(".result-sheet")) ?? "", /a single share is \d+/, "how it was paid, in full");
+    assert.doesNotMatch((await page.textContent("#result")) ?? "", /Ground score|Score sheet/, "no ground score and doubles");
   },
   sgkong: async (payload, page) => {
     assert.equal(payload.style, "singapore");
@@ -243,6 +262,14 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
 async function buttons(page: Page): Promise<string[]> {
   await page.waitForSelector("#actions button", { timeout: READY_MS });
   return page.$$eval("#actions button", (list) => list.map((button) => (button.textContent ?? "").trim()));
+}
+
+/** A Western special hand: its tier and points at a glance, the hand in the book's words behind the sheet button. */
+async function specialCard(page: Page, tier: RegExp): Promise<void> {
+  await resultCard(page);
+  assert.equal((await page.textContent(".result-unit"))?.trim(), "points", "the figure is in points");
+  assert.match((await page.textContent(".result-glance")) ?? "", tier, "the tier at a glance");
+  assert.ok(((await page.textContent(".result-sheet")) ?? "").trim().length > 0, "the hand in the book's words");
 }
 
 async function resultCard(page: Page, { chips = false }: { chips?: boolean } = {}): Promise<void> {

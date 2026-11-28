@@ -263,7 +263,7 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   sheet with the book's own sample hand, and the Hints toggle; `hint-style.ts` and `familiar.ts` are its style and memory;
   `hints-singapore.ts` is Singapore's panel and sheet, `sg-hints.ts` its words, `chance-ring.ts` and `hint-tiles.ts` the pieces both share), `handbook.ts`
   (the index of all hands; `handbook-singapore.ts` is Singapore's), `result.ts` (the result card and the final
-  standings), `menu.ts`
+  standings; one frame for every style, filled by the style's face, see below), `menu.ts`
   (the Calls and Sort buttons and closing the help sheet), `guide.ts`
   (Help: each style has its own guide in tabs of short cards, each with a
   picture made of tile faces, copies of the game's buttons or a small sketch:
@@ -358,6 +358,22 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   round chips that spin flat and land with a clay `chip` click. Its instant
   payments already flew during the hand, so the result card throws only the
   settlement and the rows start with what was paid during the hand.
+- The result card is one frame for every style, filled by that style's face
+  (`app/src/result-face.ts`: `westernFace`; `singaporeFace` in
+  `result-singapore.ts`; pure, tested in `test/app/result-face.test.ts`). At a
+  glance it shows only what a player of that style reads first: the hand's
+  name and tiles (the winning tile raised and ringed in gold), one big figure
+  (Western: the hand's points, with ground score × doubles under it;
+  Singapore: the tai, with the size of a share), chips for where the figure
+  came from (Western: the doubles; Singapore: every tai element with its
+  tile), a short line over the seats on how it was paid, and small badges
+  (Singapore: who deals next, a new round). After a drawn Singapore hand a
+  highlighted line says why the deal moves or stays (a kong was made or not,
+  S-130). Everything else (the itemised sheet, the book's wording of the
+  hand and its pages, rule numbers, rounding, payments during the hand) is
+  behind one button (Score sheet; Tai and payments), and the sheet takes the
+  summary's place, so the card keeps its size (owner, 2026-11-28: the old card
+  was busy, tiny text and hidden menus). A new style adds its own face.
 - `app/src/settlement.ts` words the result card's account of the points from
   the ledger (every entry is tagged with its kind in `src/core/kernel/game/state.ts`).
   The card shows only the result: each seat's change in green or red and its
@@ -615,7 +631,7 @@ Two URL options help when testing:
 
 | URL | Opens |
 | --- | --- |
-| `/?state=turn\|claim\|wait\|fishing\|announce\|selfdraw\|ron\|win\|drawn\|result\|goulash\|claims\|sgresult\|sgkong\|sgbite\|sgready\|sgthrow` | one fixed review board, replayed from a seed (`claims` opens on the claims sheet) |
+| `/?state=turn\|claim\|wait\|fishing\|announce\|selfdraw\|ron\|win\|special\|limit\|drawn\|result\|goulash\|claims\|sgresult\|sgkong\|sgbite\|sgready\|sgthrow` | one fixed review board, replayed from a seed (`claims` opens on the claims sheet) |
 | `/?phone` | the table inside an iPhone-landscape frame, on any screen |
 | `/?install=ios\|android\|ios-webview\|android-webview` | that install guide on the turn-your-phone screen, on any phone held upright |
 
@@ -655,10 +671,13 @@ with its own list (the paragraph after Singapore Hints below), and so are the Hi
 the panel and the hint sheet, with Singapore's own content. The table sends
 no Western wait checker or fishing marks for it (the waits panel is every
 style's), and the result screen
-shows the hand's tai instead of the Western score sheet (`result-singapore.ts`:
-each tai element with the tile it names, the total and the cap, how the win
-was paid, who paid for all, and the bites, sets and kongs paid during the hand,
-which stand in a drawn hand too; review board `/?state=sgresult`). During the hand each instant payment is
+shows the hand's tai instead of the Western points (`singaporeFace` in
+`result-singapore.ts`: the tai and a share at a glance, each tai element as a
+chip with the tile it names, how the win was paid and who deals next; the
+cap, who paid for all, the full payout sentences with their rules and the
+bites, sets and kongs paid during the hand behind "Tai and payments"; those
+payments stand in a drawn hand too and show at a glance there; review board
+`/?state=sgresult`). During the hand each instant payment is
 celebrated, because instant payments are what make the style (owner,
 2026-11-25): `instant-notice.ts` reads the ledger entries an answer added
 (one notice per event; a seat that has already paid towards one starts the

@@ -2,7 +2,6 @@
  * The result card after a hand and the final standings after the last one.
  */
 
-import { PAYMENT_NOTES, breakdownRows } from "./breakdown.ts";
 import { familiar } from "./familiar.ts";
 import { handNames, winReason } from "./hand-names.ts";
 import { houseRules } from "./options.ts";
@@ -11,8 +10,9 @@ import { askInstallAgain } from "./install.ts";
 import { playExchange } from "./exchange.ts";
 import { openingPref } from "./opening.ts";
 import { pace } from "./pace.ts";
-import { explainSettlement, paidSummary } from "./settlement.ts";
-import { drawnDealerNote, instantLines, payoutLines, roundEndNote, singaporeDetails, taiRows, taiTotal, winDealerNote } from "./result-singapore.ts";
+import { explainSettlement } from "./settlement.ts";
+import { singaporeFace } from "./result-singapore.ts";
+import { westernFace, type FaceSheet, type ResultFace } from "./result-face.ts";
 import { sound } from "./sound.ts";
 import { statsHand } from "./stats.ts";
 import { counterSet, countersFor, isChips, payable, stickColor } from "./sticks.ts";
@@ -22,7 +22,6 @@ import { tileOrder } from "./tiles.ts";
 import { askNextHand, isOnline } from "./online.ts";
 import type { OutcomePayload, Seat, Wind } from "engine";
 import type { ScoreRow } from "./exchange.ts";
-import type { BreakdownRow } from "./breakdown.ts";
 import { $, type ApplyAnswer, board, companionRules, faceChip, onTable, request, scores, seatName, state, storage, toast, WIND_NAME } from "./shared.ts";
 
 /** What the result card asks of the table (`main.ts`). */
@@ -88,171 +87,74 @@ function renderOutcome(outcome: OutcomePayload): void {
   // A hand the player built is a hand they know: the panel leans away from it.
   if (win && outcome.winner === onTable().seat && onTable().style === "western") familiar.recordBuilt(outcome.patternId);
 
+  // Who won and how, in one quiet line over the hand's name.
   const head = document.createElement("p");
   head.className = "result-kicker";
   head.textContent = win
-    ? `${seatName(outcome.winner!)} ${outcome.winner === onTable().seat ? "win" : "wins"} · ${
+    ? `Hand ${onTable().view.handNumber} · ${seatName(outcome.winner!)} ${outcome.winner === onTable().seat ? "win" : "wins"} · ${
         outcome.selfDrawn ? "self-drawn" : `on ${discardFrom(outcome.from!, onTable().seat, seatName)}`
-      } · Hand ${onTable().view.handNumber}`
+      }`
     : `Hand ${onTable().view.handNumber} · drawn`;
   const title = document.createElement("h2");
   // Singapore: the hand by the name the player chose (Settings, Hand names).
   const handTitle = outcome.patternName ?? "Mah Jong";
   title.textContent = win ? (onTable().style === "singapore" ? handNames.label(outcome.patternId, handTitle) : handTitle) : "Drawn hand";
   main.append(head, title);
-
-  if (win && outcome.patternDescription) {
-    const description = document.createElement("p");
-    description.className = "result-description";
-    description.textContent = outcome.patternDescription;
-    const cited = bookPages(outcome.patternPages, companionRules());
-    if (cited !== "") {
-      const pages = document.createElement("span");
-      pages.className = "result-pages";
-      pages.textContent = ` ${cited}`;
-      description.append(pages);
-    }
-    main.append(description);
-  } else if (!win) {
+  if (!win) {
     const reason = document.createElement("p");
-    reason.className = "result-description";
-    reason.textContent = outcome.reason;
+    reason.className = "result-reason";
+    reason.textContent = outcome.reason.charAt(0).toUpperCase() + outcome.reason.slice(1);
     main.append(reason);
-    const singapore = onTable().style === "singapore";
-    for (const text of singapore ? [drawnDealerNote(outcome.details, seatName), roundEndNote(outcome.details)] : []) {
-      if (text === null) continue;
-      const note = document.createElement("p");
-      note.className = "result-description";
-      note.textContent = text;
-      main.append(note);
-    }
   }
+  if (win) main.append(winningTiles(outcome));
 
-  if (win) {
-    const tiles = document.createElement("div");
-    tiles.className = "result-tiles";
-    if (outcome.hand !== null) {
-      // The winning combination's own groups when it has them, so a mixed chow
-      // stays together; otherwise one sorted row.
-      const groups = outcome.arrangement ?? [[...outcome.hand].sort((a, b) => tileOrder(a) - tileOrder(b))];
-      for (const keys of groups) {
-        const concealed = document.createElement("span");
-        concealed.className = "result-group";
-        for (const key of keys) concealed.append(faceChip(key));
-        tiles.append(concealed);
-      }
-    }
-    for (const meld of outcome.melds ?? []) {
-      const group = document.createElement("span");
-      group.className = "result-group";
-      for (const key of meld.tiles) group.append(faceChip(key));
-      tiles.append(group);
-    }
-    if (outcome.hand === null && outcome.winningTile) {
-      const group = document.createElement("span");
-      group.className = "result-group result-winning";
-      group.append(faceChip(outcome.winningTile));
-      tiles.append(group);
-    }
-    main.append(tiles);
-
-    const sums = document.createElement("dl");
-    sums.className = "result-sums";
-    const line = (label: string, value: string) => {
-      const term = document.createElement("dt");
-      term.textContent = label;
-      const detail = document.createElement("dd");
-      detail.textContent = value;
-      sums.append(term, detail);
-      return detail;
-    };
-    let scoreDetail: HTMLElement | null = null;
-    const power = (n: number) => String(n).replace(/\d/g, (digit) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[Number(digit)]!);
-    if (outcome.ground !== null) {
-      const raw = outcome.raw ?? outcome.ground;
-      scoreDetail = line(
-        "Score",
-        outcome.doubles
-          ? `${outcome.ground} × 2${power(outcome.doubles)} = ${raw.toLocaleString("en")}`
-          : String(outcome.ground),
+  // The style's own face: its big figure, where it came from, and the full sheet behind one button.
+  const face = faceOf(outcome);
+  if (face.callout !== null) {
+    const callout = document.createElement("p");
+    callout.className = "result-callout";
+    callout.textContent = face.callout;
+    main.append(callout);
+  }
+  const glance = document.createElement("div");
+  glance.className = "result-glance";
+  if (face.figure !== null || face.chips.length > 0) glance.append(faceRow(face));
+  if (face.about !== null) {
+    const about = document.createElement("p");
+    about.className = "result-about";
+    about.textContent = face.about;
+    glance.append(about);
+  }
+  if (face.badges.length > 0) {
+    const badges = document.createElement("p");
+    badges.className = "result-badges";
+    for (const text of face.badges) badges.append(Object.assign(document.createElement("span"), { textContent: text }));
+    glance.append(badges);
+  }
+  main.append(glance);
+  if (face.sheet !== null) {
+    const sheet = sheetOf(face.sheet);
+    sheet.hidden = true;
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "result-sheet-open";
+    open.setAttribute("aria-expanded", "false");
+    const label = () => {
+      open.replaceChildren(
+        Object.assign(document.createElement("span"), { textContent: sheet.hidden ? face.sheet!.title : "Back to summary" }),
+        Object.assign(document.createElement("span"), { className: "result-chevron", textContent: sheet.hidden ? "›" : "‹" }),
       );
-    }
-    if (outcome.tier && outcome.tier !== "calculate") line("Hand", `${outcome.tier} limit`);
-    const tai = onTable().style === "singapore" ? singaporeDetails(outcome.details) : null;
-    if (tai !== null) {
-      line("Tai", taiTotal(tai));
-    } else if (outcome.points !== null && onTable().style !== "western") {
-      line("Tai", String(outcome.points));
-    } else if (outcome.points !== null) {
-      const capped = outcome.raw !== null && outcome.raw > outcome.points;
-      const each = paidSummary({ outcome, dealer: onTable().view.dealer, name: seatName });
-      line("Paid", `${each ?? outcome.points.toLocaleString("en")}${capped ? ` (limit ${outcome.limit.toLocaleString("en")})` : ""}`);
-    }
-    main.append(sums);
-    if (tai !== null) main.append(singaporeSheet(outcome, tai));
-    const sheet = outcome.ground !== null ? breakdownRows(outcome.items, { cite: !companionRules() }) : null;
-    if (sheet !== null) {
-      const details = document.createElement("details");
-      details.className = "result-breakdown";
-      const summary = document.createElement("summary");
-      summary.textContent = "Ground score and doubles";
-      details.append(summary);
-      const part = (heading: string, rows: readonly BreakdownRow[], total: string) => {
-        if (rows.length === 0) return;
-        const head = document.createElement("h4");
-        head.textContent = `${heading}${total}`;
-        const list = document.createElement("ul");
-        for (const entry of rows) {
-          const item = document.createElement("li");
-          const what = document.createElement("span");
-          what.textContent = entry.what;
-          const value = document.createElement("b");
-          value.textContent = entry.value;
-          item.append(what, value);
-          if (entry.cite) {
-            const cite = document.createElement("i");
-            cite.textContent = entry.cite;
-            item.append(cite);
-          }
-          list.append(item);
-        }
-        details.append(head, list);
-      };
-      part("Ground score", sheet.ground, ` = ${outcome.ground}`);
-      part("Doubles", sheet.doubles, ` = ${outcome.doubles}`);
-      const notes = document.createElement("div");
-      notes.className = "result-notes";
-      for (const text of PAYMENT_NOTES) {
-        const note = document.createElement("p");
-        note.textContent = text;
-        notes.append(note);
-      }
-      details.append(notes);
-      main.append(details);
-      // The Score figure opens the breakdown: the question "how is that found?" arises right there.
-      if (scoreDetail !== null) {
-        const open = document.createElement("button");
-        open.type = "button";
-        open.className = "result-score-open";
-        open.setAttribute("aria-expanded", "false");
-        open.textContent = scoreDetail.textContent;
-        open.append(Object.assign(document.createElement("span"), { className: "result-chevron", textContent: "›" }));
-        open.addEventListener("click", () => {
-          details.open = !details.open;
-          if (details.open) details.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
-        });
-        details.addEventListener("toggle", () => open.setAttribute("aria-expanded", String(details.open)));
-        scoreDetail.replaceChildren(open);
-      }
-    }
+    };
+    label();
+    // The sheet takes the summary's place, so the card keeps its size.
+    open.addEventListener("click", () => {
+      sheet.hidden = !sheet.hidden;
+      glance.hidden = !sheet.hidden;
+      open.setAttribute("aria-expanded", String(!sheet.hidden));
+      label();
+    });
+    main.append(open, sheet);
   }
-
-  // Singapore: the bites, sets and kongs paid during the hand stand, won or drawn.
-  if (onTable().style === "singapore") {
-    const during = instantSheet(outcome);
-    if (during !== null) main.append(during);
-  }
-
   // Singapore's payments name the hand in English ("Sequence Hand, 4 tai"); show the chosen name instead.
   const settled =
     onTable().style === "singapore"
@@ -270,6 +172,12 @@ function renderOutcome(outcome: OutcomePayload): void {
     cite: !companionRules(),
     style: onTable().style,
   });
+  if (face.payLine !== null) {
+    const pay = document.createElement("p");
+    pay.className = "result-payline";
+    pay.textContent = face.payLine;
+    side.append(pay);
+  }
   const table = document.createElement("div");
   table.className = "result-scores";
   const totals = scores();
@@ -399,86 +307,124 @@ function renderOutcome(outcome: OutcomePayload): void {
   });
 }
 
+/** The style's face of this result (`result-face.ts`, `result-singapore.ts`). */
+function faceOf(outcome: OutcomePayload): ResultFace {
+  const input = {
+    outcome,
+    dealer: onTable().view.dealer,
+    name: seatName,
+    cite: !companionRules(),
+    pages: bookPages(outcome.patternPages, companionRules()),
+  };
+  return onTable().style === "singapore" ? singaporeFace(input) : westernFace(input);
+}
+
 /**
- * A Singapore win's tai, element by element (with the tile it names), the
- * total and the cap, then how it was paid: open, as the list is short.
+ * The winning hand in one row, in the winning combination's own groups when
+ * it has them (a mixed chow stays together), its melds after; the winning
+ * tile is marked.
  */
-function singaporeSheet(outcome: OutcomePayload, tai: NonNullable<ReturnType<typeof singaporeDetails>>): HTMLElement {
-  const details = document.createElement("details");
-  details.className = "result-breakdown result-tai";
-  details.open = true;
-  const summary = document.createElement("summary");
-  summary.textContent = "Tai and payment";
-  details.append(summary);
-  const list = document.createElement("ul");
-  for (const row of taiRows(tai)) {
-    const item = document.createElement("li");
-    if (row.howWon) item.className = "result-howwon";
-    const what = document.createElement("span");
-    if (row.tile !== null) what.append(faceChip(row.tile));
-    what.append(row.what);
-    const value = document.createElement("b");
-    value.textContent = row.value;
-    item.append(what, value);
-    list.append(item);
-  }
-  details.append(list);
-  const notes = document.createElement("div");
-  notes.className = "result-notes";
-  if (outcome.winner !== null) {
-    for (const text of payoutLines({
-      details: tai,
-      ledger: outcome.ledger,
-      winner: outcome.winner,
-      from: outcome.from,
-      selfDrawn: outcome.selfDrawn,
-      name: seatName,
-    })) {
-      const note = document.createElement("p");
-      note.textContent = text;
-      notes.append(note);
+function winningTiles(outcome: OutcomePayload): HTMLElement {
+  const tiles = document.createElement("div");
+  tiles.className = "result-tiles";
+  let marked = false;
+  const group = (keys: readonly string[]) => {
+    const span = document.createElement("span");
+    span.className = "result-group";
+    for (const key of keys) {
+      const chip = faceChip(key);
+      if (!marked && key === outcome.winningTile) {
+        chip.classList.add("is-winning-tile");
+        marked = true;
+      }
+      span.append(chip);
     }
-    for (const text of [winDealerNote(outcome.details, outcome.winner, seatName), roundEndNote(outcome.details)]) {
-      if (text === null) continue;
-      const note = document.createElement("p");
-      note.textContent = text;
-      notes.append(note);
-    }
+    tiles.append(span);
+  };
+  if (outcome.hand !== null) {
+    for (const keys of outcome.arrangement ?? [[...outcome.hand].sort((a, b) => tileOrder(a) - tileOrder(b))]) group(keys);
   }
-  details.append(notes);
-  return details;
+  for (const meld of outcome.melds ?? []) group(meld.tiles);
+  if (outcome.hand === null && outcome.winningTile) {
+    marked = false;
+    group([outcome.winningTile]);
+  }
+  return tiles;
 }
 
-/** The hand's instant payments, one line each, or null when there were none. */
-function instantSheet(outcome: OutcomePayload): HTMLElement | null {
-  const lines = instantLines(outcome.ledger);
-  if (lines.length === 0) return null;
-  const details = document.createElement("details");
-  details.className = "result-breakdown result-instant";
-  details.open = outcome.kind !== "win";
-  const summary = document.createElement("summary");
-  summary.textContent = `Paid during the hand (${lines.length})`;
-  details.append(summary);
-  const list = document.createElement("ul");
-  for (const line of lines) {
-    const item = document.createElement("li");
-    const what = document.createElement("span");
-    what.textContent = `${line.what}: ${seatName(line.to)}`;
-    const value = document.createElement("b");
-    value.textContent = `+${line.points.toLocaleString("en")}`;
-    item.append(what, stickChips(line.points), value);
-    list.append(item);
+/** The big figure and its chips, side by side. */
+function faceRow(face: ResultFace): HTMLElement {
+  const row = document.createElement("div");
+  row.className = "result-face";
+  if (face.figure !== null) {
+    const figure = document.createElement("div");
+    figure.className = "result-figure";
+    const value = document.createElement("strong");
+    value.textContent = face.figure.value;
+    const unit = document.createElement("span");
+    unit.className = "result-unit";
+    unit.textContent = face.figure.unit;
+    figure.append(value, unit);
+    if (face.figure.note) {
+      const note = document.createElement("span");
+      note.className = "result-figure-note";
+      note.textContent = face.figure.note;
+      figure.append(note);
+    }
+    row.append(figure);
   }
-  details.append(list);
-  if (outcome.kind !== "win") {
-    const note = document.createElement("p");
-    note.className = "result-notes";
-    note.textContent = "They stand although nobody won.";
-    details.append(note);
+  if (face.chips.length > 0) {
+    const chips = document.createElement("ul");
+    chips.className = "result-facts";
+    for (const entry of face.chips) {
+      const item = document.createElement("li");
+      if (entry.quiet) item.className = "is-quiet";
+      if (entry.tile !== null) item.append(faceChip(entry.tile));
+      item.append(Object.assign(document.createElement("span"), { textContent: entry.text }));
+      item.append(Object.assign(document.createElement("b"), { textContent: entry.value }));
+      chips.append(item);
+    }
+    row.append(chips);
   }
-  return details;
+  return row;
 }
 
+/** The full sheet: the hand in the book's words, each section's rows, then the notes. */
+function sheetOf(sheet: FaceSheet): HTMLElement {
+  const box = document.createElement("div");
+  box.className = "result-sheet";
+  if (sheet.intro !== null) {
+    const intro = document.createElement("p");
+    intro.className = "result-sheet-intro";
+    intro.textContent = sheet.intro;
+    box.append(intro);
+  }
+  for (const section of sheet.sections) {
+    const head = document.createElement("h4");
+    head.textContent = section.heading;
+    const list = document.createElement("ul");
+    for (const entry of section.rows) {
+      const item = document.createElement("li");
+      if (entry.quiet) item.className = "is-quiet";
+      const what = document.createElement("span");
+      if (entry.tile !== null) what.append(faceChip(entry.tile));
+      what.append(entry.what);
+      item.append(what);
+      if (entry.counters > 0) item.append(stickChips(entry.counters));
+      item.append(Object.assign(document.createElement("b"), { textContent: entry.value }));
+      if (entry.cite) item.append(Object.assign(document.createElement("i"), { textContent: entry.cite }));
+      list.append(item);
+    }
+    box.append(head, list);
+  }
+  if (sheet.notes.length > 0) {
+    const notes = document.createElement("div");
+    notes.className = "result-notes";
+    for (const text of sheet.notes) notes.append(Object.assign(document.createElement("p"), { textContent: text }));
+    box.append(notes);
+  }
+  return box;
+}
 /** A payment as the counters that make it, largest first: small dyed sticks, or Singapore's poker chips. */
 function stickChips(points: number): HTMLElement {
   const set = counterSet(onTable().style);

@@ -137,6 +137,17 @@ describe("review states", () => {
     );
   });
 
+  it("wins Western special hands at their printed tier on the special and limit boards", () => {
+    for (const [name, tier] of [["special", "half"], ["limit", "limit"]] as const) {
+      const board = payloadFor(name);
+      assert.equal(board.outcome?.kind, "win", name);
+      assert.equal(board.outcome?.winner, "E", name);
+      assert.equal(board.outcome?.tier, tier, name);
+      assert.equal(board.outcome?.ground, null, `${name}: a printed hand has no ground score`);
+      assert.ok(typeof board.outcome?.patternDescription === "string", `${name}: the hand in the book's words`);
+    }
+  });
+
   it("plays the Singapore board in Singapore, to a win with its tai", () => {
     const board = payloadFor("sgresult");
     assert.equal(board.style, "singapore");

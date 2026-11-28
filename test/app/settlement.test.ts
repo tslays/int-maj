@@ -10,7 +10,7 @@ import { describe, it } from "node:test";
 import { ledgerTotals, type GameState, type LedgerEntry, type Seat } from "../../src/core/game/index.ts";
 import { fixture, play } from "../helpers/game-fixture.ts";
 
-const { explainSettlement, paidSummary } = await import("../../app/src/settlement.ts");
+const { explainSettlement } = await import("../../app/src/settlement.ts");
 
 const NAMES: Record<Seat, string> = { E: "East", S: "South", W: "West", N: "North" };
 const FILLER = {
@@ -202,24 +202,5 @@ describe("the result card's account of the points", () => {
     const seats = account(won, "S");
     assert.ok(seats.E!.every((line) => line.text.startsWith("Receives ") && line.why.includes("East receives double")));
     assert.ok(seats.S!.every((line) => line.text.startsWith("Pays East ") && line.why.includes("East receives double")));
-  });
-});
-
-describe("the Paid line (#245)", () => {
-  const win = (from: Seat, to: Seat, points: number): LedgerEntry => ({ from, to, points, kind: "win", reason: "" });
-  const name = (seat: Seat) => NAMES[seat];
-
-  it("says each loser paid, East receiving double", () => {
-    const ledger = (["S", "W", "N"] as const).map((from) => win(from, "E", 1200));
-    assert.equal(paidSummary({ outcome: { ledger }, dealer: "E", name }), "1,200 each (East receives double)");
-  });
-
-  it("gives East's larger share when East pays", () => {
-    const ledger = [win("E", "S", 1200), win("W", "S", 600), win("N", "S", 600)];
-    assert.equal(paidSummary({ outcome: { ledger }, dealer: "E", name }), `600 each, ${NAMES.E} 1,200`);
-  });
-
-  it("is null with no win payments", () => {
-    assert.equal(paidSummary({ outcome: { ledger: [] }, dealer: "E", name }), null);
   });
 });

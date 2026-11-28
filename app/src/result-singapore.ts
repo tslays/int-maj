@@ -11,6 +11,7 @@
 
 import type { LedgerEntry, Seat } from "engine";
 import { handLabel, handNames, type HandNamesId } from "./hand-names.ts";
+import type { FaceInput, ResultFace, SheetRow, SheetSection } from "./result-face.ts";
 
 /** One scoring element as `tai.ts` reports it. */
 export interface TaiElement {
@@ -262,4 +263,137 @@ export function instantLines(ledger: readonly LedgerEntry[]): InstantLine[] {
 
 function capital(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** "You ..." mid-sentence is "you ...". */
+const lower = (text: string) => text.replace(/^You /, "you ");
+
+/** "You pay" / "West pays". */
+const subject = (who: string, verb: string, verbs: string) => (who === "You" ? `You ${verb}` : `${who} ${verbs}`);
+
+/**
+ * How the win was paid, in a few words for the line over the seats: "Self-drawn:
+ * each pays 16", "West pays 32, the others 16 each", "West pays for all: 48".
+ * The full sentences stay in the sheet (`payoutLines`).
+ */
+export function payoutShort({
+  details,
+  ledger,
+  winner,
+  from,
+  selfDrawn,
+  name,
+}: Parameters<typeof payoutLines>[0]): string | null {
+  const wins = ledger.filter((entry) => entry.kind === "win" && entry.during !== true && entry.to === winner && entry.points !== null);
+  if (wins.length === 0) return null;
+  const total = wins.reduce((sum, entry) => sum + (entry.points ?? 0), 0);
+  if (details.paidForAllBy !== undefined) return `${subject(name(details.paidForAllBy), "pay", "pays")} for all: ${fmt(total)}`;
+  if (wins.length === 1 && from !== null && wins[0]!.from === from) return `${subject(name(from), "pay", "pays")} it all: ${fmt(total)}`;
+  const amounts = new Set(wins.map((entry) => entry.points));
+  if (selfDrawn || from === null || amounts.size === 1) {
+    return `${selfDrawn ? "Self-drawn: each" : "Each"} pays ${fmt(wins[0]?.points ?? 0)}`;
+  }
+  const shooter = wins.find((entry) => entry.from === from);
+  const other = wins.find((entry) => entry.from !== from);
+  return `${subject(name(from), "pay", "pays")} ${fmt(shooter?.points ?? 0)}, the others ${fmt(other?.points ?? 0)} each`;
+}
+
+/**
+ * Who deals the next hand, in a few words ("You keep the deal", "South deals
+ * next"), won or drawn; null when the result does not say. The full reason,
+ * with its rule, is in the sheet (`winDealerNote`, `drawnDealerNote`).
+ */
+export function dealerShort(details: unknown, name: (seat: Seat) => string): string | null {
+  if (typeof details !== "object" || details === null) return null;
+  const value = details as { dealer?: unknown; nextDealer?: unknown };
+  if (typeof value.dealer !== "string" || typeof value.nextDealer !== "string") return null;
+  if (value.dealer === value.nextDealer) return subject(name(value.dealer as Seat), "keep the deal", "keeps the deal");
+  return subject(name(value.nextDealer as Seat), "deal next", "deals next");
+}
+
+/**
+ * Why the deal moves or stays after a drawn hand, in one line the player
+ * should take note of (S-130): "A kong was made, so the deal moves: South
+ * deals next" or "No kong was made: you keep the deal". Null when the result
+ * is not a drawn Singapore hand.
+ */
+export function drawnDealerShort(details: unknown, name: (seat: Seat) => string): string | null {
+  if (typeof details !== "object" || details === null) return null;
+  const value = details as { drawn?: unknown; kongs?: unknown; dealer?: unknown; nextDealer?: unknown };
+  if (value.drawn !== true || typeof value.kongs !== "number") return null;
+  if (typeof value.dealer !== "string" || typeof value.nextDealer !== "string") return null;
+  if (value.kongs === 0) return `No kong was made: ${lower(subject(name(value.dealer as Seat), "keep the deal", "keeps the deal"))}`;
+  return `A kong was made, so the deal moves: ${lower(subject(name(value.nextDealer as Seat), "deal next", "deals next"))}`;
+}
+
+/** "South round begins" / "Last hand of the game"; null while the round goes on. */
+export function roundShort(details: unknown): string | null {
+  if (typeof details !== "object" || details === null) return null;
+  const value = details as { roundEnds?: unknown; round?: unknown };
+  if (value.roundEnds !== true || typeof value.round !== "string") return null;
+  const next = NEXT_ROUND[value.round];
+  return next === undefined ? "Last hand of the game" : `The ${next} round begins`;
+}
+
+/**
+ * The Singapore card: the tai as the big figure with the size of a share,
+ * every element that scored as a chip with its tile, how the win was paid and
+ * who deals next; the payments during the hand, the full payout sentences
+ * and the rules behind them in the sheet. A drawn hand shows the payments
+ * made during it, which stand.
+ */
+export function singaporeFace({ outcome, name }: FaceInput, mode: HandNamesId = handNames.id): ResultFace {
+  const instant = instantLines(outcome.ledger);
+  const instantRows: SheetRow[] = instant.map((line) => ({
+    what: `${line.what}: ${name(line.to)}`,
+    value: `+${fmt(line.points)}`,
+    cite: "",
+    tile: null,
+    quiet: false,
+    counters: line.points,
+  }));
+  const badges = [dealerShort(outcome.details, name), roundShort(outcome.details)].filter((text): text is string => text !== null);
+  const tai = singaporeDetails(outcome.details);
+  if (outcome.kind !== "win" || outcome.winner === null || tai === null) {
+    const notes = [drawnDealerNote(outcome.details, name), roundEndNote(outcome.details)].filter((text): text is string => text !== null);
+    const callout = drawnDealerShort(outcome.details, name);
+    return {
+      figure: null,
+      about: null,
+      callout,
+      chips: instant.map((line) => ({ text: `${line.what}: ${name(line.to)}`, value: `+${fmt(line.points)}`, tile: null, quiet: false })),
+      payLine: instant.length > 0 ? "Payments during the hand stand" : null,
+      // The callout says who deals next, with the reason; no second badge for it.
+      badges: callout === null ? badges : badges.filter((text) => text !== dealerShort(outcome.details, name)),
+      sheet: notes.length === 0 ? null : { title: "Why", intro: null, sections: [], notes },
+    };
+  }
+  const capNote = tai.limit && tai.raw <= tai.cap ? "the limit" : tai.raw > tai.tai ? `${tai.raw} tai, capped at ${tai.tai}` : null;
+  const rows = taiRows(tai, mode);
+  const winner = outcome.winner;
+  const paid = { details: tai, ledger: outcome.ledger, winner, from: outcome.from, selfDrawn: outcome.selfDrawn, name };
+  const sections: SheetSection[] = [
+    {
+      heading: `Tai: ${taiTotal(tai)}`,
+      rows: rows.map((row) => ({ what: row.what, value: row.value, cite: "", tile: row.tile, quiet: row.howWon, counters: 0 })),
+    },
+  ];
+  if (instantRows.length > 0) sections.push({ heading: `Paid during the hand (${instantRows.length})`, rows: instantRows });
+  if (instant.length > 0) badges.push(`${instant.length} paid during the hand`);
+  return {
+    figure: { value: String(tai.tai), unit: "tai", note: [capNote, `${fmt(tai.unit)} a share`].filter(Boolean).join(" · ") },
+    chips: rows.map((row) => ({ text: row.what, value: row.value === "limit" ? "limit" : `+${row.value.replace(/ tai$/, "")}`, tile: row.tile, quiet: row.howWon })),
+    payLine: payoutShort(paid),
+    badges,
+    about: null,
+    callout: null,
+    sheet: {
+      title: "Tai and payments",
+      intro: null,
+      sections,
+      notes: [...payoutLines(paid), winDealerNote(outcome.details, winner, name), roundEndNote(outcome.details)].filter(
+        (text): text is string => text !== null,
+      ),
+    },
+  };
 }
