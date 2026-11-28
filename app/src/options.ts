@@ -25,6 +25,7 @@ import { hintStyle, HINT_STYLES } from "./hint-style.ts";
 import { phoneDiscards } from "./phone-discards.ts";
 import { tileNumbers } from "./tile-numbers.ts";
 import { discardLayout } from "./discard-layout.ts";
+import { wallReserve } from "./wall-reserve.ts";
 import { roundLayersWanted } from "./layout.ts";
 import { level } from "./level.ts";
 import { gameStyle, rulesEntry } from "./game-style.ts";
@@ -209,12 +210,13 @@ const TAB_RESETS: Record<string, { label: string; isDefault(): boolean; reset():
   },
   table: {
     label: "Table settings reset",
-    isDefault: () => !sound.muted && tileNumbers.on && phoneDiscards.id === "large" && discardLayout.id === "rows",
+    isDefault: () => !sound.muted && tileNumbers.on && phoneDiscards.id === "large" && discardLayout.id === "rows" && wallReserve.id === "dim",
     reset() {
       sound.setMuted(false);
       tileNumbers.reset();
       phoneDiscards.reset();
       discardLayout.reset();
+      wallReserve.reset();
     },
   },
   // The house rules of the style the tab shows (`rulesStyle`).
@@ -248,6 +250,7 @@ function showAll(): void {
   showPhoneDiscards();
   showTileNumbers();
   showDiscardLayout();
+  showWallReserve();
   showPace();
   showHintStyle();
   showHandNames();
@@ -313,6 +316,13 @@ function showPhoneDiscards() {
 function showDiscardLayout() {
   for (const button of document.querySelectorAll<HTMLElement>("#discard-layout [data-layout]")) {
     button.setAttribute("aria-checked", String(button.dataset.layout === discardLayout.id));
+  }
+  showResets();
+}
+
+function showWallReserve() {
+  for (const button of document.querySelectorAll<HTMLElement>("#wall-reserve [data-reserve]")) {
+    button.setAttribute("aria-checked", String(button.dataset.reserve === wallReserve.id));
   }
   showResets();
 }
@@ -519,6 +529,14 @@ export function installOptions({ mainMenu }: { mainMenu: () => void }): void {
     if (button === null) return;
     discardLayout.set(button.dataset.layout ?? "");
     showDiscardLayout();
+  });
+
+  /* End of the wall (#370): how the 15 tiles never drawn show (Singapore). */
+  $("#wall-reserve").addEventListener("click", (event) => {
+    const button = (event.target as Element).closest<HTMLElement>("[data-reserve]");
+    if (button === null) return;
+    wallReserve.set(button.dataset.reserve ?? "");
+    showWallReserve();
   });
 
   /* Bot level: sent with every bot move, so the next one already plays at it. */

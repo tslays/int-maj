@@ -10,6 +10,7 @@ import { singaporeHintsShown } from "./hints-singapore.ts";
 import { handNames } from "./hand-names.ts";
 import { hintStyle } from "./hint-style.ts";
 import { discardLayout } from "./discard-layout.ts";
+import { wallReserve } from "./wall-reserve.ts";
 import { phoneDiscards } from "./phone-discards.ts";
 import { tileNumbers } from "./tile-numbers.ts";
 import { level } from "./level.ts";
@@ -101,6 +102,7 @@ function settingsNow(): ReportSettings {
     phoneDiscards: phoneDiscards.id,
     tileNumbers: tileNumbers.on,
     discards: discardLayout.id,
+    wallReserve: wallReserve.id,
     hints: closestHandsOn(),
     tips: tipsOn(),
     sort: sortPref.on,

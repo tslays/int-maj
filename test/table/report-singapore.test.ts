@@ -79,6 +79,12 @@ describe("problem report, Singapore", () => {
     assert.match(buildReport(session, { ...INFO, settings: { ...SETTINGS, hints: false } }), /^Hints: off$/m);
   });
 
+  it("names how the end of the wall shows (#370), and nothing for a page too old to say", () => {
+    const session = playedHand("sg-report-wall-end");
+    assert.match(buildReport(session, { ...INFO, settings: { ...SETTINGS, wallReserve: "gap" } }), /^Settings: .*discards rows, wall end gap, hints on/m);
+    assert.doesNotMatch(buildReport(session, { ...INFO, settings: SETTINGS }), /wall end/);
+  });
+
   it("replays as Singapore to the identical state", () => {
     const live = playedHand("sg-report-2");
     const parsed = parseReport(buildReport(live, INFO));

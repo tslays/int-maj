@@ -333,7 +333,7 @@ const FRIENDS: GuideCard = {
 
 const TABLE_SETTINGS: GuideCard = {
   title: "Table settings",
-  text: "Settings, Table: sound, tile numbers, large discards, and discards in Rows or a Pile. Game: pace, animations and the bots' level.",
+  text: "Settings, Table: sound, tile numbers, large discards, discards in Rows or a Pile, and (Singapore) how the end of the wall shows. Game: pace, animations and the bots' level.",
   picture: () => row(ghost("Rows", true), ghost("Pile")),
 };
 

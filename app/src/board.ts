@@ -18,6 +18,7 @@ import { discardSlot, EVEN_WALLS, handTiles, latestPlate, LATEST_MARGIN, meldLay
 import { bonusTiles } from "./tile-order.ts";
 import { createPile, PILE, pileReach } from "./pile.ts";
 import { discardLayout } from "./discard-layout.ts";
+import { wallReserve } from "./wall-reserve.ts";
 import { pace } from "./pace.ts";
 import { sound } from "./sound.ts";
 import { animate, easeInOutCubic, easeOutBack, easeOutCubic, handScene, handLeftOf, onViewChange, requestRender, setPondCounts, setPondReach, tableScene, tween } from "./stage.ts";
@@ -84,6 +85,9 @@ export interface WallState {
   goneTail: number;
   held: number;
   used: number;
+  /** Tiles drawn from the open end, and the tiles at the end never drawn (#370). */
+  front: number;
+  reserve: number;
   /** Per seat, one more than the highest wall slot still standing. */
   extent: number[];
 }
@@ -215,6 +219,7 @@ export class Board {
     this.pilePoses = null;
     this.lastPayload = null;
     discardLayout.onChange(() => this.relayDiscards());
+    wallReserve.onChange(() => this.markReserve(true));
   }
 
   /** Where the pile puts each seat's live discards this hand, in table space; null in rows. */
@@ -444,7 +449,9 @@ export class Board {
     const w = payload.wall;
     const full = this.wall === null ? 144 : wallTileCount(this.wall.plan.stacks);
     const used = Math.max(0, w.size - w.front - (w.remaining + w.loose)) + (full - w.size);
-    work.push(...this.setWall(w.front, used, w.loose, animated));
+    // The tiles at the end that are never drawn (Singapore keeps 15, S-017): marked as the player chose (#370).
+    const reserve = Math.max(0, w.remaining + w.loose - w.draws);
+    work.push(...this.setWall(w.front, used, w.loose, animated, reserve));
     this.lastPayload = payload;
     this.pilePoses = this.layoutPile(payload);
     const fresh = new Set<DiscardItem>();
