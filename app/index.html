@@ -57,6 +57,7 @@
     <div class="goulash" id="goulash" role="status" aria-live="polite" hidden></div>
     <div class="actions" id="actions"></div>
     <p class="fish-note" id="fish-note" role="status" aria-live="polite" hidden></p>
+    <section class="waits" id="waits" role="button" tabindex="0" aria-label="Your waits" aria-expanded="false" hidden></section>
     <div class="corner">
       <button class="index-open" id="index-open" type="button" aria-label="Search all hands">
         <span>All hands</span>
@@ -139,6 +140,10 @@
                   <button type="button" role="radio" aria-checked="false" data-hand-names="pinyin">Pinyin</button>
                   <button type="button" role="radio" aria-checked="false" data-hand-names="characters">Characters</button>
                 </div>
+              </div>
+              <div class="setting">
+                <div class="setting-text"><b id="waits-label">Show waits</b><small>Your winning tiles, how many are left, what each wins</small></div>
+                <button class="switch" id="show-waits" type="button" role="switch" aria-checked="true" aria-labelledby="waits-label"></button>
               </div>
               <div class="setting">
                 <div class="setting-text"><b id="opening-label">Table animations</b><small>Dice, dealing, thrown counters</small></div>

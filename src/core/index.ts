@@ -1,6 +1,7 @@
 export * from "./kernel/tiles.ts";
 export * from "./kernel/rng.ts";
 export * from "./kernel/style.ts";
+export * from "./kernel/ready.ts";
 export * from "./kernel/wall.ts";
 export * from "./kernel/hand.ts";
 export * from "./kernel/shape.ts";

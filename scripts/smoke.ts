@@ -77,6 +77,10 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
   wait: async (payload, page) => {
     assert.equal(payload.view.phase, "claim");
     assert.ok((await buttons(page)).includes("Pass"));
+    // The waits panel names the tiles you wait on.
+    assert.ok((payload.ready?.waits.length ?? 0) > 0, "a wait");
+    await page.waitForSelector("#waits:not([hidden])", { timeout: READY_MS });
+    assert.equal(await page.locator("#waits .waits-tile").count(), payload.ready!.waits.length);
   },
   fishing: async (payload) => {
     assert.equal(payload.view.phase, "discard");
@@ -91,6 +95,9 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     const marked = new Set(payload.fishingDiscards.map((entry) => entry.tile));
     const fish = await page.evaluate(() => window.mahjong!.fishing());
     assert.deepEqual(fish, payload.view.player.hand.filter((key) => marked.has(key)));
+    // The same throws have a waits preview; with a fish on them they carry no second mark.
+    assert.deepEqual(new Set(payload.readyAfter.map((entry) => entry.tile)), marked);
+    assert.deepEqual(await page.evaluate(() => window.mahjong!.readyMarks()), []);
   },
   announce: async (payload) => {
     assert.ok(payload.legalActions.some((action) => action.type === "DeclareFishing"), "you may declare fishing");
@@ -144,6 +151,28 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     await celebrated(page, /KONG!.*Concealed kong.*\+\d+/);
     const after = await settled(page);
     assert.ok(after.view.ledger.some((entry) => entry.during === true && entry.to === "E"), "the payment is on the ledger");
+  },
+  sgready: async (payload, page) => {
+    assert.equal(payload.style, "singapore");
+    // The waits panel shows each tile; the one that completes the shape for no tai carries "No win".
+    const waits = payload.ready?.waits ?? [];
+    assert.ok(waits.some((wait) => wait.onDiscard !== null), "a tile that wins");
+    assert.ok(waits.some((wait) => wait.onDiscard === null && wait.selfDrawn === null), "a tile that wins nothing");
+    await page.waitForSelector("#waits:not([hidden])", { timeout: READY_MS });
+    assert.equal(await page.locator("#waits .waits-tile").count(), waits.length, "one cell per wait");
+    assert.equal(await page.locator("#waits .waits-no-win .waits-tag").first().textContent(), "No win");
+    // A tap opens it to a line per tile, with the hand each makes.
+    await page.click("#waits");
+    assert.equal(await page.locator("#waits .waits-line").count(), waits.length, "one line per wait");
+  },
+  sgthrow: async (payload, page) => {
+    assert.equal(payload.view.phase, "discard");
+    assert.ok(payload.readyAfter.length >= 2, "two throws leave you waiting");
+    // Show waits is on by default: every copy of each such tile carries the waits mark.
+    const marked = new Set(payload.readyAfter.map((entry) => entry.tile));
+    const marks = await page.evaluate(() => window.mahjong!.readyMarks());
+    assert.deepEqual(marks, payload.view.player.hand.filter((key) => marked.has(key)));
+    assert.ok(await page.locator("#waits").isHidden(), "no panel until a tile is lifted");
   },
   sgbite: async (payload, page) => {
     assert.equal(payload.style, "singapore");

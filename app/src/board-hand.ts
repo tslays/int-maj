@@ -6,7 +6,7 @@
  */
 
 import * as THREE from "three";
-import { W, makeTile, markFishing, markReceived, tileOrder } from "./tiles.ts";
+import { W, makeTile, markFishing, markReady, markReceived, tileOrder } from "./tiles.ts";
 import { picksStand, planHand } from "./hand-plan.ts";
 import { sortPref } from "./sort-pref.ts";
 import { HAND_DRAWN_GAP, HAND_GAP, HAND_LIFT, handTileStart, handWidth } from "./layout.ts";
@@ -257,9 +257,26 @@ export const handMethods = {
     requestRender();
   },
 
-  /** Tell the table which hand the lifted tile would fish for, if it carries a fish (`onLiftNote`). */
+  /**
+   * Put the waits mark on every copy of each tile in `keys` (throws that leave
+   * you waiting) that carries no fish, and take it off the rest.
+   */
+  markReady(keys: ReadonlySet<string>): void {
+    for (const entry of this.hand) {
+      const want = keys.has(entry.key) && !entry.fishing;
+      if (want && !entry.ready) entry.ready = markReady(entry.tile);
+      if (!want && entry.ready) {
+        entry.ready.removeFromParent();
+        entry.ready = null;
+      }
+    }
+    this.noteLift();
+    requestRender();
+  },
+
+  /** Tell the table which hand the lifted tile would fish for, if it carries a fish, and which tile is up (`onLiftNote`). */
   noteLift(): void {
-    this.onLiftNote?.(this.lifted?.fishHand ?? null);
+    this.onLiftNote?.(this.lifted?.fishHand ?? null, this.lifted?.key ?? null);
   },
 
   /**

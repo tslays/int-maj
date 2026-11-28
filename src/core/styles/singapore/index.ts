@@ -32,6 +32,7 @@ import { emptyHand } from "./hand-state.ts";
 import { onBonusExposed, onKong } from "./payments.ts";
 import { chooseSingaporeAction } from "./bot.ts";
 import { singaporeHints } from "./hints.ts";
+import { readyOf } from "./ready.ts";
 import {
   afterDiscard,
   applyExtra,
@@ -86,6 +87,7 @@ export const singaporeStyle: Style = {
   robsConcealedKong,
   isWinningHand,
   waitsOf,
+  readyOf,
 
   finishWin,
   finishDrawn,

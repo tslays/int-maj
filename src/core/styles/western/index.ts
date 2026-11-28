@@ -21,6 +21,7 @@ import type { Style } from "../../kernel/style.ts";
 import { DEFAULT_LIMIT } from "./score.ts";
 import { claimOptions, completesAsChow, handIsComplete, waitsOf, winsOnDiscard } from "./game/hands.ts";
 import { finishDrawn, finishWin } from "./game/settle.ts";
+import { readyOf } from "./game/ready.ts";
 import { afterDiscard, applyExtra, extraActions, viewExtras } from "./game/extras.ts";
 import { chooseAction } from "./game/bot.ts";
 
@@ -95,6 +96,7 @@ export const westernStyle: Style = {
   robsConcealedKong: () => false,
   isWinningHand: (state, seat, winningTile) => handIsComplete(state, seat, winningTile) !== null,
   waitsOf,
+  readyOf,
 
   finishWin,
   finishDrawn,

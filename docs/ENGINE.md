@@ -53,6 +53,16 @@ asks the game's style for everything a rule family decides, through
 | Settlement and progression | `finishWin`, `finishDrawn` (each sets `result.nextDealer`) | payments, fishing, settlement levels (R94) | tai to payment table, cap 5, shooter rule H-4, paying for all (S-100-S-114); a drawn hand passes the deal only after a kong (S-130) |
 | Extras | `afterDiscard`, `extraActions`, `applyExtra`, `viewExtras` | fishing (announce phase), Goulash (exchange phase), reshuffle, false Mah Jong | none planned |
 | Advisory | `bot(view, seat, level)`, optional `hints(view, limit)` | the bot; hints are the catalogue's `closestHands`, not this hook | the bot; `hints` returns the scoring targets nearest to the seat (`HintTarget`: tai, tiles needed, chance) |
+| Waits panel | `readyOf(state, seat, throwing?)` (`ReadyView`, `src/core/kernel/ready.ts`) | each tile that wins the 13 as a catalogue hand, scored as `finishWin` scores it, drawn and off a discard (`game/ready.ts`) | each tile that completes the shape, its tai drawn and off a discard; a tile that completes it for under the minimum tai, or is barred off a discard for now (S-027, S-028), carries a note (`ready.ts`) |
+
+`readyOf` answers in style-neutral terms: per tile, the copies the seat has
+not seen (`unseenFor`, from its own view), the win off a discard and drawn
+(a hand name and id and a `WaitValue`: `tai` for Singapore, `points` for
+Western; a new style adds its own kind, as Riichi would `han`), and a note
+for a tile that completes the shape but does not win. With `throwing` it is
+the panel a throw would leave (`afterThrow`, plus what the style's rules
+change on a throw). The table sends it per seat (`ready`, `readyAfter` in the
+state payload); docs/APP.md, "Waits panel".
 
 Rounds and the end of the game (`endsRound`, `endsGame`) stay in the kernel:
 a round ends when the deal returns to the seat that opened it, which is true

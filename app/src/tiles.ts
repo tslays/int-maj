@@ -419,6 +419,42 @@ export function markFishing(tile: TileObject): THREE.Mesh {
   return fish;
 }
 
+/**
+ * The mark on a hand tile whose throw leaves you waiting (the waits panel's
+ * preview), for a style without the Western fish: a small gold ring with a
+ * dot, where the fish would sit.
+ */
+let readyMarkMaterial: THREE.MeshBasicMaterial | null = null;
+const readyMarkGeometry = new THREE.PlaneGeometry(W * 0.42, W * 0.42);
+export function markReady(tile: TileObject): THREE.Mesh {
+  if (readyMarkMaterial === null) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 128;
+    const g = canvas.getContext("2d")!;
+    g.lineWidth = 14;
+    g.strokeStyle = "#7a3a06";
+    g.fillStyle = "#ffb347";
+    g.beginPath();
+    g.arc(64, 64, 50, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+    g.fillStyle = "#7a3a06";
+    g.beginPath();
+    g.arc(64, 64, 16, 0, Math.PI * 2);
+    g.fill();
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    readyMarkMaterial = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false });
+  }
+  const mark = new THREE.Mesh(readyMarkGeometry, readyMarkMaterial);
+  mark.name = "ready";
+  mark.position.set(0, H / 2 + W * 0.3, D / 2);
+  mark.renderOrder = 6;
+  tile.add(mark);
+  return mark;
+}
+
 /** A tile; `key` null is a tile seen only from the back. */
 export function makeTile(key: string | null, { shadows = true }: { shadows?: boolean } = {}): TileObject {
   const tile = new THREE.Group();

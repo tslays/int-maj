@@ -216,6 +216,29 @@ const TABLE = {
     },
   },
 
+  sgready: {
+    title: "A Singapore wait, with a tile that completes the hand but wins nothing",
+    // You wait on b2 and b5 for the Sequence Hand; b4 also completes the
+    // shape but scores under the minimum: the waits panel tags it "No win".
+    seed: "sg-ready-314",
+    style: "singapore",
+    at: (view, state) =>
+      view.phase === "discard" &&
+      view.turn !== view.seat &&
+      (styleFor(state).readyOf(state, view.seat)?.waits.some((wait) => wait.note?.startsWith("under") === true) ?? false),
+  },
+
+  sgthrow: {
+    title: "A Singapore turn where two throws leave you waiting",
+    // Lift a marked tile to see the waits that throw would leave.
+    seed: "sg-ready-1",
+    style: "singapore",
+    at: (view, state) =>
+      view.phase === "discard" &&
+      view.turn === view.seat &&
+      [...new Set(view.player.hand)].filter((tile) => styleFor(state).readyOf(state, view.seat, tile) !== null).length >= 2,
+  },
+
   goulash: {
     title: "The first Goulash exchange",
     seed: "goulash-0",

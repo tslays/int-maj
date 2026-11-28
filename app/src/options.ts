@@ -31,6 +31,7 @@ import { level } from "./level.ts";
 import { gameStyle, rulesEntry } from "./game-style.ts";
 import { SG_CHOICES, sameSgRules, sgRules, sgRulesOf, type SgRules } from "./sg-rules.ts";
 import { openingPref } from "./opening.ts";
+import { showWaits } from "./show-waits.ts";
 import { pace } from "./pace.ts";
 import { sound } from "./sound.ts";
 import { sortPref } from "./sort-pref.ts";
@@ -198,13 +199,14 @@ function showRules(): void {
 const TAB_RESETS: Record<string, { label: string; isDefault(): boolean; reset(): void }> = {
   game: {
     label: "Game settings reset",
-    isDefault: () => level.id === "medium" && pace.id === "normal" && hintStyle.id === "mixed" && handNames.id === "english" && openingPref.enabled,
+    isDefault: () => level.id === "medium" && pace.id === "normal" && hintStyle.id === "mixed" && handNames.id === "english" && openingPref.enabled && showWaits.on,
     reset() {
       level.reset();
       pace.reset();
       hintStyle.reset();
       handNames.reset();
       openingPref.reset();
+      showWaits.reset();
       void refreshHints(true);
     },
   },
@@ -257,6 +259,7 @@ function showAll(): void {
   showLevel();
   showPickedStyle();
   showOpening();
+  showShowWaits();
   showRules();
 }
 
@@ -358,6 +361,11 @@ function showLevel() {
   showResets();
 }
 
+
+function showShowWaits() {
+  $("#show-waits").setAttribute("aria-checked", String(showWaits.on));
+  showResets();
+}
 
 function showOpening() {
   for (const button of document.querySelectorAll<HTMLElement>("#opening-pref [data-opening]")) {
@@ -489,6 +497,12 @@ export function installOptions({ mainMenu }: { mainMenu: () => void }): void {
     if (button === null) return;
     phoneDiscards.set(button.dataset.phone ?? "");
     showPhoneDiscards();
+  });
+
+  /* Show waits: on by default; the panel follows at once. */
+  $("#show-waits").addEventListener("click", () => {
+    showWaits.set(!showWaits.on);
+    showShowWaits();
   });
 
   /* Table animations (dice, dealing, thrown counters): takes effect with the next deal or result. */

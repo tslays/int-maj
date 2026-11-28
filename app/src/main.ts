@@ -22,6 +22,10 @@ import { receivedPlan } from "./received.ts";
 import { familiar } from "./familiar.ts";
 import { closestHandsOn, onHintsChange, refreshHints } from "./hints.ts";
 import { fishDown, fishingMarks, fishNoteText } from "./fishing-marks.ts";
+import { readyModel, readyThrows } from "./ready.ts";
+import { installReadyPanel, renderReady } from "./ready-panel.ts";
+import { showWaits } from "./show-waits.ts";
+import { handNames } from "./hand-names.ts";
 import { warmIndex } from "./handbook.ts";
 import { installMenu } from "./menu.ts";
 import { awaitingNextHand, installOnline, leaveRoom, openRoomSheet, sendAction } from "./online.ts";
@@ -208,13 +212,31 @@ function markReceivedTiles(before: StatePayload | null, next: StatePayload): voi
  */
 function markFishingTiles(): void {
   board.markFishing(fishingMarks(state.payload, closestHandsOn()));
+  board.markReady(readyThrows(state.payload, showWaits.on));
 }
-board.onLiftNote = (hand) => {
+/** The tile you have lifted on your own turn, for the waits panel's preview. */
+let liftedKey: string | null = null;
+board.onLiftNote = (hand, key) => {
   const note = $("#fish-note");
   note.textContent = hand === null ? "" : fishNoteText(hand);
   note.hidden = hand === null;
+  liftedKey = key;
+  showWaitsPanel();
 };
 onHintsChange(() => markFishingTiles());
+
+/**
+ * The waits panel: what your hand waits on while you hold 13 tiles, or on
+ * your own turn what the lifted tile's throw would leave (Show waits).
+ */
+function showWaitsPanel(): void {
+  const payload = state.payload;
+  const own = payload !== null && payload.view.phase === "discard" && payload.view.turn === payload.seat;
+  renderReady($("#waits"), readyModel(payload, showWaits.on, own ? liftedKey : null, handNames.id));
+}
+installReadyPanel($("#waits"), showWaitsPanel);
+showWaits.onChange(() => markFishingTiles());
+handNames.onChange(() => showWaitsPanel());
 
 /** The table's style chip: which mahjong this game is, always in view (in its colour). */
 function showStyleChip(style: string | undefined): void {
@@ -250,6 +272,7 @@ async function apply(
   refreshGoulash();
   markReceivedTiles(before, next);
   markFishingTiles();
+  showWaitsPanel();
   const announcements: Promise<void>[] = [];
   for (const call of calls) {
     announcements.push(callOut(call.seat, CALL_WORD[call.kind] ?? call.kind));
@@ -698,6 +721,8 @@ export interface DebugHandle {
   hand(): string[];
   received(): string[];
   fishing(): string[];
+  /** Hand tiles carrying the waits mark (a throw that leaves you waiting, no fish). */
+  readyMarks(): string[];
   pile(): boolean;
   largeFace(): string | null;
   act(action: Action): Promise<void>;
@@ -721,6 +746,7 @@ window.mahjong = {
   hand: () => board.hand.map((entry) => entry.key),
   received: () => board.hand.filter((entry) => entry.received).map((entry) => entry.key),
   fishing: () => board.hand.filter((entry) => entry.fishing).map((entry) => entry.key),
+  readyMarks: () => board.hand.filter((entry) => entry.ready).map((entry) => entry.key),
   pile: () => board.pilePoses !== null,
   largeFace: () => (board.round[0] ? `${board.round[0].key}` : null),
   act: (action: Action) => act(action),
