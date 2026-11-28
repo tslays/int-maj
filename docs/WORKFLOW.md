@@ -265,7 +265,7 @@ changed it.
 | The book PDFs | the owner's own offline backup | masters; sessions read the page images and OCR text in `tslays/int-maj-rules` |
 | The rule framework, page images, OCR text | private `tslays/int-maj-rules` (`rules/...`) | they quote and reproduce copyrighted books; this repository is public |
 | Saved games | each device's browser | a game belongs to the device it is played on |
-| Anything a session must remember | `AGENTS.md`, not Claude's memory | memory notes stay on one machine; a cloud session never sees them |
+| Anything a session must remember | `CLAUDE.md`, not Claude's memory | memory notes stay on one machine; a cloud session never sees them |
 | `dist/`, `.wrangler/` | wherever they are built | generated; never committed |
 
 ## The Cloudflare token

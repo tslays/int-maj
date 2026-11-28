@@ -1,7 +1,7 @@
 /**
  * The landing page (`site/`, https://www.mah-jong.workers.dev): its Play
  * buttons open the tester site, every file it names is in the build, it has
- * no browser tooltips (AGENTS.md), and it names the books only by title. The
+ * no browser tooltips (CLAUDE.md), and it names the books only by title. The
  * Singapore rule sheet has one stable link that opens the newest PDF.
  */
 

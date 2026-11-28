@@ -23,7 +23,7 @@ Each gap is one PR, following the normal workflow (`docs/WORKFLOW.md`). Order = 
 3. **Done.** **Singapore house rules in Settings › Rules.** Today the Rules tab is hidden for Singapore (`html[data-game="singapore"]`) and `options.ts` is Western-only. Add a Singapore panel with the minimum tai (1/2), the cap (5/10) and the starting stack, kept per device and sent as style options with `/api/new` and room creation. The defaults are the booklet v1.4 values.
 4. **Done.** **Help and first-game tips for Singapore.** `app/src/guide.ts` and `tips.ts` have no Singapore content. Add a Singapore help section: what tai are, the instant payments (bites, sets, kongs), animals and flowers, paying for all, and the 15-tile dead wall. Add 3–4 first-game tips, and link to the rule sheet (`/singapore-rules`) from Help. Write it in our own words and run the No book text check.
 5. **Done.** **Alpha label on int-dev.** `scripts/build.ts` `buildVersion()` gives `0.1.0-dev` off a tag. Make a non-tag build read the newest alpha number from `docs/alpha/RELEASES.md` (written by `/release`, see phase 3). The label then reads `sg-alpha.3` (or `sg-alpha.3+` after later merges) plus the build id, and reports and the docs use the same number. The Alpha badge is on the Singapore style card on the start screen (the start screen redesign replaced the Rules toggle that #335 badged; `status` in `app/src/game-style.ts`, set to `null` at the public launch).
-6. **Done.** **Keep main tester-safe during the alpha.** int-dev is now a tester site. Add one rule to `AGENTS.md` and `WORKFLOW.md`: a visual PR merges only once the owner has looked at its preview (already the rule), and nothing half-finished merges behind no flag. Plus a note on how to roll int-dev back (Cloudflare › `int-dev` › Rollback).
+6. **Done.** **Keep main tester-safe during the alpha.** int-dev is now a tester site. Add one rule to `CLAUDE.md` and `WORKFLOW.md`: a visual PR merges only once the owner has looked at its preview (already the rule), and nothing half-finished merges behind no flag. Plus a note on how to roll int-dev back (Cloudflare › `int-dev` › Rollback).
 7. **Done.** **Known gaps written down, not fixed.** List these in the tester page under Known limits: what `src/core/styles/singapore/index.ts` does not yet model (paying-for-all by exposed tai, the hidden eighth flower, a Thirteen Wonders robbing a concealed kong, the Heavenly Hand, kongs on the last tile), and that Hints and All hands are Western-only.
 
 Gate for the first alpha release: 1–5 merged, `npm test`, `npm run typecheck` and `npm run smoke` green, plus a 300-hand Singapore soak (`npm run soak`) and a play-through on the owner's iPhone and in one 2-phone room.
@@ -63,13 +63,13 @@ Source of truth: `docs/alpha/TESTING.md`, with a `<!-- guide -->` section per re
 
 ## Phase 3: revive `/release` for the alpha (day 5)
 
-**Done.** `.claude/skills/release/SKILL.md`, `npm run release-prep -- --alpha`, and the notes in `AGENTS.md` and `WORKFLOW.md`. Owner-reviewed checks (open PRs, reports, CI) are GitHub calls in the skill, not in the script.
+**Done.** `.claude/skills/release/SKILL.md`, `npm run release-prep -- --alpha`, and the notes in `CLAUDE.md` and `WORKFLOW.md`. Owner-reviewed checks (open PRs, reports, CI) are GitHub calls in the skill, not in the script.
 
 Restore `.claude/skills/release/SKILL.md` from `846ca74^` and adapt it to int-dev (no tags):
 1. **Check:** `npm run release-prep -- --alpha` (a new mode in `scripts/release-prep.ts`) reads the last alpha number and its commit from `docs/alpha/RELEASES.md` and lists the merged PRs since then with their labels. It also checks open PRs, open `report` issues, CI green on the `main` commit (Tests and build, Smoke, Deploy dev), and runs No book text.
 2. **Write:** a new `## sg-alpha.N` section in `docs/alpha/RELEASES.md` with the commit, New / Changed / Fixed taken from PR titles by label, and the reports credited (`#report → #fix`). Then the new guide section in `docs/alpha/TESTING.md`: what to test, and the known limits updated. Run `npm run tester-guide`, and the docs PR auto-merges.
 3. **Hand over:** after the merge, int-dev redeploys and the label reads `sg-alpha.N`. Send the WhatsApp message with `SendUserFile` plus a single copyable code block, and give the `/alpha` link. There is no tag step.
-4. `AGENTS.md` and `WORKFLOW.md`: say the closed-group flow is back for the Singapore alpha. Western `int` releases stay tag-only, as now.
+4. `CLAUDE.md` and `WORKFLOW.md`: say the closed-group flow is back for the Singapore alpha. Western `int` releases stay tag-only, as now.
 
 ## Phase 4: the two-week cycle
 
@@ -94,7 +94,7 @@ Restore `.claude/skills/release/SKILL.md` from `846ca74^` and adapt it to int-de
 - `app/src/guide.ts`, `app/src/tips.ts`: help and tips
 - `scripts/build.ts` (`buildVersion`), `scripts/release-prep.ts`: the alpha label and the alpha mode
 - New: `docs/alpha/TESTING.md`, `docs/alpha/RELEASES.md`, `site/alpha/index.html`, `scripts/tester-guide.ts` (revived), `.claude/skills/release/SKILL.md` (revived)
-- `AGENTS.md`, `docs/WORKFLOW.md`, `docs/APP.md`: the docs
+- `CLAUDE.md`, `docs/WORKFLOW.md`, `docs/APP.md`: the docs
 
 ## Verification
 
