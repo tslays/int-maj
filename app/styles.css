@@ -2823,7 +2823,13 @@ button.detail-rule {
   font-size: clamp(19px, 1.7vw, 30px);
   pointer-events: none;
   user-select: none;
-  animation: act-in 160ms ease-out both;
+  /* A fade only: a slide would carry it, for a moment, onto the button below. */
+  animation: waits-in 140ms ease-out both;
+}
+@keyframes waits-in {
+  from {
+    opacity: 0;
+  }
 }
 html.phone-frame .waits {
   font-size: 19px;
