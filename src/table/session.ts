@@ -19,6 +19,7 @@
 import "../core/styles/index.ts";
 import { checkHand, summarizeMatch, type MatchSummary } from "../core/styles/western/check.ts";
 import { tileKey } from "../core/kernel/tiles.ts";
+import { isReady, type ReadyView } from "../core/kernel/ready.ts";
 import { DEFAULT_STYLE, getStyle, isStyleId, styleFor, styleOf, type HintTarget, type StyleId } from "../core/kernel/style.ts";
 import { decisionOf, type Action } from "../core/kernel/game/actions.ts";
 import { DEFAULT_BOT_LEVEL, type BotLevel } from "../core/kernel/game/bot-level.ts";
@@ -31,6 +32,7 @@ import { apply } from "../core/kernel/game/reduce.ts";
 import { replayFrom, replaySteps, type ReplayStep } from "../core/kernel/game/replay.ts";
 import {
   deserialize,
+  effectiveCount,
   SEATS,
   seatWindOf,
   type GameState,
@@ -413,6 +415,12 @@ export interface StatePayload {
    * it tries each discard in turn, so it costs about a tenth of a second.
    */
   readonly fishingDiscards: readonly FishingDiscard[];
+  /**
+   * On your discard turn: for each kind of tile in your hand whose throw
+   * leaves you waiting, the panel that throw would leave (the preview on a
+   * lifted tile). Empty otherwise.
+   */
+  readonly readyAfter: readonly { readonly tile: string; readonly ready: ReadyView }[];
   readonly outcome: OutcomePayload | null;
   /**
    * Each seat's running score from the hands finished before this one. The
@@ -691,11 +699,38 @@ function outcomeFor(session: WebSession, view: GameView): OutcomePayload | null 
   };
 }
 
+/**
+ * On the seat's discard turn: the panel each throw would leave, for the
+ * throws that leave it waiting. `candidates` narrows the throws tried: Western
+ * passes its fishing throws (`fishingDiscards`, already worked out for the
+ * fish marks, and the same throws), so the dearest part is not done twice.
+ */
+export function readyAfterFor(
+  state: GameState,
+  seat: Seat,
+  candidates?: readonly string[],
+): { tile: string; ready: ReadyView }[] {
+  if (state.phase !== "discard" || state.turn !== seat) return [];
+  const player = state.players.find((entry) => entry.seat === seat);
+  if (player === undefined || effectiveCount(player) !== 14) return [];
+  const style = styleFor(state);
+  const found: { tile: string; ready: ReadyView }[] = [];
+  for (const tile of new Set(candidates ?? player.hand)) {
+    const ready = style.readyOf(state, seat, tile);
+    if (ready !== null && isReady(ready)) found.push({ tile, ready });
+  }
+  return found;
+}
+
 /** The complete browser-facing state: `viewFor` plus derived public tables. */
 export function statePayload(session: WebSession): StatePayload {
   const view = viewFor(session.state, session.seat);
   // The wait panel and the fishing marks read the Western catalogue.
   const western = styleOf(session.state) === "western";
+  const fishThrows = western ? fishingDiscards(session.state, session.seat) : [];
+  // Once the fish is shown there are no fishing throws to go by: try every throw.
+  const fishShown = session.state.fishing.some((entry) => entry.seat === session.seat);
+  const westernThrows = western && !fishShown ? fishThrows.map((entry) => entry.tile) : undefined;
   return {
     game: session.id,
     style: styleOf(session.state),
@@ -715,7 +750,8 @@ export function statePayload(session: WebSession): StatePayload {
       draws: view.drawsLeft,
     },
     checker: western ? checkerFor(view.player, view.excludedHands) : { size: null, errors: [] },
-    fishingDiscards: western ? fishingDiscards(session.state, session.seat) : [],
+    fishingDiscards: fishThrows,
+    readyAfter: readyAfterFor(session.state, session.seat, westernThrows),
     outcome: outcomeFor(session, view),
     scoresBefore: session.handStart.scoresBefore,
     houseRules: houseRulesOf(session.state),

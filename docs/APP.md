@@ -325,7 +325,7 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   club rules would give; its own streak, best and missed list; no See this
   hand), `start-note.ts` (the
   Continue card's words, pure for Node tests), `options.ts` (the
-  Settings sheet: four tabs of settings, Game (Bot level, Pace, Hint style, Singapore hand names, Table animations), Table (Sound, Tile numbers, Phone discards Zoom, Large or Off on phones, Discards Rows or Pile, End of the wall Dim, Gap or Off: how the 15 tiles a Singapore hand never draws show, `wall-reserve.ts`, #370), Style (the look, `style-options.ts`) and Rules (the house rules), each ending in its own reset, and a fifth tab, More,
+  Settings sheet: four tabs of settings, Game (Bot level, Pace, Hint style, Singapore hand names, Show waits, Table animations), Table (Sound, Tile numbers, Phone discards Zoom, Large or Off on phones, Discards Rows or Pile, End of the wall Dim, Gap or Off: how the 15 tiles a Singapore hand never draws show, `wall-reserve.ts`, #370), Style (the look, `style-options.ts`) and Rules (the house rules), each ending in its own reset, and a fifth tab, More,
   with How to play, Report a problem, Support, Install app, Licence and notices and Reset all settings; Main menu (Room while in a room) sits in the header, and not over the start screen) and `report.ts` (report a problem). Modules that need the loop (`input`,
   `result`, `menu`) get its functions from `main.ts` through an `installX`
   call, so imports never run in a circle.
@@ -559,6 +559,32 @@ heading, the line and the tiles; `test/core/styles/singapore/hand-index.test.ts`
 reads the scorer's source and fails when an element id it can emit is not in
 the index, or has another name, tai or limit, and it scores every example hand.
 
+**Waits panel.** A hint at your throw, nothing more: on your own turn every
+hand tile whose throw leaves you waiting carries a small down-arrow in the
+brand gold (Western keeps its fish on those tiles while Hints are on), and
+lifting one (hover or first tap) puts a box over it, above its raised top,
+with the waits that throw would leave. Between turns, and on the call
+buttons, nothing shows (owner, 2026-11-28: the table stays calm). The box
+(`#waits`, `app/src/ready-panel.ts`, its words in `ready.ts`) is drawn like
+the action buttons (slanted, silver, italic bold) and holds one cell per tile
+that completes the hand: what it pays on top ("4 tai" in Singapore, the
+points in Western), the tile, and below it how many copies you have not seen
+(your hand, every meld and every discard; never another seat's concealed
+tiles). A tile that completes the shape but wins nothing (Singapore: under
+the minimum tai, riichi's "No Yaku") reads "No win" on top in orange; one
+that wins only when drawn carries a small navy tab on the box's top edge,
+"self-draw only" (a self-drawn-only hand, or one a discard leaves under the
+minimum) or "self-draw for now" (barred off a discard until your next turn,
+Singapore S-027/S-028), as the Fishing button says it. Nothing is faded; a
+tile with none left says "0 left" in red. A lifted tile hides its own arrow,
+the fish note gives way to the box, and the box never covers a button or a
+tab: where it would meet one, it rises above it (`renderReady`'s `avoid`).
+Settings > Game > Show waits (`show-waits.ts`, on by default, kept on the
+device) turns box and arrows off; it is apart from Hints. The engine fills
+it per style (`Style.readyOf`, docs/ENGINE.md), and the table sends it as
+`readyAfter` in the state payload for your seat only, so online rooms get it
+too. Review boards `/?state=fishthrow` and `sgthrow` (lift a marked tile).
+
 The **Fishing** button shows the tiles you wait on. A tile that wins only when
 you draw it yourself (a wait on a self-drawn-only hand such as Buried Treasure,
 whose every tile must come from the wall) is faded, with "self-draw only" after
@@ -608,7 +634,7 @@ Two URL options help when testing:
 
 | URL | Opens |
 | --- | --- |
-| `/?state=turn\|claim\|wait\|fishing\|announce\|selfdraw\|ron\|win\|special\|limit\|drawn\|result\|goulash\|claims\|sgresult\|sgkong\|sgbite` | one fixed review board, replayed from a seed (`claims` opens on the claims sheet) |
+| `/?state=turn\|claim\|wait\|fishing\|announce\|selfdraw\|ron\|win\|special\|limit\|drawn\|result\|goulash\|claims\|sgresult\|sgkong\|sgbite\|sgthrow` | one fixed review board, replayed from a seed (`claims` opens on the claims sheet) |
 | `/?phone` | the table inside an iPhone-landscape frame, on any screen |
 | `/?install=ios\|android\|ios-webview\|android-webview` | that install guide on the turn-your-phone screen, on any phone held upright |
 
@@ -646,7 +672,8 @@ In a Singapore game CSS hides the Goulash bar and the fishing note
 leaves out All hands (`html[data-pick]`). All hands is shown in a Singapore game,
 with its own list (the paragraph after Singapore Hints below), and so are the Hints button,
 the panel and the hint sheet, with Singapore's own content. The table sends
-no wait panel or fishing marks for it, and the result screen
+no Western wait checker or fishing marks for it (the waits panel is every
+style's), and the result screen
 shows the hand's tai instead of the Western points (`singaporeFace` in
 `result-singapore.ts`: the tai and a share at a glance, each tai element as a
 chip with the tile it names, how the win was paid and who deals next; the

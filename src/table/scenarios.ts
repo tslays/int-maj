@@ -230,6 +230,17 @@ const TABLE = {
     },
   },
 
+  sgthrow: {
+    title: "A Singapore turn where two throws leave you waiting",
+    // Lift a marked tile to see the waits that throw would leave.
+    seed: "sg-ready-1",
+    style: "singapore",
+    at: (view, state) =>
+      view.phase === "discard" &&
+      view.turn === view.seat &&
+      [...new Set(view.player.hand)].filter((tile) => styleFor(state).readyOf(state, view.seat, tile) !== null).length >= 2,
+  },
+
   goulash: {
     title: "The first Goulash exchange",
     seed: "goulash-0",

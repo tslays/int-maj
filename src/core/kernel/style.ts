@@ -21,6 +21,7 @@ import type { Event } from "./game/events.ts";
 import type { NewGameOptions } from "./game/deal.ts";
 import type { GameView } from "./game/view.ts";
 import type { BotLevel } from "./game/bot-level.ts";
+import type { ReadyView } from "./ready.ts";
 
 export const STYLES = ["western", "singapore"] as const;
 export type StyleId = (typeof STYLES)[number];
@@ -174,6 +175,15 @@ export interface Style {
   isWinningHand(state: GameState, seat: Seat, winningTile: string): boolean;
   /** Every tile that would complete the seat's 13 tiles. */
   waitsOf(state: GameState, seat: Seat): string[];
+  /**
+   * The waits panel for a seat holding 13 tiles: each tile that completes its
+   * shape, its unseen copies, and what it wins off a discard and drawn; null
+   * when the seat holds another count or nothing completes it. With
+   * `throwing`, the seat holds 14 and the panel is the one that throw would
+   * leave (the preview on a lifted tile). Only the seat's own tiles and what is
+   * in sight to it go in (`ready.ts`).
+   */
+  readyOf(state: GameState, seat: Seat, throwing?: string): ReadyView | null;
 
   // Settlement and progression ---------------------------------------------
   /** Score and pay a win; sets `result` (including `nextDealer`). */

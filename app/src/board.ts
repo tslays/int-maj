@@ -47,6 +47,8 @@ export interface HandEntry {
   /** The fish of a tile whose discard leaves you fishing, and the hand it is for. */
   fishing?: THREE.Mesh | null;
   fishHand?: string | null;
+  /** The mark of a tile whose throw leaves you waiting, where it carries no fish (`markReady`). */
+  ready?: THREE.Mesh | null;
 }
 
 /** A discard on the table, and its large face on a phone (`board-round.ts`). */
@@ -178,8 +180,8 @@ export class Board {
   declare pilePoses: Map<Seat, SettledTile[]> | null;
   declare lastPayload: StatePayload | null;
   declare plate: THREE.Mesh | null;
-  /** Told the hand a lifted tile would fish for, or null (main.ts shows it). */
-  declare onLiftNote: ((hand: string | null) => void) | undefined;
+  /** Told the hand a lifted tile would fish for, or null, and the lifted tile's key (main.ts shows them). */
+  declare onLiftNote: ((hand: string | null, key: string | null) => void) | undefined;
 
   constructor() {
     this.me = "E";

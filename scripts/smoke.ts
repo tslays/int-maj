@@ -77,6 +77,8 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
   wait: async (payload, page) => {
     assert.equal(payload.view.phase, "claim");
     assert.ok((await buttons(page)).includes("Pass"));
+    // Between turns nothing shows on its own: the waits are a hint at your throw only.
+    assert.ok(await page.locator("#waits").isHidden(), "no waits panel between turns");
   },
   fishing: async (payload) => {
     assert.equal(payload.view.phase, "discard");
@@ -91,6 +93,9 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     const marked = new Set(payload.fishingDiscards.map((entry) => entry.tile));
     const fish = await page.evaluate(() => window.mahjong!.fishing());
     assert.deepEqual(fish, payload.view.player.hand.filter((key) => marked.has(key)));
+    // The same throws have a waits preview; with a fish on them they carry no second mark.
+    assert.deepEqual(new Set(payload.readyAfter.map((entry) => entry.tile)), marked);
+    assert.deepEqual(await page.evaluate(() => window.mahjong!.readyMarks()), []);
   },
   announce: async (payload) => {
     assert.ok(payload.legalActions.some((action) => action.type === "DeclareFishing"), "you may declare fishing");
@@ -164,6 +169,22 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     const after = await settled(page);
     assert.ok(after.view.ledger.some((entry) => entry.during === true && entry.to === "E"), "the payment is on the ledger");
   },
+  sgthrow: async (payload, page) => {
+    assert.equal(payload.view.phase, "discard");
+    assert.ok(payload.readyAfter.length >= 2, "two throws leave you waiting");
+    // Show waits is on by default: every copy of each such tile carries the waits mark.
+    const marked = new Set(payload.readyAfter.map((entry) => entry.tile));
+    const marks = await page.evaluate(() => window.mahjong!.readyMarks());
+    assert.deepEqual(marks, payload.view.player.hand.filter((key) => marked.has(key)));
+    assert.ok(await page.locator("#waits").isHidden(), "no panel until a tile is lifted");
+    // Lifting a marked tile (keys walk the hand) shows the waits its throw would leave.
+    for (let step = 0; step < 15 && !marked.has((await page.evaluate(() => window.mahjong!.lifted())) ?? ""); step++) {
+      await page.keyboard.press("ArrowRight");
+    }
+    assert.ok(marked.has((await page.evaluate(() => window.mahjong!.lifted())) ?? ""), "a marked tile is lifted");
+    await page.waitForSelector("#waits:not([hidden])", { timeout: READY_MS });
+    await clearOfButtons(page);
+  },
   sgbite: async (payload, page) => {
     assert.equal(payload.style, "singapore");
     // Your draw is made at once; the bonus tile completes a bite, paid by the others at once.
@@ -230,9 +251,29 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
   },
 };
 
+/** The waits panel is on screen and covers no action button or tab. */
+async function clearOfButtons(page: Page): Promise<void> {
+  const box = (await page.locator("#waits").boundingBox())!;
+  const width = await page.evaluate(() => document.documentElement.clientWidth);
+  assert.ok(box.x >= 0 && box.x + box.width <= width, "the waits panel stays on screen");
+  for (const other of await page.locator("#actions .act, #actions .act-note").all()) {
+    const rect = await other.boundingBox();
+    if (rect === null) continue;
+    const meets = box.x < rect.x + rect.width && box.x + box.width > rect.x && box.y < rect.y + rect.height && box.y + box.height > rect.y;
+    assert.ok(!meets, "the waits panel covers no button");
+  }
+}
+
 async function buttons(page: Page): Promise<string[]> {
   await page.waitForSelector("#actions button", { timeout: READY_MS });
-  return page.$$eval("#actions button", (list) => list.map((button) => (button.textContent ?? "").trim()));
+  // A button's label, without the tab on its top edge (the wait it leaves, or "self-draw only").
+  return page.$$eval("#actions button", (list) =>
+    list.map((button) => {
+      const copy = button.cloneNode(true) as HTMLElement;
+      for (const note of copy.querySelectorAll(".act-note")) note.remove();
+      return (copy.textContent ?? "").trim();
+    }),
+  );
 }
 
 /** A Western special hand: its tier and points at a glance, the hand in the book's words behind the sheet button. */

@@ -419,6 +419,46 @@ export function markFishing(tile: TileObject): THREE.Mesh {
   return fish;
 }
 
+/**
+ * The mark on a hand tile whose throw leaves you waiting (the waits panel's
+ * preview): a small down-arrow in the brand's gold, above the tile and inside
+ * the hand's strip (its headroom is HAND_LIFT + a little; a lifted tile hides
+ * its arrow, board-hand.ts). Seen, not shouting: a warm gold, a dark edge, no glow.
+ */
+let readyMarkMaterial: THREE.MeshBasicMaterial | null = null;
+const READY_MARK_W = W * 0.4;
+const READY_MARK_H = W * 0.24;
+const readyMarkGeometry = new THREE.PlaneGeometry(READY_MARK_W, READY_MARK_H);
+export function markReady(tile: TileObject): THREE.Mesh {
+  if (readyMarkMaterial === null) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 160;
+    canvas.height = 96;
+    const g = canvas.getContext("2d")!;
+    g.lineJoin = "round";
+    g.lineWidth = 8;
+    g.strokeStyle = "rgba(58, 34, 4, 0.9)";
+    g.fillStyle = "#e9b54a";
+    g.beginPath();
+    g.moveTo(12, 10);
+    g.lineTo(148, 10);
+    g.lineTo(80, 86);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    readyMarkMaterial = new THREE.MeshBasicMaterial({ map: texture, transparent: true, opacity: 0.92, depthWrite: false });
+  }
+  const mark = new THREE.Mesh(readyMarkGeometry, readyMarkMaterial);
+  mark.name = "ready";
+  // The tip just clear of the tile's top edge.
+  mark.position.set(0, H / 2 + 0.05 + READY_MARK_H / 2, D / 2);
+  mark.renderOrder = 6;
+  tile.add(mark);
+  return mark;
+}
+
 /** A tile; `key` null is a tile seen only from the back. */
 export function makeTile(key: string | null, { shadows = true }: { shadows?: boolean } = {}): TileObject {
   const tile = new THREE.Group();

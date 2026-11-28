@@ -2803,6 +2803,110 @@ button.detail-rule {
   display: none;
 }
 
+/* The waits panel (ready-panel.ts): drawn like the action buttons (slanted, silver, italic bold), so it
+   reads as part of the table's controls. It stands over the lifted tile or the button under the pointer,
+   and never on a button (left and bottom set by script). Sized in em with the buttons. */
+.waits {
+  position: fixed;
+  z-index: 3;
+  left: 50%;
+  bottom: calc(var(--hand-top, var(--strip)) + 8px);
+  box-sizing: border-box;
+  max-width: calc(100vw - 24px);
+  margin: 0;
+  padding: 0.3em 0.75em 0.36em;
+  border-radius: 0.42em;
+  transform: skewX(-12deg);
+  background: linear-gradient(180deg, var(--silver-1), var(--silver-2));
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  color: #26323a;
+  font-size: clamp(19px, 1.7vw, 30px);
+  pointer-events: none;
+  user-select: none;
+  /* A fade only: a slide would carry it, for a moment, onto the button below. */
+  animation: waits-in 140ms ease-out both;
+}
+@keyframes waits-in {
+  from {
+    opacity: 0;
+  }
+}
+html.phone-frame .waits {
+  font-size: 19px;
+}
+.waits[hidden] {
+  display: none;
+}
+.waits-tiles {
+  display: flex;
+  gap: 0.42em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transform: skewX(12deg);
+}
+.waits-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.14em;
+  min-width: 1.7em;
+}
+.waits-tile .chip.waits-face {
+  width: 1.32em;
+  height: 1.8em;
+  border-radius: 0.21em;
+}
+.waits-value {
+  font-size: 0.6em;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.waits-left {
+  font-size: 0.52em;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #44535d;
+  white-space: nowrap;
+}
+/* A tile that completes the hand but wins nothing. */
+.waits-no-win .waits-value {
+  color: #c2511b;
+}
+/* A tile that only wins when drawn (for good, or until your next turn): a small deep-navy tab on the box's
+   top edge over it, in white small caps like the Fishing button's "self-draw only". Nothing is faded. */
+.waits-badge {
+  position: absolute;
+  top: -1.55em;
+  left: 50%;
+  translate: -50% 0;
+  padding: 0.38em 0.6em;
+  border-radius: 0.4em;
+  background: #123a66;
+  box-shadow: inset 0 0 0 1px rgba(120, 216, 255, 0.5), 0 2px 6px rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-size: 0.46em;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+/* A cell with a tab is as wide as its tab, so two tabs side by side never meet. */
+.waits-self-draw,
+.waits-barred {
+  position: relative;
+  min-width: 4.4em;
+}
+/* No copy left to come: the count says so in red. */
+.waits-dead .waits-left {
+  color: #b3402b;
+}
+
 .toast {
   position: fixed;
   top: var(--safe-t);
