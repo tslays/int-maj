@@ -2890,6 +2890,11 @@ html.phone-frame .waits {
 .waits-dead .waits-left {
   color: #b3402b;
 }
+/* A call armed by a first tap (touch): raised a little with a gold edge, like a lifted tile; the second tap makes it. */
+.act.act-armed {
+  transform: skewX(-12deg) translateY(-0.18em);
+  box-shadow: 0 0 0 2px var(--gold-1), 0 8px 18px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
 /* The wait a choice leaves, in the tab on its button's top edge (main.ts): the same as now,
    more tiles left, fewer, or none. */
 .act:has(.act-note) {

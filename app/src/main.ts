@@ -233,6 +233,30 @@ onHintsChange(() => markFishingTiles());
 /** The choice under the pointer (Pass or a call) whose wait the panel shows, over its button. */
 let choice: { ready: ReadyView; element: HTMLElement } | null = null;
 
+/** The call a first tap has armed (touch): raised, its waits shown; a second tap makes it. */
+let armed: HTMLElement | null = null;
+
+function arm(element: HTMLElement | null): void {
+  armed?.classList.remove("act-armed");
+  armed = element;
+  armed?.classList.add("act-armed");
+}
+
+// A tap anywhere but the armed call (the table, your hand, another button) puts it down again.
+document.addEventListener(
+  "pointerdown",
+  (event) => {
+    if (armed === null || armed.contains(event.target as Node)) return;
+    const was = armed;
+    arm(null);
+    if (choice?.element === was) {
+      choice = null;
+      showWaitsPanel();
+    }
+  },
+  true,
+);
+
 function showWaitsPanel(): boolean {
   const payload = state.payload;
   const own = payload !== null && payload.view.phase === "discard" && payload.view.turn === payload.seat;
@@ -453,6 +477,7 @@ function hideChoices(): void {
   $("#actions").replaceChildren();
   hideTip();
   // A choice's waits go with its button.
+  arm(null);
   if (choice !== null) {
     choice = null;
     showWaitsPanel();
@@ -578,7 +603,7 @@ function showChoices({ chime = true }: { chime?: boolean } = {}): void {
   const payloadNow = onTable();
   const calling = showWaits.on && (payloadNow.readyAfterCalls ?? []).length > 0;
   const now = waitNow(payloadNow);
-  const waitChoice = (element: HTMLButtonElement, after: ReadyView | null | undefined): HTMLButtonElement => {
+  const waitChoice = (element: HTMLButtonElement, after: ReadyView | null | undefined, twoTap = false): HTMLButtonElement => {
     if (!showWaits.on || after === undefined) return element;
     // The tabs only where a call is on offer: then each choice says what it leaves; Pass alone says nothing new.
     if (calling) {
@@ -593,7 +618,8 @@ function showChoices({ chime = true }: { chime?: boolean } = {}): void {
       showWaitsPanel();
     };
     const hide = () => {
-      if (choice?.element !== element) return;
+      // A call armed by a first tap keeps its waits up: a finger leaving the glass is no change of mind.
+      if (choice?.element !== element || armed === element) return;
       choice = null;
       showWaitsPanel();
     };
@@ -601,9 +627,31 @@ function showChoices({ chime = true }: { chime?: boolean } = {}): void {
     element.addEventListener("focus", show);
     element.addEventListener("pointerleave", hide);
     element.addEventListener("blur", hide);
+    if (twoTap && calling) {
+      // A call that changes your wait takes two taps on a touch screen, as a hand tile does: the first
+      // shows the waits it leaves over the button, the second makes it. A mouse has seen them on hover,
+      // and a key on focus, so a click or Enter makes it at once.
+      let pointer = "";
+      element.addEventListener("pointerdown", (event) => {
+        pointer = event.pointerType;
+      });
+      element.addEventListener(
+        "click",
+        (event) => {
+          const touch = pointer === "touch" || pointer === "pen";
+          pointer = "";
+          if (!touch || armed === element) return;
+          event.stopImmediatePropagation();
+          arm(element);
+          show();
+        },
+        true,
+      );
+    }
     return element;
   };
   choice = null;
+  arm(null);
   if (pass) {
     const element = button(fishing ? quiet : "Pass", "pass", () => void act(pass));
     element.dataset.pass = "true"; // what Esc presses (keys.js)
@@ -614,11 +662,11 @@ function showChoices({ chime = true }: { chime?: boolean } = {}): void {
   const sortTiles = (tiles: readonly string[]) => [...tiles].sort((a, b) => tileOrder(a) - tileOrder(b));
   const chows = claims.filter((claim) => claim.kind === "chow");
   // Every possible run gets its own Chow button, so one tap claims it.
-  for (const chow of chows) bar.append(waitChoice(button("Chow", "claim", () => void act(chow), sortTiles(chow.tiles)), callWait(payloadNow, chow)));
+  for (const chow of chows) bar.append(waitChoice(button("Chow", "claim", () => void act(chow), sortTiles(chow.tiles)), callWait(payloadNow, chow), true));
   for (const claim of claims.filter((item) => item.kind !== "chow")) {
-    bar.append(waitChoice(button(CALL_WORD[claim.kind] ?? claim.kind, "claim", () => void act(claim), sortTiles(claim.tiles)), callWait(payloadNow, claim)));
+    bar.append(waitChoice(button(CALL_WORD[claim.kind] ?? claim.kind, "claim", () => void act(claim), sortTiles(claim.tiles)), callWait(payloadNow, claim), true));
   }
-  for (const kong of kongs) bar.append(waitChoice(button("Kong", "claim", () => void act(kong), [kong.tile]), callWait(payloadNow, kong)));
+  for (const kong of kongs) bar.append(waitChoice(button("Kong", "claim", () => void act(kong), [kong.tile]), callWait(payloadNow, kong), true));
   if (fishing) bar.append(button("Fishing", "claim", () => void act(fishing), fishing.wait.slice(0, 4), onTable().view.fishingDrawOnly ?? [], fishing.hand ?? ""));
   const win = wins[0] ?? mahjongClaim;
   if (win) bar.append(button("Mah Jong", "win", () => void act(win)));

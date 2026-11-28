@@ -305,9 +305,21 @@ async function callTabs(payload: Payload, page: Page): Promise<void> {
   assert.ok(tabs.includes("no wait"), "a call that breaks the wait says so");
   assert.ok(await page.locator("#waits").isHidden(), "no waits panel on its own");
   const keeps = calls.findIndex((entry) => entry.ready !== null);
-  await page.locator("#actions .act-claim").nth(keeps).hover();
+  const call = page.locator("#actions .act-claim").nth(keeps);
+  await call.hover();
   await page.waitForSelector("#waits:not([hidden])", { timeout: READY_MS });
   await clearOfButtons(page);
+  // Away from it, the box goes; on a touch screen the first tap arms the call and shows its waits,
+  // the second makes it.
+  await page.mouse.move(5, 5);
+  await page.waitForSelector("#waits[hidden]", { state: "attached", timeout: READY_MS });
+  await call.tap();
+  await page.waitForSelector("#actions .act-armed", { timeout: READY_MS });
+  await page.waitForSelector("#waits:not([hidden])", { timeout: READY_MS });
+  assert.equal((await page.evaluate(() => window.mahjong!.state()))!.view.phase, "claim", "the first tap makes no call");
+  await clearOfButtons(page);
+  await call.tap();
+  await page.waitForFunction(() => window.mahjong!.state()!.view.phase !== "claim", null, { timeout: READY_MS });
 }
 
 async function buttons(page: Page): Promise<string[]> {

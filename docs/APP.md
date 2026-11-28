@@ -581,7 +581,11 @@ for now (Singapore S-027/S-028), is dimmed.
   left), "no wait" (the call breaks it). A chow or pong is measured after its
   best throw, a kong before its replacement (`readyAfterCalls`). The pointer
   on a button (or keyboard focus) shows the box over it; Pass shows your
-  wait in any claim window.
+  wait in any claim window. On a touch screen a call with a tab takes two
+  taps, as a hand tile does: the first arms it (raised, gold edge) and shows
+  the box over it, the second makes it; a tap anywhere else puts it down.
+  A mouse click or Enter makes it at once (hover and focus have shown it),
+  and Pass, Mah Jong and any call made while you do not wait stay one tap.
 
 The box never covers a button or a tab: where it would meet one, it rises
 above it (`renderReady`'s `avoid`). Settings > Game > Show waits
