@@ -240,7 +240,7 @@ of reports"):
   authority of the report's **style**:
   - **Western:** the `R-` number and its `[I p.N]`/`[C p.N]` page
     (`rules/RULES.md`). When the answer turns on what a book says, read the
-    page (AGENTS.md "Rule authority").
+    page (CLAUDE.md "Rule authority").
   - **Singapore:** the `S-` number in `rules/singapore/RULES.md` (S-001 to
     S-144) with the source tags it cites (`[SGS p.N]`, `[CON ...]`). A house
     rule is `H-1` to `H-9` (Part III), and its value in force is on the

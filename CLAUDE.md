@@ -1,4 +1,4 @@
-# AGENTS.md — int-maj
+# CLAUDE.md — int-maj
 
 International Mahjong: all your favourite mahjong styles in one place, on a 3D
 table in the browser against three bots or friends. Today it plays one style,

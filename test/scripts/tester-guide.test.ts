@@ -55,7 +55,7 @@ describe("tester guide", () => {
     const html = renderPage(testing, releasesText);
     assert.match(html, /<meta name="robots" content="noindex, nofollow" \/>/);
     for (const tag of html.match(/<a\b[^>]*\bdata-play\b[^>]*>/g) ?? []) assert.match(tag, new RegExp(`href="${ALPHA_SITE}"`));
-    assert.doesNotMatch(html, /\stitle=/, "no browser tooltips (AGENTS.md)");
+    assert.doesNotMatch(html, /\stitle=/, "no browser tooltips (CLAUDE.md)");
   });
 
   it("reads the releases newest first, with their commits", () => {

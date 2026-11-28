@@ -49,7 +49,7 @@ prompt -> cloud session on a claude/... branch -> pull request (preview link)
 tag v* -> CI on the tag   -> int.mah-jong.workers.dev       (testers)
 ```
 
-Sessions follow [AGENTS.md](AGENTS.md) and run that whole chain without
+Sessions follow [CLAUDE.md](CLAUDE.md) and run that whole chain without
 asking; merged branches are deleted by GitHub. The details - starting a
 session, the delivery loop, the Cloudflare token and its expiry - are in
 [docs/WORKFLOW.md](docs/WORKFLOW.md).
@@ -143,5 +143,5 @@ int_maj@icloud.com.
   saving, offline use
 - [docs/ENGINE.md](docs/ENGINE.md) - the hand catalogue, fishing, the
   checker, the turn engine and the console table
-- [AGENTS.md](AGENTS.md) - working rules for anyone, or any model, changing
+- [CLAUDE.md](CLAUDE.md) - working rules for Claude sessions changing
   this code
