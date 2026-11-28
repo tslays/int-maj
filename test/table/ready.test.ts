@@ -42,6 +42,23 @@ describe("waits in the state payload", () => {
     for (const entry of payload.readyAfter) assert.ok(payload.view.player.hand.includes(entry.tile));
   });
 
+  it("says what each call on offer leaves of your wait", () => {
+    const western = payloadOf("callwait");
+    assert.deepEqual(western.ready?.waits.map((wait) => wait.tile), ["b1", "b4"]);
+    const byRun = Object.fromEntries(
+      western.readyAfterCalls.map((entry) => [entry.call.type === "Claim" ? entry.call.tiles.join(" ") : "", entry.ready?.waits.map((wait) => wait.tile) ?? null]),
+    );
+    assert.deepEqual(byRun, { "b1 b2 b3": ["b1"], "b2 b3 b4": ["b1", "b4"], "b3 b4 b5": null });
+    const singapore = payloadOf("sgcall");
+    assert.deepEqual(singapore.readyAfterCalls.map((entry) => entry.ready === null), [false, true]);
+    assert.equal(singapore.readyAfterCalls[0]!.throw, "b4");
+  });
+
+  it("previews no call when you do not wait", () => {
+    // The plain claim board: you do not wait, so its chows say nothing.
+    assert.deepEqual(payloadOf("claim").readyAfterCalls, []);
+  });
+
   it("works out nothing for another seat's tiles", () => {
     const session = buildScenario("sgthrow");
     // Off their turn the other seats have no preview, and the session's seat is the only one sent.

@@ -41,9 +41,16 @@ function spoken(model: ReadyModel): string {
 
 /**
  * Show the panel for `model` centred over `anchor.x` (kept inside the
- * screen) and just above `anchor.top`, the tiles' top edge, or hide it (null model).
+ * screen) and just above `anchor.top`, or hide it (null model). It never
+ * covers a button: where it would meet one of `avoid` (the action buttons and
+ * their tabs), it rises above it.
  */
-export function renderReady(panel: HTMLElement, model: ReadyModel | null, anchor: { x: number; top: number } | null): void {
+export function renderReady(
+  panel: HTMLElement,
+  model: ReadyModel | null,
+  anchor: { x: number; top: number } | null,
+  avoid: readonly HTMLElement[] = [],
+): void {
   if (model === null) {
     panel.hidden = true;
     panel.replaceChildren();
@@ -62,10 +69,21 @@ export function renderReady(panel: HTMLElement, model: ReadyModel | null, anchor
     panel.setAttribute("aria-label", spoken(model));
   }
   const width = panel.offsetWidth;
+  const height = panel.offsetHeight;
   const page = document.documentElement.clientWidth;
   const margin = 12;
+  const gap = 8;
   const centre = anchor?.x ?? page / 2;
   const left = Math.max(margin, Math.min(page - width - margin, centre - width / 2));
+  // Bottom edge (page y): above the anchor, then above any button it would meet.
+  let bottom = anchor === null ? window.innerHeight * 0.6 : anchor.top - gap;
+  for (let pass = 0; pass < 4; pass++) {
+    const hit = avoid
+      .map((element) => element.getBoundingClientRect())
+      .find((rect) => rect.width > 0 && left < rect.right && left + width > rect.left && bottom - height < rect.bottom && bottom > rect.top);
+    if (hit === undefined) break;
+    bottom = hit.top - gap;
+  }
   panel.style.left = `${Math.round(left)}px`;
-  panel.style.bottom = anchor === null ? "" : `${Math.round(window.innerHeight - anchor.top + 8)}px`;
+  panel.style.bottom = `${Math.round(window.innerHeight - bottom)}px`;
 }

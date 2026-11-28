@@ -19,7 +19,7 @@
 import "../core/styles/index.ts";
 import { checkHand, summarizeMatch, type MatchSummary } from "../core/styles/western/check.ts";
 import { tileKey } from "../core/kernel/tiles.ts";
-import { isReady, type ReadyView } from "../core/kernel/ready.ts";
+import { afterCall, isReady, waitWidth, type CallPreview, type ReadyView } from "../core/kernel/ready.ts";
 import { DEFAULT_STYLE, getStyle, isStyleId, styleFor, styleOf, type HintTarget, type StyleId } from "../core/kernel/style.ts";
 import { decisionOf, type Action } from "../core/kernel/game/actions.ts";
 import { DEFAULT_BOT_LEVEL, type BotLevel } from "../core/kernel/game/bot-level.ts";
@@ -427,6 +427,14 @@ export interface StatePayload {
    * lifted tile). Empty otherwise.
    */
   readonly readyAfter: readonly { readonly tile: string; readonly ready: ReadyView }[];
+  /**
+   * While you wait (or on your turn, a throw would leave you waiting): for each
+   * call on offer (Chow, Pong, Kong), the wait it would leave you, so a call that
+   * breaks or changes the wait says so. A chow or pung is measured after its best
+   * throw (`throw`, the widest wait); a kong before its replacement. `ready` null:
+   * no wait after it. Empty when you do not wait.
+   */
+  readonly readyAfterCalls: readonly ReadyAfterCall[];
   readonly outcome: OutcomePayload | null;
   /**
    * Each seat's running score from the hands finished before this one. The
@@ -712,6 +720,54 @@ export function readyFor(state: GameState, seat: Seat): ReadyView | null {
   return isReady(ready) || ready?.waits.some((wait) => wait.note !== null) ? ready : null;
 }
 
+export interface ReadyAfterCall {
+  /** The call, as it is among the legal actions. */
+  readonly call: Action;
+  readonly ready: ReadyView | null;
+  /** The throw after a chow or pung that leaves the widest wait; null for a kong. */
+  readonly throw: string | null;
+}
+
+/** What a legal action asks of `afterCall`, or null for one that is no call. */
+function previewOf(state: GameState, action: Action): CallPreview | null {
+  if (action.type === "ConcealedKong") return { kind: "concealed-kong", tile: action.tile };
+  if (action.type === "AddedKong") return { kind: "added-kong", tile: action.tile };
+  if (action.type !== "Claim" || action.kind === "mahjong" || state.claimWindow === null) return null;
+  return { kind: action.kind, tiles: action.tiles, claimed: state.claimWindow.tile };
+}
+
+/** The wait each call on offer would leave the seat (`readyAfterCalls`); only while it waits or can. */
+export function readyAfterCallsFor(
+  state: GameState,
+  seat: Seat,
+  legal: readonly Action[],
+  waiting: boolean,
+): ReadyAfterCall[] {
+  if (!waiting || state.phase === "finished") return [];
+  const style = styleFor(state);
+  const found: ReadyAfterCall[] = [];
+  for (const action of legal) {
+    const preview = previewOf(state, action);
+    if (preview === null) continue;
+    const after = afterCall(state, seat, preview);
+    if (after === null) continue;
+    if (!("tiles" in preview)) {
+      const ready = style.readyOf(after, seat);
+      found.push({ call: action, ready: isReady(ready) ? ready : null, throw: null });
+      continue;
+    }
+    // A chow or pung: the throw that leaves the widest wait.
+    let best: { ready: ReadyView; throw: string } | null = null;
+    for (const tile of new Set(after.players.find((entry) => entry.seat === seat)!.hand)) {
+      const ready = style.readyOf(after, seat, tile);
+      if (ready === null || !isReady(ready)) continue;
+      if (best === null || waitWidth(ready) > waitWidth(best.ready)) best = { ready, throw: tile };
+    }
+    found.push({ call: action, ready: best?.ready ?? null, throw: best?.throw ?? null });
+  }
+  return found;
+}
+
 /**
  * On the seat's discard turn: the panel each throw would leave, for the
  * throws that leave it waiting. `candidates` narrows the throws tried: Western
@@ -744,6 +800,8 @@ export function statePayload(session: WebSession): StatePayload {
   // Once the fish is shown there are no fishing throws to go by: try every throw.
   const fishShown = session.state.fishing.some((entry) => entry.seat === session.seat);
   const westernThrows = western && !fishShown ? fishThrows.map((entry) => entry.tile) : undefined;
+  const ready = readyFor(session.state, session.seat);
+  const readyAfter = readyAfterFor(session.state, session.seat, westernThrows);
   return {
     game: session.id,
     style: styleOf(session.state),
@@ -764,8 +822,9 @@ export function statePayload(session: WebSession): StatePayload {
     },
     checker: western ? checkerFor(view.player, view.excludedHands) : { size: null, errors: [] },
     fishingDiscards: fishThrows,
-    ready: readyFor(session.state, session.seat),
-    readyAfter: readyAfterFor(session.state, session.seat, westernThrows),
+    ready,
+    readyAfter,
+    readyAfterCalls: readyAfterCallsFor(session.state, session.seat, view.legalActions, isReady(ready) || readyAfter.length > 0),
     outcome: outcomeFor(session, view),
     scoresBefore: session.handStart.scoresBefore,
     houseRules: houseRulesOf(session.state),

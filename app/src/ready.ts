@@ -7,7 +7,7 @@
  * new style needs no change here beyond the words for its kind of value.
  */
 
-import type { ReadyView, ReadyWait, StatePayload, Tier, WaitValue, WaitWin } from "engine";
+import type { Action, ReadyView, ReadyWait, StatePayload, Tier, WaitValue, WaitWin } from "engine";
 import { handLabel, type HandNamesId } from "./hand-names.ts";
 
 export interface ReadyRow {
@@ -25,8 +25,8 @@ export interface ReadyRow {
 }
 
 export interface ReadyModel {
-  /** "waiting": you hold 13 and wait; "preview": the waits the lifted tile's throw would leave. */
-  readonly mode: "waiting" | "preview";
+  /** "preview": the waits the lifted tile's throw would leave; "choice": those a button (Pass, a call) would leave. */
+  readonly mode: "preview" | "choice";
   /** The lifted tile, in preview. */
   readonly throwing: string | null;
   readonly rows: readonly ReadyRow[];
@@ -81,26 +81,28 @@ function rowOf(wait: ReadyWait, name: (win: WaitWin) => string): ReadyRow {
 
 /**
  * The panel for the answer on the table, or null when there is nothing to
- * show: Show waits off, the hand over, or no wait. `lifted` is the hand tile
- * you have lifted on your own turn; its throw's waits show while it is up.
+ * show. It shows only at a choice, never on its own between turns: `lifted`
+ * is the hand tile you have lifted on your own turn (its throw's waits), and
+ * `choice` the waits a button under the pointer would leave (Pass: the wait
+ * you have; a call: `readyAfterCalls`). Show waits off or the hand over: null.
  */
 export function readyModel(
   payload: StatePayload | null | undefined,
   on: boolean,
   lifted: string | null,
   names: HandNamesId = "english",
+  choice: ReadyView | null = null,
 ): ReadyModel | null {
   if (!on || payload === null || payload === undefined) return null;
   if (payload.view.phase === "finished") return null;
   const singapore = payload.style === "singapore";
   const name = (win: WaitWin) => (singapore ? handLabel(win.id, win.name, names) : win.name);
-  let ready: ReadyView | null = null;
-  let mode: ReadyModel["mode"] = "waiting";
-  if (lifted !== null) {
+  let ready: ReadyView | null = choice;
+  let mode: ReadyModel["mode"] = "choice";
+  if (ready === null && lifted !== null) {
     ready = (payload.readyAfter ?? []).find((entry) => entry.tile === lifted)?.ready ?? null;
     mode = "preview";
   }
-  if (ready === null && lifted === null) ready = payload.ready ?? null;
   if (ready === null || ready.waits.length === 0) return null;
   const rows = ready.waits.map((wait) => rowOf(wait, name));
   const winning = rows.filter((row) => row.tag !== "no-win");
@@ -113,7 +115,42 @@ export function readyModel(
   };
 }
 
-/** The panel's heading: "Waiting · 7 left", "Throw it: waiting · 3 left", "Looks ready: no win". */
+/** Copies left of the winning tiles of a wait; 0 for none. */
+export function widthOf(ready: ReadyView | null | undefined): number {
+  if (ready === null || ready === undefined) return 0;
+  return ready.waits.filter((wait) => wait.onDiscard !== null || wait.selfDrawn !== null).reduce((sum, wait) => sum + wait.unseen, 0);
+}
+
+/** The wait a call on offer would leave (`readyAfterCalls`), or undefined when the payload says nothing of it. */
+export function callWait(payload: StatePayload | null | undefined, call: Action): ReadyView | null | undefined {
+  const key = JSON.stringify(call);
+  return payload?.readyAfterCalls?.find((entry) => JSON.stringify(entry.call) === key)?.ready;
+}
+
+/**
+ * The wait you have before a choice: in a claim window the one you hold; on
+ * your own turn the widest a throw would leave. 0 when you do not wait.
+ */
+export function waitNow(payload: StatePayload | null | undefined): number {
+  if (payload === null || payload === undefined) return 0;
+  const after = (payload.readyAfter ?? []).map((entry) => widthOf(entry.ready));
+  return Math.max(widthOf(payload.ready), ...after, 0);
+}
+
+/**
+ * The tab on a choice's button: the wait it leaves, beside the one you have.
+ * "wait 6" (the same), "wait 8 ▲" (more tiles left), "wait 3 ▼" (fewer),
+ * "no wait" (it breaks the wait).
+ */
+export function waitTab(after: ReadyView | null, now: number): { text: string; tone: "same" | "more" | "fewer" | "none" } {
+  const width = widthOf(after);
+  if (after === null || !after.waits.some((wait) => wait.onDiscard !== null || wait.selfDrawn !== null)) return { text: "no wait", tone: "none" };
+  if (width > now) return { text: `wait ${width} \u25b2`, tone: "more" };
+  if (width < now) return { text: `wait ${width} \u25bc`, tone: "fewer" };
+  return { text: `wait ${width}`, tone: "same" };
+}
+
+/** The panel's spoken heading: "After this throw · 3 left", "Waiting · 7 left", "Looks ready: no win". */
 export function readyHeading(model: ReadyModel): string {
   if (!model.wins) return "Looks ready: no win";
   const left = model.total === 0 ? "none left" : `${model.total} left`;

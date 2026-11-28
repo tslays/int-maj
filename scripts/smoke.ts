@@ -79,8 +79,12 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     assert.ok((await buttons(page)).includes("Pass"));
     // The waits panel names the tiles you wait on.
     assert.ok((payload.ready?.waits.length ?? 0) > 0, "a wait");
+    // Nothing shows between turns on its own; the pointer on Pass (it keeps the wait) shows it.
+    assert.ok(await page.locator("#waits").isHidden(), "no waits panel on its own");
+    await page.hover("#actions [data-pass]");
     await page.waitForSelector("#waits:not([hidden])", { timeout: READY_MS });
     assert.equal(await page.locator("#waits .waits-tile").count(), payload.ready!.waits.length);
+    await clearOfButtons(page);
   },
   fishing: async (payload) => {
     assert.equal(payload.view.phase, "discard");
@@ -171,14 +175,23 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     const after = await settled(page);
     assert.ok(after.view.ledger.some((entry) => entry.during === true && entry.to === "E"), "the payment is on the ledger");
   },
+  callwait: async (payload, page) => {
+    await callTabs(payload, page);
+  },
+  sgcall: async (payload, page) => {
+    await callTabs(payload, page);
+  },
   sgready: async (payload, page) => {
     assert.equal(payload.style, "singapore");
     // The waits panel shows each tile; the one that completes the shape for no tai carries "No win".
     const waits = payload.ready?.waits ?? [];
     assert.ok(waits.some((wait) => wait.onDiscard !== null), "a tile that wins");
     assert.ok(waits.some((wait) => wait.onDiscard === null && wait.selfDrawn === null), "a tile that wins nothing");
+    assert.ok(await page.locator("#waits").isHidden(), "no waits panel on its own");
+    await page.hover("#actions [data-pass]");
     await page.waitForSelector("#waits:not([hidden])", { timeout: READY_MS });
     assert.equal(await page.locator("#waits .waits-tile").count(), waits.length, "one cell per wait");
+    await clearOfButtons(page);
     assert.equal(await page.locator("#waits .waits-no-win .waits-value").first().textContent(), "No win");
     // Low and inside the screen: one row of tiles, nothing else.
     const box = (await page.locator("#waits").boundingBox())!;
@@ -200,8 +213,7 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     }
     assert.ok(marked.has((await page.evaluate(() => window.mahjong!.lifted())) ?? ""), "a marked tile is lifted");
     await page.waitForSelector("#waits:not([hidden])", { timeout: READY_MS });
-    const box = (await page.locator("#waits").boundingBox())!;
-    assert.ok(box.x >= 0 && box.x + box.width <= (await page.evaluate(() => document.documentElement.clientWidth)), "the panel stays on screen");
+    await clearOfButtons(page);
   },
   sgbite: async (payload, page) => {
     assert.equal(payload.style, "singapore");
@@ -268,6 +280,35 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     await page.waitForFunction(() => window.mahjong!.received().length > 0, null, { timeout: READY_MS });
   },
 };
+
+/** The waits panel is on screen and covers no action button or tab. */
+async function clearOfButtons(page: Page): Promise<void> {
+  const box = (await page.locator("#waits").boundingBox())!;
+  const width = await page.evaluate(() => document.documentElement.clientWidth);
+  assert.ok(box.x >= 0 && box.x + box.width <= width, "the waits panel stays on screen");
+  for (const other of await page.locator("#actions .act, #actions .act-note").all()) {
+    const rect = await other.boundingBox();
+    if (rect === null) continue;
+    const meets = box.x < rect.x + rect.width && box.x + box.width > rect.x && box.y < rect.y + rect.height && box.y + box.height > rect.y;
+    assert.ok(!meets, "the waits panel covers no button");
+  }
+}
+
+/** A claim window while you wait: Pass and every call carry a wait tab, one says "no wait", and the pointer shows its waits. */
+async function callTabs(payload: Payload, page: Page): Promise<void> {
+  assert.equal(payload.view.phase, "claim");
+  const calls = payload.readyAfterCalls;
+  assert.ok(calls.length >= 2, "calls with a wait to compare");
+  await page.waitForSelector("#actions .act-wait", { timeout: READY_MS });
+  const tabs = await page.$$eval("#actions .act-wait", (list) => list.map((tab) => (tab.textContent ?? "").trim()));
+  assert.equal(tabs.length, calls.length + 1, "a tab on Pass and on each call");
+  assert.ok(tabs.includes("no wait"), "a call that breaks the wait says so");
+  assert.ok(await page.locator("#waits").isHidden(), "no waits panel on its own");
+  const keeps = calls.findIndex((entry) => entry.ready !== null);
+  await page.locator("#actions .act-claim").nth(keeps).hover();
+  await page.waitForSelector("#waits:not([hidden])", { timeout: READY_MS });
+  await clearOfButtons(page);
+}
 
 async function buttons(page: Page): Promise<string[]> {
   await page.waitForSelector("#actions button", { timeout: READY_MS });

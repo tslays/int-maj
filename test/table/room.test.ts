@@ -61,6 +61,7 @@ const ALLOWED = [
   // The waits panel names the tile kinds you wait on (and, on your turn, the throws that leave you waiting), never where they are.
   /^state\.ready\.waits\[\d+\]\.tile$/,
   /^state\.readyAfter\[\d+\]\.(tile|ready\.waits\[\d+\]\.tile)$/,
+  /^state\.readyAfterCalls\[\d+\]\.(throw|call\.(tile|tiles\[\d+\])|ready\.waits\[\d+\]\.tile)$/,
   /^state\.table\[\d+\]\.(melds|discards|flowers|seasons)(\.|\[|$)/,
   /^state\.pond\[\d+\]\.tile$/,
   /^state\.outcome\./,

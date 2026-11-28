@@ -2803,7 +2803,9 @@ button.detail-rule {
   display: none;
 }
 
-/* The waits panel (ready-panel.ts): a low box just above your hand, over the lifted tile (left set by script). */
+/* The waits panel (ready-panel.ts): drawn like the action buttons (slanted, silver, italic bold), so it
+   reads as part of the table's controls. It stands over the lifted tile or the button under the pointer,
+   and never on a button (left and bottom set by script). Sized in em with the buttons. */
 .waits {
   position: fixed;
   z-index: 3;
@@ -2812,77 +2814,95 @@ button.detail-rule {
   box-sizing: border-box;
   max-width: calc(100vw - 24px);
   margin: 0;
-  padding: 5px 8px 6px;
-  border-radius: 10px;
-  border: 1px solid rgba(229, 161, 47, 0.7);
-  background: #10292b;
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
-  color: var(--ink);
+  padding: 0.3em 0.75em 0.36em;
+  border-radius: 0.42em;
+  transform: skewX(-12deg);
+  background: linear-gradient(180deg, var(--silver-1), var(--silver-2));
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  color: #26323a;
+  font-size: clamp(19px, 1.7vw, 30px);
   pointer-events: none;
   user-select: none;
+  animation: act-in 160ms ease-out both;
+}
+html.phone-frame .waits {
+  font-size: 19px;
 }
 .waits[hidden] {
   display: none;
 }
 .waits-tiles {
   display: flex;
-  gap: 8px;
+  gap: 0.42em;
   margin: 0;
   padding: 0;
   list-style: none;
+  transform: skewX(12deg);
 }
 .waits-tile {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
-  min-width: 34px;
+  gap: 0.14em;
+  min-width: 1.7em;
 }
 .waits-tile .chip.waits-face {
-  width: 30px;
-  height: 40px;
+  width: 1.32em;
+  height: 1.8em;
+  border-radius: 0.21em;
 }
 .waits-value {
-  color: var(--gold-1);
-  font-size: 11px;
+  font-size: 0.6em;
+  font-style: italic;
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.25;
   white-space: nowrap;
 }
 .waits-left {
-  padding: 0 6px;
-  border-radius: 4px;
-  background: #1d5a57;
-  color: #e6f4f1;
-  font-size: 10px;
+  font-size: 0.52em;
+  font-style: italic;
   font-weight: 700;
-  line-height: 1.5;
+  line-height: 1.25;
+  color: #44535d;
   white-space: nowrap;
 }
 /* A tile that completes the hand but wins nothing. */
 .waits-no-win .waits-value {
-  padding: 0 5px;
-  border-radius: 4px;
-  background: #e8742c;
-  color: #fff;
-}
-.waits-none {
-  border-color: #e8742c;
+  color: #c2511b;
 }
 /* Wins only when drawn, or barred off a discard for now: the value stays, quieter. */
 .waits-self-draw .waits-value,
 .waits-barred .waits-value {
-  color: var(--muted);
+  color: #6b7a84;
 }
 .waits-no-win .waits-face,
 .waits-self-draw .waits-face,
 .waits-barred .waits-face,
 .waits-dead .waits-face {
-  opacity: 0.5;
+  opacity: 0.45;
 }
 .waits-dead .waits-left {
-  background: #4a2a26;
-  color: #ffb3a6;
+  color: #b3402b;
+}
+/* The wait a choice leaves, in the tab on its button's top edge (main.ts): the same as now,
+   more tiles left, fewer, or none. */
+.act:has(.act-note) {
+  position: relative;
+}
+.act > .act-note.act-wait {
+  right: auto;
+  left: 1.2em;
+  background: #26323a;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25), 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.act > .act-note.act-wait-more {
+  background: #1d5a57;
+}
+.act > .act-note.act-wait-fewer {
+  background: #6b4a12;
+}
+.act > .act-note.act-wait-none {
+  background: #8a2f1f;
 }
 
 .toast {

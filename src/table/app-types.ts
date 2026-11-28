@@ -40,6 +40,7 @@ export type {
   StatePayload,
   TableSeat,
   WaitPanelEntry,
+  ReadyAfterCall,
 } from "./session.ts";
 export type { PracticeAim, PracticeHand, PracticeKind, PracticeQuestion } from "./practice.ts";
 export type {

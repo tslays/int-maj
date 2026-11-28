@@ -12,7 +12,7 @@
 import { createLocalApi } from "engine";
 import { BUILD } from "./build-info.ts";
 import { watchErrors } from "./diagnostics.ts";
-import type { Action, ActionType, GameView, Seat, StatePayload, StepDone, TablePayload } from "engine";
+import type { Action, ActionType, GameView, Seat, StatePayload, ReadyView, StepDone, TablePayload } from "engine";
 import { playOpening } from "./ceremony.ts";
 import { openingPref } from "./opening.ts";
 import { clearSelection, goulashKeys, installInput, resetGoulash } from "./input.ts";
@@ -22,7 +22,7 @@ import { receivedPlan } from "./received.ts";
 import { familiar } from "./familiar.ts";
 import { closestHandsOn, onHintsChange, refreshHints } from "./hints.ts";
 import { fishDown, fishingMarks, fishNoteText } from "./fishing-marks.ts";
-import { readyModel, readyThrows } from "./ready.ts";
+import { callWait, readyModel, readyThrows, waitNow, waitTab } from "./ready.ts";
 import { renderReady } from "./ready-panel.ts";
 import { showWaits } from "./show-waits.ts";
 import { handNames } from "./hand-names.ts";
@@ -230,11 +230,22 @@ onHintsChange(() => markFishingTiles());
  * The waits panel: what your hand waits on while you hold 13 tiles, or on
  * your own turn what the lifted tile's throw would leave (Show waits).
  */
+/** The choice under the pointer (Pass or a call) whose wait the panel shows, over its button. */
+let choice: { ready: ReadyView; element: HTMLElement } | null = null;
+
 function showWaitsPanel(): boolean {
   const payload = state.payload;
   const own = payload !== null && payload.view.phase === "discard" && payload.view.turn === payload.seat;
-  const model = readyModel(payload, showWaits.on, own ? liftedKey : null, handNames.id);
-  renderReady($("#waits"), model, model === null ? null : board.handAnchor(model.mode === "preview"));
+  const shownChoice = choice !== null && choice.element.isConnected ? choice : null;
+  const model = readyModel(payload, showWaits.on, own ? liftedKey : null, handNames.id, shownChoice?.ready ?? null);
+  let anchor: { x: number; top: number } | null = null;
+  if (model !== null && model.mode === "choice" && shownChoice !== null) {
+    const rect = shownChoice.element.getBoundingClientRect();
+    anchor = { x: rect.left + rect.width / 2, top: rect.top };
+  } else if (model !== null) {
+    anchor = board.handAnchor(true);
+  }
+  renderReady($("#waits"), model, anchor, [...document.querySelectorAll<HTMLElement>("#actions .act, #actions .act-note")]);
   return model !== null;
 }
 window.addEventListener("resize", () => void showWaitsPanel());
@@ -441,6 +452,11 @@ async function act(action: Action): Promise<void> {
 function hideChoices(): void {
   $("#actions").replaceChildren();
   hideTip();
+  // A choice's waits go with its button.
+  if (choice !== null) {
+    choice = null;
+    showWaitsPanel();
+  }
 }
 
 function button(
@@ -557,20 +573,52 @@ function showChoices({ chime = true }: { chime?: boolean } = {}): void {
 
   // Under the house rule "Announce fishing to win" keeping quiet gives up the win (#118): say so.
   const quiet = onTable().view.winNeedsFish ? "Stay quiet, no win" : "Don't announce";
+  // While you wait, each choice that changes your hand says what wait it leaves you (Show waits),
+  // in a tab on its button; the pointer on a button (or keyboard focus) shows those waits over it.
+  const payloadNow = onTable();
+  const calling = showWaits.on && (payloadNow.readyAfterCalls ?? []).length > 0;
+  const now = waitNow(payloadNow);
+  const waitChoice = (element: HTMLButtonElement, after: ReadyView | null | undefined): HTMLButtonElement => {
+    if (!showWaits.on || after === undefined) return element;
+    // The tabs only where a call is on offer: then each choice says what it leaves; Pass alone says nothing new.
+    if (calling) {
+      const tab = waitTab(after, now);
+      const note = document.createElement("small");
+      note.className = `act-note act-wait act-wait-${tab.tone}`;
+      note.textContent = tab.text;
+      element.append(note);
+    }
+    const show = () => {
+      choice = after === null ? null : { ready: after, element };
+      showWaitsPanel();
+    };
+    const hide = () => {
+      if (choice?.element !== element) return;
+      choice = null;
+      showWaitsPanel();
+    };
+    element.addEventListener("pointerenter", show);
+    element.addEventListener("focus", show);
+    element.addEventListener("pointerleave", hide);
+    element.addEventListener("blur", hide);
+    return element;
+  };
+  choice = null;
   if (pass) {
     const element = button(fishing ? quiet : "Pass", "pass", () => void act(pass));
     element.dataset.pass = "true"; // what Esc presses (keys.js)
-    bar.append(element);
+    // Pass keeps the wait you have.
+    bar.append(payloadNow.ready !== null && payloadNow.view.phase === "claim" ? waitChoice(element, payloadNow.ready) : element);
   }
   if (reshuffle) bar.append(button("Reshuffle", "pass", () => void act(reshuffle)));
   const sortTiles = (tiles: readonly string[]) => [...tiles].sort((a, b) => tileOrder(a) - tileOrder(b));
   const chows = claims.filter((claim) => claim.kind === "chow");
   // Every possible run gets its own Chow button, so one tap claims it.
-  for (const chow of chows) bar.append(button("Chow", "claim", () => void act(chow), sortTiles(chow.tiles)));
+  for (const chow of chows) bar.append(waitChoice(button("Chow", "claim", () => void act(chow), sortTiles(chow.tiles)), callWait(payloadNow, chow)));
   for (const claim of claims.filter((item) => item.kind !== "chow")) {
-    bar.append(button(CALL_WORD[claim.kind] ?? claim.kind, "claim", () => void act(claim), sortTiles(claim.tiles)));
+    bar.append(waitChoice(button(CALL_WORD[claim.kind] ?? claim.kind, "claim", () => void act(claim), sortTiles(claim.tiles)), callWait(payloadNow, claim)));
   }
-  for (const kong of kongs) bar.append(button("Kong", "claim", () => void act(kong), [kong.tile]));
+  for (const kong of kongs) bar.append(waitChoice(button("Kong", "claim", () => void act(kong), [kong.tile]), callWait(payloadNow, kong)));
   if (fishing) bar.append(button("Fishing", "claim", () => void act(fishing), fishing.wait.slice(0, 4), onTable().view.fishingDrawOnly ?? [], fishing.hand ?? ""));
   const win = wins[0] ?? mahjongClaim;
   if (win) bar.append(button("Mah Jong", "win", () => void act(win)));

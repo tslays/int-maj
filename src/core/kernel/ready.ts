@@ -10,7 +10,7 @@
  */
 
 import type { Tier } from "./game/result-types.ts";
-import type { GameState, Seat } from "./game/state.ts";
+import type { GameState, MeldState, Seat } from "./game/state.ts";
 import { viewFor } from "./game/view.ts";
 import { indexOf, unseenCounts } from "./game/bot-kit.ts";
 
@@ -80,4 +80,52 @@ export function afterThrow(state: GameState, seat: Seat, tile: string): GameStat
       return { ...player, hand, discards: [...player.discards, tile] };
     }) as unknown as GameState["players"],
   };
+}
+
+/** A call the seat could make, as the waits panel asks about it. */
+export type CallPreview =
+  | { readonly kind: "chow" | "pung" | "kong"; readonly tiles: readonly string[]; readonly claimed: string }
+  | { readonly kind: "concealed-kong" | "added-kong"; readonly tile: string };
+
+/**
+ * The state as it would be once `seat` has made `call`: the tiles leave its
+ * hand and the meld is laid down (a claimed tile comes from the discard).
+ * Null when its hand cannot make it. No draw follows: a kong's replacement is
+ * not known, so a kong leaves the seat at 13 tiles; a chow or pung at 14,
+ * with a throw to come.
+ */
+export function afterCall(state: GameState, seat: Seat, call: CallPreview): GameState | null {
+  const player = state.players.find((entry) => entry.seat === seat);
+  if (player === undefined) return null;
+  const hand = player.hand.slice();
+  const take = (tile: string): boolean => {
+    const at = hand.indexOf(tile);
+    if (at < 0) return false;
+    hand.splice(at, 1);
+    return true;
+  };
+  let melds: MeldState[] = [...player.melds];
+  if ("tiles" in call) {
+    const own = call.tiles.slice();
+    own.splice(own.indexOf(call.claimed), 1);
+    for (const tile of own) if (!take(tile)) return null;
+    melds.push({ kind: call.kind, tiles: [...call.tiles], exposed: true });
+  } else if (call.kind === "concealed-kong") {
+    for (let i = 0; i < 4; i++) if (!take(call.tile)) return null;
+    melds.push({ kind: "kong", tiles: [call.tile, call.tile, call.tile, call.tile], exposed: false });
+  } else if (call.kind === "added-kong") {
+    const at = melds.findIndex((meld) => meld.kind === "pung" && meld.tiles[0] === call.tile);
+    if (at < 0 || !take(call.tile)) return null;
+    melds = melds.map((meld, index) => (index === at ? { ...meld, kind: "kong", tiles: [...meld.tiles, call.tile] } : meld));
+  }
+  return {
+    ...state,
+    players: state.players.map((entry) => (entry.seat === seat ? { ...entry, hand, melds } : entry)) as unknown as GameState["players"],
+  };
+}
+
+/** Copies left of the tiles that win, unseen by the seat: how wide a wait is. */
+export function waitWidth(ready: ReadyView | null): number {
+  if (ready === null) return 0;
+  return ready.waits.filter((wait) => wait.onDiscard !== null || wait.selfDrawn !== null).reduce((sum, wait) => sum + wait.unseen, 0);
 }
