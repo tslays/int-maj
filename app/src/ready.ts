@@ -70,10 +70,11 @@ function rowOf(wait: ReadyWait, name: (win: WaitWin) => string): ReadyRow {
   }
   if (onDiscard === null) {
     const win = selfDrawn!;
-    // A note here is a bar for now (Singapore S-027/S-028), else the hand is one that must be drawn.
-    return note === null
-      ? { tile, left, value: valueWords(win.value), hand: name(win), tag: "self-draw", note: "Self-draw only" }
-      : { tile, left, value: valueWords(win.value), hand: name(win), tag: "barred", note: capital(note) };
+    // Barred off a discard only until the next turn (Singapore S-027/S-028), or for good: a hand that
+    // must be drawn, or one a discard leaves under the minimum.
+    return note !== null && note.includes("next turn")
+      ? { tile, left, value: valueWords(win.value), hand: name(win), tag: "barred", note: capital(note) }
+      : { tile, left, value: valueWords(win.value), hand: name(win), tag: "self-draw", note: note === null ? "Self-draw only" : capital(note) };
   }
   const drawn = selfDrawn !== null && !sameValue(onDiscard, selfDrawn) ? `${valueWords(selfDrawn.value)} self-drawn` : null;
   return { tile, left, value: valueWords(onDiscard.value), hand: name(onDiscard), tag: null, note: drawn };

@@ -60,6 +60,12 @@ describe("waits panel words", () => {
     assert.equal(readyHeading(model), "Waiting · 7 left");
   });
 
+  it("tells a tile barred until the next turn from one a discard never wins", () => {
+    const under = { ...SG_READY.waits[2]!, note: "under 1 tai off a discard" };
+    const model = readyModel(payload("singapore", null), true, null, "english", { waits: [under, SG_READY.waits[2]!] })!;
+    assert.deepEqual(model.rows.map((row) => row.tag), ["self-draw", "barred"]);
+  });
+
   it("says when a self-drawn win pays differently, and a draw-only hand", () => {
     const model = readyModel(payload("western", WESTERN_READY), true, null, "english", WESTERN_READY)!;
     assert.equal(model.rows[0]!.tag, "self-draw");

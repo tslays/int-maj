@@ -4,7 +4,8 @@
  * copies you have not seen below; nothing else, so the box stays low. A tile
  * that completes the hand but wins nothing reads "No win" on top. It stands
  * just above your hand, over the tile you have lifted (the waits its throw
- * would leave), or over the middle of the row while you wait. The words come
+ * would leave), or over a button whose choice it shows. A tile that only wins
+ * when you draw it carries a small navy tab saying so; nothing is faded. The words come
  * from `ready.ts`.
  */
 
@@ -12,6 +13,9 @@ import { faceChip } from "./shared.ts";
 import { readyHeading, type ReadyModel, type ReadyRow } from "./ready.ts";
 
 let shown: string | null = null;
+
+/** The tab over a tile that a discard cannot win with: for good, or until your next turn (Singapore S-027/S-028). */
+const BADGE = { "self-draw": "self-draw only", barred: "self-draw for now" } as const;
 
 function span(className: string, text: string): HTMLSpanElement {
   const element = document.createElement("span");
@@ -25,6 +29,9 @@ function cell(row: ReadyRow): HTMLLIElement {
   item.className = "waits-tile";
   if (row.tag !== null) item.classList.add(`waits-${row.tag}`);
   if (row.left === 0) item.classList.add("waits-dead");
+  // A tile that wins only from the wall says so in a tab on the box's top edge, as the Fishing button does:
+  // waiting for someone to throw it would be waiting for nothing.
+  if (row.tag === "self-draw" || row.tag === "barred") item.append(span("waits-badge", BADGE[row.tag]));
   item.append(span("waits-value", row.tag === "no-win" ? "No win" : (row.value ?? "")));
   const face = faceChip(row.tile);
   face.classList.add("waits-face");

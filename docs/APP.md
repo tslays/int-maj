@@ -567,8 +567,12 @@ top ("4 tai" in Singapore, the points in Western), the tile, and below it
 how many copies you have not seen (your hand, every meld and every discard;
 never another seat's concealed tiles). A tile that completes the shape but
 wins nothing (Singapore: under the minimum tai, riichi's "No Yaku") reads
-"No win" on top; one that wins only when drawn, or is barred off a discard
-for now (Singapore S-027/S-028), is dimmed.
+"No win" on top in orange; one that wins only when drawn carries a small
+navy tab on the box's top edge, "self-draw only" (a self-drawn-only hand, or
+one a discard leaves under the minimum) or "self-draw for now" (barred off a
+discard until your next turn, Singapore S-027/S-028), as the Fishing button
+says it. Nothing in the box is faded; a tile with none left says "0 left" in
+red.
 
 - *Your turn:* every tile whose throw leaves you waiting carries a small
   down-arrow in the brand gold (Western keeps its fish on those tiles while
