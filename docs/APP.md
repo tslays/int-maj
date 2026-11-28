@@ -559,46 +559,31 @@ heading, the line and the tiles; `test/core/styles/singapore/hand-index.test.ts`
 reads the scorer's source and fails when an element id it can emit is not in
 the index, or has another name, tai or limit, and it scores every example hand.
 
-**Waits panel.** What your hand waits on shows at your choices, never on
-its own between turns. The box (`#waits`, `app/src/ready-panel.ts`, its words
-in `ready.ts`) is drawn like the action buttons (slanted, silver, italic
-bold) and holds one cell per tile that completes the hand: what it pays on
-top ("4 tai" in Singapore, the points in Western), the tile, and below it
-how many copies you have not seen (your hand, every meld and every discard;
-never another seat's concealed tiles). A tile that completes the shape but
-wins nothing (Singapore: under the minimum tai, riichi's "No Yaku") reads
-"No win" on top in orange; one that wins only when drawn carries a small
-navy tab on the box's top edge, "self-draw only" (a self-drawn-only hand, or
-one a discard leaves under the minimum) or "self-draw for now" (barred off a
-discard until your next turn, Singapore S-027/S-028), as the Fishing button
-says it. Nothing in the box is faded; a tile with none left says "0 left" in
-red.
-
-- *Your turn:* every tile whose throw leaves you waiting carries a small
-  down-arrow in the brand gold (Western keeps its fish on those tiles while
-  Hints are on); lifting one (hover or first tap) puts the box over it, above
-  its raised top, with the waits its throw would leave. A lifted tile hides
-  its own arrow, and the fish note gives way to the box.
-- *A call while you wait:* Pass and each Chow, Pong and Kong carry a tab on
-  the button's top edge with the wait that choice leaves: "wait 6" (as now,
-  for Pass the wait you have), "wait 8 ▲" or "wait 3 ▼" (more or fewer tiles
-  left), "no wait" (the call breaks it). A chow or pong is measured after its
-  best throw, a kong before its replacement (`readyAfterCalls`). The pointer
-  on a button (or keyboard focus) shows the box over it; Pass shows your
-  wait in any claim window. On a touch screen a call with a tab takes two
-  taps, as a hand tile does: the first arms it (raised, gold edge) and shows
-  the box over it, the second makes it; a tap anywhere else puts it down.
-  A mouse click or Enter makes it at once (hover and focus have shown it),
-  and Pass, Mah Jong and any call made while you do not wait stay one tap.
-
-The box never covers a button or a tab: where it would meet one, it rises
-above it (`renderReady`'s `avoid`). Settings > Game > Show waits
-(`show-waits.ts`, on by default, kept on the device) turns box, arrows and
-tabs off; it is apart from Hints. The engine fills it per style
-(`Style.readyOf`, docs/ENGINE.md), the table sends `ready`, `readyAfter` and
-`readyAfterCalls` in the state payload for your seat only, so online rooms
-get it too. Review boards `/?state=wait`, `fishthrow`, `callwait`, `sgready`
-(a "No win" tile), `sgthrow` (lift a marked tile) and `sgcall`.
+**Waits panel.** A hint at your throw, nothing more: on your own turn every
+hand tile whose throw leaves you waiting carries a small down-arrow in the
+brand gold (Western keeps its fish on those tiles while Hints are on), and
+lifting one (hover or first tap) puts a box over it, above its raised top,
+with the waits that throw would leave. Between turns, and on the call
+buttons, nothing shows (owner, 2026-11-28: the table stays calm). The box
+(`#waits`, `app/src/ready-panel.ts`, its words in `ready.ts`) is drawn like
+the action buttons (slanted, silver, italic bold) and holds one cell per tile
+that completes the hand: what it pays on top ("4 tai" in Singapore, the
+points in Western), the tile, and below it how many copies you have not seen
+(your hand, every meld and every discard; never another seat's concealed
+tiles). A tile that completes the shape but wins nothing (Singapore: under
+the minimum tai, riichi's "No Yaku") reads "No win" on top in orange; one
+that wins only when drawn carries a small navy tab on the box's top edge,
+"self-draw only" (a self-drawn-only hand, or one a discard leaves under the
+minimum) or "self-draw for now" (barred off a discard until your next turn,
+Singapore S-027/S-028), as the Fishing button says it. Nothing is faded; a
+tile with none left says "0 left" in red. A lifted tile hides its own arrow,
+the fish note gives way to the box, and the box never covers a button or a
+tab: where it would meet one, it rises above it (`renderReady`'s `avoid`).
+Settings > Game > Show waits (`show-waits.ts`, on by default, kept on the
+device) turns box and arrows off; it is apart from Hints. The engine fills
+it per style (`Style.readyOf`, docs/ENGINE.md), and the table sends it as
+`readyAfter` in the state payload for your seat only, so online rooms get it
+too. Review boards `/?state=fishthrow` and `sgthrow` (lift a marked tile).
 
 The **Fishing** button shows the tiles you wait on. A tile that wins only when
 you draw it yourself (a wait on a self-drawn-only hand such as Buried Treasure,
@@ -649,7 +634,7 @@ Two URL options help when testing:
 
 | URL | Opens |
 | --- | --- |
-| `/?state=turn\|claim\|wait\|fishing\|announce\|selfdraw\|ron\|win\|special\|limit\|drawn\|result\|goulash\|claims\|sgresult\|sgkong\|sgbite\|sgready\|sgthrow\|sgcall\|callwait` | one fixed review board, replayed from a seed (`claims` opens on the claims sheet) |
+| `/?state=turn\|claim\|wait\|fishing\|announce\|selfdraw\|ron\|win\|special\|limit\|drawn\|result\|goulash\|claims\|sgresult\|sgkong\|sgbite\|sgthrow` | one fixed review board, replayed from a seed (`claims` opens on the claims sheet) |
 | `/?phone` | the table inside an iPhone-landscape frame, on any screen |
 | `/?install=ios\|android\|ios-webview\|android-webview` | that install guide on the turn-your-phone screen, on any phone held upright |
 

@@ -61,9 +61,8 @@ not seen (`unseenFor`, from its own view), the win off a discard and drawn
 Western; a new style adds its own kind, as Riichi would `han`), and a note
 for a tile that completes the shape but does not win. With `throwing` it is
 the panel a throw would leave (`afterThrow`, plus what the style's rules
-change on a throw); `afterCall` lays down a chow, pong or kong the same way,
-so the table can say what a call leaves of the wait (`readyAfterCalls`). The table sends it per seat (`ready`, `readyAfter` in the
-state payload); docs/APP.md, "Waits panel".
+change on a throw). The table sends the throw preview per seat
+(`readyAfter` in the state payload); docs/APP.md, "Waits panel".
 
 Rounds and the end of the game (`endsRound`, `endsGame`) stay in the kernel:
 a round ends when the deal returns to the seat that opened it, which is true

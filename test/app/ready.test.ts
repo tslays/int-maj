@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import type { ReadyView, StatePayload } from "../../src/table/app-types.ts";
-import { callWait, readyHeading, readyModel, readyThrows, valueWords, waitNow, waitTab, widthOf } from "../../app/src/ready.ts";
+import { readyHeading, readyModel, readyThrows, valueWords } from "../../app/src/ready.ts";
 import { createShowWaits, SHOW_WAITS_KEY } from "../../app/src/show-waits.ts";
 import { stub } from "../helpers/stub.ts";
 
@@ -29,8 +29,13 @@ const WESTERN_READY: ReadyView = {
   ],
 };
 
-function payload(style: string, ready: ReadyView | null, extra: Record<string, unknown> = {}) {
-  return stub<StatePayload>({ style, seat: "E", view: { phase: "discard", turn: "S" }, ready, readyAfter: [], ...extra });
+function payload(style: string, extra: Record<string, unknown> = {}) {
+  return stub<StatePayload>({ style, seat: "E", view: { phase: "discard", turn: "E" }, readyAfter: [], ...extra });
+}
+
+/** The model for a lifted tile "x" whose throw leaves `ready`. */
+function lifted(style: string, ready: ReadyView, names: "english" | "pinyin" = "english") {
+  return readyModel(payload(style, { readyAfter: [{ tile: "x", ready }] }), true, "x", names)!;
 }
 
 describe("waits panel words", () => {
@@ -43,8 +48,8 @@ describe("waits panel words", () => {
   });
 
   it("tags a win, a no-win, a self-draw-only and a barred tile", () => {
-    const model = readyModel(payload("singapore", SG_READY), true, null, "english", SG_READY)!;
-    assert.equal(model.mode, "choice");
+    const model = lifted("singapore", SG_READY);
+    assert.equal(model.throwing, "x");
     assert.deepEqual(
       model.rows.map((row) => [row.tile, row.tag, row.value, row.hand]),
       [
@@ -57,17 +62,17 @@ describe("waits panel words", () => {
     assert.equal(model.rows[2]!.note, "Not off a discard until your next turn");
     // Only winning tiles count towards what is left.
     assert.equal(model.total, 7);
-    assert.equal(readyHeading(model), "Waiting · 7 left");
+    assert.equal(readyHeading(model), "After this throw · 7 left");
   });
 
   it("tells a tile barred until the next turn from one a discard never wins", () => {
     const under = { ...SG_READY.waits[2]!, note: "under 1 tai off a discard" };
-    const model = readyModel(payload("singapore", null), true, null, "english", { waits: [under, SG_READY.waits[2]!] })!;
+    const model = lifted("singapore", { waits: [under, SG_READY.waits[2]!] });
     assert.deepEqual(model.rows.map((row) => row.tag), ["self-draw", "barred"]);
   });
 
   it("says when a self-drawn win pays differently, and a draw-only hand", () => {
-    const model = readyModel(payload("western", WESTERN_READY), true, null, "english", WESTERN_READY)!;
+    const model = lifted("western", WESTERN_READY);
     assert.equal(model.rows[0]!.tag, "self-draw");
     assert.equal(model.rows[0]!.note, "Self-draw only");
     assert.equal(model.rows[1]!.value, "500");
@@ -75,57 +80,34 @@ describe("waits panel words", () => {
   });
 
   it("names Singapore hands in the chosen names, Western ones in English", () => {
-    const sg = readyModel(payload("singapore", SG_READY), true, null, "pinyin", SG_READY)!;
+    const sg = lifted("singapore", SG_READY, "pinyin");
     assert.notEqual(sg.rows[0]!.hand, "Sequence Hand");
-    const west = readyModel(payload("western", WESTERN_READY), true, null, "pinyin", WESTERN_READY)!;
+    const west = lifted("western", WESTERN_READY, "pinyin");
     assert.equal(west.rows[1]!.hand, "Grand Sequence");
   });
 
   it("says when the hand only looks ready", () => {
-    const model = readyModel(payload("singapore", null), true, null, "english", { waits: [SG_READY.waits[1]!] })!;
+    const model = lifted("singapore", { waits: [SG_READY.waits[1]!] });
     assert.equal(model.wins, false);
     assert.equal(readyHeading(model), "Looks ready: no win");
   });
 
-  it("shows nothing on its own between turns, with Show waits off, or the hand over", () => {
-    assert.equal(readyModel(payload("singapore", SG_READY), true, null), null, "a wait alone shows nothing until a choice");
-    assert.equal(readyModel(payload("singapore", SG_READY), false, null, "english", SG_READY), null);
-    assert.equal(readyModel(stub<StatePayload>({ style: "western", view: { phase: "finished" }, ready: WESTERN_READY }), true, null), null);
-    assert.equal(readyModel(null, true, null), null);
+  it("shows nothing with nothing lifted, Show waits off, or the hand over", () => {
+    const after = payload("western", { readyAfter: [{ tile: "o5", ready: WESTERN_READY }] });
+    assert.equal(readyModel(after, true, null), null, "nothing lifted, nothing shown");
+    assert.equal(readyModel(after, false, "o5"), null);
+    assert.equal(readyModel(payload("western", { view: { phase: "finished" }, readyAfter: [{ tile: "o5", ready: WESTERN_READY }] }), true, "o5"), null);
+    assert.equal(readyModel(null, true, "o5"), null);
   });
 
   it("previews the lifted tile's throw, and only a throw that leaves you waiting", () => {
-    const after = payload("western", null, { view: { phase: "discard", turn: "E" }, readyAfter: [{ tile: "o5", ready: WESTERN_READY }] });
+    const after = payload("western", { readyAfter: [{ tile: "o5", ready: WESTERN_READY }] });
     const model = readyModel(after, true, "o5")!;
-    assert.equal(model.mode, "preview");
     assert.equal(model.throwing, "o5");
     assert.equal(readyHeading(model), "After this throw · 3 left");
     assert.equal(readyModel(after, true, "c9"), null);
     assert.deepEqual([...readyThrows(after, true)], ["o5"]);
     assert.deepEqual([...readyThrows(after, false)], []);
-  });
-});
-
-describe("wait tabs on the choices", () => {
-  it("compares the wait a choice leaves with the one you have", () => {
-    const now = widthOf(SG_READY);
-    assert.equal(now, 7, "the no-win tile does not count");
-    assert.deepEqual(waitTab(SG_READY, now), { text: "wait 7", tone: "same" });
-    assert.deepEqual(waitTab(WESTERN_READY, now), { text: "wait 3 \u25bc", tone: "fewer" });
-    assert.deepEqual(waitTab({ waits: [{ ...SG_READY.waits[0]!, unseen: 9 }] }, now), { text: "wait 9 \u25b2", tone: "more" });
-    assert.deepEqual(waitTab(null, now), { text: "no wait", tone: "none" });
-    assert.deepEqual(waitTab({ waits: [SG_READY.waits[1]!] }, now), { text: "no wait", tone: "none" }, "a no-win wait is none");
-  });
-
-  it("finds a call's wait in the payload, and the wait you have now", () => {
-    const chow = { type: "Claim", seat: "E", kind: "chow", tiles: ["b3", "b4", "b5"] } as const;
-    const other = { type: "Claim", seat: "E", kind: "chow", tiles: ["b4", "b5", "b6"] } as const;
-    const answer = payload("singapore", SG_READY, { readyAfterCalls: [{ call: chow, ready: WESTERN_READY, throw: "b4" }, { call: other, ready: null, throw: null }] });
-    assert.equal(callWait(answer, chow), WESTERN_READY);
-    assert.equal(callWait(answer, other), null);
-    assert.equal(callWait(answer, { type: "Pass", seat: "E" }), undefined);
-    assert.equal(waitNow(answer), 7);
-    assert.equal(waitNow(payload("western", null, { readyAfter: [{ tile: "o5", ready: WESTERN_READY }] })), 3);
   });
 });
 

@@ -4,7 +4,7 @@
  * copies you have not seen below; nothing else, so the box stays low. A tile
  * that completes the hand but wins nothing reads "No win" on top. It stands
  * just above your hand, over the tile you have lifted (the waits its throw
- * would leave), or over a button whose choice it shows. A tile that only wins
+ * would leave). A tile that only wins
  * when you draw it carries a small navy tab saying so; nothing is faded. The words come
  * from `ready.ts`.
  */

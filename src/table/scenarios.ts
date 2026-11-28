@@ -230,18 +230,6 @@ const TABLE = {
     },
   },
 
-  sgready: {
-    title: "A Singapore wait, with a tile that completes the hand but wins nothing",
-    // You wait on b2 and b5 for the Sequence Hand; b4 also completes the
-    // shape but scores under the minimum: the waits panel tags it "No win".
-    seed: "sg-ready-314",
-    style: "singapore",
-    at: (view, state) =>
-      view.phase === "discard" &&
-      view.turn !== view.seat &&
-      (styleFor(state).readyOf(state, view.seat)?.waits.some((wait) => wait.note?.startsWith("under") === true) ?? false),
-  },
-
   sgthrow: {
     title: "A Singapore turn where two throws leave you waiting",
     // Lift a marked tile to see the waits that throw would leave.
@@ -251,27 +239,6 @@ const TABLE = {
       view.phase === "discard" &&
       view.turn === view.seat &&
       [...new Set(view.player.hand)].filter((tile) => styleFor(state).readyOf(state, view.seat, tile) !== null).length >= 2,
-  },
-
-  callwait: {
-    title: "A call while you wait: one chow keeps the wait, one narrows it, one breaks it",
-    // You wait on b1 and b4; each Chow button says what its call leaves you.
-    seed: "western-call-137",
-    at: (view, state) =>
-      view.phase === "claim" &&
-      view.legalActions.filter((action) => action.type === "Claim" && action.kind === "chow").length >= 3 &&
-      styleFor(state).waitsOf(state, view.seat).length > 0,
-  },
-
-  sgcall: {
-    title: "A Singapore call while you wait: one chow keeps the wait, the other breaks it",
-    // You wait on c8; chowing b3 b4 b5 and throwing b4 keeps it, b4 b5 b6 leaves no wait.
-    seed: "singapore-call-1",
-    style: "singapore",
-    at: (view, state) =>
-      view.phase === "claim" &&
-      view.legalActions.filter((action) => action.type === "Claim" && action.kind === "chow").length >= 2 &&
-      (styleFor(state).readyOf(state, view.seat)?.waits.length ?? 0) > 0,
   },
 
   goulash: {

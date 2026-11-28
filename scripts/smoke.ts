@@ -77,14 +77,8 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
   wait: async (payload, page) => {
     assert.equal(payload.view.phase, "claim");
     assert.ok((await buttons(page)).includes("Pass"));
-    // The waits panel names the tiles you wait on.
-    assert.ok((payload.ready?.waits.length ?? 0) > 0, "a wait");
-    // Nothing shows between turns on its own; the pointer on Pass (it keeps the wait) shows it.
-    assert.ok(await page.locator("#waits").isHidden(), "no waits panel on its own");
-    await page.hover("#actions [data-pass]");
-    await page.waitForSelector("#waits:not([hidden])", { timeout: READY_MS });
-    assert.equal(await page.locator("#waits .waits-tile").count(), payload.ready!.waits.length);
-    await clearOfButtons(page);
+    // Between turns nothing shows on its own: the waits are a hint at your throw only.
+    assert.ok(await page.locator("#waits").isHidden(), "no waits panel between turns");
   },
   fishing: async (payload) => {
     assert.equal(payload.view.phase, "discard");
@@ -174,30 +168,6 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     await celebrated(page, /KONG!.*Concealed kong.*\+\d+/);
     const after = await settled(page);
     assert.ok(after.view.ledger.some((entry) => entry.during === true && entry.to === "E"), "the payment is on the ledger");
-  },
-  callwait: async (payload, page) => {
-    await callTabs(payload, page);
-  },
-  sgcall: async (payload, page) => {
-    await callTabs(payload, page);
-  },
-  sgready: async (payload, page) => {
-    assert.equal(payload.style, "singapore");
-    // The waits panel shows each tile; the one that completes the shape for no tai carries "No win".
-    const waits = payload.ready?.waits ?? [];
-    assert.ok(waits.some((wait) => wait.onDiscard !== null), "a tile that wins");
-    assert.ok(waits.some((wait) => wait.onDiscard === null && wait.selfDrawn === null), "a tile that wins nothing");
-    assert.ok(await page.locator("#waits").isHidden(), "no waits panel on its own");
-    await page.hover("#actions [data-pass]");
-    await page.waitForSelector("#waits:not([hidden])", { timeout: READY_MS });
-    assert.equal(await page.locator("#waits .waits-tile").count(), waits.length, "one cell per wait");
-    await clearOfButtons(page);
-    assert.equal(await page.locator("#waits .waits-no-win .waits-value").first().textContent(), "No win");
-    // Low and inside the screen: one row of tiles, nothing else.
-    const box = (await page.locator("#waits").boundingBox())!;
-    const width = await page.evaluate(() => document.documentElement.clientWidth);
-    assert.ok(box.x >= 0 && box.x + box.width <= width, "the panel stays on screen");
-    assert.ok(box.height < 110, `the panel stays low (${box.height}px)`);
   },
   sgthrow: async (payload, page) => {
     assert.equal(payload.view.phase, "discard");
@@ -292,34 +262,6 @@ async function clearOfButtons(page: Page): Promise<void> {
     const meets = box.x < rect.x + rect.width && box.x + box.width > rect.x && box.y < rect.y + rect.height && box.y + box.height > rect.y;
     assert.ok(!meets, "the waits panel covers no button");
   }
-}
-
-/** A claim window while you wait: Pass and every call carry a wait tab, one says "no wait", and the pointer shows its waits. */
-async function callTabs(payload: Payload, page: Page): Promise<void> {
-  assert.equal(payload.view.phase, "claim");
-  const calls = payload.readyAfterCalls;
-  assert.ok(calls.length >= 2, "calls with a wait to compare");
-  await page.waitForSelector("#actions .act-wait", { timeout: READY_MS });
-  const tabs = await page.$$eval("#actions .act-wait", (list) => list.map((tab) => (tab.textContent ?? "").trim()));
-  assert.equal(tabs.length, calls.length + 1, "a tab on Pass and on each call");
-  assert.ok(tabs.includes("no wait"), "a call that breaks the wait says so");
-  assert.ok(await page.locator("#waits").isHidden(), "no waits panel on its own");
-  const keeps = calls.findIndex((entry) => entry.ready !== null);
-  const call = page.locator("#actions .act-claim").nth(keeps);
-  await call.hover();
-  await page.waitForSelector("#waits:not([hidden])", { timeout: READY_MS });
-  await clearOfButtons(page);
-  // Away from it, the box goes; on a touch screen the first tap arms the call and shows its waits,
-  // the second makes it.
-  await page.mouse.move(5, 5);
-  await page.waitForSelector("#waits[hidden]", { state: "attached", timeout: READY_MS });
-  await call.tap();
-  await page.waitForSelector("#actions .act-armed", { timeout: READY_MS });
-  await page.waitForSelector("#waits:not([hidden])", { timeout: READY_MS });
-  assert.equal((await page.evaluate(() => window.mahjong!.state()))!.view.phase, "claim", "the first tap makes no call");
-  await clearOfButtons(page);
-  await call.tap();
-  await page.waitForFunction(() => window.mahjong!.state()!.view.phase !== "claim", null, { timeout: READY_MS });
 }
 
 async function buttons(page: Page): Promise<string[]> {

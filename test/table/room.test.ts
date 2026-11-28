@@ -58,10 +58,8 @@ const ALLOWED = [
   /^state\.view\.fishing\[\d+\]\.wait(\[\d+\])?$/,
   /^state\.(view\.)?legalActions\[\d+\]\.(tile|tiles\[\d+\]|wait\[\d+\])$/,
   /^state\.checker\./,
-  // The waits panel names the tile kinds you wait on (and, on your turn, the throws that leave you waiting), never where they are.
-  /^state\.ready\.waits\[\d+\]\.tile$/,
+  // The waits preview names the tile kinds a throw would leave you waiting on, never where they are.
   /^state\.readyAfter\[\d+\]\.(tile|ready\.waits\[\d+\]\.tile)$/,
-  /^state\.readyAfterCalls\[\d+\]\.(throw|call\.(tile|tiles\[\d+\])|ready\.waits\[\d+\]\.tile)$/,
   /^state\.table\[\d+\]\.(melds|discards|flowers|seasons)(\.|\[|$)/,
   /^state\.pond\[\d+\]\.tile$/,
   /^state\.outcome\./,
