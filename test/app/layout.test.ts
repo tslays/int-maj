@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { breakFor, DRAWN_SLIDE, handTileStart, wallLook, wallPlan, discardRect, discardSlot, frameRect, handRects, latestPlate, pondExtent, pondPad, meldLayout, ROUND_LAYER, roundLayersWanted, roundLayerZ, handTiles, meldRects, claimsSeatAt, OWN_LANE_NEAR, TABLE, wallRects, WALL_INNER, W, H, EVEN_WALLS, wallStacksFor, wallTileCount, breakStyle, wallStanding, type WallStacks } from "../../app/src/layout.ts";
+import { breakFor, DRAWN_SLIDE, handTileStart, wallLook, wallPlan, discardRect, discardSlot, frameRect, handRects, latestPlate, pondExtent, pondPad, meldLayout, ROUND_LAYER, roundLayersWanted, roundLayerZ, handTiles, meldRects, claimsSeatAt, OWN_LANE_NEAR, TABLE, wallRects, WALL_INNER, W, H, EVEN_WALLS, wallStacksFor, wallTileCount, breakStyle, wallStanding, wallReserve, RESERVE_GAP, type WallStacks } from "../../app/src/layout.ts";
 
 interface Rect {
   readonly minX: number;
@@ -567,7 +567,10 @@ describe("wall draw (I p. 18-19 rules 6-8, p. 62)", () => {
         const plan = wallPlan(rel, count, walls, { lift: false });
         const total = plan.tiles.length;
         for (let used = 0; used <= 21; used++) {
-          for (let front = 0; front + used <= total; front++) check(plan, front, used, 0, `singapore ${dealer} ${rel}/${count} front ${front} used ${used}`);
+          for (let front = 0; front + used + 2 <= total; front++) {
+            check(plan, front, used, 2 - (used % 2), `singapore ${dealer} ${rel}/${count} front ${front} used ${used}`);
+            check(plan, front, used, 0, `singapore ${dealer} ${rel}/${count} front ${front} used ${used}, none held`);
+          }
         }
       }
     }
@@ -582,12 +585,20 @@ describe("wall draw (I p. 18-19 rules 6-8, p. 62)", () => {
     const left = plan.tiles.filter((tile) => tile.rel === 1 && tile.slot >= 10).length / 2;
     const right = plan.tiles.filter((tile) => tile.rel === 1 && tile.slot < 10).length / 2;
     assert.deepEqual([left, right], [8, 10]);
-    // Nothing sits on top: what is drawn goes from the head, what is replaced from the tail.
-    assert.deepEqual(wallLook(plan, 53, 0, 2), { goneHead: 53, goneTail: 0, markers: [] });
-    assert.deepEqual(wallLook(plan, 60, 3, 1), { goneHead: 60, goneTail: 3, markers: [] });
-    // One replacement takes the top tile of the stack just right of the break; the one beneath stays.
-    const one = wallStanding(plan, 53, wallLook(plan, 53, 1, 0).goneTail);
-    assert.deepEqual([one.at(-2), one.at(-1)], [false, true]);
+    // The end of the dead wall is marked (#370): the stack touching the break is the loose pair,
+    // set on its neighbour four high; three high after one replacement.
+    const near = (level: number) => ({ which: "near", rel: 1, slot: 8, level });
+    assert.deepEqual(wallLook(plan, 53, 0, 2), {
+      goneHead: 53,
+      goneTail: 2,
+      markers: [{ which: "far", rel: 1, slot: 8, level: 2 }, near(3)],
+    });
+    assert.deepEqual(wallLook(plan, 53, 1, 1), { goneHead: 53, goneTail: 2, markers: [near(2)] });
+    // The third tile taken: the two beneath are lifted onto the next stack, four high again.
+    assert.deepEqual(wallLook(plan, 53, 2, 2).markers.map((m) => [m.slot, m.level]), [[7, 2], [7, 3]]);
+    assert.deepEqual(wallLook(plan, 60, 3, 1), { goneHead: 60, goneTail: 4, markers: [{ which: "near", rel: 1, slot: 7, level: 2 }] });
+    const start = wallStanding(plan, 53, 2);
+    assert.deepEqual(start.slice(-4), [true, true, false, false], "the break stack is the loose pair; its neighbour stands");
     // Three dice: 3 to 18, picking the wall the same way round; the first two are a Western throw's.
     const sides = new Set<number>();
     for (let n = 0; n < 400; n++) {
@@ -601,6 +612,54 @@ describe("wall draw (I p. 18-19 rules 6-8, p. 62)", () => {
     assert.equal(sides.size, 4);
     assert.deepEqual(breakStyle("singapore"), { dice: 3, lift: false });
     assert.deepEqual(breakStyle("western"), { dice: 2, lift: true });
+  });
+
+  it("marks the 15 tiles a Singapore hand never draws: the loose pair and the last standing tiles (#370, S-017)", () => {
+    const walls = wallStacksFor("singapore", 0);
+    const plan = wallPlan(1, 10, walls, { lift: false });
+    const total = plan.tiles.length;
+    // After the deal: the loose pair on the column next to the break, and 13 more tiles behind it.
+    const look = wallLook(plan, 53, 0, 2);
+    const up = wallStanding(plan, look.goneHead, look.goneTail);
+    const reserve = wallReserve(plan, up, 2, 15);
+    assert.equal(reserve.loose, 2);
+    assert.equal(reserve.tiles.size, 13);
+    assert.deepEqual([...reserve.tiles].sort((a, b) => a - b), Array.from({ length: 13 }, (_, i) => total - 15 + i));
+    for (const index of reserve.tiles) assert.ok(up[index], "only standing tiles");
+    // 13 tiles: six whole stacks and the bottom of a seventh, whose top is still to be drawn, so it does not move.
+    assert.equal(reserve.gapRel, 1);
+    assert.equal(reserve.shifted.size, 6);
+    const first = plan.tiles[total - 15]!;
+    assert.equal(first.level, 0);
+    assert.ok(!reserve.shifted.has(`${first.rel}:${first.slot}`));
+    assert.ok(RESERVE_GAP > 0 && RESERVE_GAP < 0.5);
+    // Nothing kept back (Western), nothing marked.
+    assert.equal(wallReserve(plan, up, 2, 0).tiles.size, 0);
+    assert.equal(wallReserve(plan, up, 2, 0).gapRel, null);
+    // Round the corner: only the stacks on the wall where the reserve begins slide.
+    const corner = wallPlan(1, 3, walls, { lift: false });
+    const cornerUp = wallStanding(corner, 53, wallLook(corner, 53, 0, 2).goneTail);
+    const split = wallReserve(corner, cornerUp, 2, 15);
+    for (const key of split.shifted) assert.equal(Number(key.split(":")[0]), split.gapRel);
+    const rels = new Set([...split.tiles].map((index) => corner.tiles[index]!.rel));
+    assert.ok(rels.size === 2, "this reserve spans the corner");
+    // A wall holding only reserve, the live tiles round the corner: no gap to open.
+    let lone = 0;
+    for (let count = 1; count <= 18; count++) {
+      const each = wallPlan(0, count, walls, { lift: false });
+      for (let used = 0; used <= 8; used++) {
+        const held = 2 - (used % 2);
+        for (let front = 53; front + used + 17 <= each.tiles.length; front += 3) {
+          const standing = wallStanding(each, front, wallLook(each, front, used, held).goneTail);
+          const marked = wallReserve(each, standing, held, 15);
+          const liveHere = each.tiles.some((tile, index) => standing[index] && !marked.tiles.has(index) && tile.rel === marked.gapRel);
+          if (liveHere) continue;
+          lone++;
+          assert.equal(marked.shifted.size, 0, `count ${count} front ${front} used ${used}`);
+        }
+      }
+    }
+    assert.ok(lone > 0, "some wall holds only reserve");
   });
 
   it("breaks the wall the book's table names", () => {

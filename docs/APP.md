@@ -113,7 +113,13 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   column is lifted onto its neighbour away from the break, which is 4 high,
   and so on: the marker advances one column per two replacements, and only
   that column is ever 3 or 4 high (`wallLook` in `layout.ts`; see
-  `rules/archive/ASSUMPTIONS.md`, "Wall draw animation"). The lane for melds
+  `rules/archive/ASSUMPTIONS.md`, "Wall draw animation"). A Singapore wall,
+  broken between stacks, marks the end of its dead wall the same way, as its
+  tables do (#370, the S-014 note): the stack touching the break is the loose
+  pair, set on its neighbour 4 high. Its last 15 tiles, never drawn (S-017),
+  show dimmed, set apart by a gap of 0.3 tile, or plain (Settings, Table, End
+  of the wall; `markReserve` in `board-wall.ts`, `wallReserve` in
+  `layout.ts`). The lane for melds
   ends at the highest wall slot still standing; `test/app/layout.test.ts`
   pins the order and proves no meld touches a wall.
 - `app/src/tiles.ts` models a tile: a rounded front and a lacquered back in
@@ -319,7 +325,7 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   club rules would give; its own streak, best and missed list; no See this
   hand), `start-note.ts` (the
   Continue card's words, pure for Node tests), `options.ts` (the
-  Settings sheet: four tabs of settings, Game (Bot level, Pace, Hint style, Singapore hand names, Table animations), Table (Sound, Tile numbers, Phone discards Zoom, Large or Off on phones, Discards Rows or Pile), Style (the look, `style-options.ts`) and Rules (the house rules), each ending in its own reset, and a fifth tab, More,
+  Settings sheet: four tabs of settings, Game (Bot level, Pace, Hint style, Singapore hand names, Table animations), Table (Sound, Tile numbers, Phone discards Zoom, Large or Off on phones, Discards Rows or Pile, End of the wall Dim, Gap or Off: how the 15 tiles a Singapore hand never draws show, `wall-reserve.ts`, #370), Style (the look, `style-options.ts`) and Rules (the house rules), each ending in its own reset, and a fifth tab, More,
   with How to play, Report a problem, Support, Install app, Licence and notices and Reset all settings; Main menu (Room while in a room) sits in the header, and not over the start screen) and `report.ts` (report a problem). Modules that need the loop (`input`,
   `result`, `menu`) get its functions from `main.ts` through an `installX`
   call, so imports never run in a circle.

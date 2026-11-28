@@ -4,8 +4,9 @@
  * which installs them on its prototype; `this` is the board.
  */
 
-import { D, TABLE, makeTile, poseFaceDown } from "./tiles.ts";
-import { breakFor, breakStyle, wallLook, wallPlan, wallSlotX, wallStacksFor, wallStanding } from "./layout.ts";
+import { D, TABLE, dimTile, makeTile, poseFaceDown } from "./tiles.ts";
+import { RESERVE_GAP, breakFor, breakStyle, wallLook, wallPlan, wallReserve, wallSlotX, wallStacksFor, wallStanding } from "./layout.ts";
+import { wallReserve as reservePref } from "./wall-reserve.ts";
 import { easeOutCubic, tween } from "./stage.ts";
 import type { Seat } from "engine";
 import type { Board, WallState } from "./board.ts";
@@ -22,7 +23,9 @@ export const wallMethods = {
    * put the break (see `breakFor`, `wallPlan`; Singapore throws three dice and
    * breaks between stacks, S-014, lifting nothing). The break stack is lifted off; its two
    * tiles are the loose tiles, which lie on the dead wall's end column, the one
-   * touching the break (two more meshes, `markers`). Nothing on the wall ever moves.
+   * touching the break (two more meshes, `markers`). In Singapore the stack
+   * touching the break is the loose pair, set on its neighbour four high to
+   * mark the end of the dead wall (#370). Nothing else on the wall moves.
    */
   buildWall(
     key: string,
@@ -67,6 +70,8 @@ export const wallMethods = {
       goneTail: 0,
       held: 0,
       used: 0,
+      front: 0,
+      reserve: 0,
       extent: [...walls],
     };
   },
@@ -97,8 +102,11 @@ export const wallMethods = {
    * from the open end, `used` loose tiles consumed, `held` loose tiles lying
    * on the block. Tiles that go vanish where they stand; the loose tiles
    * (re)appear on top of their stacks. Only the draw itself moves.
+   *
+   * `reserve` tiles at the end are never drawn (Singapore, S-017): they show
+   * dimmed, set apart by a gap, or plain, as the player chose (#370, `markReserve`).
    */
-  setWall(front: number, used: number, held: number, animated: boolean): Promise<void>[] {
+  setWall(front: number, used: number, held: number, animated: boolean, reserve = 0): Promise<void>[] {
     const wall: WallState | null = this.wall;
     if (wall === null) return [];
     const look = wallLook(wall.plan, front, used, held);
@@ -153,7 +161,8 @@ export const wallMethods = {
         work.push(tween(tile.position, { y: restY }, 220, easeOutCubic));
       }
     }
-    Object.assign(wall, { goneHead: look.goneHead, goneTail: look.goneTail, held, used });
+    Object.assign(wall, { goneHead: look.goneHead, goneTail: look.goneTail, held, used, front, reserve });
+    work.push(...this.markReserve(animated));
     // The lane for melds is whatever is free at a wall's left end: one more
     // than the highest slot with anything standing on it.
     const extent = [0, 0, 0, 0];
@@ -165,6 +174,40 @@ export const wallMethods = {
     });
     for (const place of look.markers) note(place.rel, place.slot);
     wall.extent = extent;
+    return work;
+  },
+
+  /**
+   * Mark the wall's reserve as the player chose (#370): dimmed, set apart by a
+   * small gap where it begins, or not at all. Called by `setWall`, and again
+   * when the choice changes.
+   */
+  markReserve(animated: boolean): Promise<void>[] {
+    const wall = this.wall;
+    if (wall === null) return [];
+    const mode = reservePref.id;
+    const up = wallStanding(wall.plan, wall.goneHead, wall.goneTail);
+    const reserve = wallReserve(wall.plan, up, wall.held, mode === "off" ? 0 : wall.reserve);
+    const work: Promise<void>[] = [];
+    const place = (tile: TileObject, rel: number, slot: number) => {
+      const shift = mode === "gap" && reserve.shifted.has(`${rel}:${slot}`) ? RESERVE_GAP : 0;
+      // Higher slots lie to the wall's left (lower x).
+      const x = wallSlotX(slot, wall.plan.stacks[rel]) - shift;
+      if (Math.abs(tile.position.x - x) < 1e-6) return;
+      if (animated && tile.visible) work.push(tween(tile.position, { x }, 220, easeOutCubic));
+      else tile.position.x = x;
+    };
+    wall.tiles.forEach((tile, index) => {
+      const entry = wall.plan.tiles[index]!;
+      dimTile(tile, mode === "dim" && reserve.tiles.has(index));
+      place(tile, entry.rel, entry.slot);
+    });
+    // The loose tiles are the last of all to come: in the reserve whenever it is there.
+    const loose = (["far", "near"] as const).map((which) => wall.markers[which]).filter((tile) => tile.visible);
+    loose.forEach((tile, index) => {
+      dimTile(tile, mode === "dim" && index >= loose.length - reserve.loose);
+      if (tile.userData.rel !== undefined) place(tile, tile.userData.rel, tile.userData.slot);
+    });
     return work;
   },
 } satisfies ThisType<Board>;

@@ -529,7 +529,9 @@ export function breakStyle(style: string): { dice: number; lift: boolean } {
  * Singapore (`lift` false, S-014) breaks between two stacks instead: `count`
  * stacks lie right of the break (the dead-wall end) and the rest to its left;
  * no stack is lifted (`lifted` null), draws start just left of the break and
- * replacements just right of it.
+ * replacements just right of it. The loose pair still lies on the dead wall's
+ * end column, four high, as a Singapore table marks the end of the dead wall
+ * (a courtesy, not a rule: #370, the S-014 note).
  */
 /** A wall stack: its seat and its slot from that wall's right-hand end. */
 export interface WallStack {
@@ -612,6 +614,10 @@ function stackTiles(stacks: readonly WallStack[]): WallTile[] {
  * high, then the plain two-tile column is lifted onto its neighbour, which is
  * 4 high, and so on. Only that one column is ever 3 or 4 high.
  *
+ * Singapore (no stack lifted) does the same, the way its tables mark the end
+ * of the dead wall (#370): the loose pair is the stack touching the break,
+ * lifted onto its neighbour, so that column is `floor(used / 2) + 1` away.
+ *
  * Returns { goneHead, goneTail, markers: [{ which, rel, slot, level }] }:
  * tiles gone from the head and from the tail of `plan.tiles`.
  */
@@ -649,14 +655,12 @@ export function wallLook(
   held: number,
 ): { goneHead: number; goneTail: number; markers: WallMarker[] } {
   const total = plan.tiles.length;
-  if (plan.lifted === null) {
-    // Broken between stacks (Singapore): the loose tiles the engine keeps stay standing at the
-    // dead-wall end, so only what has been drawn from either end is gone.
-    const head = Math.max(0, Math.min(front, total));
-    return { goneHead: head, goneTail: Math.max(0, Math.min(used, total - head)), markers: [] };
-  }
+  // Broken between stacks (Singapore) or not, the loose pair lies on the end
+  // column: there it marks the end of the dead wall, a table courtesy (#370).
   const goneHead = Math.max(0, Math.min(front, total));
-  const goneTail = Math.max(0, Math.min(used + held - 2, total - goneHead));
+  // Western's loose pair is the lifted break stack; Singapore's comes off the
+  // tail itself, so its two tiles are gone from the tail too.
+  const goneTail = Math.max(0, Math.min(used + held - (plan.lifted === null ? 0 : 2), total - goneHead));
   const up = wallStanding(plan, goneHead, goneTail);
   const standing = plan.tiles.filter((_, index) => up[index]);
   // The end column: the stack of the last tile still standing at the tail;
@@ -669,3 +673,54 @@ export function wallLook(
   const markers = wanted.map((which, index) => ({ which, rel: end.rel, slot: end.slot, level: base + index }));
   return { goneHead, goneTail, markers };
 }
+
+/**
+ * The wall's reserve (#370): the last `reserve` tiles still to come, which a
+ * style never draws (Singapore keeps 15, S-017). The open end reaches the
+ * loose tiles last (they lie on the end column), so the reserve is every
+ * loose tile (`held`) and then the last standing tiles of `plan.tiles`.
+ * `tiles` are their indices in `plan.tiles`; `loose` how many of the loose
+ * tiles are in it.
+ *
+ * `shifted` is what a gap sets apart: the stacks holding a reserved tile on
+ * the wall where the reserve begins (`gapRel`), which slide towards the
+ * open space the deal left beyond the break, so the gap opens on the side of
+ * the tiles still to be drawn. A stack still holding a tile to be drawn stays
+ * put, and stacks round the corner too: the corner already parts them.
+ */
+export function wallReserve(
+  plan: WallPlan,
+  up: readonly boolean[],
+  held: number,
+  reserve: number,
+): { tiles: Set<number>; loose: number; gapRel: Rel | null; shifted: Set<string> } {
+  const tiles = new Set<number>();
+  const loose = Math.max(0, Math.min(held, reserve));
+  let left = reserve - loose;
+  for (let index = plan.tiles.length - 1; index >= 0 && left > 0; index--) {
+    if (!up[index]) continue;
+    tiles.add(index);
+    left--;
+  }
+  const first = tiles.size > 0 ? plan.tiles[Math.min(...tiles)]! : null;
+  const shifted = new Set<string>();
+  if (first !== null) {
+    for (const index of tiles) {
+      const tile = plan.tiles[index]!;
+      if (tile.rel === first.rel) shifted.add(`${tile.rel}:${tile.slot}`);
+    }
+    // A stack whose top tile is still to be drawn stays with the live wall;
+    // with no live tile on this wall at all, the corner parts them and nothing moves.
+    let live = false;
+    plan.tiles.forEach((tile, index) => {
+      if (!up[index] || tiles.has(index) || tile.rel !== first.rel) return;
+      live = true;
+      shifted.delete(`${tile.rel}:${tile.slot}`);
+    });
+    if (!live) shifted.clear();
+  }
+  return { tiles, loose, gapRel: first?.rel ?? null, shifted };
+}
+
+/** How far a gap sets the reserve apart along its wall, towards higher slots. */
+export const RESERVE_GAP = 0.3 * W;

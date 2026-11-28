@@ -35,6 +35,26 @@ const lacquer = new THREE.MeshPhysicalMaterial({
   clearcoatRoughness: 0.18,
 });
 
+/* The wall's reserve, dimmed (#370): the same tile in darker copies of the two
+   materials, which follow the dress (`dressTiles`). */
+const DIM = 0.55;
+const dimIvory = ivory.clone();
+const dimLacquer = lacquer.clone();
+function dimFollow(): void {
+  dimIvory.color.copy(ivory.color).multiplyScalar(DIM);
+  dimLacquer.color.copy(lacquer.color).multiplyScalar(DIM);
+}
+dimFollow();
+
+/** Show a tile made by `makeTile` dimmed or plain. */
+export function dimTile(tile: TileObject, dim: boolean): void {
+  if (tile.userData.dim === dim || (!dim && tile.userData.dim === undefined)) return;
+  tile.userData.dim = dim;
+  const [front, back] = tile.children as THREE.Mesh[];
+  front!.material = dim ? dimIvory : ivory;
+  back!.material = dim ? dimLacquer : lacquer;
+}
+
 /** The face set the art comes from (an entry of FACE_SETS in appearance.js). */
 let faceSet: Pick<FaceSetSwatch, "id" | "winds" | "frame" | "index"> = { id: "riichi", winds: "#141414", frame: "#2a5fa8", index: "#1d2a44" };
 /** The front's colour: the halo round the corner index, so it reads over the art. */
@@ -66,6 +86,7 @@ export function setTileLook({
     repaint = front !== halo;
     halo = front;
   }
+  dimFollow();
   if (faces !== undefined && faces.id !== faceSet.id) {
     faceSet = faces;
     repaint = true;
