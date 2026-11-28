@@ -179,10 +179,12 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     assert.ok(waits.some((wait) => wait.onDiscard === null && wait.selfDrawn === null), "a tile that wins nothing");
     await page.waitForSelector("#waits:not([hidden])", { timeout: READY_MS });
     assert.equal(await page.locator("#waits .waits-tile").count(), waits.length, "one cell per wait");
-    assert.equal(await page.locator("#waits .waits-no-win .waits-tag").first().textContent(), "No win");
-    // A tap opens it to a line per tile, with the hand each makes.
-    await page.click("#waits");
-    assert.equal(await page.locator("#waits .waits-line").count(), waits.length, "one line per wait");
+    assert.equal(await page.locator("#waits .waits-no-win .waits-value").first().textContent(), "No win");
+    // Low and inside the screen: one row of tiles, nothing else.
+    const box = (await page.locator("#waits").boundingBox())!;
+    const width = await page.evaluate(() => document.documentElement.clientWidth);
+    assert.ok(box.x >= 0 && box.x + box.width <= width, "the panel stays on screen");
+    assert.ok(box.height < 110, `the panel stays low (${box.height}px)`);
   },
   sgthrow: async (payload, page) => {
     assert.equal(payload.view.phase, "discard");
@@ -192,6 +194,14 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     const marks = await page.evaluate(() => window.mahjong!.readyMarks());
     assert.deepEqual(marks, payload.view.player.hand.filter((key) => marked.has(key)));
     assert.ok(await page.locator("#waits").isHidden(), "no panel until a tile is lifted");
+    // Lifting a marked tile (keys walk the hand) shows the waits its throw would leave.
+    for (let step = 0; step < 15 && !marked.has((await page.evaluate(() => window.mahjong!.lifted())) ?? ""); step++) {
+      await page.keyboard.press("ArrowRight");
+    }
+    assert.ok(marked.has((await page.evaluate(() => window.mahjong!.lifted())) ?? ""), "a marked tile is lifted");
+    await page.waitForSelector("#waits:not([hidden])", { timeout: READY_MS });
+    const box = (await page.locator("#waits").boundingBox())!;
+    assert.ok(box.x >= 0 && box.x + box.width <= (await page.evaluate(() => document.documentElement.clientWidth)), "the panel stays on screen");
   },
   sgbite: async (payload, page) => {
     assert.equal(payload.style, "singapore");

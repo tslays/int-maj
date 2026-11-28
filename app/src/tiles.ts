@@ -421,35 +421,39 @@ export function markFishing(tile: TileObject): THREE.Mesh {
 
 /**
  * The mark on a hand tile whose throw leaves you waiting (the waits panel's
- * preview), for a style without the Western fish: a small gold ring with a
- * dot, where the fish would sit.
+ * preview): a small down-arrow in the brand's gold, above the tile and inside
+ * the hand's strip (its headroom is HAND_LIFT + a little; a lifted tile hides
+ * its arrow, board-hand.ts). Seen, not shouting: a warm gold, a dark edge, no glow.
  */
 let readyMarkMaterial: THREE.MeshBasicMaterial | null = null;
-const readyMarkGeometry = new THREE.PlaneGeometry(W * 0.42, W * 0.42);
+const READY_MARK_W = W * 0.4;
+const READY_MARK_H = W * 0.24;
+const readyMarkGeometry = new THREE.PlaneGeometry(READY_MARK_W, READY_MARK_H);
 export function markReady(tile: TileObject): THREE.Mesh {
   if (readyMarkMaterial === null) {
     const canvas = document.createElement("canvas");
-    canvas.width = 128;
-    canvas.height = 128;
+    canvas.width = 160;
+    canvas.height = 96;
     const g = canvas.getContext("2d")!;
-    g.lineWidth = 14;
-    g.strokeStyle = "#7a3a06";
-    g.fillStyle = "#ffb347";
+    g.lineJoin = "round";
+    g.lineWidth = 8;
+    g.strokeStyle = "rgba(58, 34, 4, 0.9)";
+    g.fillStyle = "#e9b54a";
     g.beginPath();
-    g.arc(64, 64, 50, 0, Math.PI * 2);
+    g.moveTo(12, 10);
+    g.lineTo(148, 10);
+    g.lineTo(80, 86);
+    g.closePath();
     g.fill();
     g.stroke();
-    g.fillStyle = "#7a3a06";
-    g.beginPath();
-    g.arc(64, 64, 16, 0, Math.PI * 2);
-    g.fill();
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
-    readyMarkMaterial = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false });
+    readyMarkMaterial = new THREE.MeshBasicMaterial({ map: texture, transparent: true, opacity: 0.92, depthWrite: false });
   }
   const mark = new THREE.Mesh(readyMarkGeometry, readyMarkMaterial);
   mark.name = "ready";
-  mark.position.set(0, H / 2 + W * 0.3, D / 2);
+  // The tip just clear of the tile's top edge.
+  mark.position.set(0, H / 2 + 0.05 + READY_MARK_H / 2, D / 2);
   mark.renderOrder = 6;
   tile.add(mark);
   return mark;

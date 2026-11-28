@@ -559,28 +559,28 @@ heading, the line and the tiles; `test/core/styles/singapore/hand-index.test.ts`
 reads the scorer's source and fails when an element id it can emit is not in
 the index, or has another name, tai or limit, and it scores every example hand.
 
-**Waits panel.** When your hand waits on its winning tile, a panel bottom
-left above your hand (`#waits`, `app/src/ready-panel.ts`, its words in
-`ready.ts`) shows each tile that wins, how many copies you have not seen
-(your hand, every meld and every discard; never another seat's concealed
-tiles) and what it pays: "4 tai" in Singapore, the points in Western ("500",
-"1,408"), with "… self-drawn" when a self-drawn win pays differently. A tile
-that wins only when you draw it is faded and tagged "Self-draw"; one barred
-off a discard for now (Singapore: passed up or just thrown, S-027/S-028)
-"Not now"; one that completes the shape but wins nothing (Singapore: under
-the minimum tai) is tagged orange "No win", riichi's "No Yaku", and a hand
-whose only completions are such tiles reads "Looks ready: no win". A tap opens
-it to one line per tile with the hand it makes (Singapore names follow
-Singapore hand names). On your own turn every tile whose throw leaves you
-waiting is marked (Western keeps its fish on those tiles while Hints are on;
-otherwise, and in Singapore, a small gold ring), and lifting one (hover or
-first tap) shows "After this throw" with the waits that throw would leave.
-Settings > Game > Show waits (`show-waits.ts`, on by default, kept on the
-device) turns panel and marks off; it is apart from Hints. The engine fills
-it per style (`Style.readyOf`, docs/ENGINE.md), the table sends it as
-`ready` and `readyAfter` in the state payload for your seat only, so online
-rooms get it too. Review boards `/?state=wait`, `fishthrow`, `sgready` (a
-"No win" tile) and `sgthrow` (lift a marked tile).
+**Waits panel.** When your hand waits on its winning tile, a low box just
+above your hand (`#waits`, `app/src/ready-panel.ts`, its words in `ready.ts`)
+shows one cell per tile that completes it: what it pays on top ("4 tai" in
+Singapore, the points in Western, "500"), the tile, and below it how many
+copies you have not seen (your hand, every meld and every discard; never
+another seat's concealed tiles). Nothing else, so it stays one row high. A
+tile that completes the shape but wins nothing (Singapore: under the minimum
+tai, riichi's "No Yaku") reads "No win" in orange on top; one that wins only
+when drawn, or is barred off a discard for now (Singapore S-027/S-028), has
+its value and face dimmed. While you wait it stands over the middle of your
+hand; on your own turn every tile whose throw leaves you waiting carries a
+small down-arrow in the brand gold (Western keeps its fish on those tiles
+while Hints are on), and lifting one (hover or first tap) puts the box over
+that tile, above its raised top, with the waits its throw would leave. A
+lifted tile hides its own arrow, which would rise out of the hand's strip,
+and the fish note gives way to the box. Settings > Game > Show waits
+(`show-waits.ts`, on by default, kept on the device) turns box and arrows
+off; it is apart from Hints. The engine fills it per style
+(`Style.readyOf`, docs/ENGINE.md), the table sends it as `ready` and
+`readyAfter` in the state payload for your seat only, so online rooms get it
+too. Review boards `/?state=wait`, `fishthrow`, `sgready` (a "No win" tile)
+and `sgthrow` (lift a marked tile).
 
 The **Fishing** button shows the tiles you wait on. A tile that wins only when
 you draw it yourself (a wait on a self-drawn-only hand such as Buried Treasure,

@@ -9,7 +9,7 @@ import * as THREE from "three";
 import { W, makeTile, markFishing, markReady, markReceived, tileOrder } from "./tiles.ts";
 import { picksStand, planHand } from "./hand-plan.ts";
 import { sortPref } from "./sort-pref.ts";
-import { HAND_DRAWN_GAP, HAND_GAP, HAND_LIFT, handTileStart, handWidth } from "./layout.ts";
+import { H, HAND_DRAWN_GAP, HAND_GAP, HAND_LIFT, handTileStart, handWidth } from "./layout.ts";
 import { pace } from "./pace.ts";
 import { sound } from "./sound.ts";
 import { animate, easeOutCubic, handCamera, renderer, requestRender, setHandRowWidth, tween, viewport } from "./stage.ts";
@@ -274,8 +274,37 @@ export const handMethods = {
     requestRender();
   },
 
+  /**
+   * Where on the page the waits panel should stand: `x` the centre of the
+   * lifted tile, or of the row with nothing lifted (or `overLifted` false);
+   * `top` the page y of the tiles' top edge, the lifted tile's once fully up.
+   * Null with no hand.
+   */
+  handAnchor(overLifted = true): { x: number; top: number } | null {
+    const lifted = overLifted ? this.lifted : null;
+    const tiles = lifted !== null ? [lifted] : this.hand.length > 0 ? [this.hand[0]!, this.hand[this.hand.length - 1]!] : [];
+    if (tiles.length === 0) return null;
+    const rect = renderer.domElement.getBoundingClientRect();
+    const points = tiles.map((entry) => {
+      // Where the tile rests (or is rising to): its row position, lifted by HAND_LIFT if it is the lifted one.
+      const point = new THREE.Vector3(entry.tile.position.x, (entry === lifted ? HAND_LIFT : 0) + H / 2, entry.tile.position.z);
+      this.handGroup.localToWorld(point);
+      point.project(handCamera);
+      return {
+        x: rect.left + ((point.x + 1) / 2) * rect.width,
+        top: rect.bottom - ((point.y + 1) / 2) * viewport.strip,
+      };
+    });
+    return {
+      x: points.reduce((sum, point) => sum + point.x, 0) / points.length,
+      top: Math.min(...points.map((point) => point.top)),
+    };
+  },
+
   /** Tell the table which hand the lifted tile would fish for, if it carries a fish, and which tile is up (`onLiftNote`). */
   noteLift(): void {
+    // A lifted tile's arrow would rise out of the hand's strip; the panel over it says the same.
+    for (const entry of this.hand) if (entry.ready) entry.ready.visible = entry !== this.lifted;
     this.onLiftNote?.(this.lifted?.fishHand ?? null, this.lifted?.key ?? null);
   },
 

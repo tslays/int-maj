@@ -23,7 +23,7 @@ import { familiar } from "./familiar.ts";
 import { closestHandsOn, onHintsChange, refreshHints } from "./hints.ts";
 import { fishDown, fishingMarks, fishNoteText } from "./fishing-marks.ts";
 import { readyModel, readyThrows } from "./ready.ts";
-import { installReadyPanel, renderReady } from "./ready-panel.ts";
+import { renderReady } from "./ready-panel.ts";
 import { showWaits } from "./show-waits.ts";
 import { handNames } from "./hand-names.ts";
 import { warmIndex } from "./handbook.ts";
@@ -217,11 +217,12 @@ function markFishingTiles(): void {
 /** The tile you have lifted on your own turn, for the waits panel's preview. */
 let liftedKey: string | null = null;
 board.onLiftNote = (hand, key) => {
+  liftedKey = key;
+  const shown = showWaitsPanel();
+  // The waits panel over the lifted tile says it all; the fish's note is for a table without it.
   const note = $("#fish-note");
   note.textContent = hand === null ? "" : fishNoteText(hand);
-  note.hidden = hand === null;
-  liftedKey = key;
-  showWaitsPanel();
+  note.hidden = hand === null || shown;
 };
 onHintsChange(() => markFishingTiles());
 
@@ -229,12 +230,14 @@ onHintsChange(() => markFishingTiles());
  * The waits panel: what your hand waits on while you hold 13 tiles, or on
  * your own turn what the lifted tile's throw would leave (Show waits).
  */
-function showWaitsPanel(): void {
+function showWaitsPanel(): boolean {
   const payload = state.payload;
   const own = payload !== null && payload.view.phase === "discard" && payload.view.turn === payload.seat;
-  renderReady($("#waits"), readyModel(payload, showWaits.on, own ? liftedKey : null, handNames.id));
+  const model = readyModel(payload, showWaits.on, own ? liftedKey : null, handNames.id);
+  renderReady($("#waits"), model, model === null ? null : board.handAnchor(model.mode === "preview"));
+  return model !== null;
 }
-installReadyPanel($("#waits"), showWaitsPanel);
+window.addEventListener("resize", () => void showWaitsPanel());
 showWaits.onChange(() => markFishingTiles());
 handNames.onChange(() => showWaitsPanel());
 
