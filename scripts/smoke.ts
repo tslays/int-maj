@@ -312,7 +312,14 @@ async function callTabs(payload: Payload, page: Page): Promise<void> {
 
 async function buttons(page: Page): Promise<string[]> {
   await page.waitForSelector("#actions button", { timeout: READY_MS });
-  return page.$$eval("#actions button", (list) => list.map((button) => (button.textContent ?? "").trim()));
+  // A button's label, without the tab on its top edge (the wait it leaves, or "self-draw only").
+  return page.$$eval("#actions button", (list) =>
+    list.map((button) => {
+      const copy = button.cloneNode(true) as HTMLElement;
+      for (const note of copy.querySelectorAll(".act-note")) note.remove();
+      return (copy.textContent ?? "").trim();
+    }),
+  );
 }
 
 /** A Western special hand: its tier and points at a glance, the hand in the book's words behind the sheet button. */
