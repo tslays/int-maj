@@ -140,7 +140,7 @@ NEW: gold arrows mark the discards that leave you waiting; lift one to see the w
 
 CHANGED: the result screen is a calmer card, with the details behind one button. The start screen asks you to pick your mahjong first, and the guide reads the same size throughout.
 
-FIXED: the end of the Singapore dead wall is marked as on a real table, and the 15 tiles never drawn can be shown dimmed, set apart or not at all. The guide's cards and text now sit right on an iPhone in landscape, and the house rules show only once a style is picked.
+FIXED: the Singapore flower wall now stacks as high as the regular wall, and the end of the dead wall is marked as on a real table, and the 15 tiles never drawn can be shown dimmed, set apart or not at all. The guide's cards and text now sit right on an iPhone in landscape, and the house rules show only once a style is picked.
 
 Already playing? Close the game and open it again at https://int-dev.mah-jong.workers.dev. The label by Settings reads **sg-alpha.3**.
 

@@ -29,6 +29,7 @@ Commit: `1168006`
 - The guide uses one text size throughout, including the table sketch (#363)
 
 **Fixed**
+- The Singapore flower wall stacks as high as the regular wall (#370 → #372)
 - The end of the Singapore dead wall is marked, as on a real table, and the 15 tiles never drawn can be shown dimmed, set apart or not at all (#370 → #372)
 - The guide's cards and picture strips are even, and its text stays steady on an iPhone in landscape (#367)
 - Settings and Rules show no style's house rules until you pick a style (#364)
