@@ -359,6 +359,7 @@ export function singaporeFace({ outcome, name }: FaceInput, mode: HandNamesId = 
     const callout = drawnDealerShort(outcome.details, name);
     return {
       figure: null,
+      about: null,
       callout,
       chips: instant.map((line) => ({ text: `${line.what}: ${name(line.to)}`, value: `+${fmt(line.points)}`, tile: null, quiet: false })),
       payLine: instant.length > 0 ? "Payments during the hand stand" : null,
@@ -384,6 +385,7 @@ export function singaporeFace({ outcome, name }: FaceInput, mode: HandNamesId = 
     chips: rows.map((row) => ({ text: row.what, value: row.value === "limit" ? "limit" : `+${row.value.replace(/ tai$/, "")}`, tile: row.tile, quiet: row.howWon })),
     payLine: payoutShort(paid),
     badges,
+    about: null,
     callout: null,
     sheet: {
       title: "Tai and payments",

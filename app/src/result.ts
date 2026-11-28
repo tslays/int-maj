@@ -119,6 +119,12 @@ function renderOutcome(outcome: OutcomePayload): void {
   const glance = document.createElement("div");
   glance.className = "result-glance";
   if (face.figure !== null || face.chips.length > 0) glance.append(faceRow(face));
+  if (face.about !== null) {
+    const about = document.createElement("p");
+    about.className = "result-about";
+    about.textContent = face.about;
+    glance.append(about);
+  }
   if (face.badges.length > 0) {
     const badges = document.createElement("p");
     badges.className = "result-badges";

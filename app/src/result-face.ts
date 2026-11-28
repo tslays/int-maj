@@ -63,6 +63,8 @@ export interface ResultFace {
   readonly payLine: string | null;
   /** Short facts worth a glance (who deals next). */
   readonly badges: readonly string[];
+  /** What the hand is, in the book's words, shown at a glance (a printed special hand). */
+  readonly about: string | null;
   /** One line the player should take note of, shown highlighted (why the deal moves or stays after a draw). */
   readonly callout: string | null;
   readonly sheet: FaceSheet | null;
@@ -100,7 +102,7 @@ const TIER_WORD: Readonly<Record<string, string>> = {
  */
 export function westernFace({ outcome, dealer, name, cite, pages }: FaceInput): ResultFace {
   if (outcome.kind !== "win" || outcome.winner === null) {
-    return { figure: null, chips: [], payLine: null, badges: [], callout: null, sheet: null };
+    return { figure: null, chips: [], payLine: null, badges: [], about: null, callout: null, sheet: null };
   }
   let figure: FaceFigure | null = null;
   const capped = outcome.raw !== null && outcome.points !== null && outcome.raw > outcome.points;
@@ -132,9 +134,14 @@ export function westernFace({ outcome, dealer, name, cite, pages }: FaceInput): 
     if (sheetRows.doubles.length > 0) sections.push({ heading: `Doubles = ${outcome.doubles}`, rows: sheetRows.doubles.map(row) });
   }
   const intro = outcome.patternDescription ? `${outcome.patternDescription}${pages ? ` ${pages}` : ""}` : null;
+  // A printed special hand is what most Western hands are: what it is matters more than a sum, so its
+  // description shows at a glance and the sheet is about the hand.
+  const printed = outcome.ground === null && Boolean(outcome.tier) && outcome.tier !== "calculate";
   const sheet: FaceSheet | null =
-    intro === null && sections.length === 0 ? null : { title: "Score sheet", intro, sections, notes: [...PAYMENT_NOTES] };
-  return { figure, chips, payLine, badges: [], callout: null, sheet };
+    intro === null && sections.length === 0
+      ? null
+      : { title: printed ? "About this hand" : "Score sheet", intro, sections, notes: [...PAYMENT_NOTES] };
+  return { figure, chips, payLine, badges: [], about: printed ? outcome.patternDescription : null, callout: null, sheet };
 }
 
 /**

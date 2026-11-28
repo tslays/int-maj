@@ -40,6 +40,7 @@ describe("the Western result face", () => {
     assert.ok(face.chips.every((chip: { value: string }) => /^×\d+$/.test(chip.value)));
     // The sheet: the book's words for the hand, the ground score and doubles item by item, the payment notes.
     assert.equal(face.sheet!.title, "Score sheet");
+    assert.equal(face.about, null, "a scored hand keeps the book's words in the sheet");
     assert.match(face.sheet!.intro!, /Illustrated p\. 34$/);
     assert.match(face.sheet!.sections[0]!.heading, /^Ground score = \d+$/);
     assert.ok(face.sheet!.notes.some((note: string) => /nearest 100/.test(note)));
@@ -63,6 +64,9 @@ describe("the Western result face", () => {
     const face = westernFace({ outcome: outcome as never, dealer: "E", name, cite: true, pages: "" });
     assert.deepEqual(face.figure, { value: "500", unit: "points", note: "Half limit" });
     assert.equal(face.chips.length, 0);
+    // What the hand is, at a glance; the sheet is about the hand.
+    assert.equal(face.about, "Some special hand.");
+    assert.equal(face.sheet!.title, "About this hand");
     assert.equal(face.sheet!.sections.length, 0);
   });
 

@@ -712,6 +712,18 @@ html.pond-zoom .act-claim {
   font-weight: 700;
   color: var(--ink);
 }
+/* A special hand in the book's words: two lines at most at a glance, the rest in the sheet. */
+.result-about {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink);
+}
 /* Short facts worth a glance: who deals next, a new round. */
 .result-badges {
   display: flex;

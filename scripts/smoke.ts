@@ -134,6 +134,14 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     assert.equal(again.outcome, null, "the hand is open again");
     assert.ok(again.legalActions.length > 0, "your first discard is up");
   },
+  special: async (payload, page) => {
+    assert.equal(payload.outcome?.tier, "half");
+    await specialCard(page, /half limit/i);
+  },
+  limit: async (payload, page) => {
+    assert.equal(payload.outcome?.tier, "limit");
+    await specialCard(page, /limit/i);
+  },
   sgresult: async (payload, page) => {
     assert.equal(payload.style, "singapore");
     assert.equal(payload.outcome?.kind, "win");
@@ -225,6 +233,14 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
 async function buttons(page: Page): Promise<string[]> {
   await page.waitForSelector("#actions button", { timeout: READY_MS });
   return page.$$eval("#actions button", (list) => list.map((button) => (button.textContent ?? "").trim()));
+}
+
+/** A Western special hand: its tier and points at a glance, the hand in the book's words behind the sheet button. */
+async function specialCard(page: Page, tier: RegExp): Promise<void> {
+  await resultCard(page);
+  assert.equal((await page.textContent(".result-unit"))?.trim(), "points", "the figure is in points");
+  assert.match((await page.textContent(".result-glance")) ?? "", tier, "the tier at a glance");
+  assert.ok(((await page.textContent(".result-sheet")) ?? "").trim().length > 0, "the hand in the book's words");
 }
 
 async function resultCard(page: Page, { chips = false }: { chips?: boolean } = {}): Promise<void> {
