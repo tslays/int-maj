@@ -581,14 +581,11 @@ html.pond-zoom .act-claim {
   font-weight: 900;
   color: var(--gold-1);
 }
-.result-description {
+.result-reason {
   margin: 0 0 10px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.4;
   color: var(--ink);
-}
-.result-pages {
-  color: var(--muted);
 }
 .result-tiles {
   display: flex;
@@ -597,7 +594,8 @@ html.pond-zoom .act-claim {
   gap: 8px;
   min-width: 0;
   max-width: 100%;
-  margin-bottom: 10px;
+  margin: 4px 0 12px;
+  padding-top: 4px;
 }
 .result-group {
   display: inline-flex;
@@ -606,121 +604,222 @@ html.pond-zoom .act-claim {
   gap: 2px;
 }
 .result-tiles .chip {
-  /* 28 x 38 at full size; narrower when the row is squeezed, keeping the tile's proportions. */
-  flex: 0 1 28px;
+  /* 32 x 43 at full size; narrower when the row is squeezed, keeping the tile's proportions. */
+  flex: 0 1 32px;
   min-width: 0;
-  width: 28px;
+  width: 32px;
   height: auto;
   aspect-ratio: 28 / 38;
 }
-.result-winning .chip {
+/* The tile that completed the hand sits a little higher, ringed in gold. */
+.result-tiles .chip.is-winning-tile {
   outline: 2px solid var(--gold-1);
+  outline-offset: 1px;
+  transform: translateY(-4px);
 }
-.result-sums {
+/*
+ * The style's face: one big figure (points, tai) and, beside it, the chips
+ * that say where it came from (doubles, tai elements).
+ */
+.result-glance[hidden] {
+  display: none;
+}
+.result-face {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.result-figure {
   display: grid;
   grid-template-columns: auto auto;
-  justify-content: start;
-  gap: 2px 18px;
-  margin: 0 0 10px;
-  font-size: 13px;
+  align-items: baseline;
+  column-gap: 6px;
+  flex: none;
+  padding-right: 16px;
+  border-right: 1px solid rgba(233, 228, 214, 0.14);
 }
-.result-sums dt {
-  color: var(--muted);
+.result-face:not(:has(.result-facts)) .result-figure {
+  padding-right: 0;
+  border-right: 0;
 }
-.result-sums dd {
-  margin: 0;
+.result-figure strong {
+  font-size: 36px;
+  line-height: 1;
+  font-weight: 900;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.result-unit {
+  font-size: 14px;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.result-score-open {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-}
-.result-chevron {
-  display: inline-block;
   color: var(--gold-1);
-  transition: transform 0.15s;
 }
-.result-score-open[aria-expanded="true"] .result-chevron {
-  transform: rotate(90deg);
-}
-.result-breakdown {
-  margin: 0 0 10px;
-  font-size: 13px;
-}
-.result-breakdown summary {
-  cursor: pointer;
-  color: var(--muted);
-  padding: 6px 0;
-}
-.result-breakdown h4 {
-  margin: 8px 0 2px;
+.result-figure-note {
+  grid-column: 1 / -1;
+  margin-top: 4px;
   font-size: 12px;
-  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-.result-breakdown ul {
+.result-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.result-breakdown li {
-  display: flex;
-  gap: 8px;
-  padding: 2px 0;
+.result-facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid rgba(233, 228, 214, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 13px;
+  line-height: 1.2;
 }
-.result-breakdown li span {
-  flex: 1;
-}
-.result-breakdown li b {
+.result-facts li b {
+  color: var(--gold-1);
   font-variant-numeric: tabular-nums;
 }
-.result-breakdown li i {
+.result-facts li.is-quiet {
+  color: var(--muted);
+  background: none;
+}
+.result-facts li.is-quiet b {
+  color: var(--muted);
+}
+.result-facts .chip {
+  flex: none;
+  width: 14px;
+  height: 19px;
+  margin-left: -4px;
+  border-radius: 3px;
+}
+/* The one line to take note of: why the deal moves or stays after a draw. */
+.result-callout {
+  margin: 0 0 10px;
+  padding: 7px 12px;
+  border-left: 3px solid var(--gold-1);
+  border-radius: 6px;
+  background: rgba(255, 224, 138, 0.1);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+/* Short facts worth a glance: who deals next, a new round. */
+.result-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+.result-badges span {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(120, 216, 255, 0.1);
+  color: #bfe9ff;
+  font-size: 12px;
+  font-weight: 600;
+}
+/* The one way into the details: a quiet pill that turns into "Back to summary". */
+.result-sheet-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 0;
+  padding: 5px 12px;
+  border: 1px solid rgba(255, 224, 138, 0.35);
+  border-radius: 999px;
+  background: none;
+  color: var(--gold-1);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.result-sheet-open:hover,
+.result-sheet-open:focus-visible {
+  background: rgba(255, 224, 138, 0.1);
+}
+.result-sheet-open[aria-expanded="true"] {
+  flex-direction: row-reverse;
+}
+.result-chevron {
+  display: inline-block;
+}
+.result-sheet {
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+.result-sheet[hidden] {
+  display: none;
+}
+.result-sheet-intro {
+  margin: 0 0 8px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.result-sheet h4 {
+  margin: 10px 0 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gold-1);
+}
+.result-sheet ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.result-sheet li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
+  padding: 1px 0;
+  border-bottom: 1px solid rgba(233, 228, 214, 0.06);
+}
+.result-sheet li > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+}
+.result-sheet li > span > .chip {
+  flex: none;
+  width: 15px;
+  height: 20px;
+  border-radius: 3px;
+}
+.result-sheet li.is-quiet > span {
+  color: var(--muted);
+}
+.result-sheet li b {
+  font-variant-numeric: tabular-nums;
+}
+.result-sheet li i {
   min-width: 3.4em;
   text-align: right;
   color: var(--muted);
   font-style: normal;
   font-size: 11px;
 }
-/* Singapore: each tai line with the tile it names; tai for how the hand was won in a quieter ink. */
-.result-tai li {
-  align-items: center;
-  min-height: 24px;
-}
-.result-tai li > span {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-/* A small tile beside the line; lines without one keep the same indent. */
-.result-tai li > span > .chip {
-  flex: none;
-  width: 15px;
-  height: 20px;
-  border-radius: 3px;
-}
-.result-tai li > span::before {
-  content: "";
-  flex: none;
-  width: 15px;
-}
-.result-tai li > span:has(> .chip)::before {
-  display: none;
-}
-.result-tai li.result-howwon > span {
-  color: var(--muted);
-}
 .result-notes p {
   margin: 6px 0 0;
   color: var(--muted);
   line-height: 1.35;
+}
+/* How the hand was paid, in a few words, over the seats. */
+.result-payline {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
 }
 .result-scores {
   display: grid;
@@ -939,13 +1038,10 @@ html.pond-zoom .act-claim {
     0 0 0 1px var(--chip-edge) inset,
     0 1px 2px rgba(0, 0, 0, 0.45);
 }
-.result-instant li > b {
-  margin-left: auto;
-}
-.result-breakdown li .pchip-mini {
+.result-sheet li .pchip-mini {
   flex: none;
 }
-.result-instant .pchip-row {
+.result-sheet .pchip-row {
   flex: none;
   width: auto;
   margin: 0 6px;
@@ -1250,7 +1346,7 @@ html.pond-zoom .act-claim {
   display: grid;
   gap: 10px;
   align-content: start;
-  padding-top: 18px;
+  padding-top: 4px;
 }
 .result-scores {
   margin-bottom: 0;
