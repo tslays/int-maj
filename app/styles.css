@@ -516,9 +516,10 @@ html.pond-zoom .act-claim {
 .result-card {
   display: grid;
   /* minmax(0, …) so a wide tile row cannot push the columns past the card. */
-  grid-template-columns: minmax(0, 1.25fr) minmax(220px, 1fr);
-  gap: 6px 22px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1.3fr) minmax(250px, 1fr);
+  gap: 12px 28px;
+  /* Both columns run the card's full height, so the button can sit at the foot of it. */
+  align-items: stretch;
   width: min(860px, 100%);
   max-height: 100%;
   overflow-y: auto;
@@ -594,7 +595,7 @@ html.pond-zoom .act-claim {
   gap: 8px;
   min-width: 0;
   max-width: 100%;
-  margin: 4px 0 12px;
+  margin: 6px 0 14px;
   padding-top: 4px;
 }
 .result-group {
@@ -626,79 +627,104 @@ html.pond-zoom .act-claim {
 }
 .result-face {
   display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 8px;
+  /* The total over its items: the figure sits level with the first line of the list. */
+  align-items: flex-start;
+  gap: 18px;
+  margin-bottom: 12px;
 }
 .result-figure {
-  display: grid;
-  grid-template-columns: auto auto;
-  align-items: baseline;
-  column-gap: 6px;
+  display: flex;
+  flex-direction: column;
   flex: none;
-  padding-right: 16px;
+  min-width: 84px;
+  max-width: 130px;
+  padding-right: 18px;
   border-right: 1px solid rgba(233, 228, 214, 0.14);
 }
 .result-face:not(:has(.result-facts)) .result-figure {
+  max-width: none;
   padding-right: 0;
   border-right: 0;
 }
+/* The number and its unit, always side by side. */
+.result-amount {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
 .result-figure strong {
-  font-size: 36px;
+  font-size: 40px;
   line-height: 1;
   font-weight: 900;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 .result-unit {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--gold-1);
 }
 .result-figure-note {
-  grid-column: 1 / -1;
-  margin-top: 4px;
+  margin-top: 6px;
   font-size: 12px;
+  line-height: 1.35;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
+/* Where the figure came from: an aligned list, each item's value at the right. */
 .result-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 20px;
+  flex: 1;
   min-width: 0;
+  max-width: 340px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
+.result-facts[data-many] {
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  max-width: none;
+}
 .result-facts li {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border: 1px solid rgba(233, 228, 214, 0.14);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.05);
+  gap: 8px;
+  min-height: 26px;
+  padding: 2px 0;
+  border-bottom: 1px solid rgba(233, 228, 214, 0.08);
   font-size: 13px;
   line-height: 1.2;
 }
+.result-facts li > span:not(.result-fact-tile) {
+  flex: 1;
+  min-width: 0;
+}
 .result-facts li b {
+  margin-left: auto;
   color: var(--gold-1);
   font-variant-numeric: tabular-nums;
 }
 .result-facts li.is-quiet {
   color: var(--muted);
-  background: none;
 }
 .result-facts li.is-quiet b {
   color: var(--muted);
 }
+.result-fact-tile {
+  display: none;
+}
+.result-facts[data-tiles] .result-fact-tile {
+  display: inline-flex;
+  flex: none;
+  width: 15px;
+}
 .result-facts .chip {
   flex: none;
-  width: 14px;
-  height: 19px;
-  margin-left: -4px;
+  width: 15px;
+  height: 20px;
   border-radius: 3px;
 }
 /* The one line to take note of: why the deal moves or stays after a draw. */
@@ -724,27 +750,28 @@ html.pond-zoom .act-claim {
   line-height: 1.4;
   color: var(--ink);
 }
-/* Short facts worth a glance: who deals next, a new round. */
+/* Short facts worth a glance, a footnote under the seats: who deals next, a new round. */
 .result-badges {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin: 0 0 8px;
-}
-.result-badges span {
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: rgba(120, 216, 255, 0.1);
-  color: #bfe9ff;
+  gap: 2px 0;
+  margin: 0;
+  padding: 0 10px;
   font-size: 12px;
   font-weight: 600;
+  color: #bfe9ff;
+}
+.result-badges span + span::before {
+  content: "·";
+  margin: 0 8px;
+  color: var(--muted);
 }
 /* The one way into the details: a quiet pill that turns into "Back to summary". */
 .result-sheet-open {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin: 2px 0 0;
+  margin: 0;
   padding: 5px 12px;
   border: 1px solid rgba(255, 224, 138, 0.35);
   border-radius: 999px;
@@ -1354,21 +1381,42 @@ html.pond-zoom .act-claim {
 .result-side {
   min-width: 0;
 }
+.result-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.result-main > * {
+  max-width: 100%;
+}
+.result-main > .result-tiles,
+.result-main > .result-glance,
+.result-main > .result-sheet {
+  align-self: stretch;
+}
 .result-side {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 10px;
-  align-content: start;
-  padding-top: 4px;
+  padding-top: 2px;
 }
 .result-scores {
   margin-bottom: 0;
 }
-.result-next {
-  justify-self: end;
+/* The way on, at the foot of the card: the quiet link left, the button right. */
+.result-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+.result-actions .result-again {
+  margin-right: auto;
 }
 /* "Play this hand again": a quiet link, not a second button. */
 .result-again {
-  justify-self: end;
   margin: 0;
   padding: 6px 2px;
   border: 0;
@@ -1392,6 +1440,11 @@ html.pond-zoom .act-claim {
   }
   .result-side {
     padding-top: 0;
+  }
+  .result-facts,
+  .result-facts[data-many] {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: none;
   }
 }
 

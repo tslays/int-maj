@@ -125,12 +125,6 @@ function renderOutcome(outcome: OutcomePayload): void {
     about.textContent = face.about;
     glance.append(about);
   }
-  if (face.badges.length > 0) {
-    const badges = document.createElement("p");
-    badges.className = "result-badges";
-    for (const text of face.badges) badges.append(Object.assign(document.createElement("span"), { textContent: text }));
-    glance.append(badges);
-  }
   main.append(glance);
   if (face.sheet !== null) {
     const sheet = sheetOf(face.sheet);
@@ -234,6 +228,13 @@ function renderOutcome(outcome: OutcomePayload): void {
     table.append(seatBox);
   }
   side.append(table);
+  // Short facts about the table (who deals next, payments during the hand): a footnote to the seats.
+  if (face.badges.length > 0) {
+    const badges = document.createElement("p");
+    badges.className = "result-badges";
+    for (const text of face.badges) badges.append(Object.assign(document.createElement("span"), { textContent: text }));
+    side.append(badges);
+  }
 
   let exchange: ReturnType<typeof playExchange> | null = null;
 
@@ -267,9 +268,13 @@ function renderOutcome(outcome: OutcomePayload): void {
     }
     void run();
   });
-  side.append(next);
+  // The two ways on share one row at the foot of the card: the quiet link, then the button.
+  const actions = document.createElement("div");
+  actions.className = "result-actions";
   // Playing a hand again would take back the other players' turns.
-  if (!isOnline()) side.append(againLink(panel));
+  if (!isOnline()) actions.append(againLink(panel));
+  actions.append(next);
+  side.append(actions);
   card.append(main, side);
   panel.replaceChildren(card);
   panel.hidden = false;
@@ -359,12 +364,16 @@ function faceRow(face: ResultFace): HTMLElement {
   if (face.figure !== null) {
     const figure = document.createElement("div");
     figure.className = "result-figure";
+    // The number and its unit stay together on one line; the note goes under them.
+    const amount = document.createElement("span");
+    amount.className = "result-amount";
     const value = document.createElement("strong");
     value.textContent = face.figure.value;
     const unit = document.createElement("span");
     unit.className = "result-unit";
     unit.textContent = face.figure.unit;
-    figure.append(value, unit);
+    amount.append(value, unit);
+    figure.append(amount);
     if (face.figure.note) {
       const note = document.createElement("span");
       note.className = "result-figure-note";
@@ -376,10 +385,18 @@ function faceRow(face: ResultFace): HTMLElement {
   if (face.chips.length > 0) {
     const chips = document.createElement("ul");
     chips.className = "result-facts";
+    // A long list takes two columns, so the block stays short.
+    if (face.chips.length >= 7) chips.dataset.many = "";
+    // Tile slots only where some row shows a tile (Western doubles show none).
+    if (face.chips.some((entry) => entry.tile !== null)) chips.dataset.tiles = "";
     for (const entry of face.chips) {
       const item = document.createElement("li");
       if (entry.quiet) item.className = "is-quiet";
-      if (entry.tile !== null) item.append(faceChip(entry.tile));
+      // Every row keeps a tile's slot, so the words line up whether or not it shows one.
+      const slot = document.createElement("span");
+      slot.className = "result-fact-tile";
+      if (entry.tile !== null) slot.append(faceChip(entry.tile));
+      item.append(slot);
       item.append(Object.assign(document.createElement("span"), { textContent: entry.text }));
       item.append(Object.assign(document.createElement("b"), { textContent: entry.value }));
       chips.append(item);
