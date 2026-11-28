@@ -67,22 +67,22 @@ and the whole rule sheet is at https://www.mah-jong.workers.dev/singapore-rules.
 
 <!-- guide:start -->
 
-## What to test in sg-alpha.2 {#test}
+## What to test in sg-alpha.3 {#test}
 
-1. Tap **Hints** during a Singapore game. Does the panel show the scoring
-   hands nearest to your tiles, with their tai and the tiles you need? Does
-   the chance look right for your hand?
-2. Open **All hands** and look up a hand you know from home. Are the tai, the
-   line about it and the example tiles right?
-3. Win or lose a hand and read the result screen: does it say where the deal
-   goes next, and when a round ends? Let a hand draw and check that it says
-   why the deal passes or stays.
-4. Try **Practice**: count the tai, find the winning tile and work out who
-   pays. Tell us if an answer looks wrong.
-5. In **Settings › Rules**, switch the bite and kong payments between
-   standard and half, and play a hand. Are the payments what you expect?
-6. If you have an iPhone with Display Zoom or another small screen, open the
-   start screen: does everything fit?
+1. Watch for gold arrows on your discards. Lift one: does it show the winning
+   tiles, what each pays and how many are left? Turn it off in
+   **Settings › Game** if you do not want it.
+2. Win a hand in Singapore and read the result screen: is the card calmer, with
+   your tai, your share and who deals next? Does the one details button show
+   the rest?
+3. Reach the end of the dead wall in a Singapore game: is the stack there
+   marked? In **Settings › Table**, try the 15 tiles never drawn (dimmed, set
+   apart, or not at all).
+4. Set the Singapore hand names to Chinese, in pinyin or with characters. Do
+   the names read right in **All hands**?
+5. Open the start screen: pick your mahjong first, then **How to play** and
+   **Settings**. Does the guide read evenly on your phone, also turned
+   sideways?
 
 <!-- guide:end -->
 
@@ -134,13 +134,15 @@ Thank you for testing!
 <!-- whatsapp-welcome:end -->
 
 <!-- whatsapp-release:start -->
-**sg-alpha.2 is out.**
+**sg-alpha.3 is out.**
 
-NEW: Hints now work in Singapore, All hands lists every tai and limit hand with example tiles, the result screen says where the deal goes next, and there is a Singapore Practice.
+NEW: gold arrows mark the discards that leave you waiting; lift one to see the winning tiles, what each pays and how many are left. Chinese hand names are now there too, in pinyin or with characters, and the winning hand shows in one row on the result screen.
 
-CHANGED: the deal after a win and after a drawn hand is now explained on screen.
+CHANGED: the result screen is a calmer card, with the details behind one button. The start screen asks you to pick your mahjong first, and the guide reads the same size throughout.
 
-Already playing? Close the game and open it again at https://int-dev.mah-jong.workers.dev. The label by Settings reads **sg-alpha.2**.
+FIXED: the end of the Singapore dead wall is marked as on a real table, and the 15 tiles never drawn can be shown dimmed, set apart or not at all. The guide's cards and text now sit right on an iPhone in landscape, and the house rules show only once a style is picked.
+
+Already playing? Close the game and open it again at https://int-dev.mah-jong.workers.dev. The label by Settings reads **sg-alpha.3**.
 
 What did change exactly, how to install, what to try, and how to report: https://www.mah-jong.workers.dev/alpha
 

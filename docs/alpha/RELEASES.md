@@ -14,6 +14,25 @@ request, `(#330)`, or the report and its fix, `(#340 → #342)`.
 
 <!-- releases:start -->
 
+## sg-alpha.3 (28 November 2026)
+
+Commit: `1168006`
+
+**New**
+- Waits: gold arrows mark the throws that leave you waiting; lift one to see the winning tiles, what each pays and how many are left. Settings › Game turns it off (#374)
+- Singapore hand names can be Chinese, in pinyin or with characters (#369)
+- The winning hand shows in one row on the result screen (#368)
+
+**Changed**
+- The result screen is a calmer card: Singapore shows tai, a share and who deals next; the details sit behind one button (#373)
+- The start screen asks you to pick your mahjong first, then shows How to play and Settings (#366)
+- The guide uses one text size throughout, including the table sketch (#363)
+
+**Fixed**
+- The end of the Singapore dead wall is marked, as on a real table, and the 15 tiles never drawn can be shown dimmed, set apart or not at all (#370 → #372)
+- The guide's cards and picture strips are even, and its text stays steady on an iPhone in landscape (#367)
+- Settings and Rules show no style's house rules until you pick a style (#364)
+
 ## sg-alpha.2 (27 November 2026)
 
 Commit: `319a53f`
