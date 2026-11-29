@@ -28,7 +28,7 @@
     </header>
 
     <main class="guide">
-      <p class="guide-kicker">Singapore alpha · sg-alpha.3</p>
+      <p class="guide-kicker">Singapore alpha · sg-alpha.4</p>
       <h2 id="welcome">Welcome</h2>
       <p>int-maj is a mahjong game for your phone: a 3D table, three bots that plan their hands, and rooms for playing with friends. It has played Western mahjong so far; the <strong>Singapore style</strong> is new, and you are the first to play it.</p>
       <p>This is the <strong>alpha</strong>: the game is complete, but it is new, so some things will be wrong. We need you to play it the way you play at home and tell us when something is off: a tai count, a payment, a tile you could not claim, a screen that looks broken. The alpha runs for about <strong>two weeks</strong>, with a new version every few days. Then Singapore goes public.</p>
@@ -41,12 +41,19 @@
       <p>Your table's house rules are in <strong>Settings › Rules</strong>: the minimum tai (1 or 2), the tai limit (5 or 10) and standard or half payments for bites and kongs. The starting stack is fixed at 200. A change starts with the next new game. <strong>Settings › More › How to play</strong> has a Singapore section, and the whole rule sheet is at <a href="https://www.mah-jong.workers.dev/singapore-rules">www.mah-jong.workers.dev/singapore-rules</a>.</p>
       <h2 id="friends">Play with friends</h2>
       <ol><li>On the start screen, tap <strong>Play with friends</strong>, type your name and tap <strong>New room</strong>.</li><li>Under <strong>Rules</strong>, check that <strong>Singapore</strong> is picked (it follows the style you chose), then tap <strong>Share link</strong> (or read out the four-letter code).</li><li>Your friends open the link, or tap <strong>Play with friends</strong> and type the code. Bots play any empty seat, and the seat of anyone who drops out until they are back.</li></ol>
-      <h2 id="test">What to test in sg-alpha.3</h2>
-      <ol><li>Watch for gold arrows on your discards. Lift one: does it show the winning tiles, what each pays and how many are left? Turn it off in <strong>Settings › Game</strong> if you do not want it.</li><li>Win a hand in Singapore and read the result screen: is the card calmer, with your tai, your share and who deals next? Does the one details button show the rest?</li><li>Reach the end of the dead wall in a Singapore game: is the stack there marked? In <strong>Settings › Table</strong>, try the 15 tiles never drawn (dimmed, set apart, or not at all).</li><li>Set the Singapore hand names to Chinese, in pinyin or with characters. Do the names read right in <strong>All hands</strong>?</li><li>Open the start screen: pick your mahjong first, then <strong>How to play</strong> and <strong>Settings</strong>. Does the guide read evenly on your phone, also turned sideways?</li></ol>
+      <h2 id="test">What to test in sg-alpha.4</h2>
+      <ol><li>Let a call come up on a discard. Does the discard you would take glow with an arrow, and does its Chow or Pung button ring it? After a long think, does the meld sound still play?</li><li>In Singapore, offer a Chow where a Pung or a win could take the same tile. Is the Chow offered only when nothing stronger can take it?</li><li>In Singapore, hold a hand waiting on one tile with a sequence. With hints on, does the hint read two tiles away, and show 0 tai, not 4?</li><li>Win a hand and read the result card: is it tidier, and does its layout sit well on your phone?</li></ol>
       <h2 id="report">How to report</h2>
       <p>When something looks wrong, open <strong>Settings › More › Report a problem</strong> right away, before you play on. Add one line on what you saw and up to three photos (screenshots are best). Send it straight after you see the problem: the report carries the game's moves, so we can replay exactly your hand.</p>
       <p>Questions about the rules, and anything you would like to discuss, go to the WhatsApp group. Bugs go to the Report button.</p>
       <h2 id="changes">What's new</h2>
+      <article class="release"><h3>sg-alpha.4 (29 November 2026)</h3>
+      <h4>New</h4>
+      <ul><li>Claims: when a call is offered, the discard you would take glows with an arrow, and each Chow or Pung button rings that tile (#390)</li><li>A problem report is kept if GitHub cannot take it straight away, and filed later (#383)</li></ul>
+      <h4>Changed</h4>
+      <ul><li>A Chow is only offered when no Pung or win will take the tile (#388 → #389)</li><li>Singapore hints: a one-tile Sequence Hand wait reads two tiles away, with no self-drawn figure (#387)</li><li>The result card has a tidier, better balanced layout (#381)</li></ul>
+      <h4>Fixed</h4>
+      <ul><li>Singapore hints: a one-tile Sequence Hand wait shows 0 tai, not 4 (#377, #378 → #385)</li><li>A meld sound is no longer dropped after a long think (#390)</li></ul></article>
       <article class="release"><h3>sg-alpha.3 (28 November 2026)</h3>
       <h4>New</h4>
       <ul><li>Waits: gold arrows mark the throws that leave you waiting; lift one to see the winning tiles, what each pays and how many are left. Settings › Game turns it off (#374)</li><li>Singapore hand names can be Chinese, in pinyin or with characters (#369)</li><li>The winning hand shows in one row on the result screen (#368)</li></ul>
