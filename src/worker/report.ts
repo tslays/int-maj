@@ -118,7 +118,12 @@ async function createIssue(
   });
 }
 
-export async function handleReport(request: Request, env: ReportEnv, send: typeof fetch = fetch): Promise<Response> {
+export async function handleReport(
+  request: Request,
+  env: ReportEnv,
+  send: typeof fetch = fetch,
+  clock: () => Date = () => new Date(),
+): Promise<Response> {
   if (request.method !== "POST") return json(405, { error: "POST only" });
   const origin = request.headers.get("origin");
   if (origin === null || origin !== new URL(request.url).origin) return json(403, { error: "not from the app" });
@@ -190,7 +195,7 @@ export async function handleReport(request: Request, env: ReportEnv, send: typeo
     console.error(filed.failure);
   }
   // GitHub cannot take it now: keep it, with its photos, for the schedule to file.
-  if (await queueReport(env, report, photoKeys)) return json(202, { ok: true, number: null, queued: true });
+  if (await queueReport(env, report, photoKeys, clock())) return json(202, { ok: true, number: null, queued: true });
   await discard();
   return json(502, { error: "the report could not be filed" });
 }
