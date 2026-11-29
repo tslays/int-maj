@@ -111,8 +111,8 @@ export function flyChips({
 
   const size = mine ? 30 : 24;
   const target = point(to);
-  // Yours lands on the felt just in front of your hand, under the banner.
-  const pile = { x: target.x, y: mine ? Math.min(target.y + 50, window.innerHeight * 0.72) : target.y };
+  // Yours lands at your own anchor, just above your hand (`point` gives it).
+  const pile = { x: target.x, y: target.y };
   const width = window.innerWidth;
   const flight = scale(FLIGHT_MS);
 

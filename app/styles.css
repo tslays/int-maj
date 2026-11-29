@@ -1146,7 +1146,8 @@ html.pond-zoom .act-claim {
 .celebrate-glow {
   position: absolute;
   inset: 0;
-  box-shadow: inset 0 0 120px 30px rgba(255, 196, 64, 0.55);
+  /* The light rises from your edge of the table. */
+  background: linear-gradient(to top, rgba(255, 196, 64, 0.5), rgba(255, 196, 64, 0) 38%);
   animation: glow-pulse 1300ms ease-out both;
 }
 @keyframes glow-pulse {
@@ -1164,7 +1165,7 @@ html.pond-zoom .act-claim {
   position: absolute;
   left: 50%;
   top: 36%;
-  translate: -50% -50%;
+  translate: -50% -100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1265,7 +1266,6 @@ html.pond-zoom .act-claim {
 /* A phone on its side: the banner stays clear of most of the table. */
 @media (max-height: 500px) {
   .celebrate-banner {
-    top: 34%;
     gap: 3px;
     padding: 8px 20px 10px;
   }
@@ -1302,6 +1302,38 @@ html.pond-zoom .act-claim {
   transition: opacity 280ms ease, translate 280ms ease;
   opacity: 0;
   translate: -50% calc(-50% - 12px);
+}
+.celebrate-who {
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-1);
+}
+/* A tail toward the receiver's edge of the table (data-rel: 1 right, 2 across, 3 left). */
+.celebrate-bubble::after {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: rgba(40, 26, 4, 0.9);
+  border: 1.5px solid var(--gold-2);
+  border-width: 0 1.5px 1.5px 0;
+}
+.celebrate-bubble[data-rel="2"]::after {
+  top: -7px;
+  left: calc(50% - 6px);
+  rotate: 225deg;
+}
+.celebrate-bubble[data-rel="1"]::after {
+  right: -7px;
+  top: calc(50% - 6px);
+  rotate: -45deg;
+}
+.celebrate-bubble[data-rel="3"]::after {
+  left: -7px;
+  top: calc(50% - 6px);
+  rotate: 135deg;
 }
 .celebrate-bubble .celebrate-kind {
   font-size: 26px;

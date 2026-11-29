@@ -16,6 +16,7 @@ import type { Seat } from "engine";
 import type { BonusMoment, InstantKind, InstantNotice } from "./instant-notice.ts";
 import type { Point } from "./chip-flight.ts";
 import { faceChip } from "./shared.ts";
+import { viewport } from "./stage.ts";
 
 const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)") ?? { matches: false };
 
@@ -39,11 +40,11 @@ function host(): HTMLElement {
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-/** Keep a point on screen, `margin` from each edge. */
+/** Keep a point on the table's screen (the app frame, also in `?phone`), `margin` from each edge. */
 function inside(p: Point, margin: { x: number; y: number }): Point {
   return {
-    x: Math.max(margin.x, Math.min(window.innerWidth - margin.x, p.x)),
-    y: Math.max(margin.y, Math.min(window.innerHeight - margin.y, p.y)),
+    x: Math.max(margin.x, Math.min(viewport.width - margin.x, p.x)),
+    y: Math.max(margin.y, Math.min(viewport.height - margin.y, p.y)),
   };
 }
 
@@ -98,7 +99,11 @@ function countUp(element: HTMLElement, points: number, ms: number): void {
 }
 
 /** The banner's or bubble's contents: the big word, the tiles, what for, and the money. */
-function contents(box: HTMLElement, notice: InstantNotice, { paidLine }: { paidLine: string | null }): HTMLElement {
+function contents(box: HTMLElement, notice: InstantNotice, { paidLine, receiver }: { paidLine: string | null; receiver: string }): HTMLElement {
+  const who = document.createElement("div");
+  who.className = "celebrate-who";
+  who.textContent = receiver;
+  box.append(who);
   const word = document.createElement("div");
   word.className = "celebrate-kind";
   word.textContent = kindWord(notice.kind);
@@ -136,8 +141,14 @@ export async function celebrateInstant({
   at,
   scale = (ms) => ms,
   payerNames,
+  receiver,
+  rel,
 }: {
   notice: InstantNotice;
+  /** "You", or the receiving seat's name: the head line. */
+  receiver: string;
+  /** The receiver's place at the table (0 you, then anticlockwise): which way the bubble's tail points. */
+  rel: number;
   mine: boolean;
   at: Point;
   scale?: (ms: number) => number;
@@ -155,8 +166,13 @@ export async function celebrateInstant({
     const banner = document.createElement("div");
     banner.className = "celebrate-banner";
     const from = payerNames?.(notice.payers.map((payer) => payer.from)) ?? null;
-    const amount = contents(banner, notice, { paidLine: from });
+    const amount = contents(banner, notice, { paidLine: from, receiver: "You" });
+    // Sits on your quarter: just above your hand, not in the middle of the table.
+    banner.style.left = `${at.x}px`;
+    banner.style.top = `${at.y - 40}px`;
     parent.append(banner);
+    const height = banner.getBoundingClientRect().height;
+    banner.style.top = `${Math.max(height + 10, at.y - 40)}px`;
     countUp(amount, notice.points, 650);
     const box = banner.getBoundingClientRect();
     burst({ x: box.left + box.width / 2, y: box.top + box.height / 2 }, 40, { reach: Math.min(260, window.innerWidth * 0.45) });
@@ -169,10 +185,11 @@ export async function celebrateInstant({
   }
   const bubble = document.createElement("div");
   bubble.className = "celebrate-bubble";
+  bubble.dataset.rel = String(rel);
   const spot = inside(at, { x: 90, y: 70 });
   bubble.style.left = `${spot.x}px`;
   bubble.style.top = `${spot.y}px`;
-  contents(bubble, notice, { paidLine: notice.youPaid > 0 ? `−${notice.youPaid.toLocaleString("en")} from you` : null });
+  contents(bubble, notice, { paidLine: notice.youPaid > 0 ? `−${notice.youPaid.toLocaleString("en")} from you` : null, receiver });
   parent.append(bubble);
   burst(spot, 14, { reach: 90 });
   await sleep(scale(1500));
@@ -196,7 +213,7 @@ export async function celebrateBonus({
   const parent = host();
   const pop = document.createElement("div");
   pop.className = `bonus-pop${mine ? " is-mine" : ""}`;
-  const spot = inside({ x: at.x, y: at.y - (mine ? 80 : 0) }, { x: 80, y: 40 });
+  const spot = inside({ x: at.x, y: at.y }, { x: 80, y: 40 });
   pop.style.left = `${spot.x}px`;
   pop.style.top = `${spot.y}px`;
   const words = document.createElement("span");
