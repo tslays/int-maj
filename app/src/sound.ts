@@ -586,11 +586,13 @@ export function createSound({
     }
     build();
     if (ctx === null) return;
-    idleSuspended = false;
     if (ctx.state === "running") {
+      idleSuspended = false;
       armIdle();
       return;
     }
+    // Woken from idle, the context stays "idle" until it really runs: a cue in the
+    // meantime (the meld a Pung tap sets off) is scheduled on the frozen clock, not dropped.
     try {
       void ctx.resume()?.catch?.(() => {});
       // Older iOS only counts a sound started inside the gesture.
