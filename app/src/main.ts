@@ -440,7 +440,16 @@ async function act(action: Action): Promise<void> {
 
 function hideChoices(): void {
   $("#actions").replaceChildren();
+  board.markClaim(false);
   hideTip();
+}
+
+/** Ring the chip of the tile a call takes from the discards (one chip only: a Pung's other two are yours). */
+function markTaken(element: HTMLButtonElement, key: string | null): HTMLButtonElement {
+  if (key === null) return element;
+  const chip = [...element.querySelectorAll<HTMLElement>(".act-tiles .chip")].find((item) => item.querySelector("img")?.dataset.face === key);
+  chip?.classList.add("chip-taken");
+  return element;
 }
 
 function button(
@@ -563,12 +572,16 @@ function showChoices({ chime = true }: { chime?: boolean } = {}): void {
     bar.append(element);
   }
   if (reshuffle) bar.append(button("Reshuffle", "pass", () => void act(reshuffle)));
+  // The discard a call would take: marked on the table, and in each call's tiles (the rest are in your hand).
+  const discard = onTable().view.phase === "claim" ? onTable().view.lastDiscard : undefined;
+  const taken = discard && discard.seat !== onTable().seat ? discard.tile : null;
+  board.markClaim(taken !== null && legal.some((action) => action.type !== "Pass"));
   const sortTiles = (tiles: readonly string[]) => [...tiles].sort((a, b) => tileOrder(a) - tileOrder(b));
   const chows = claims.filter((claim) => claim.kind === "chow");
   // Every possible run gets its own Chow button, so one tap claims it.
-  for (const chow of chows) bar.append(button("Chow", "claim", () => void act(chow), sortTiles(chow.tiles)));
+  for (const chow of chows) bar.append(markTaken(button("Chow", "claim", () => void act(chow), sortTiles(chow.tiles)), taken));
   for (const claim of claims.filter((item) => item.kind !== "chow")) {
-    bar.append(button(CALL_WORD[claim.kind] ?? claim.kind, "claim", () => void act(claim), sortTiles(claim.tiles)));
+    bar.append(markTaken(button(CALL_WORD[claim.kind] ?? claim.kind, "claim", () => void act(claim), sortTiles(claim.tiles)), taken));
   }
   for (const kong of kongs) bar.append(button("Kong", "claim", () => void act(kong), [kong.tile]));
   if (fishing) bar.append(button("Fishing", "claim", () => void act(fishing), fishing.wait.slice(0, 4), onTable().view.fishingDrawOnly ?? [], fishing.hand ?? ""));

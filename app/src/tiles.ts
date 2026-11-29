@@ -420,25 +420,22 @@ export function markFishing(tile: TileObject): THREE.Mesh {
 }
 
 /**
- * The mark on a hand tile whose throw leaves you waiting (the waits panel's
- * preview): a small down-arrow in the brand's gold, above the tile and inside
- * the hand's strip (its headroom is HAND_LIFT + a little; a lifted tile hides
- * its arrow, board-hand.ts). Seen, not shouting: a warm gold, a dark edge, no glow.
+ * A small down-arrow drawn on a canvas: a fill with a dark edge, no glow.
+ * Gold marks a hand tile whose throw leaves you waiting (`markReady`); cyan,
+ * the latest discard's light, the discard you could take now (`claimArrow`).
  */
-let readyMarkMaterial: THREE.MeshBasicMaterial | null = null;
-const READY_MARK_W = W * 0.4;
-const READY_MARK_H = W * 0.24;
-const readyMarkGeometry = new THREE.PlaneGeometry(READY_MARK_W, READY_MARK_H);
-export function markReady(tile: TileObject): THREE.Mesh {
-  if (readyMarkMaterial === null) {
+const arrowMaterials = new Map<string, THREE.MeshBasicMaterial>();
+function arrowMaterial(fill: string): THREE.MeshBasicMaterial {
+  let material = arrowMaterials.get(fill);
+  if (material === undefined) {
     const canvas = document.createElement("canvas");
     canvas.width = 160;
     canvas.height = 96;
     const g = canvas.getContext("2d")!;
     g.lineJoin = "round";
     g.lineWidth = 8;
-    g.strokeStyle = "rgba(58, 34, 4, 0.9)";
-    g.fillStyle = "#e9b54a";
+    g.strokeStyle = fill === READY_FILL ? "rgba(58, 34, 4, 0.9)" : "rgba(6, 40, 44, 0.9)";
+    g.fillStyle = fill;
     g.beginPath();
     g.moveTo(12, 10);
     g.lineTo(148, 10);
@@ -448,15 +445,74 @@ export function markReady(tile: TileObject): THREE.Mesh {
     g.stroke();
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
-    readyMarkMaterial = new THREE.MeshBasicMaterial({ map: texture, transparent: true, opacity: 0.92, depthWrite: false });
+    material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, opacity: 0.92, depthWrite: false });
+    arrowMaterials.set(fill, material);
   }
-  const mark = new THREE.Mesh(readyMarkGeometry, readyMarkMaterial);
+  return material;
+}
+
+/**
+ * The mark on a hand tile whose throw leaves you waiting (the waits panel's
+ * preview): the gold arrow, above the tile and inside the hand's strip (its
+ * headroom is HAND_LIFT + a little; a lifted tile hides its arrow,
+ * board-hand.ts). Seen, not shouting.
+ */
+const READY_FILL = "#e9b54a";
+const READY_MARK_W = W * 0.4;
+const READY_MARK_H = W * 0.24;
+const readyMarkGeometry = new THREE.PlaneGeometry(READY_MARK_W, READY_MARK_H);
+export function markReady(tile: TileObject): THREE.Mesh {
+  const mark = new THREE.Mesh(readyMarkGeometry, arrowMaterial(READY_FILL));
   mark.name = "ready";
   // The tip just clear of the tile's top edge.
   mark.position.set(0, H / 2 + 0.05 + READY_MARK_H / 2, D / 2);
   mark.renderOrder = 6;
   tile.add(mark);
   return mark;
+}
+
+/** The claim arrow's size, in the frame of the (pond-scaled) tile it points at. */
+export const CLAIM_ARROW = Object.freeze({ W: W * 0.62, H: W * 0.37 });
+let claimArrowMaterial: THREE.SpriteMaterial | null = null;
+/**
+ * The cyan arrow floating over the discard you could take, its tip down
+ * towards the tile: a sprite, so it faces the camera from every seat
+ * (`board-claim.ts` places and bobs it).
+ */
+export function claimArrow(): THREE.Sprite {
+  claimArrowMaterial ??= new THREE.SpriteMaterial({ map: arrowMaterial("#62f2ea").map, transparent: true, depthWrite: false, depthTest: false });
+  const arrow = new THREE.Sprite(claimArrowMaterial);
+  arrow.name = "claim-arrow";
+  arrow.center.set(0.5, 0); // the tip
+  arrow.scale.set(CLAIM_ARROW.W, CLAIM_ARROW.H, 1);
+  arrow.renderOrder = 7;
+  return arrow;
+}
+
+/** The soft cyan light under the discard you could take: a round glow wider than the tile. */
+let claimGlowMaterial: THREE.MeshBasicMaterial | null = null;
+const claimGlowGeometry = new THREE.PlaneGeometry(W * 2.3, H * 1.9);
+export function claimGlow(): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> {
+  if (claimGlowMaterial === null) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 128;
+    const g = canvas.getContext("2d")!;
+    const glow = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    glow.addColorStop(0, "rgba(98, 242, 234, 1)");
+    glow.addColorStop(0.45, "rgba(98, 242, 234, 0.7)");
+    glow.addColorStop(0.75, "rgba(98, 242, 234, 0.22)");
+    glow.addColorStop(1, "rgba(98, 242, 234, 0)");
+    g.fillStyle = glow;
+    g.fillRect(0, 0, 128, 128);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    claimGlowMaterial = new THREE.MeshBasicMaterial({ map: texture, transparent: true, opacity: 0.8, depthWrite: false });
+  }
+  const glow = new THREE.Mesh(claimGlowGeometry, claimGlowMaterial);
+  glow.name = "claim-glow";
+  glow.renderOrder = 1;
+  return glow;
 }
 
 /** A tile; `key` null is a tile seen only from the back. */

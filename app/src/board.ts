@@ -25,6 +25,7 @@ import { animate, easeInOutCubic, easeOutBack, easeOutCubic, handScene, handLeft
 import { handMethods } from "./board-hand.ts";
 import { wallMethods } from "./board-wall.ts";
 import { roundMethods } from "./board-round.ts";
+import { claimMethods } from "./board-claim.ts";
 import { phoneDiscards } from "./phone-discards.ts";
 import type { MeldState, Seat, StatePayload, TableSeat } from "engine";
 import type { TileObject } from "./tiles.ts";
@@ -176,6 +177,13 @@ export class Board {
   declare layerShownAt: number | null;
   declare layerHolds: number[];
   declare layerTimer: number;
+  /** A call is offered to you: the discard it would take is marked, and its large face held (`board-claim.ts`). */
+  declare claimHeld: boolean;
+  declare claimed: DiscardItem | null;
+  declare claimMarks: THREE.Object3D[];
+  declare claimId: number;
+  /** The left player's large face ran out its beat while a claim held it: it goes when the claim does. */
+  declare layerOverdue: boolean;
   declare pileSim: ReturnType<typeof createPile> | null;
   declare pilePoses: Map<Seat, SettledTile[]> | null;
   declare lastPayload: StatePayload | null;
@@ -211,6 +219,11 @@ export class Board {
     this.layerShownAt = null; // when the large face now up appeared (board-round.js)
     this.layerHolds = []; // how long the last two stayed up
     this.layerTimer = 0;
+    this.claimHeld = false;
+    this.claimed = null;
+    this.claimMarks = [];
+    this.claimId = 0;
+    this.layerOverdue = false;
     onViewChange(() => {
       this.refreshRound();
       this.refreshOwnMelds();
@@ -840,9 +853,10 @@ export class Board {
 }
 
 /** The board's wall, hand and round-layer methods live in their own modules. */
-export interface Board extends WallMethods, HandMethods, RoundMethods {}
+export interface Board extends WallMethods, HandMethods, RoundMethods, ClaimMethods {}
 type WallMethods = typeof wallMethods;
 type HandMethods = typeof handMethods;
 type RoundMethods = typeof roundMethods;
+type ClaimMethods = typeof claimMethods;
 
-Object.assign(Board.prototype, wallMethods, handMethods, roundMethods);
+Object.assign(Board.prototype, wallMethods, handMethods, roundMethods, claimMethods);
