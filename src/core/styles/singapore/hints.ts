@@ -23,7 +23,7 @@ import { countsOf, KEYS, type Counts } from "../../kernel/game/bot-kit.ts";
 import type { GameView } from "../../kernel/game/view.ts";
 import type { HintTarget } from "../../kernel/style.ts";
 import { planningOf } from "./bot.ts";
-import { linesOf, without, type Line, type PlanHand, type PlanTune } from "./bot/plan.ts";
+import { linesOf, widenedSequence, without, type Line, type PlanHand, type PlanTable, type PlanTune } from "./bot/plan.ts";
 import { TAI_ELEMENTS } from "./tai.ts";
 
 /** Targets shown by default: enough to compare, few enough for a phone. */
@@ -65,17 +65,25 @@ function together(a: Line, b: Line): Line {
   return { ...a, helpful: [...left].map(([key, count]) => ({ key, left: count })) };
 }
 
+/**
+ * A hand's lines as a hint counts them: a Sequence Hand ready on one tile only is measured to the two-sided wait it needs
+ * off a discard (S-070 (1)), so the panel leads to a wait that scores rather than to one that pays only if drawn.
+ */
+function hintLines(hand: PlanHand, table: PlanTable): Line[] {
+  return linesOf(hand, table, TUNE, true).flatMap((line) => widenedSequence(line, hand, table, TUNE) ?? []);
+}
+
 /** Each line as the seat can build it: as it stands, or after its best discard when it holds a tile too many. */
-function bestLines(view: GameView, hand: (counts: Counts) => PlanHand, table: Parameters<typeof linesOf>[1]): Line[] {
+function bestLines(view: GameView, hand: (counts: Counts) => PlanHand, table: PlanTable): Line[] {
   const counts = countsOf(view.player.hand);
-  const whole = linesOf(hand(counts), table, TUNE, true);
+  const whole = hintLines(hand(counts), table);
   if (view.player.hand.length % 3 !== 2) return whole;
   // 14 tiles: a complete line stands; the others are measured after the discard that suits them best.
   const best = new Map<string, Line>(whole.filter((line) => line.shanten < 0).map((line) => [line.id, line]));
   for (const key of new Set(view.player.hand)) {
     const after = without(counts, [key]);
     if (after === null) continue;
-    for (const line of linesOf(hand(after), table, TUNE, true)) {
+    for (const line of hintLines(hand(after), table)) {
       const held = best.get(line.id);
       if (held === undefined || nearer(line, held)) best.set(line.id, line);
       else if (held.shanten >= 0 && same(line, held)) best.set(line.id, together(held, line));
@@ -99,17 +107,9 @@ export function singaporeHints(view: GameView, limit: number = SINGAPORE_HINTS_S
     const limitHand = line.id === "thirteen-wonders";
     // With a bonus tile in hand the all-chows hand is the Lesser Sequence Hand, 1 tai (S-071), not the 4-tai Sequence Hand (S-070).
     const entry = line.id === "sequence" && plan.hasBonus ? "lesser-sequence" : line.id;
-    const planned = limitHand ? options.limit : Math.min(options.limit, Math.round(line.tai));
-    // A Sequence Hand ready on one tile (an edge or closed wait, or the pair) is not a Sequence Hand off a discard (S-070 (1)):
-    // the panel says what that discard would score, the tai the hand holds already (none, without a bonus tile), the way a
-    // riichi app says "no yaku", and only mentions the 4 tai that drawing the tile yourself would pay (S-070 (2)).
-    // With all four chows called, a single wait is never a Sequence Hand at all, drawn or not.
-    const singleWait = line.id === "sequence" && away === 1 && line.waits === 1;
-    const fourCalled = plan.melds.length === 4 && plan.melds.every((meld) => meld.kind === "chow" && meld.exposed);
-    const tai = singleWait ? Math.min(options.limit, Math.round(plan.bonusTai)) : planned;
-    // A hand that would fall short of the minimum cannot be declared: not a target, unless it is this trap, which the panel must show as it is.
-    if (tai < options.minTai && !singleWait) continue;
-    const drawnTai = singleWait && !fourCalled && planned > tai ? planned : undefined;
+    const tai = limitHand ? options.limit : Math.min(options.limit, Math.round(line.tai));
+    // A hand that would fall short of the minimum cannot be declared: not a target.
+    if (tai < options.minTai) continue;
     const helpful = [...(line.helpful ?? [])].sort((a, b) => b.left - a.left || KEYS.indexOf(a.key) - KEYS.indexOf(b.key));
     ranked.push({
       value: line.value,
@@ -123,7 +123,6 @@ export function singaporeHints(view: GameView, limit: number = SINGAPORE_HINTS_S
         need: helpful.map((tile) => tile.key),
         unseen: Object.fromEntries(helpful.map((tile) => [tile.key, tile.left])),
         chance: line.chance,
-        ...(drawnTai === undefined ? {} : { drawnTai }),
       },
     });
   }

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { awayWords, chanceNote, needNote, drawnWords, rowLabel, targetNote, taiWords, trendOf, type TargetFacts } from "../../app/src/sg-hints.ts";
+import { awayWords, chanceNote, needNote, rowLabel, targetNote, taiWords, trendOf, type TargetFacts } from "../../app/src/sg-hints.ts";
 
 const half: TargetFacts = { id: "half-flush", name: "Half Flush", entry: "half-flush", tai: 2, limit: false, away: 3, need: ["o2"], chance: 0.3 };
 
@@ -23,18 +23,12 @@ describe("Singapore hint words", () => {
     assert.match(rowLabel(half, -1), /down since your last move/);
   });
 
-  it("say a target ready on one tile scores 0 off a discard, with the drawn figure beside it", () => {
-    const edge: TargetFacts = { id: "sequence", name: "Sequence Hand", entry: "sequence", tai: 0, drawnTai: 4, limit: false, away: 1, need: ["o7"], chance: 0.5 };
-    assert.equal(taiWords(edge), "0 tai");
-    assert.equal(drawnWords(edge), "4 tai if self-drawn");
-    assert.equal(drawnWords({ ...edge, drawnTai: undefined }), null);
-    assert.match(rowLabel(edge), /^Sequence Hand, 0 tai off a discard, 4 tai if you draw the tile yourself, 1 tile away/);
-    assert.match(targetNote(edge), /scores nothing as it stands/);
-    assert.match(targetNote(edge), /at least two different tiles/);
-    // All four chows called: never a Sequence Hand, so no drawn figure.
-    assert.match(targetNote({ ...edge, drawnTai: undefined }), /never a Sequence Hand, drawn or not/);
-    // A normal 4-tai Sequence Hand keeps its own note.
-    assert.match(targetNote({ ...edge, tai: 4, drawnTai: undefined }), /Four chows and a pair/);
+  it("say an all-chows hand needs a two-sided wait off a discard, with no self-drawn figure (S-070)", () => {
+    const sequence: TargetFacts = { id: "sequence", name: "Sequence Hand", entry: "sequence", tai: 4, limit: false, away: 2, need: ["c3", "c7"], chance: 0.5 };
+    assert.match(rowLabel(sequence), /^Sequence Hand, 4 tai, 2 tiles away/);
+    assert.doesNotMatch(rowLabel(sequence), /draw|self/);
+    assert.match(targetNote(sequence), /two-sided wait/);
+    assert.match(targetNote({ ...sequence, entry: "lesser-sequence", tai: 1 }), /two-sided wait/);
   });
 
   it("move an arrow only when a band changes", () => {
