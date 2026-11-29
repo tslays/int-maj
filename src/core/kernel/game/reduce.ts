@@ -4,7 +4,9 @@
  * The shared turn is here, with its helpers `draws.ts` (the wall) and
  * `deal.ts` (dealing and rounds), all working on the `draft.ts` copy:
  *   - draw, discard, the claim window and its precedence (win > pung/kong >
- *     chow, then nearest after the discarder), kongs and the rob window
+ *     chow, then nearest after the discarder; seats are asked in that order
+ *     and the window closes once nobody still waiting can beat a claim made),
+ *     kongs and the rob window
  *   - bonus tiles are replaced at once; kong and bonus replacements come from
  *     the loose tiles
  * Everything a rule family decides (which claims are open, what wins, how a
@@ -34,26 +36,86 @@ import { type ApplyError, type ApplyResult, type Draft, type Emit, addMeld, coun
 import { drawFrom, replaceBonus } from "./draws.ts";
 import { kongTileAvailable } from "./legal.ts";
 
-/** Open the claim window on the last discard, or pass the turn when nobody can claim. */
+/**
+ * The rank of a claim on a discard: the style's own (`claimRank`), else a win
+ * 3, a pung or kong 2, a chow 1 (a chow that completes the hand is a win).
+ */
+function claimPriority(state: GameState, claim: ClaimRecord, discarder: Seat, tile: string): number {
+  const style = styleFor(state);
+  const ranked = style.claimRank?.(state, claim, discarder, tile);
+  if (ranked !== undefined) return ranked;
+  if (claim.kind === "mahjong") return 3;
+  if (claim.kind === "chow") {
+    const needed = claim.tiles.filter((key) => key !== tile);
+    return style.completesAsChow(state, claim.seat, playerOf(state, claim.seat).hand, claim.tiles, needed) ? 3 : 1;
+  }
+  return claim.kind === "kong" || claim.kind === "pung" ? 2 : 1;
+}
+
+/** How far after the discarder a seat sits: the nearer wins a tie of rank. */
+function distanceFrom(discarder: Seat, seat: Seat): number {
+  return (seatIndex(seat) - seatIndex(discarder) + SEATS.length) % SEATS.length;
+}
+
+/** The best rank a seat could claim the tile with. */
+function potentialOf(state: GameState, seat: Seat, tile: string, discarder: Seat): number {
+  const options = styleFor(state).claimOptions(state, seat, tile, discarder);
+  return Math.max(0, ...options.map((option) => claimPriority(state, { ...option, seat }, discarder, tile)));
+}
+
+/**
+ * Open the claim window on the last discard, or pass the turn when nobody can
+ * claim. The seats that could claim are asked strongest first (#388): those
+ * that could win, then pung or kong, then chow, nearest first within a rank,
+ * which is the order the claims are settled in. So a seat is only asked while
+ * its claim can still take the tile: a chow is never offered when a pung has
+ * already taken it.
+ */
 export function openClaims(draft: Draft, discarder: Seat, events: Event[], emit: Emit): void {
   const tile = draft.lastDiscard?.tile;
   if (tile === undefined) {
     advanceTurn(draft, discarder, events, emit);
     return;
   }
-  const pending: Seat[] = [];
+  const state = draft as GameState;
+  const candidates: { seat: Seat; potential: number }[] = [];
   let seat = nextSeat(discarder);
   for (let step = 0; step < SEATS.length - 1; step++) {
-    if (styleFor(draft).claimOptions(draft as GameState, seat, tile, discarder).length > 0) pending.push(seat);
+    const potential = potentialOf(state, seat, tile, discarder);
+    if (potential > 0) candidates.push({ seat, potential });
     seat = nextSeat(seat);
   }
-  if (pending.length === 0) {
+  if (candidates.length === 0) {
     advanceTurn(draft, discarder, events, emit);
     return;
   }
+  candidates.sort((a, b) => b.potential - a.potential || distanceFrom(discarder, a.seat) - distanceFrom(discarder, b.seat));
+  const pending = candidates.map((candidate) => candidate.seat);
   draft.phase = "claim";
   draft.turn = pending[0]!;
   draft.claimWindow = { discarder, tile, pending, claims: [] };
+}
+
+/**
+ * True when a claim already made on this discard beats anything the seat
+ * asked next could claim, so nobody still waiting can take the tile. Seats
+ * are asked strongest first, so the next seat is the strongest still waiting.
+ */
+function claimSettled(draft: Draft): boolean {
+  const window = draft.claimWindow;
+  if (window === null || window.kind === "kong" || window.claims.length === 0) return false;
+  const next = window.pending[0];
+  if (next === undefined) return true;
+  const state = draft as GameState;
+  const { discarder, tile } = window;
+  const best = Math.max(...window.claims.map((claim) => claimPriority(state, claim, discarder, tile)));
+  const nearest = Math.min(
+    ...window.claims
+      .filter((claim) => claimPriority(state, claim, discarder, tile) === best)
+      .map((claim) => distanceFrom(discarder, claim.seat)),
+  );
+  const rival = potentialOf(state, next, tile, discarder);
+  return best > rival || (best === rival && nearest < distanceFrom(discarder, next));
 }
 
 function advanceTurn(draft: Draft, from: Seat, events: Event[], emit: Emit): void {
@@ -116,12 +178,8 @@ function resolveClaims(draft: Draft, events: Event[], emit: Emit): ApplyError | 
     const needed = claim.tiles.filter((key) => key !== tile);
     return style.completesAsChow(draft as GameState, claim.seat, claimant.hand, claim.tiles, needed);
   };
-  const priority = (claim: ClaimRecord): number =>
-    style.claimRank?.(draft as GameState, claim, discarder, tile) ??
-    (winsOnClaim(claim) ? 3 : claim.kind === "kong" || claim.kind === "pung" ? 2 : 1);
-  const distance = (seat: Seat): number =>
-    (seatIndex(seat) - seatIndex(discarder) + SEATS.length) % SEATS.length;
-  claims.sort((a, b) => priority(b) - priority(a) || distance(a.seat) - distance(b.seat));
+  const priority = (claim: ClaimRecord): number => claimPriority(draft as GameState, claim, discarder, tile);
+  claims.sort((a, b) => priority(b) - priority(a) || distanceFrom(discarder, a.seat) - distanceFrom(discarder, b.seat));
   const claim = claims[0]!;
   noteFirstDiscardClaim(draft, discarder, claim.seat);
 
@@ -288,7 +346,7 @@ function applyClaim(
 
   window.claims.push({ ...match, tiles: [...match.tiles] });
   window.pending.shift();
-  if (window.pending.length === 0) return resolveClaims(draft, events, emit);
+  if (window.pending.length === 0 || claimSettled(draft)) return resolveClaims(draft, events, emit);
   draft.turn = window.pending[0]!;
   return null;
 }
@@ -301,7 +359,7 @@ function applyPass(draft: Draft, seat: Seat, events: Event[], emit: Emit): Apply
     }
     styleFor(draft).onPass(draft, seat, window.tile, emit);
     window.pending.shift();
-    if (window.pending.length === 0) return resolveClaims(draft, events, emit);
+    if (window.pending.length === 0 || claimSettled(draft)) return resolveClaims(draft, events, emit);
     draft.turn = window.pending[0]!;
     return null;
   }

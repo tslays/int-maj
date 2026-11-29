@@ -106,6 +106,50 @@ describe("Singapore claims (S-022, S-027, S-028)", () => {
   });
 });
 
+describe("Singapore claim window: strongest claim asked first (S-026; #388)", () => {
+  // East throws the tile; the seats are set as given.
+  const throwing = (tile: string, seats: Parameters<typeof board>[0]): GameState => {
+    const draft = draftOf(board({ E: { hand: `${tile} c1 c2 c3 c4 c5 c6 c7 c8 c9 o2 o3 o4 o5` }, ...seats }));
+    draft.phase = "discard";
+    draft.turn = "E";
+    draft.lastDraw = null;
+    draft.claimWindow = null;
+    const thrown = apply(draft as GameState, { type: "Discard", seat: "E", tile });
+    assert.ok(!isApplyError(thrown), isApplyError(thrown) ? thrown.error : "");
+    return thrown.state;
+  };
+  const chower = { hand: "b3 b4 c1 c2 c3 c4 c5 c6 o1 o2 o3 dR dG" };
+  const ponger = { hand: "b5 b5 c1 c2 c3 c4 c5 c6 o1 o2 o3 dR dG" };
+
+  it("asks the pong first, and the chow is never offered when the pong takes the tile", () => {
+    const state = throwing("b5", { S: chower, W: ponger });
+    assert.deepEqual(state.claimWindow?.pending, ["W", "S"]);
+    assert.deepEqual(legalActions(state, "S"), []);
+    const ponged = apply(state, { type: "Claim", seat: "W", kind: "pung", tiles: ["b5", "b5", "b5"] });
+    assert.ok(!isApplyError(ponged));
+    assert.equal(ponged.state.phase, "discard");
+    assert.equal(ponged.state.turn, "W");
+  });
+
+  it("offers the chow once the pong is passed up, and the pass still bars the tile (S-027)", () => {
+    const state = throwing("b5", { S: chower, W: ponger });
+    const passed = apply(state, { type: "Pass", seat: "W" });
+    assert.ok(!isApplyError(passed));
+    assert.equal(passed.state.turn, "S");
+    assert.ok(legalActions(passed.state, "S").some((action) => action.type === "Claim" && action.kind === "chow"));
+    assert.ok(!claimOptions(passed.state, "W", "b5", "N").some((option) => option.kind === "pung"));
+  });
+
+  it("asks a farther Thirteen Wonders ahead of a nearer pong", () => {
+    const wonders = { hand: "b1 b9 c1 c9 o1 o9 wE wS wW wN dR dG dW" };
+    const state = throwing("b9", { S: { hand: "b9 b9 c1 c2 c3 c4 c5 c6 o1 o2 o3 dR dG" }, N: wonders });
+    assert.deepEqual(state.claimWindow?.pending, ["N", "S"]);
+    const won = apply(state, { type: "Claim", seat: "N", kind: "mahjong", tiles: ["b9"] });
+    assert.ok(!isApplyError(won));
+    assert.equal(won.state.result?.winner, "N");
+  });
+});
+
 describe("Singapore settlement (S-101-S-103, S-121, S-130)", () => {
   // East wins b1 off South: a Sequence Hand, 4 tai, unit 8.
   const winner = { E: { hand: "b1 b2 b3 b4 b5 b6 c2 c3 c4 o6 o7 o8 c9 c9" } };

@@ -148,7 +148,9 @@ describe("console commands", () => {
 
   it("accepts c with a chow variant index", () => {
     const discarded = play(chowState(), { type: "Discard", seat: "E", tile: "o5" });
-    const view = viewFor(discarded.state, "S");
+    // W could pung, so it answers first; the chow is offered once W passes.
+    const passed = play(discarded.state, { type: "Pass", seat: "W" });
+    const view = viewFor(passed.state, "S");
     const first = parseCommand("c", view);
     const second = parseCommand("c 2", view);
     assert.equal(first.kind, "action");

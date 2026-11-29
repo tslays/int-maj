@@ -286,7 +286,8 @@ describe("claims", () => {
   it("lists every legal chow variant separately", () => {
     const discarded = play(chowState(), { type: "Discard", seat: "E", tile: "o5" });
     assert.equal(discarded.state.phase, "claim");
-    const chows = legalActions(discarded.state, "S").filter(
+    const passed = play(discarded.state, { type: "Pass", seat: "W" });
+    const chows = legalActions(passed.state, "S").filter(
       (action) => action.type === "Claim" && action.kind === "chow",
     );
     assert.deepEqual(
@@ -301,12 +302,11 @@ describe("claims", () => {
 
   it("refuses a chow from a seat that is not on the discarder's right unless it wins", () => {
     const discarded = play(chowState(), { type: "Discard", seat: "E", tile: "o5" });
-    const afterPass = play(discarded.state, { type: "Pass", seat: "S" });
-    const wActions = legalActions(afterPass.state, "W");
+    const wActions = legalActions(discarded.state, "W");
     assert.ok(wActions.some((action) => action.type === "Claim" && action.kind === "pung"));
     assert.ok(!wActions.some((action) => action.type === "Claim" && action.kind === "chow"));
     playError(
-      afterPass.state,
+      discarded.state,
       { type: "Claim", seat: "W", kind: "chow", tiles: ["o4", "o5", "o6"] },
       /on your right/,
     );
@@ -419,7 +419,8 @@ describe("claims", () => {
       turn: "E",
     });
     const discarded = play(state, { type: "Discard", seat: "E", tile: "o5" });
-    const sActions = legalActions(discarded.state, "S");
+    const passed = play(discarded.state, { type: "Pass", seat: "W" });
+    const sActions = legalActions(passed.state, "S");
     assert.ok(
       sActions.some((action) => action.type === "Claim" && action.kind === "chow"),
     );
@@ -438,44 +439,37 @@ describe("claims", () => {
       turn: "E",
     });
     const discarded = play(state, { type: "Discard", seat: "E", tile: "o5" });
+    // The winning chow outranks W's pung, so S answers first and settles it.
+    assert.deepEqual(discarded.state.claimWindow?.pending, ["S", "W"]);
     const chow = play(discarded.state, {
       type: "Claim",
       seat: "S",
       kind: "chow",
       tiles: ["o4", "o5", "o6"],
     });
-    const pung = play(chow.state, {
-      type: "Claim",
-      seat: "W",
-      kind: "pung",
-      tiles: ["o5", "o5", "o5"],
-    });
-    assert.equal(pung.state.result?.winner, "S");
-    assert.deepEqual(pung.state.players[1]!.melds, [
+    assert.equal(chow.state.result?.winner, "S");
+    assert.deepEqual(chow.state.players[1]!.melds, [
       { kind: "chow", tiles: ["o4", "o5", "o6"], exposed: true },
     ]);
   });
 
   it("resolves an all-pass claim window by advancing the turn", () => {
     const discarded = play(chowState(), { type: "Discard", seat: "E", tile: "o5" });
-    const first = play(discarded.state, { type: "Pass", seat: "S" });
+    const first = play(discarded.state, { type: "Pass", seat: "W" });
     assert.equal(first.state.phase, "claim");
-    const passed = play(first.state, { type: "Pass", seat: "W" });
+    const passed = play(first.state, { type: "Pass", seat: "S" });
     assert.equal(passed.state.phase, "draw");
     assert.equal(passed.state.turn, "S");
     assert.equal(passed.state.claimWindow, null);
     assert.ok(!passed.events.some((event) => event.type === "Claimed"));
   });
 
-  it("resolves pung above chow when two seats claim", () => {
+  it("asks the pung before the chow, and never offers the chow once the pung takes the tile (#388)", () => {
     const discarded = play(chowState(), { type: "Discard", seat: "E", tile: "o5" });
-    const chow = play(discarded.state, {
-      type: "Claim",
-      seat: "S",
-      kind: "chow",
-      tiles: ["o4", "o5", "o6"],
-    });
-    const pung = play(chow.state, {
+    assert.deepEqual(discarded.state.claimWindow?.pending, ["W", "S"]);
+    assert.equal(discarded.state.turn, "W");
+    assert.deepEqual(legalActions(discarded.state, "S"), []);
+    const pung = play(discarded.state, {
       type: "Claim",
       seat: "W",
       kind: "pung",
@@ -492,6 +486,25 @@ describe("claims", () => {
     );
   });
 
+  it("offers the chow when the seat that could pung passes", () => {
+    const discarded = play(chowState(), { type: "Discard", seat: "E", tile: "o5" });
+    const passed = play(discarded.state, { type: "Pass", seat: "W" });
+    assert.equal(passed.state.turn, "S");
+    const chow = play(passed.state, { type: "Claim", seat: "S", kind: "chow", tiles: ["o4", "o5", "o6"] });
+    assert.equal(chow.state.phase, "discard");
+    assert.equal(chow.state.turn, "S");
+  });
+
+  it("shows every seat the pending claimants in turn order, and the turn on the discarder", () => {
+    const discarded = play(chowState(), { type: "Discard", seat: "E", tile: "o5" });
+    for (const seat of ["E", "S", "N"] as const) {
+      const view = viewFor(discarded.state, seat);
+      assert.deepEqual(view.claimWindow?.pending, ["S", "W"]);
+      assert.equal(view.turn, "E");
+    }
+    assert.equal(viewFor(discarded.state, "W").turn, "W");
+  });
+
   it("resolves mahjong above pung when two seats claim", () => {
     const state = fixture({
       hands: {
@@ -505,20 +518,19 @@ describe("claims", () => {
       turn: "E",
     });
     const discarded = play(state, { type: "Discard", seat: "E", tile: "o5" });
-    const pung = play(discarded.state, {
-      type: "Claim",
-      seat: "S",
-      kind: "pung",
-      tiles: ["o5", "o5", "o5"],
-    });
-    const win = play(pung.state, {
+    assert.deepEqual(discarded.state.claimWindow?.pending, ["W", "S"]);
+    const win = play(discarded.state, {
       type: "Claim",
       seat: "W",
       kind: "mahjong",
       tiles: ["o5"],
     });
     assert.equal(win.state.result?.winner, "W");
-    assert.equal(win.state.players[2]!.melds.length, 0);
+    assert.equal(win.state.players[1]!.melds.length, 0);
+    const passed = play(discarded.state, { type: "Pass", seat: "W" });
+    const pung = play(passed.state, { type: "Claim", seat: "S", kind: "pung", tiles: ["o5", "o5", "o5"] });
+    assert.equal(pung.state.turn, "S");
+    assert.equal(pung.state.phase, "discard");
   });
 
   it("awards the same discard to only one mahjong claimant", () => {
@@ -534,15 +546,9 @@ describe("claims", () => {
       turn: "E",
     });
     const discarded = play(state, { type: "Discard", seat: "E", tile: "b5" });
-    const first = play(discarded.state, {
+    const second = play(discarded.state, {
       type: "Claim",
       seat: "S",
-      kind: "mahjong",
-      tiles: ["b5"],
-    });
-    const second = play(first.state, {
-      type: "Claim",
-      seat: "W",
       kind: "mahjong",
       tiles: ["b5"],
     });
@@ -551,6 +557,7 @@ describe("claims", () => {
       second.events.filter((event) => event.type === "WinDeclared").length,
       1,
     );
+    playError(second.state, { type: "Claim", seat: "W", kind: "mahjong", tiles: ["b5"] }, /no claim window/);
     assert.deepEqual(
       second.state.ledger.map((entry) => [entry.from, entry.to, entry.points]),
       [
@@ -660,7 +667,7 @@ describe("illegal actions", () => {
     const discarded = play(state, { type: "Discard", seat: "E", tile: "o5" });
     playError(
       discarded.state,
-      { type: "Claim", seat: "W", kind: "pung", tiles: ["o5", "o5", "o5"] },
+      { type: "Claim", seat: "S", kind: "chow", tiles: ["o4", "o5", "o6"] },
       /not your claim/,
     );
   });
