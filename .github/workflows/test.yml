@@ -6,17 +6,15 @@ on:
     # A tag v* is a release to testers (see the deploy-testers job).
     tags: ["v*"]
   pull_request:
-  # The 300-hand soak takes minutes: it runs nightly, or on demand. Off the
-  # full hour, where GitHub's scheduler is less crowded.
-  schedule:
-    - cron: "17 3 * * *"
+  # No nightly run: every push to main already runs everything. A run by hand
+  # on main also runs the 300-hand soak (see the soak job).
   workflow_dispatch:
 
 permissions:
   contents: read
 
 # A newer push to a pull request supersedes a run still going for it. Runs on
-# main and on tags are never cancelled: a scheduled or manual run on main used
+# main and on tags are never cancelled: a manual run on main used
 # to share this group with the push run, and cancelled that push's deploy
 # halfway, leaving int-dev on the previous build. Each kind of run has its own
 # group, and the deploy jobs below add their own on top.
@@ -25,6 +23,50 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # What a pull request changes, read from its merge commit against the base
+  # it merges into. The smoke jobs run only when the app could have changed,
+  # the preview only when something a player sees could have changed. Every
+  # other event (a push to main, a tag, a run by hand) runs both: this job
+  # always runs and answers true there, so nothing that needs it is skipped by
+  # accident. The workflow files themselves are not in either list: a change
+  # to them is exercised by the push to main.
+  changes:
+    name: Changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.diff.outputs.app || 'true' }}
+      visual: ${{ steps.diff.outputs.visual || 'true' }}
+    steps:
+      - if: github.event_name == 'pull_request'
+        uses: actions/checkout@v7
+        with:
+          # The merge commit and its first parent, the base branch's tip.
+          fetch-depth: 2
+      - id: diff
+        if: github.event_name == 'pull_request'
+        run: |
+          # If the diff cannot be read, run everything rather than skip.
+          if ! files=$(git diff --name-only HEAD^1 HEAD); then
+            echo "::warning::Could not read the pull request's changes; running smoke and preview."
+            printf 'app=true\nvisual=true\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          app=false; visual=false
+          # The app's code and what builds and smoke-tests it.
+          if grep -qE '^(app/|src/|scripts/(build|smoke|preview)\.ts$|package(-lock)?\.json$|\.nvmrc$)' <<<"$files"; then app=true; fi
+          # What a player sees or reaches: the app, the landing page, the
+          # Workers, their config, and what builds and deploys them.
+          if grep -qE '^(app/|site/|src/worker/|wrangler[^/]*\.jsonc$|scripts/build(-site)?\.ts$|\.github/actions/deploy/)' <<<"$files"; then visual=true; fi
+          echo "app=$app" >> "$GITHUB_OUTPUT"
+          echo "visual=$visual" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Changes"
+            echo
+            echo "- Smoke: $([ "$app" = true ] && echo runs || echo 'skipped, no app change')"
+            echo "- Preview: $([ "$visual" = true ] && echo runs || echo 'skipped, nothing a player sees changed')"
+          } >> "$GITHUB_STEP_SUMMARY"
+
   test:
     name: Tests and build
     # Pinned, so the runner image never changes underneath the tests.
@@ -112,7 +154,8 @@ jobs:
   # workflow is run by hand against a tag (to re-deploy or roll back). The
   # build takes its version from the tag (scripts/build.ts). It waits for the
   # browser smoke test on the tagged commit too (all three parts), since smoke
-  # is not a required check on pull requests. A run by hand repeats the tests
+  # is not a required check on pull requests, and deploys only when smoke
+  # actually ran and passed (a skipped smoke never counts here). A run by hand repeats the tests
   # and smoke, about 5 minutes; to roll back at once, use Cloudflare's own
   # rollback instead (docs/WORKFLOW.md, "Rolling back").
   deploy-testers:
@@ -121,6 +164,7 @@ jobs:
     if: >-
       github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
       && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+      && needs.smoke.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     concurrency:
@@ -142,11 +186,15 @@ jobs:
   # (https://pr-<number>-int-dev.<account>.workers.dev), shown in this run's
   # summary (not a PR comment, so no notification mail). It is updated on every
   # push and never touches the tester site. Not a required check: a failing
-  # preview must not block a merge.
+  # preview must not block a merge. Only for a pull request that changes
+  # something a player sees (the changes job above).
   preview:
     name: Preview (PR link)
-    needs: test
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: [test, changes]
+    if: >-
+      github.event_name == 'pull_request'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && needs.changes.outputs.visual == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     concurrency:
@@ -201,10 +249,13 @@ jobs:
   # slow, so it runs beside the tests, in three parts side by side (about
   # 2.5, 4 and 2 minutes) instead of one run of 8. Not a required check on
   # pull requests, but a release (a tag v*) deploys only when all three pass.
+  # On a pull request it runs only when the app could have changed (the
+  # changes job); on main and on tags always.
   smoke:
     name: Smoke (${{ matrix.part }})
+    needs: changes
     if: >-
-      github.event_name == 'pull_request'
+      (github.event_name == 'pull_request' && needs.changes.outputs.app == 'true')
       || (github.event_name == 'push' && github.ref == 'refs/heads/main')
       || (github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
           && (github.event_name == 'push' || github.event_name == 'workflow_dispatch'))
@@ -236,9 +287,12 @@ jobs:
       - run: npx playwright install chromium
       - run: npm run smoke -- --part ${{ matrix.part }}
 
+  # The 300-hand soak takes minutes, so it runs only by hand: Actions › test ›
+  # Run workflow on main (docs/WORKFLOW.md: after a large engine change,
+  # before a tag).
   soak:
     name: Soak (300 hands)
-    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.ref_type != 'tag')
+    if: github.event_name == 'workflow_dispatch' && github.ref_type != 'tag'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
