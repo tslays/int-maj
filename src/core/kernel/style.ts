@@ -74,8 +74,7 @@ export type KongKind = "concealed" | "added" | "claimed";
 /**
  * One scoring target in a hint, for a style that scores in tai (Singapore):
  * what the seat could build, what it would pay, and what is still missing. Only lines that reach the
- * table's minimum tai are offered: a hand that cannot be declared is no target, except a hand one tile
- * from done whose last tile would score nothing (`drawnTai`), which is shown as the 0 tai it is.
+ * table's minimum tai are offered: a hand that cannot be declared is no target.
  * Worked out from the seat's own view alone, so it never shows another
  * seat's concealed tiles.
  */
@@ -98,12 +97,6 @@ export interface HintTarget {
   readonly unseen: Readonly<Record<string, number>>;
   /** The chance (0..1) of completing the line before the wall runs out, playing only for it from here. */
   readonly chance: number;
-  /**
-   * What the line would pay if the last tile were drawn yourself, when that is more than `tai`, which
-   * is what a win off a discard scores: a Sequence Hand ready on one tile (an edge or closed wait) is
-   * worth its tai only drawn, and nothing off a discard (S-070). Absent when both pay the same.
-   */
-  readonly drawnTai?: number;
 }
 
 export interface Style {

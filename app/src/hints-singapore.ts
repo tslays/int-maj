@@ -14,7 +14,7 @@ import type { HintTarget, StyleHintsAnswer } from "engine";
 import { chanceBadge, chanceMark } from "./chance-ring.ts";
 import { handNames } from "./hand-names.ts";
 import { factChip, withLeft } from "./hint-tiles.ts";
-import { awayWords, chanceNote, drawnWords, needNote, rowLabel, targetNote, taiWords, trendOf } from "./sg-hints.ts";
+import { awayWords, chanceNote, needNote, rowLabel, targetNote, taiWords, trendOf } from "./sg-hints.ts";
 import { $, onTable, request, state } from "./shared.ts";
 
 let builtFor: string | null = null; // the position the panel was last built for
@@ -76,16 +76,9 @@ function row(raw: HintTarget): HTMLLIElement {
     span.textContent = words;
     return span;
   };
-  meta.append(...(target.away === 0 ? [piece("Complete", "closest-done"), piece("·")] : []), piece(taiWords(target), target.tai === 0 ? "closest-none" : undefined));
+  meta.append(...(target.away === 0 ? [piece("Complete", "closest-done"), piece("·")] : []), piece(taiWords(target)));
   if (target.away > 0) meta.append(piece("·"), piece(awayWords(target.away)));
   button.append(name, meta);
-  const drawn = drawnWords(target);
-  if (drawn !== null) {
-    const extra = document.createElement("span");
-    extra.className = "closest-meta closest-drawn";
-    extra.textContent = drawn;
-    button.append(extra);
-  }
   button.addEventListener("click", () => openSheet(target));
   item.append(button);
   return item;
@@ -170,8 +163,6 @@ function openSheet(raw: HintTarget): void {
   const facts = document.createElement("div");
   facts.className = "detail-facts";
   facts.append(factChip("Pays", taiWords(target)));
-  const drawnNote = drawnWords(target);
-  if (drawnNote !== null) facts.append(factChip(null, drawnNote));
   let note: HTMLElement | null = null;
   if (target.away === 0) {
     const done = factChip(null, "Complete");

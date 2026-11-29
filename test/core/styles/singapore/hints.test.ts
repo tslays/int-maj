@@ -47,32 +47,32 @@ describe("Singapore hints", () => {
     assert.equal(first.tai, 1);
   });
 
-  it("show a Sequence Hand ready on one tile as the 0 tai it scores off a discard, with the 4 tai it pays drawn (S-070)", () => {
-    // Three chows and c2 c3 c4 c5 wait on two tiles: the full 4 tai, nothing beside it.
-    const open = hintsOf(board({ E: { hand: READY_SEQUENCE } }))[0]!;
-    assert.equal(open.tai, 4);
-    assert.equal(open.drawnTai, undefined);
-    // Three chows, c1 c1 and c8 c9: ready on the c7 alone, an edge wait.
+  it("count a Sequence Hand ready on one tile to the two-sided wait it needs off a discard (S-070 (1))", () => {
+    // Three chows, c1 c1 and c8 c9: ready on the c7 alone, an edge wait, which off a discard scores nothing.
     const edge = hintsOf(board({ E: { hand: "b1 b2 b3 b4 b5 b6 b7 b8 b9 c1 c1 c8 c9" } }))[0]!;
     assert.equal(edge.id, "sequence");
-    assert.equal(edge.away, 1);
-    assert.deepEqual([...edge.need], ["c7"]);
-    assert.equal(edge.tai, 0, "nothing to score if the c7 is taken off a discard");
-    assert.equal(edge.drawnTai, 4);
-    // A closed wait (c7 c9 for the c8) is the same.
-    const closed = hintsOf(board({ E: { hand: "b1 b2 b3 b4 b5 b6 b7 b8 b9 c1 c1 c7 c9" } }))[0]!;
-    assert.equal(closed.tai, 0);
-    assert.equal(closed.drawnTai, 4);
-    assert.deepEqual([...closed.need], ["c8"]);
+    assert.equal(edge.away, 2, "one tile to widen the wait, one to win on it");
+    assert.equal(edge.tai, 4);
+    assert.equal("drawnTai" in edge, false);
   });
 
-  it("count the tai the hand already holds in that figure, and the Lesser Sequence Hand's 1 as the drawn one", () => {
-    // An animal (1 tai) beside the same edge wait: 1 tai off a discard (it can be declared), the Lesser Sequence's 1 + 1 drawn.
-    const hand = "b1 b2 b3 b4 b5 b6 b7 b8 b9 c1 c1 c8 c9";
-    const edge = hintsOf(board({ E: { hand, animals: "a1" } }))[0]!;
-    assert.equal(edge.entry, "lesser-sequence");
-    assert.equal(edge.tai, 1);
-    assert.ok(edge.drawnTai === undefined || edge.drawnTai > 1);
+  it("show the reported middle wait as two tiles away, not one (S-070 (1))", () => {
+    // c2 c2 c4 c6, o6 o7 o8, b1 b2 b3 with a bonus tile held and a chow called, o5 drawn: ready on the c5 alone.
+    // A c3 (throw the c6) leaves c3 c4 for the c2/c5: the hand is two tiles from a Sequence Hand that counts off a discard.
+    const targets = hintsOf(
+      board({ E: { hand: "c2 c2 c4 c6 o6 o7 o8 b1 b2 b3 o5", flowers: "f3", melds: [{ kind: "chow", tiles: "b6 b7 b8" }] } }),
+      SINGAPORE_HINTS_MOST,
+    );
+    const sequence = targets.find((target) => target.id === "sequence")!;
+    assert.equal(sequence.entry, "lesser-sequence");
+    assert.equal(sequence.away, 2);
+    assert.ok(sequence.need.includes("c3"));
+  });
+
+  it("keep a two-sided wait one tile away at its full tai", () => {
+    const open = hintsOf(board({ E: { hand: READY_SEQUENCE } }))[0]!;
+    assert.equal(open.away, 1);
+    assert.equal(open.tai, 4);
   });
 
   it("keep a two-sided wait at its full tai when the other waiting tile is already out of sight", () => {
@@ -80,27 +80,30 @@ describe("Singapore hints", () => {
     const state = board({ E: { hand: READY_SEQUENCE }, S: { discards: "c5 c5 c5" } });
     const first = hintsOf(state)[0]!;
     assert.equal(first.id, "sequence");
+    assert.equal(first.away, 1);
     assert.equal(first.tai, 4);
-    assert.equal(first.drawnTai, undefined);
   });
 
-  it("show the reported 14-tile hand (an edge wait, two chows called) as 0 tai off a discard", () => {
-    // Issue #377: o3 o4 o5 and c1 c2 c3 called, b4 b5 b6, c8 c8 and o8 o9 held, a b1 to throw.
-    const targets = hintsOf(
+  it("on 14 tiles, prefer the discard that leaves a two-sided wait to one that leaves a single wait", () => {
+    // Issue #377: o3 o4 o5 and c1 c2 c3 called, b4 b5 b6, c8 c8 and o8 o9 held, a b1 to throw: an edge wait on the o7.
+    const edge = hintsOf(
       board({ E: { hand: "b4 b5 b6 c8 c8 o8 o9 b1", melds: [{ kind: "chow", tiles: "o3 o4 o5" }, { kind: "chow", tiles: "c1 c2 c3" }] } }),
-    );
-    const sequence = targets.find((target) => target.id === "sequence")!;
-    assert.equal(sequence.away, 1);
-    assert.deepEqual([...sequence.need], ["o7"]);
-    assert.equal(sequence.tai, 0);
-    assert.equal(sequence.drawnTai, 4);
+      SINGAPORE_HINTS_MOST,
+    ).find((target) => target.id === "sequence")!;
+    assert.equal(edge.away, 2);
+    // The same hand with o7 in place of the o9: throw the o8 for o6... rather, keep o7 o8 and throw the b1: waits o6/o9.
+    const wide = hintsOf(
+      board({ E: { hand: "b4 b5 b6 c8 c8 o7 o8 b1", melds: [{ kind: "chow", tiles: "o3 o4 o5" }, { kind: "chow", tiles: "c1 c2 c3" }] } }),
+      SINGAPORE_HINTS_MOST,
+    ).find((target) => target.id === "sequence")!;
+    assert.equal(wide.away, 1);
+    assert.deepEqual([...wide.need].sort(), ["o6", "o9"]);
   });
 
-  it("show a single wait with all four chows called as 0 tai and no drawn figure (S-070 (2))", () => {
+  it("drop the Sequence Hand when no tile can widen a single wait (all four chows called)", () => {
     const melds = ["b1 b2 b3", "b4 b5 b6", "b7 b8 b9", "c2 c3 c4"].map((tiles) => ({ kind: "chow" as const, tiles }));
-    const sequence = hintsOf(board({ E: { hand: "c8", melds } }), SINGAPORE_HINTS_MOST).find((target) => target.id === "sequence")!;
-    assert.equal(sequence.tai, 0);
-    assert.equal(sequence.drawnTai, undefined);
+    const targets = hintsOf(board({ E: { hand: "c8", melds } }), SINGAPORE_HINTS_MOST);
+    assert.ok(!targets.some((target) => target.id === "sequence"));
   });
 
   it("say a complete line is complete, on the turn's 14 tiles", () => {
@@ -153,10 +156,9 @@ describe("Singapore hints", () => {
   });
 
   it("leave out a line no unseen tile can bring nearer", () => {
-    // Three chows, c2 c3 c4 and a lone c9, all four c9 in sight (one held, three thrown): the hand waits on a tile that cannot come.
-    const dead = "b1 b2 b3 b4 b5 b6 b7 b8 b9 c2 c3 c4 c9";
-    assert.ok(hintsOf(board({ E: { hand: dead } }), SINGAPORE_HINTS_MOST).some((target) => target.id === "sequence"));
-    const targets = hintsOf(board({ E: { hand: dead }, S: { discards: "c9 c9 c9" } }), SINGAPORE_HINTS_MOST);
+    // c2 c3 c4 c5 waits on c2 and c5; with every other copy of both in sight the hand waits on tiles that cannot come.
+    assert.ok(hintsOf(board({ E: { hand: READY_SEQUENCE } }), SINGAPORE_HINTS_MOST).some((target) => target.id === "sequence"));
+    const targets = hintsOf(board({ E: { hand: READY_SEQUENCE }, S: { discards: "c2 c2 c2 c5 c5 c5" } }), SINGAPORE_HINTS_MOST);
     assert.ok(!targets.some((target) => target.id === "sequence"));
   });
 

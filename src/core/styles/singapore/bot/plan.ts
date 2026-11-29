@@ -133,6 +133,8 @@ const DRAGON_KEYS = ["dR", "dG", "dW"];
 
 const PUNGS: ShapeRules = { chows: false, pungs: true };
 const CHOWS: ShapeRules = { chows: true, pungs: false };
+/** The Sequence Hand's discount for the two-sided wait it needs off a discard (S-070). */
+const SEQUENCE_ODDS = 0.7;
 
 const suitIndex = (key: string): number => (key[0] === "b" ? 0 : key[0] === "c" ? 1 : key[0] === "o" ? 2 : -1);
 const keyIndex = (key: string): number => {
@@ -217,7 +219,7 @@ function specs(hand: PlanHand, table: PlanTable, tune: PlanTune): LineSpec[] {
   if (hand.melds.every((meld) => meld.kind === "chow")) {
     // 4 tai only if no bonus tile ever comes (S-070); with one, the Lesser Sequence's 1 (S-071).
     const clean = hand.hasBonus ? 0 : tune.held === true ? 1 : (1 - table.bonusChance) ** table.draws;
-    out.push({ id: "sequence", rules: CHOWS, tai: base + 1 + 3 * clean, open: true, odds: 0.7 });
+    out.push({ id: "sequence", rules: CHOWS, tai: base + 1 + 3 * clean, open: true, odds: SEQUENCE_ODDS });
   }
   const main = mainSuit(hand);
   const [from, to] = SUIT_RANGES[main.suit]!;
@@ -235,6 +237,47 @@ function specs(hand: PlanHand, table: PlanTable, tune: PlanTune): LineSpec[] {
   }
   if (hand.melds.length === 0) out.push({ id: "thirteen-wonders", tai: table.options.limit, open: true, wonders: true });
   return out;
+}
+
+/** The chance of finishing a line `distance` + 1 tiles away, with `helpful` unseen tiles that bring it nearer. */
+function chanceOf(distance: number, helpful: number, open: boolean, odds: number, table: PlanTable, tune: PlanTune): number {
+  const perDraw = table.pool > 0 ? helpful / table.pool : 0;
+  // Discards widen the chance: the last tile can come from any player,
+  // the others by pong (anyone) or chow (the player on the left).
+  const reach = open ? 1.5 : 1;
+  return completionChance(distance + 1, Math.round(table.draws * reach), perDraw) * tune.haste ** distance * odds;
+}
+
+/**
+ * A Sequence Hand line ready on one tile only (an edge or closed wait, or the pair), measured to a two-sided wait instead:
+ * off a discard an all-chows hand needs one (S-070 (1), S-071), so a hint counts the draw that widens the wait as a tile
+ * still to come. Returns the line one tile further away, with the tiles that widen it, or null when no single tile can.
+ * A line that is not such a hand comes back as it is. Only for hints (`linesOf` with `tiles`); the bot prices lines as before.
+ */
+export function widenedSequence(line: Line, hand: PlanHand, table: PlanTable, tune: PlanTune): Line | null {
+  if (line.id !== "sequence" || line.shanten !== 0 || line.waits === undefined || line.waits >= 2) return line;
+  const need = 4 - hand.melds.length;
+  const counts = new Int8Array(hand.concealed) as Counts;
+  const measure = (c: Counts): number => shanten(c, need, CHOWS);
+  const helpful: { key: string; left: number }[] = [];
+  for (let draw = 0; draw < KINDS; draw++) {
+    const left = table.unseen[draw]!;
+    if (left <= 0 || counts[draw]! >= 4) continue;
+    counts[draw]! += 1;
+    let widens = false;
+    for (let thrown = 0; thrown < KINDS && !widens; thrown++) {
+      if (thrown === draw || counts[thrown]! === 0) continue;
+      counts[thrown]! -= 1;
+      widens = measure(counts) === 0 && distinctWaits(counts, measure) >= 2;
+      counts[thrown]! += 1;
+    }
+    counts[draw]! -= 1;
+    if (widens) helpful.push({ key: KEYS[draw]!, left });
+  }
+  if (helpful.length === 0) return null;
+  const chance = chanceOf(1, helpful.reduce((sum, tile) => sum + tile.left, 0), true, SEQUENCE_ODDS, table, tune);
+  const { waits: _waits, ...rest } = line;
+  return { ...rest, shanten: 1, chance, value: chance * payout(line.tai, table, tune), helpful };
 }
 
 /**
@@ -267,11 +310,7 @@ export function linesOf(hand: PlanHand, table: PlanTable, tune: PlanTune, tiles 
       } else {
         helpful = acceptance(counts, table.unseen, measure, spec.keep);
       }
-      const perDraw = table.pool > 0 ? helpful / table.pool : 0;
-      // Discards widen the chance: the last tile can come from any player,
-      // the others by pong (anyone) or chow (the player on the left).
-      const reach = spec.open ? 1.5 : 1;
-      chance = completionChance(distance + 1, Math.round(table.draws * reach), perDraw) * tune.haste ** distance * (spec.odds ?? 1);
+      chance = chanceOf(distance, helpful, spec.open, spec.odds ?? 1, table, tune);
     }
     lines.push({
       id: spec.id,
