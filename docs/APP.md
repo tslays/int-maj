@@ -921,9 +921,12 @@ beside them.
   in the private R2 bucket `int-maj` under its own random key (`REPORT_PHOTOS`),
   and the issue names only those keys, in order. The photos are sent in the
   same post as the report, as a `photos` list; if one cannot be stored, the
-  ones already stored are removed and nothing is filed. The share fallback sends the text only. When
-  the post fails (offline, or
-  no token on that site, as under `npm run dev`) the sheet says so and offers
+  ones already stored are removed and nothing is filed. When GitHub cannot
+  take the report (no token, a revoked one, an outage), the Worker keeps it
+  with its photos and files it later (`docs/WORKFLOW.md`, "Problem reports"),
+  and the sheet says it was sent. The share fallback sends the text only. When
+  the post fails (offline, or a site that can neither file nor keep it, as
+  under `npm run dev`) the sheet says so and offers
   "Share it instead": `navigator.share` (the iOS share sheet) or, where that
   is missing or fails, the clipboard with a toast.
 

@@ -328,10 +328,20 @@ The Worker needs a GitHub token, set up once by the owner:
 
 Every deploy then hands it to the Worker it deploys (`int-dev` on the next
 push to `main`, `int` on the next tag); pull-request previews use the one
-`int-dev` holds. Until a site has the token, its Report button says the
-report could not be sent and offers the share sheet. When the token expires
-the same happens: create a new one, replace the secret, and re-run a deploy.
-The token can only read and write this repository's issues.
+`int-dev` holds. The token can only read and write this repository's issues.
+
+**No report is lost when GitHub cannot take it** (no token yet, an expired or
+revoked one, a GitHub outage). The Worker keeps the report, with its photos,
+in the same private bucket under `pending/<site>/` (`REPORT_QUEUE` in
+`wrangler.jsonc`: `int` or `int-dev`, so the two sites never file one twice),
+and the app says it was sent. Every half hour the Worker's schedule
+(`triggers` in `wrangler.jsonc`) files the queue, oldest first, as the issues
+they would have been, each with a line saying when it was sent. When the token
+expires: create a new one, replace the secret and re-run a deploy; the queue
+empties within half an hour. Only if the bucket cannot keep it either does the
+app say the report could not be sent and offer the share sheet. A queued entry
+that cannot be read stays in the bucket and is logged by the Worker
+(`src/worker/report.ts`, `fileQueuedReports`).
 
 Reading a photo back (owner-set, once): `GET /api/report-photo/<key>` on a
 site returns the photo named in a report issue, but only with the header

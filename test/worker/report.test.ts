@@ -14,7 +14,8 @@ import { buildReport, parseReport, replayReport } from "../../src/table/report.t
 import { GameStore } from "../../src/table/session.ts";
 import { PACKED_BEGIN, packReport, unpackReport } from "../../src/worker/pack.ts";
 import { MAX_PHOTO, MAX_PHOTOS } from "../../src/worker/photo.ts";
-import { MAX_REPORT, handleReport, issueFor, type ReportEnv } from "../../src/worker/report.ts";
+import { handlePhotoRead } from "../../src/worker/photo-read.ts";
+import { MAX_REPORT, fileQueuedReports, handleReport, issueFor, type ReportEnv } from "../../src/worker/report.ts";
 
 const INFO = { version: "0.1.0-alpha.4", build: "abc1234", userAgent: "TestAgent/1.0 (iPhone)" };
 const ENV: ReportEnv = { REPORT_GITHUB_TOKEN: "token-1", REPORT_REPO: "owner/repo" };
@@ -175,6 +176,9 @@ function photoStore(failAfter = Infinity) {
     },
     async get() {
       return null;
+    },
+    async list() {
+      return { objects: [] };
     },
   };
   return { store, puts, deletes };
@@ -363,5 +367,160 @@ describe("report photos", () => {
     assert.equal(response.status, 502);
     assert.equal(photos.puts.size, 3);
     assert.deepEqual(photos.deletes.sort(), [...photos.puts.keys()].sort());
+  });
+});
+
+/* A report GitHub cannot take waits in the site's queue and is filed later. */
+
+/** A stand-in for the R2 bucket that keeps what it is given and gives it back. `failPuts` refuses every put. */
+function memoryStore(failPuts = false) {
+  const objects = new Map<string, Uint8Array<ArrayBuffer>>();
+  const deletes: string[] = [];
+  const store = {
+    async put(key: string, bytes: Uint8Array<ArrayBuffer>) {
+      if (failPuts) throw new Error("the bucket is full");
+      objects.set(key, bytes);
+      return undefined;
+    },
+    async delete(key: string) {
+      deletes.push(key);
+      objects.delete(key);
+      return undefined;
+    },
+    async get(key: string) {
+      const bytes = objects.get(key);
+      return bytes === undefined ? null : { body: new Response(bytes).body!, httpMetadata: { contentType: "application/json" } };
+    },
+    async list({ prefix, limit = 1000 }: { prefix: string; limit?: number }) {
+      return { objects: [...objects.keys()].filter((key) => key.startsWith(prefix)).slice(0, limit).map((key) => ({ key })) };
+    },
+  };
+  const queued = (site: string) => [...objects.keys()].filter((key) => key.startsWith(`pending/${site}/`));
+  return { store, objects, deletes, queued };
+}
+
+const DOWN = (async () => {
+  throw new Error("offline");
+}) as unknown as typeof fetch;
+
+describe("report queue", () => {
+  it("keeps a report GitHub refuses, with its photos, and tells the app it was received", async () => {
+    const { text } = playedReport("kept for later");
+    const bucket = memoryStore();
+    const env: ReportEnv = { ...ENV, REPORT_PHOTOS: bucket.store, REPORT_QUEUE: "int-dev" };
+    const response = await handleReport(postWith({ report: text, photos: [jpegBase64(), jpegBase64()] }), env, github([401]).send);
+    assert.equal(response.status, 202);
+    assert.deepEqual(await response.json(), { ok: true, number: null, queued: true });
+    assert.deepEqual(bucket.deletes, [], "no photo is thrown away");
+    assert.equal(bucket.queued("int-dev").length, 1);
+    assert.match(bucket.queued("int-dev")[0]!, /^pending\/int-dev\/\d{4}-\d\d-\d\dT[\d:.]+Z-[0-9a-f-]{36}\.json$/);
+    assert.equal(bucket.objects.size, 3, "two photos and the queued report");
+  });
+
+  it("files a queued report later as the issue it would have been, saying when it was sent", async () => {
+    const { text } = playedReport("kept for later");
+    const bucket = memoryStore();
+    const env: ReportEnv = { ...ENV, REPORT_PHOTOS: bucket.store, REPORT_QUEUE: "int-dev" };
+    await handleReport(postWith({ report: text, photos: [jpegBase64()] }), env, DOWN);
+    const [photoKey] = [...bucket.objects.keys()].filter((key) => !key.startsWith("pending/"));
+
+    const hub = github();
+    assert.deepEqual(await fileQueuedReports(env, hub.send), { filed: 1, left: 0 });
+    assert.equal(hub.calls.length, 1);
+    const issue = hub.calls[0]!.body;
+    assert.equal(issue.title, "Report: kept for later [0.1.0-alpha.4 abc1234]");
+    assert.deepEqual(issue.labels, ["report"]);
+    assert.match(issue.body, /^Sent on \d{4}-\d\d-\d\d \d\d:\d\d UTC and kept by the site/m);
+    assert.ok(issue.body.includes(`Photo 1 of 1, in the private store (not public): \`${photoKey}\``));
+    const parsed = parseReport(issue.body);
+    assert.ok(!("error" in parsed));
+    assert.deepEqual(replayReport(parsed).state, store.get(id)!.state);
+    assert.deepEqual(bucket.queued("int-dev"), [], "filed reports leave the queue");
+    assert.ok(bucket.objects.has(photoKey!), "the photo stays for the issue");
+    assert.deepEqual(await fileQueuedReports(env, hub.send), { filed: 0, left: 0 });
+  });
+
+  it("queues a report when the site has no GitHub token at all", async () => {
+    const { text } = playedReport();
+    const bucket = memoryStore();
+    const hub = github();
+    const env: ReportEnv = { REPORT_REPO: "owner/repo", REPORT_PHOTOS: bucket.store, REPORT_QUEUE: "int" };
+    const response = await handleReport(post(text), env, hub.send);
+    assert.equal(response.status, 202);
+    assert.equal(hub.calls.length, 0);
+    assert.equal(bucket.queued("int").length, 1);
+    assert.deepEqual(await fileQueuedReports(env, hub.send), { filed: 0, left: 0 }, "nothing to file with until the token is back");
+    assert.equal(bucket.queued("int").length, 1);
+  });
+
+  it("files the oldest first and stops at the first one GitHub refuses", async () => {
+    const bucket = memoryStore();
+    const env: ReportEnv = { ...ENV, REPORT_PHOTOS: bucket.store, REPORT_QUEUE: "int" };
+    for (const note of ["first", "second", "third"]) await handleReport(post(playedReport(note).text), env, DOWN);
+    const hub = github([201, 401]);
+    assert.deepEqual(await fileQueuedReports(env, hub.send), { filed: 1, left: 2 });
+    assert.equal(hub.calls.length, 2, "no third try once GitHub refused");
+    assert.match(hub.calls[0]!.body.title, /^Report: first /);
+    assert.equal(bucket.queued("int").length, 2);
+    const later = github();
+    assert.deepEqual(await fileQueuedReports(env, later.send), { filed: 2, left: 0 });
+    assert.deepEqual(later.calls.map((call) => call.body.title.split(" ")[1]), ["second", "third"]);
+  });
+
+  it("keeps each site's queue to itself, so two sites never file one report twice", async () => {
+    const bucket = memoryStore();
+    const dev: ReportEnv = { ...ENV, REPORT_PHOTOS: bucket.store, REPORT_QUEUE: "int-dev" };
+    await handleReport(post(playedReport().text), dev, DOWN);
+    const hub = github();
+    assert.deepEqual(await fileQueuedReports({ ...dev, REPORT_QUEUE: "int" }, hub.send), { filed: 0, left: 0 });
+    assert.equal(hub.calls.length, 0);
+    assert.deepEqual(await fileQueuedReports(dev, hub.send), { filed: 1, left: 0 });
+  });
+
+  it("skips an entry it cannot read, without blocking the reports after it", async () => {
+    const bucket = memoryStore();
+    const env: ReportEnv = { ...ENV, REPORT_PHOTOS: bucket.store, REPORT_QUEUE: "int" };
+    bucket.objects.set("pending/int/0000-broken.json", new TextEncoder().encode("{"));
+    await handleReport(post(playedReport().text), env, DOWN);
+    const hub = github();
+    assert.deepEqual(await fileQueuedReports(env, hub.send), { filed: 1, left: 1 });
+    assert.deepEqual(bucket.queued("int"), ["pending/int/0000-broken.json"]);
+  });
+
+  it("answers 502 and keeps no photo when the report cannot be kept either", async () => {
+    const { text } = playedReport();
+    const bucket = memoryStore();
+    const env: ReportEnv = { ...ENV, REPORT_PHOTOS: bucket.store, REPORT_QUEUE: "int" };
+    // Photos go in first; only the queued report fails.
+    let puts = 0;
+    const flaky = { ...bucket.store, put: async (key: string, bytes: Uint8Array<ArrayBuffer>) => {
+      if (++puts > 1) throw new Error("the bucket is full");
+      return bucket.store.put(key, bytes);
+    } };
+    const response = await handleReport(postWith({ report: text, photos: [jpegBase64()] }), { ...env, REPORT_PHOTOS: flaky }, DOWN);
+    assert.equal(response.status, 502);
+    assert.equal(bucket.objects.size, 0, "the photo is removed again");
+  });
+
+  it("queues nothing on a site without a queue name, or with one that is not a plain name", async () => {
+    const { text } = playedReport();
+    for (const queue of [undefined, "", "../int", "INT"]) {
+      const bucket = memoryStore();
+      const env: ReportEnv = { ...ENV, REPORT_PHOTOS: bucket.store, REPORT_QUEUE: queue };
+      assert.equal((await handleReport(post(text), env, DOWN)).status, 502);
+      assert.equal(bucket.objects.size, 0);
+    }
+  });
+
+  it("never serves a queued report through the photo route", async () => {
+    const bucket = memoryStore();
+    const env: ReportEnv = { ...ENV, REPORT_PHOTOS: bucket.store, REPORT_QUEUE: "int" };
+    await handleReport(post(playedReport().text), env, DOWN);
+    const [key] = bucket.queued("int");
+    const read = await handlePhotoRead(
+      new Request(`https://int.example/api/report-photo/${key}`, { headers: { authorization: "Bearer photo-token" } }),
+      { REPORT_PHOTO_TOKEN: "photo-token", REPORT_PHOTOS: bucket.store },
+    );
+    assert.equal(read.status, 404);
   });
 });
