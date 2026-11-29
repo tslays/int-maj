@@ -372,11 +372,14 @@ async function bannerOnYourQuarter(page: Page): Promise<void> {
   const { box, handTop, height } = await page.evaluate(() => ({
     box: (window as unknown as { celebrationBoxes: { text: string; kind: string; top: number; bottom: number }[] }).celebrationBoxes.find((entry) => /banner/.test(entry.kind))!,
     handTop: parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--hand-top")),
-    height: window.innerHeight,
+    // The frame's height: the body is the table's frame (in `?phone` too), and celebrations are placed in it.
+    height: document.body.clientHeight,
   }));
   assert.match(box.text, /^You/, "the banner names you");
-  assert.ok(box.bottom <= handTop + 1, `the banner ends above your hand (${box.bottom} <= ${handTop})`);
-  assert.ok(box.bottom >= handTop - 90, `the banner sits right above your hand (${box.bottom} vs ${handTop}, screen ${height})`);
+  // --hand-top is the hand tiles' height from the bottom of the frame.
+  const handY = height - handTop;
+  assert.ok(box.bottom <= handY + 1, `the banner ends above your hand (${box.bottom} <= ${handY})`);
+  assert.ok(box.bottom >= handY - 90, `the banner sits right above your hand (${box.bottom} vs ${handY}, screen ${height})`);
 }
 
 /** A celebration banner or bubble matching `text` has been shown (`openPage` writes each one down). */
@@ -408,8 +411,11 @@ async function openPage(
         for (const node of record.addedNodes) {
           if (node instanceof HTMLElement && /celebrate-(banner|bubble)/.test(node.className)) {
             seen.push(node.textContent ?? "");
-            const box = node.getBoundingClientRect();
-            boxes.push({ text: node.textContent ?? "", kind: node.className, top: box.top, bottom: box.bottom });
+            // Its resting place, not the pop-in animation's scaled box: a banner hangs above
+            // its `top` (translate -100%), a bubble is centred on it.
+            const banner = /banner/.test(node.className);
+            const top = node.offsetTop - (banner ? node.offsetHeight : node.offsetHeight / 2);
+            boxes.push({ text: node.textContent ?? "", kind: node.className, top, bottom: top + node.offsetHeight });
           }
         }
       }

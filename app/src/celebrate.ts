@@ -169,10 +169,11 @@ export async function celebrateInstant({
     const amount = contents(banner, notice, { paidLine: from, receiver: "You" });
     // Sits on your quarter: just above your hand, not in the middle of the table.
     banner.style.left = `${at.x}px`;
-    banner.style.top = `${at.y - 40}px`;
+    banner.style.top = `${at.y - 56}px`;
     parent.append(banner);
+    // Clear of the chip pile's tag below it, and never above the frame's top.
     const height = banner.getBoundingClientRect().height;
-    banner.style.top = `${Math.max(height + 10, at.y - 40)}px`;
+    banner.style.top = `${Math.max(height + 10, at.y - 56)}px`;
     countUp(amount, notice.points, 650);
     const box = banner.getBoundingClientRect();
     burst({ x: box.left + box.width / 2, y: box.top + box.height / 2 }, 40, { reach: Math.min(260, window.innerWidth * 0.45) });

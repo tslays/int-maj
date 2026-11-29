@@ -100,11 +100,11 @@ discardLayout.onChange(() => {
 /* --------------------------------------------------------- call-outs */
 
 /**
- * Where a seat's events show on screen. Yours is just above your hand tiles
+ * Where a seat's events show on screen (the body is the table's frame, so these are page coordinates). Yours is just above your hand tiles (`handTop` is measured from the bottom)
  * (the middle of your quarter); the others' are over their own seats.
  */
 function seatScreenPoint(seat: Seat): { x: number; y: number } {
-  if (seat === state.payload?.seat) return { x: viewport.width / 2, y: viewport.handTop - 28 };
+  if (seat === state.payload?.seat) return { x: viewport.width / 2, y: viewport.height - viewport.handTop - 28 };
   return screenPoint(board.seatPoint(seat));
 }
 
