@@ -9,7 +9,9 @@
 //            pull-request previews (`wrangler deploy --env dev`)
 // The secret REPORT_GITHUB_TOKEN (a GitHub token that may write issues in
 // REPORT_REPO) is set by the deploy action from the repository secret of the
-// same name; without it a report falls back to the phone's share sheet.
+// same name. A report GitHub cannot take (no token, a revoked one, an outage)
+// waits in the site's queue in the photo bucket (REPORT_QUEUE) and is filed by
+// the schedule below (`triggers`, src/worker/report.ts `fileQueuedReports`).
 {
   "name": "int",
   // Not a secret: it names the account; the API token is the secret.
@@ -23,6 +25,8 @@
   },
   "vars": {
     "REPORT_REPO": "tslays/int-maj",
+    // This site's queue of reports not yet filed: its own, so int and int-dev never file one twice.
+    "REPORT_QUEUE": "int",
     // The name the home screen gives the app (src/worker/short-name.ts).
     "APP_SHORT_NAME": "int-maj",
     // Analytics (docs/ANALYTICS.md). The account the stats page reads the play events from.
@@ -43,6 +47,8 @@
   "analytics_engine_datasets": [{ "binding": "PLAY_STATS", "dataset": "int_maj_play" }],
   // A report's optional photos (up to three), kept private (no public access on the bucket).
   "r2_buckets": [{ "binding": "REPORT_PHOTOS", "bucket_name": "int-maj" }],
+  // Every half hour: file the reports GitHub could not take when they were sent.
+  "triggers": { "crons": ["*/30 * * * *"] },
   // Online rooms (docs/MULTIPLAYER.md): the Durable Object lives in its own
   // Worker (wrangler.rooms.jsonc), deployed first; binding to it keeps this
   // Worker's pull-request preview links, which Cloudflare does not give a
@@ -60,7 +66,8 @@
       },
       "vars": {
         "REPORT_REPO": "tslays/int-maj",
-            "APP_SHORT_NAME": "int-dev",
+        "REPORT_QUEUE": "int-dev",
+        "APP_SHORT_NAME": "int-dev",
         "STATS_ACCOUNT_ID": "8dff3ba1767be52478763587743e143b",
         "WEB_ANALYTICS_TOKEN": "bb81c576053b49a38864fdc0866eb4a2"
       },
@@ -71,6 +78,7 @@
       ],
       "analytics_engine_datasets": [{ "binding": "PLAY_STATS", "dataset": "int_maj_play" }],
       "r2_buckets": [{ "binding": "REPORT_PHOTOS", "bucket_name": "int-maj" }],
+      "triggers": { "crons": ["*/30 * * * *"] },
       "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "RoomObject", "script_name": "int-rooms-dev" }] }
     }
   }

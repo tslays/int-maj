@@ -9,6 +9,11 @@
  * a note can mention a user or draw markup. A report may carry up to three
  * photos; each is kept in a private store under a random key, and the issue
  * names only those keys.
+ *
+ * A report is never lost because GitHub cannot take it (a revoked or missing
+ * token, an outage): on a site with a queue (`REPORT_QUEUE`), it is kept in
+ * the same private store, the app is told it was received, and the Worker's
+ * schedule files it later (`fileQueuedReports`), saying when it was sent.
  */
 
 import { parseReport } from "../table/report.ts";
@@ -20,6 +25,7 @@ export interface PhotoStore {
   put(key: string, bytes: Uint8Array<ArrayBuffer>, options: { httpMetadata: { contentType: string } }): Promise<unknown>;
   delete(key: string): Promise<unknown>;
   get(key: string): Promise<{ body: ReadableStream; httpMetadata?: { contentType?: string } } | null>;
+  list(options: { prefix: string; limit?: number }): Promise<{ objects: readonly { key: string }[] }>;
 }
 
 export interface ReportEnv {
@@ -31,6 +37,11 @@ export interface ReportEnv {
   readonly REPORT_LIMIT?: { limit(options: { key: string }): Promise<{ success: boolean }> };
   /** Where a report's photos are kept, where it is bound. Private: read back only through `photo-read.ts`, behind a token. */
   readonly REPORT_PHOTOS?: PhotoStore;
+  /**
+   * This site's name for its queue of reports not yet filed (`int`, `int-dev`), where
+   * it has one. Each site keeps its own, so two sites sharing one store never file a report twice.
+   */
+  readonly REPORT_QUEUE?: string;
 }
 
 /** The largest report accepted, about forty hands: packed, it still fits an issue. */
@@ -59,6 +70,7 @@ export async function issueFor(
   report: string,
   maxPlain = MAX_PLAIN,
   photoKeys: readonly string[] = [],
+  sentAt?: string,
 ): Promise<{ title: string; body: string }> {
   // A code block ends at a backtick fence, and a report has no use for one.
   const text = report.replaceAll("`", "'").trim();
@@ -72,6 +84,9 @@ export async function issueFor(
     body: [
       "Sent with the app's Report button. To replay it, save the block as `report.txt` and run `npm run replay -- report.txt`.",
       "",
+      ...(sentAt === undefined
+        ? []
+        : [`Sent on ${sentAt.slice(0, 16).replace("T", " ")} UTC and kept by the site, because GitHub could not take it then; filed later.`, ""]),
       "```text",
       shown,
       "```",
@@ -107,7 +122,8 @@ export async function handleReport(request: Request, env: ReportEnv, send: typeo
   if (request.method !== "POST") return json(405, { error: "POST only" });
   const origin = request.headers.get("origin");
   if (origin === null || origin !== new URL(request.url).origin) return json(403, { error: "not from the app" });
-  if (!env.REPORT_GITHUB_TOKEN || !env.REPORT_REPO) return json(503, { error: "reports are not set up on this site" });
+  const canFile = Boolean(env.REPORT_GITHUB_TOKEN && env.REPORT_REPO);
+  if (!canFile && !canQueue(env)) return json(503, { error: "reports are not set up on this site" });
 
   const address = request.headers.get("cf-connecting-ip") ?? "unknown";
   if (env.REPORT_LIMIT !== undefined && !(await env.REPORT_LIMIT.limit({ key: address })).success) {
@@ -167,21 +183,108 @@ export async function handleReport(request: Request, env: ReportEnv, send: typeo
     }
   }
 
-  const issue = await issueFor(report, MAX_PLAIN, photoKeys);
+  if (canFile) {
+    const issue = await issueFor(report, MAX_PLAIN, photoKeys);
+    const filed = await fileIssue(env, issue, send);
+    if ("number" in filed) return json(201, { ok: true, number: filed.number });
+    console.error(filed.failure);
+  }
+  // GitHub cannot take it now: keep it, with its photos, for the schedule to file.
+  if (await queueReport(env, report, photoKeys)) return json(202, { ok: true, number: null, queued: true });
+  await discard();
+  return json(502, { error: "the report could not be filed" });
+}
+
+/** Opens the issue, without the label if the token may not label; says why it failed if it did. */
+async function fileIssue(
+  env: ReportEnv,
+  issue: { title: string; body: string },
+  send: typeof fetch,
+): Promise<{ number: number | null } | { failure: string }> {
   try {
     let created = await createIssue(env, issue, send, ["report"]);
     // A token that may not create the label must not lose the report.
     if (created.status === 422) created = await createIssue(env, issue, send, []);
-    if (!created.ok) {
-      console.error(`GitHub answered ${created.status}: ${(await created.text()).slice(0, 300)}`);
-      await discard();
-      return json(502, { error: "the report could not be filed" });
-    }
+    if (!created.ok) return { failure: `GitHub answered ${created.status}: ${(await created.text()).slice(0, 300)}` };
     const { number } = (await created.json()) as { number?: unknown };
-    return json(201, { ok: true, number: typeof number === "number" ? number : null });
+    return { number: typeof number === "number" ? number : null };
   } catch (error) {
-    console.error(`GitHub could not be reached: ${String(error)}`);
-    await discard();
-    return json(502, { error: "the report could not be filed" });
+    return { failure: `GitHub could not be reached: ${String(error)}` };
   }
+}
+
+/* The queue of reports not yet filed: one JSON object each in the photo store,
+   under `pending/<site>/`, named by the time it was sent so the oldest is filed first. */
+
+const QUEUE_ROOT = "pending/";
+/** The most reports one run of the schedule files, well inside a Worker's limits. */
+const QUEUE_BATCH = 20;
+
+interface QueuedReport {
+  readonly report: string;
+  readonly photoKeys: readonly string[];
+  readonly sentAt: string;
+}
+
+function canQueue(env: ReportEnv): boolean {
+  return env.REPORT_PHOTOS !== undefined && /^[a-z0-9-]+$/.test(env.REPORT_QUEUE ?? "");
+}
+
+function queuePrefix(env: ReportEnv): string {
+  return `${QUEUE_ROOT}${env.REPORT_QUEUE}/`;
+}
+
+async function queueReport(env: ReportEnv, report: string, photoKeys: readonly string[], now = new Date()): Promise<boolean> {
+  if (!canQueue(env)) return false;
+  const queued: QueuedReport = { report, photoKeys, sentAt: now.toISOString() };
+  const bytes = new TextEncoder().encode(JSON.stringify(queued));
+  try {
+    await env.REPORT_PHOTOS!.put(`${queuePrefix(env)}${queued.sentAt}-${crypto.randomUUID()}.json`, bytes, {
+      httpMetadata: { contentType: "application/json" },
+    });
+    return true;
+  } catch (error) {
+    console.error(`a report could not be kept for later: ${String(error)}`);
+    return false;
+  }
+}
+
+/**
+ * Files this site's queued reports, oldest first, each as the issue it would
+ * have been, with the time it was sent. Stops at the first one GitHub does not
+ * take (the rest would fail the same way) and leaves it for the next run.
+ */
+export async function fileQueuedReports(
+  env: ReportEnv,
+  send: typeof fetch = fetch,
+): Promise<{ filed: number; left: number }> {
+  if (!env.REPORT_GITHUB_TOKEN || !env.REPORT_REPO || !canQueue(env)) return { filed: 0, left: 0 };
+  const store = env.REPORT_PHOTOS!;
+  const { objects } = await store.list({ prefix: queuePrefix(env), limit: QUEUE_BATCH });
+  const keys = objects.map((object) => object.key).sort();
+  let filed = 0;
+  for (const key of keys) {
+    const object = await store.get(key);
+    if (object === null) continue;
+    let queued: QueuedReport;
+    try {
+      queued = JSON.parse(await new Response(object.body).text()) as QueuedReport;
+      if (typeof queued.report !== "string" || !Array.isArray(queued.photoKeys) || typeof queued.sentAt !== "string") {
+        throw new Error("not a queued report");
+      }
+    } catch (error) {
+      // Left in place for a maintainer to look at; it never blocks the reports after it.
+      console.error(`queued report ${key} cannot be read: ${String(error)}`);
+      continue;
+    }
+    const issue = await issueFor(queued.report, MAX_PLAIN, queued.photoKeys, queued.sentAt);
+    const result = await fileIssue(env, issue, send);
+    if (!("number" in result)) {
+      console.error(`queued report ${key} not filed yet: ${result.failure}`);
+      break;
+    }
+    await store.delete(key);
+    filed++;
+  }
+  return { filed, left: keys.length - filed };
 }
