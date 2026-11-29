@@ -1,8 +1,8 @@
 name: book-text
 
 # No book text in this public repository: the code and docs on every pull
-# request and push to main, and nightly also the issues, pull requests and
-# comments, are compared with the OCR'd book pages in the private repository
+# request and push to main, and weekly (or run by hand) also the issues, pull
+# requests and comments, are compared with the OCR'd book pages in the private repository
 # tslays/int-maj-rules (rules/tools/check-quotes.py there).
 #
 # Needs the secret RULES_REPO_TOKEN: a fine-grained token with read access to
@@ -14,8 +14,10 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Weekly, Mondays: the issues, pull requests and comments anyone can write
+  # are scanned here, and only on this schedule or a run by hand.
   schedule:
-    - cron: "41 3 * * *"
+    - cron: "41 3 * * 1"
   workflow_dispatch:
 
 permissions:

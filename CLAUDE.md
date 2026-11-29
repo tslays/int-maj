@@ -146,7 +146,8 @@ The full workflow is `docs/WORKFLOW.md`. The rules every session follows:
   For a visual pull request, also give its preview link for testing
   (`https://pr-<number>-int-dev.mah-jong.workers.dev`), every time, and say
   whether it is live yet: it appears only after `Tests and build` passes and
-  the preview job deploys it.
+  the preview job deploys it. The preview, and the smoke jobs, run only on a
+  pull request whose files need them (the `Changes` job, `docs/WORKFLOW.md`).
 - Run `npm test` (under a minute) and `npm run typecheck` before every
   commit; Node only strips types, so the type check is the only thing that
   reads them. After restructuring `src/core/` (the kernel / style split),

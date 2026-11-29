@@ -114,9 +114,9 @@ it is given (`claude/...`), so delivery is a pull request:
      the three smoke parts; `Deploy testers (int)` waits for all of them, so a red
      commit never reaches testers. In the release form, tick **Set as a
      pre-release** while the version is alpha, beta or rc, so GitHub does not
-     show it as the stable latest release. The 300-hand soak only runs
-     nightly: after a large engine change, run it by hand (Actions › test ›
-     Run workflow on `main`) before tagging.
+     show it as the stable latest release. The 300-hand soak runs only by
+     hand: after a large engine change, run it (Actions › test › Run
+     workflow on `main`) before tagging.
    - **Singapore alpha (sg-alpha, until the public launch):** the
      closed-group flow is back, for the Singapore alpha group only
      (docs/SG-ALPHA.md). They play on int-dev, so there is no tag: when the
@@ -162,10 +162,16 @@ deleting branches or history, changing the Cloudflare token or secrets).
 - **Development site, https://int-dev.mah-jong.workers.dev:** every push to
   `main` whose tests and build pass is deployed by `Deploy dev (int-dev)`,
   usually a few minutes after the push.
-- **Pull-request previews:** every pull request from this repository gets
+- **Pull-request previews:** every pull request from this repository that
+  changes something a player sees gets
   `https://pr-<number>-int-dev.mah-jong.workers.dev` (the `Preview (PR link)`
   job uploads a version of `int-dev` and shows the link in its run summary,
   not as a comment, so no notification mail). A preview never touches `int`.
+  "Something a player sees" is decided by the `Changes` job from the pull
+  request's files: `app/`, `site/`, `src/worker/`, `wrangler*.jsonc`,
+  `scripts/build.ts`, `scripts/build-site.ts` or `.github/actions/deploy/`.
+  Any other pull request (docs, engine, tests, CI) shows the preview job as
+  skipped, and the `Changes` run summary says why.
 - **Tester site, https://int.mah-jong.workers.dev:** deployed by
   `Deploy testers (int)` only when a tag `v*` is pushed, or when the workflow
   is run by hand (`workflow_dispatch`) on a tag ref, which re-deploys or rolls
@@ -192,7 +198,11 @@ deleting branches or history, changing the Cloudflare token or secrets).
   `dist/` and uploads it; the deploy and preview jobs publish exactly that
   folder through `.github/actions/deploy`.
 - `Smoke (boards)`, `Smoke (play)` and `Smoke (screens)` run `npm run smoke`
-  beside it on pull requests, on `main` and on release tags, one part each
+  beside it on every push to `main` and on release tags, and on a pull
+  request only when it changes `app/`, `src/`, `scripts/build.ts`,
+  `scripts/smoke.ts`, `scripts/preview.ts`, `package.json`,
+  `package-lock.json` or `.nvmrc` (the `Changes` job; a change to the
+  workflow files alone is exercised by the push to `main`), one part each
   (`npm run smoke -- --part boards|play|screens`; with no `--part`, all
   three in a row), so the whole smoke takes about 5 minutes instead of 9.
   They are not required checks on pull requests (auto-merge does not wait
@@ -201,7 +211,8 @@ deleting branches or history, changing the Cloudflare token or secrets).
   three. The Chromium download is cached per Playwright version.
 - `No book text` (`.github/workflows/book-text.yml`) runs `check-quotes.py`
   from `tslays/int-maj-rules` on the code and docs of every pull request and
-  push to `main`, and nightly on the issues, pull requests and comments too.
+  push to `main`, and on the issues, pull requests and comments too weekly
+  (Mondays) or when run by hand (Actions › book-text › Run workflow).
   It needs the secret `RULES_REPO_TOKEN` (a fine-grained token, contents read
   on `tslays/int-maj-rules` only); without it the job passes with a notice.
   Its log names where a match is, never the words.
