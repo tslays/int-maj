@@ -129,6 +129,48 @@ to the game only through `routeApi` (via `src/table/local.ts`) and receives
 another seat's concealed tile. Put new code in the layer that owns it and its
 test in the matching `test/` folder.
 
+## Interim: local workflow (since 2026-11-28)
+
+While GitHub access is limited, sessions run **locally** on the owner's Mac.
+This section overrides every conflicting rule in "Workflow" below (cloud only,
+finish pushed, autonomous delivery, auto-merge) until the owner ends it.
+
+- **Clones:** `~/Documents/int-maj` and, for the rule documents,
+  `~/Documents/int-maj-rules` (private; use it instead of `add_repo`).
+- **Claude never pushes** and has no GitHub access. The owner pushes branches
+  and opens pull requests from their own terminal or github.com. `main` on
+  GitHub rejects direct pushes: push branches only, and leave the ruleset on.
+- **Order for a change:**
+  1. Work on a new `claude/...` branch; commit after `npm test` and
+     `npm run typecheck` (plus `npm run smoke` for `app/` changes, and
+     `npm run golden` after restructuring `src/core/`).
+  2. For a visual change, `npm run build` and upload a preview, which leaves
+     the live int-dev unchanged (the command CI uses; not yet tried locally):
+     `npx --yes wrangler@4.158.0 versions upload --env dev --preview-alias <name>`
+     gives `https://<name>-int-dev.mah-jong.workers.dev`.
+  3. The owner checks it on their phone **before** it goes live: int-dev is a
+     tester site.
+  4. The owner pushes the branch and opens a pull request. If `Tests and build`
+     runs and passes, the owner merges on github.com, which should deploy
+     int-dev; afterwards bring local `main` in line with `origin/main`, first
+     checking that no local-only work would be lost.
+  5. If the checks do not run, leave the pull request open. On the owner's OK,
+     merge into local `main`, and deploy only when they say so.
+- **Manual int-dev deploy**, from a clean local `main`, in CI's order (rooms
+  Worker first):
+  `npm run build`, then
+  `npx --yes wrangler@4.158.0 deploy -c wrangler.rooms.jsonc --env dev`, then
+  `npx --yes wrangler@4.158.0 deploy --env dev`.
+- **Never run `npm run deploy` for this:** it has no `--env dev`, so it
+  publishes to the Western testers' site `int`. Releasing there is a separate,
+  explicit decision by the owner.
+- **Backups:** the `post-commit` and `post-merge` hooks in both clones run
+  `~/bin/int-maj-backup.sh`, which writes a `git bundle --all` of each into
+  iCloud Drive (`Z_GIT_BACKUP/bundles/`, one per day, last 14 kept).
+  Uncommitted work is not in it. Hooks and script are not part of the
+  repository, so set them up again after a fresh clone. Restore with
+  `git clone <file>.bundle`.
+
 ## Workflow
 
 The full workflow is `docs/WORKFLOW.md`. The rules every session follows:
