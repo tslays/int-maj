@@ -456,7 +456,10 @@ describe("report queue", () => {
   it("files the oldest first and stops at the first one GitHub refuses", async () => {
     const bucket = memoryStore();
     const env: ReportEnv = { ...ENV, REPORT_PHOTOS: bucket.store, REPORT_QUEUE: "int" };
-    for (const note of ["first", "second", "third"]) await handleReport(post(playedReport(note).text), env, DOWN);
+    // One minute apart: the queue is ordered by the time each was sent.
+    let minute = 0;
+    const clock = () => new Date(Date.UTC(2026, 10, 28, 14, minute++));
+    for (const note of ["first", "second", "third"]) await handleReport(post(playedReport(note).text), env, DOWN, clock);
     const hub = github([201, 401]);
     assert.deepEqual(await fileQueuedReports(env, hub.send), { filed: 1, left: 2 });
     assert.equal(hub.calls.length, 2, "no third try once GitHub refused");
