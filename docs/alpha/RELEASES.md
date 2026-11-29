@@ -14,6 +14,23 @@ request, `(#330)`, or the report and its fix, `(#340 → #342)`.
 
 <!-- releases:start -->
 
+## sg-alpha.4 (29 November 2026)
+
+Commit: `43bc6af`
+
+**New**
+- Claims: when a call is offered, the discard you would take glows with an arrow, and each Chow or Pung button rings that tile (#390)
+- A problem report is kept if GitHub cannot take it straight away, and filed later (#383)
+
+**Changed**
+- A Chow is only offered when no Pung or win will take the tile (#388 → #389)
+- Singapore hints: a one-tile Sequence Hand wait reads two tiles away, with no self-drawn figure (#387)
+- The result card has a tidier, better balanced layout (#381)
+
+**Fixed**
+- Singapore hints: a one-tile Sequence Hand wait shows 0 tai, not 4 (#377, #378 → #385)
+- A meld sound is no longer dropped after a long think (#390)
+
 ## sg-alpha.3 (28 November 2026)
 
 Commit: `1168006`

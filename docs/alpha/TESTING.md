@@ -67,22 +67,17 @@ and the whole rule sheet is at https://www.mah-jong.workers.dev/singapore-rules.
 
 <!-- guide:start -->
 
-## What to test in sg-alpha.3 {#test}
+## What to test in sg-alpha.4 {#test}
 
-1. Watch for gold arrows on your discards. Lift one: does it show the winning
-   tiles, what each pays and how many are left? Turn it off in
-   **Settings › Game** if you do not want it.
-2. Win a hand in Singapore and read the result screen: is the card calmer, with
-   your tai, your share and who deals next? Does the one details button show
-   the rest?
-3. Reach the end of the dead wall in a Singapore game: is the stack there
-   marked? In **Settings › Table**, try the 15 tiles never drawn (dimmed, set
-   apart, or not at all).
-4. Set the Singapore hand names to Chinese, in pinyin or with characters. Do
-   the names read right in **All hands**?
-5. Open the start screen: pick your mahjong first, then **How to play** and
-   **Settings**. Does the guide read evenly on your phone, also turned
-   sideways?
+1. Let a call come up on a discard. Does the discard you would take glow with
+   an arrow, and does its Chow or Pung button ring it? After a long think, does
+   the meld sound still play?
+2. In Singapore, offer a Chow where a Pung or a win could take the same tile.
+   Is the Chow offered only when nothing stronger can take it?
+3. In Singapore, hold a hand waiting on one tile with a sequence. With hints on,
+   does the hint read two tiles away, and show 0 tai, not 4?
+4. Win a hand and read the result card: is it tidier, and does its layout sit
+   well on your phone?
 
 <!-- guide:end -->
 
@@ -134,15 +129,15 @@ Thank you for testing!
 <!-- whatsapp-welcome:end -->
 
 <!-- whatsapp-release:start -->
-**sg-alpha.3 is out.**
+**sg-alpha.4 is out.**
 
-NEW: gold arrows mark the discards that leave you waiting; lift one to see the winning tiles, what each pays and how many are left. Chinese hand names are now there too, in pinyin or with characters, and the winning hand shows in one row on the result screen.
+NEW: when a call is offered, the discard you would take glows with an arrow, and its button rings it. A problem report that GitHub cannot take straight away is now kept and filed later.
 
-CHANGED: the result screen is a calmer card, with the details behind one button. The start screen asks you to pick your mahjong first, and the guide reads the same size throughout.
+CHANGED: a Chow is only offered when no Pung or win will take the tile. Singapore hints read a one-tile sequence wait two tiles away, with no self-drawn figure, and the result card has a tidier layout.
 
-FIXED: the Singapore flower wall now stacks as high as the regular wall, and the end of the dead wall is marked as on a real table, and the 15 tiles never drawn can be shown dimmed, set apart or not at all. The guide's cards and text now sit right on an iPhone in landscape, and the house rules show only once a style is picked.
+FIXED: Singapore hints show 0 tai, not 4, for a one-tile Sequence Hand wait, and the two reports about it are fixed. A meld sound is no longer dropped after a long think.
 
-Already playing? Close the game and open it again at https://int-dev.mah-jong.workers.dev. The label by Settings reads **sg-alpha.3**.
+Already playing? Close the game and open it again at https://int-dev.mah-jong.workers.dev. The label by Settings reads **sg-alpha.4**.
 
 What did change exactly, how to install, what to try, and how to report: https://www.mah-jong.workers.dev/alpha
 
