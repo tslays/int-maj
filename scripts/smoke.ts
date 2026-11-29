@@ -73,6 +73,9 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     const runs = payload.legalActions.filter((action) => action.type === "Claim" && action.kind === "chow").length;
     assert.ok(runs >= 2, "the board offers several runs");
     assert.deepEqual(await buttons(page), ["Pass", ...Array<string>(runs).fill("Chow")]);
+    // Each Chow rings the one tile it takes from the discards: the latest discard.
+    const taken = await page.$$eval("#actions .act-claim", (els) => els.map((el) => [...el.querySelectorAll(".chip-taken img")].map((img) => (img as HTMLImageElement).dataset.face)));
+    assert.deepEqual(taken, Array(runs).fill([payload.view.lastDiscard!.tile]), "each Chow marks the discard it takes");
   },
   wait: async (payload, page) => {
     assert.equal(payload.view.phase, "claim");

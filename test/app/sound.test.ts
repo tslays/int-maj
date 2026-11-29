@@ -316,6 +316,36 @@ describe("sound engine", () => {
     assert.equal(engine.running, true);
   });
 
+  it("a tap that wakes the audio from idle does not drop the cue it sets off", async () => {
+    // A long think over a Pung or Chow: the audio idles, then the tap unlocks (resuming takes a moment on a phone)
+    // and the meld cue follows before the context is running again.
+    const timers: { fn: () => void; ms: number }[] = [];
+    const { engine, ctx } = await running({
+      setTimer: (fn: () => void, ms: number) => timers.push({ fn, ms }) - 1,
+      clearTimer: (id: number) => void (timers[id] = { fn: () => {}, ms: 0 }),
+    });
+    assert.equal(engine.cue("clack"), true);
+    timers.at(-1)!.fn(); // the idle timer fires
+    let finish!: () => void;
+    ctx.resume = () => {
+      ctx.resumed++;
+      return new Promise<void>((resolve) => {
+        finish = () => {
+          ctx.state = "running";
+          resolve();
+        };
+      });
+    };
+    engine.unlock(); // the tap on the call button
+    assert.equal(ctx.state, "suspended", "still resuming");
+    const sources = ctx.sources.length;
+    assert.equal(engine.cue("meld"), true, "the meld cue is not dropped while the audio resumes");
+    assert.ok(ctx.sources.length > sources, "it is scheduled");
+    finish();
+    await Promise.resolve();
+    assert.equal(engine.running, true);
+  });
+
   it("mutes, and remembers the choice", async () => {
     const storage = memory();
     const { engine } = await running({ storage });

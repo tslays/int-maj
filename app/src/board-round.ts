@@ -42,9 +42,10 @@ function setLayerScale(item: DiscardItem, scale: number, order: number): void {
 }
 
 export const roundMethods = {
-  /** Whether the layers show: on a phone-sized screen, with Large discards on (Settings). */
+  /** Whether the layers show: on a phone-sized screen, with Phone discards on Large (Settings), or on Zoom while a claim holds them. */
   roundShown(): boolean {
-    return phoneDiscards.large && roundLayersWanted(viewport.width, viewport.height);
+    // On Zoom, the large face shows only while a claim holds it (board-claim.ts).
+    return (phoneDiscards.large || (phoneDiscards.zoom && this.claimHeld)) && roundLayersWanted(viewport.width, viewport.height);
   },
 
   /**
@@ -68,6 +69,11 @@ export const roundMethods = {
       const token = (this.layerTimer = (this.layerTimer ?? 0) + 1);
       setTimeout(() => {
         if (this.layerTimer === token && this.round.includes(item)) {
+          // A call offered to you holds it: it goes once you have decided (board-claim.ts).
+          if (this.claimHeld) {
+            this.layerOverdue = true;
+            return;
+          }
           this.clearRound();
           this.layerShownAt = null;
         }
@@ -110,6 +116,7 @@ export const roundMethods = {
 
   /** A discard leaves the pond (claimed, or the pond rebuilt): its layer goes with it. */
   dropRoundLayer(item: DiscardItem): void {
+    if (item === this.claimed) this.unmarkClaim();
     const index = this.round.indexOf(item);
     if (index < 0) return;
     this.removeLayer(item);
