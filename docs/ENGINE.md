@@ -43,7 +43,17 @@ own rule documents.
 The kernel plays the shared turn (draw, discard, the claim window and its
 precedence, kongs and the rob window, bonus replacement, dealing, rounds) and
 asks the game's style for everything a rule family decides, through
-`styleFor(state)` (`interface Style` in `src/core/kernel/style.ts`):
+`styleFor(state)` (`interface Style` in `src/core/kernel/style.ts`).
+
+The claim window asks the seats that could claim a discard strongest first,
+in the order the claims are settled: a win, then a pung or kong, then a chow
+(a chow that completes the hand is a win; a style's `claimRank` can rank a
+hand higher), nearest after the discarder within a rank. It closes as soon
+as a claim is made that no seat still waiting could beat, so a chow is never
+offered when a pung takes the tile (#388). The view shows the waiting seats in
+turn order, and another seat sees the turn stay with the discarder, so the
+order of asking never tells who could pung or win. The rob window of a kong
+is asked in turn order after the konger.
 
 | Hook family | Hooks | Western | Singapore (rules/singapore/RULES.md) |
 |---|---|---|---|

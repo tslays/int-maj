@@ -19,7 +19,7 @@ import type {
   GameState,
 } from "./state.ts";
 import type { Action } from "./actions.ts";
-import { seatIndex, tilesLeft, wallRemaining } from "./state.ts";
+import { SEATS, seatIndex, tilesLeft, wallRemaining } from "./state.ts";
 import { legalActions } from "./legal.ts";
 import { styleFor } from "../style.ts";
 
@@ -155,7 +155,10 @@ export function viewFor(state: GameState, seat: Seat): GameView {
     handNumber: state.handNumber,
     dealer: state.dealer,
     prevailingWind: state.prevailingWind,
-    turn: state.turn,
+    // While a claim window is open, another seat sees the turn stay with the
+    // discarder: who is being asked, and in what order, would tell who could
+    // pung or win on the tile (#388).
+    turn: state.phase === "claim" && state.claimWindow !== null && state.turn !== seat ? state.claimWindow.discarder : state.turn,
     phase: state.phase,
     player: {
       seat,
@@ -180,7 +183,9 @@ export function viewFor(state: GameState, seat: Seat): GameView {
         : {
             discarder: state.claimWindow.discarder,
             tile: state.claimWindow.tile,
-            pending: [...state.claimWindow.pending],
+            // In turn order after the discarder, not the order they are asked
+            // in: that order would tell who could pung or win (#388).
+            pending: turnOrder(state.claimWindow.discarder, state.claimWindow.pending),
           },
     fishing: state.fishing.map((entry) =>
       entry.seat === seat
@@ -201,4 +206,10 @@ export function viewFor(state: GameState, seat: Seat): GameView {
     winNeedsFish: extras.winNeedsFish,
     ...(state.styleOptions === undefined ? {} : { styleOptions: { ...state.styleOptions } }),
   };
+}
+
+/** The seats in turn order after the discarder. */
+function turnOrder(discarder: Seat, seats: readonly Seat[]): Seat[] {
+  const distance = (seat: Seat): number => (seatIndex(seat) - seatIndex(discarder) + SEATS.length) % SEATS.length;
+  return [...seats].sort((a, b) => distance(a) - distance(b));
 }
