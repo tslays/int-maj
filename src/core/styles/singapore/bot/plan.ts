@@ -102,6 +102,25 @@ export interface Line {
   readonly value: number;
   /** The tiles that would bring the line nearer, with the unseen copies of each; only when asked for (`linesOf`'s `tiles`). */
   readonly helpful?: readonly { readonly key: string; readonly left: number }[];
+  /**
+   * One tile from complete (`shanten` 0): how many different tiles would complete it, seen or not.
+   * `helpful` leaves out a tile whose copies are all in sight; a rule about a hand being "ready on two tiles" (S-070) does not.
+   * Only when asked for (`linesOf`'s `tiles`).
+   */
+  readonly waits?: number;
+}
+
+/** How many different tiles complete a line that is one tile away, whether or not any are left to draw. */
+function distinctWaits(counts: Counts, measure: (counts: Counts) => number, keep?: (index: number) => boolean): number {
+  let waits = 0;
+  for (let index = 0; index < KINDS; index++) {
+    if (counts[index]! >= 4) continue;
+    if (keep !== undefined && !keep(index)) continue;
+    counts[index]! += 1;
+    if (measure(counts) < 0) waits += 1;
+    counts[index]! -= 1;
+  }
+  return waits;
 }
 
 const SUIT_RANGES: readonly (readonly [number, number])[] = [
@@ -261,6 +280,7 @@ export function linesOf(hand: PlanHand, table: PlanTable, tune: PlanTune, tiles 
       chance,
       value: chance * payout(spec.tai, table, tune),
       ...(helpfulTiles === undefined ? {} : { helpful: helpfulTiles }),
+      ...(tiles && distance === 0 ? { waits: distinctWaits(counts, measure, spec.keep) } : {}),
     });
   }
   return lines;

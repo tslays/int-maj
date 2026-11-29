@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { awayWords, chanceNote, needNote, rowLabel, targetNote, taiWords, trendOf, type TargetFacts } from "../../app/src/sg-hints.ts";
+import { awayWords, chanceNote, needNote, drawnWords, rowLabel, targetNote, taiWords, trendOf, type TargetFacts } from "../../app/src/sg-hints.ts";
 
 const half: TargetFacts = { id: "half-flush", name: "Half Flush", entry: "half-flush", tai: 2, limit: false, away: 3, need: ["o2"], chance: 0.3 };
 
@@ -23,6 +23,20 @@ describe("Singapore hint words", () => {
     assert.match(rowLabel(half, -1), /down since your last move/);
   });
 
+  it("say a target ready on one tile scores 0 off a discard, with the drawn figure beside it", () => {
+    const edge: TargetFacts = { id: "sequence", name: "Sequence Hand", entry: "sequence", tai: 0, drawnTai: 4, limit: false, away: 1, need: ["o7"], chance: 0.5 };
+    assert.equal(taiWords(edge), "0 tai");
+    assert.equal(drawnWords(edge), "4 tai if self-drawn");
+    assert.equal(drawnWords({ ...edge, drawnTai: undefined }), null);
+    assert.match(rowLabel(edge), /^Sequence Hand, 0 tai off a discard, 4 tai if you draw the tile yourself, 1 tile away/);
+    assert.match(targetNote(edge), /scores nothing as it stands/);
+    assert.match(targetNote(edge), /at least two different tiles/);
+    // All four chows called: never a Sequence Hand, so no drawn figure.
+    assert.match(targetNote({ ...edge, drawnTai: undefined }), /never a Sequence Hand, drawn or not/);
+    // A normal 4-tai Sequence Hand keeps its own note.
+    assert.match(targetNote({ ...edge, tai: 4, drawnTai: undefined }), /Four chows and a pair/);
+  });
+
   it("move an arrow only when a band changes", () => {
     assert.equal(trendOf(0.3, undefined), 0);
     assert.equal(trendOf(0.3, 0.3), 0);
@@ -31,11 +45,11 @@ describe("Singapore hint words", () => {
   });
 
   it("note how each line is counted, the Lesser Sequence apart from the Sequence Hand", () => {
-    assert.match(targetNote({ id: "sequence", entry: "sequence", limit: false }), /4 tai/);
-    assert.match(targetNote({ id: "sequence", entry: "lesser-sequence", limit: false }), /Lesser Sequence Hand, 1 tai/);
-    assert.match(targetNote({ id: "base", entry: null, limit: false }), /only what you hold/);
+    assert.match(targetNote({ id: "sequence", entry: "sequence", limit: false, tai: 4 }), /4 tai/);
+    assert.match(targetNote({ id: "sequence", entry: "lesser-sequence", limit: false, tai: 1 }), /Lesser Sequence Hand, 1 tai/);
+    assert.match(targetNote({ id: "base", entry: null, limit: false, tai: 0 }), /only what you hold/);
     for (const id of ["triplets", "half-flush", "full-flush", "thirteen-wonders"]) {
-      assert.ok(targetNote({ id, entry: id, limit: false }).length > 20, id);
+      assert.ok(targetNote({ id, entry: id, limit: false, tai: 2 }).length > 20, id);
     }
   });
 
