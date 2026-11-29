@@ -99,11 +99,20 @@ discardLayout.onChange(() => {
 
 /* --------------------------------------------------------- call-outs */
 
+/**
+ * Where a seat's events show on screen (the body is the table's frame, so these are page coordinates). Yours is just above your hand tiles (`handTop` is measured from the bottom)
+ * (the middle of your quarter); the others' are over their own seats.
+ */
+function seatScreenPoint(seat: Seat): { x: number; y: number } {
+  if (seat === state.payload?.seat) return { x: viewport.width / 2, y: viewport.height - viewport.handTop - 28 };
+  return screenPoint(board.seatPoint(seat));
+}
+
 async function callOut(seat: Seat, word: string, hold = 700): Promise<void> {
   const element = document.createElement("div");
   element.className = `callout${word === "Mah Jong" ? " callout-win" : ""}`;
   element.textContent = word;
-  const point = screenPoint(board.seatPoint(seat));
+  const point = seatScreenPoint(seat);
   element.style.left = `${Math.max(70, Math.min(viewport.width - 70, point.x))}px`;
   element.style.top = `${Math.max(40, Math.min(viewport.height - viewport.strip - 30, point.y))}px`;
   document.body.append(element);
@@ -141,7 +150,7 @@ function instantNotices(
   const inEvent = new Set(notices.flatMap((notice) => notice.tiles.map((tile) => `${notice.to}:${tile}`)));
   const moments = newBonusMoments(sameHand ? before.table : null, next.table).filter((moment) => !inEvent.has(`${moment.seat}:${moment.tile}`));
   if (notices.length === 0 && moments.length === 0) return [];
-  const where = (seat: Seat) => screenPoint(board.seatPoint(seat));
+  const where = seatScreenPoint;
   const queued = new Map<Seat, number>();
   const slot = (seat: Seat, ms: number) => {
     const at = queued.get(seat) ?? (after ? 700 : 0);
@@ -180,6 +189,8 @@ function instantNotices(
           mine,
           at: where(notice.to),
           scale: (ms) => pace.scale(ms),
+          receiver: seatName(notice.to),
+          rel: board.rel(notice.to),
           payerNames: (seats) => `from ${listNames(seats.map((seat) => (seat === you ? "you" : seatName(seat))))}`,
         });
       }),

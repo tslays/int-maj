@@ -685,10 +685,11 @@ celebrated, because instant payments are what make the style (owner,
 2026-11-25): `instant-notice.ts` reads the ledger entries an answer added
 (one notice per event; a seat that has already paid towards one starts the
 next, so Kong on Kong is two), `celebrate.ts` shows them and `chip-flight.ts`
-pays them. Yours gets a gold banner ("BITE!", "SET!" or "KONG!", the tiles
-that made it, the money counting up, who paid), a burst of sparks and chips,
+pays them. Yours gets a gold banner on your own quarter, just above your hand
+(headed "You"; "BITE!", "SET!" or "KONG!", the tiles that made it, the money
+counting up, who paid), a burst of sparks and chips,
 a warm glow and the `bite` fanfare; another seat's gets a smaller bubble over
-their seat (with what you paid towards it) and `biteOther`. Either way each
+their seat (headed with their name, a tail pointing at their edge of the table, and what you paid towards it) and `biteOther`. Either way each
 payer's share flies as chips from their seat to a small pile at the
 receiver's, which fades into the score (not with Table animations › Skip or
 reduced motion). An animal, or a flower of the seat's own number, set out

@@ -169,6 +169,7 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     // The kong is paid at once: the banner over the table says what for and how much.
     await page.evaluate((action) => window.mahjong!.act(action), kong);
     await celebrated(page, /KONG!.*Concealed kong.*\+\d+/);
+    await bannerOnYourQuarter(page);
     const after = await settled(page);
     assert.ok(after.view.ledger.some((entry) => entry.during === true && entry.to === "E"), "the payment is on the ledger");
   },
@@ -193,6 +194,7 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     // Your draw is made at once; the bonus tile completes a bite, paid by the others at once.
     // The banner says what for, how much and who paid.
     await celebrated(page, /BITE!.*\+\d+.*from /);
+    await bannerOnYourQuarter(page);
     // The payers' chips fly to the receiver as the banner comes up.
     assert.ok((await page.locator(".chip-flight .pchip").count()) > 0, "singapore: the bite's payment flies as poker chips");
     const after = await settled(page);
@@ -364,6 +366,22 @@ function seedWithDealer(dealer: Seat): string {
   throw new Error(`no seed dealt to ${dealer}`);
 }
 
+/** Your banner says "You" and sits on your quarter: above your hand, not in the table's middle. */
+async function bannerOnYourQuarter(page: Page): Promise<void> {
+  await page.waitForFunction(() => ((window as unknown as { celebrationBoxes?: { kind: string }[] }).celebrationBoxes ?? []).some((box) => /banner/.test(box.kind)), null, { timeout: READY_MS });
+  const { box, handTop, height } = await page.evaluate(() => ({
+    box: (window as unknown as { celebrationBoxes: { text: string; kind: string; top: number; bottom: number }[] }).celebrationBoxes.find((entry) => /banner/.test(entry.kind))!,
+    handTop: parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--hand-top")),
+    // The frame's height: the body is the table's frame (in `?phone` too), and celebrations are placed in it.
+    height: document.body.clientHeight,
+  }));
+  assert.match(box.text, /^You/, "the banner names you");
+  // --hand-top is the hand tiles' height from the bottom of the frame.
+  const handY = height - handTop;
+  assert.ok(box.bottom <= handY + 1, `the banner ends above your hand (${box.bottom} <= ${handY})`);
+  assert.ok(box.bottom >= handY - 90, `the banner sits right above your hand (${box.bottom} vs ${handY}, screen ${height})`);
+}
+
 /** A celebration banner or bubble matching `text` has been shown (`openPage` writes each one down). */
 async function celebrated(page: Page, text: RegExp): Promise<void> {
   await page.waitForFunction(
@@ -385,11 +403,20 @@ async function openPage(
   // headless renderer can miss them: the page writes down each one shown.
   await page.addInitScript(() => {
     const seen: string[] = [];
+    const boxes: { text: string; kind: string; top: number; bottom: number }[] = [];
+    (window as unknown as { celebrationBoxes: typeof boxes }).celebrationBoxes = boxes;
     (window as unknown as { celebrations: string[] }).celebrations = seen;
     new MutationObserver((records) => {
       for (const record of records) {
         for (const node of record.addedNodes) {
-          if (node instanceof HTMLElement && /celebrate-(banner|bubble)/.test(node.className)) seen.push(node.textContent ?? "");
+          if (node instanceof HTMLElement && /celebrate-(banner|bubble)/.test(node.className)) {
+            seen.push(node.textContent ?? "");
+            // Its resting place, not the pop-in animation's scaled box: a banner hangs above
+            // its `top` (translate -100%), a bubble is centred on it.
+            const banner = /banner/.test(node.className);
+            const top = node.offsetTop - (banner ? node.offsetHeight : node.offsetHeight / 2);
+            boxes.push({ text: node.textContent ?? "", kind: node.className, top, bottom: top + node.offsetHeight });
+          }
         }
       }
     }).observe(document, { childList: true, subtree: true });
