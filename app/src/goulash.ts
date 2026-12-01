@@ -12,6 +12,10 @@
 
 import type { GameView } from "engine";
 import { $, $maybe, board, seatName, state } from "./shared.ts";
+import { flashGoulashBar } from "./goulash-flash.ts";
+import { halfLimitBarred } from "./goulash-bar.ts";
+import { barredMarkPoint } from "./stage.ts";
+import { pace } from "./pace.ts";
 
 const SIDE: readonly string[] = ["", "on your right", "opposite you", "on your left"];
 
@@ -37,6 +41,10 @@ export function refreshGoulash(view: GameView | undefined = state.payload?.view)
     // Same exchange: your tiles are in and the others are still choosing.
     if (state.payload?.legalActions.length === 0) showGoulashPicked(0);
     return;
+  }
+  // The Goulash is dealt: with the half-limit bar on, say so before the first pick (#393).
+  if (shownStage === null && goulash.stage === 0 && halfLimitBarred(view?.excludedHands)) {
+    flashGoulashBar(`${state.payload?.game ?? ""}:${view?.handNumber ?? 0}`, markPoint, (ms) => pace.scale(ms));
   }
   shownStage = goulash.stage;
 
@@ -73,4 +81,14 @@ export function showGoulashPicked(picked: number): void {
   const last = state.payload?.view?.goulash?.stage === 2;
   count.textContent = sent ? (last ? "Passed. That was the last exchange." : "Passed. Waiting for the others.") : `${picked} of 3 picked`;
   count.classList.toggle("ready", picked === 3);
+}
+
+/** Where the bar's mark lives on screen: the console's, or the round badge's when the console is put away. */
+function markPoint(): { x: number; y: number } | null {
+  const onConsole = barredMarkPoint();
+  if (onConsole !== null) return onConsole;
+  const badge = $maybe(".badge-barred");
+  if (badge === null || badge.offsetParent === null) return null;
+  const box = badge.getBoundingClientRect();
+  return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
 }

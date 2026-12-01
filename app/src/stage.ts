@@ -200,6 +200,17 @@ export function setConsoleShown(on: boolean): void {
   requestRender();
 }
 
+/**
+ * Where the Goulash bar's mark sits on screen (#393), for the reminder to
+ * shrink into: the console's mark under GOULASH, or null when the console is
+ * put away (the centre pile; the round badge carries the mark then).
+ */
+export function barredMarkPoint(): { x: number; y: number } | null {
+  if (consolePanel === null || !consolePanel.visible) return null;
+  // The canvas's top edge is the far side of the console (-z); the mark is 82 of 256 px above the centre.
+  return screenPoint(new THREE.Vector3(0, 0.24, -CENTER_HALF * (82 / (CONSOLE_SIZE / 2))));
+}
+
 function buildConsole() {
   // No clearcoat: seen from straight above (the zoomed pond view), its mirror
   // reflection of the room washed the scoring centre out to grey.
@@ -414,6 +425,32 @@ function drawFish(context: CanvasRenderingContext2D, x: number, y: number): void
   context.restore();
 }
 
+/**
+ * The Goulash bar's mark (#393): the struck-out 500 pill of `barred-mark.ts`,
+ * drawn on the console. `x`, `y` is its centre; at scale 1 it is 40 by 20.
+ */
+export function drawBarredMark(context: CanvasRenderingContext2D, x: number, y: number, scale: number): void {
+  context.save();
+  context.translate(x - 20 * scale, y - 10 * scale);
+  context.scale(scale, scale);
+  context.strokeStyle = "#d0766c";
+  context.fillStyle = "#d0766c";
+  context.lineWidth = 1.6;
+  context.beginPath();
+  context.roundRect(1, 1, 38, 18, 9);
+  context.stroke();
+  context.textAlign = "center";
+  context.font = `700 11px -apple-system, "Helvetica Neue", Arial, sans-serif`;
+  context.fillText("500", 20, 14.2);
+  context.lineWidth = 1.8;
+  context.lineCap = "round";
+  context.beginPath();
+  context.moveTo(7, 16);
+  context.lineTo(33, 4);
+  context.stroke();
+  context.restore();
+}
+
 /** What the console shows: the round, the wall, and each seat's wind, score and marks. */
 export interface ConsoleInfo {
   round: string;
@@ -453,10 +490,7 @@ export function updateConsole(info: ConsoleInfo): void {
       context.fillStyle = "#e8c46a";
       context.font = `700 30px -apple-system, "Helvetica Neue", Arial, sans-serif`;
       context.fillText("GOULASH", size / 2, size / 2 - 104);
-      if (info.goulashBarred) {
-        context.font = `700 24px -apple-system, "Helvetica Neue", Arial, sans-serif`;
-        context.fillText("NO HALF LIMIT", size / 2, size / 2 - 74);
-      }
+      if (info.goulashBarred) drawBarredMark(context, size / 2, size / 2 - 82, 1.9);
       context.fillStyle = "#e8e2cf";
     }
     context.fillStyle = "#62f2ea";

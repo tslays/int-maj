@@ -58,7 +58,3 @@ export function nearerNote(hand: Pick<ClosestHand, "nearer"> | null | undefined,
   );
 }
 
-/** The one line a hand's sheet carries when the Goulash bar leaves the whole hand out. */
-export function barredNote(): string {
-  return "Barred in this Goulash: half-limit hands can't win or fish here (Companion p. 55).";
-}

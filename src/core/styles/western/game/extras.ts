@@ -30,6 +30,7 @@ import { DEFAULT_LIMIT } from "../score.ts";
 import { declareFishing } from "../fishing.ts";
 import {
   WIN_NEEDS_FISH,
+  barredWinOf,
   drawOnlyWaits,
   exclusionsOf,
   fishingDeclarationFor,
@@ -349,5 +350,6 @@ export function viewExtras(state: GameState, seat: Seat): StyleViewExtras {
         : null,
     excludedHands: [...exclusionsOf(state)],
     winNeedsFish: hasRule(state, WIN_NEEDS_FISH),
+    barredWin: barredWinOf(state, seat),
   };
 }

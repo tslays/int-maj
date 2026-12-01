@@ -19,7 +19,7 @@ import type { ClaimRecord, GameState, Seat } from "./game/state.ts";
 import type { ApplyError, Draft, Emit } from "./game/draft.ts";
 import type { Event } from "./game/events.ts";
 import type { NewGameOptions } from "./game/deal.ts";
-import type { GameView } from "./game/view.ts";
+import type { BarredWinView, GameView } from "./game/view.ts";
 import type { BotLevel } from "./game/bot-level.ts";
 import type { ReadyView } from "./ready.ts";
 
@@ -67,6 +67,7 @@ export interface StyleViewExtras {
   readonly goulash: { readonly stage: 0 | 1 | 2; readonly partner: Seat } | null;
   readonly excludedHands: readonly string[];
   readonly winNeedsFish: boolean;
+  readonly barredWin: BarredWinView | null;
 }
 
 export type KongKind = "concealed" | "added" | "claimed";

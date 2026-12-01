@@ -6,6 +6,7 @@
  */
 
 import type { GameView, Tier } from "engine";
+import { barredIcon } from "./barred-mark.ts";
 
 const HALF_BAR = "tier:half";
 
@@ -58,17 +59,15 @@ export function exposedBarred(reading: BarredScoring, excludedHands: unknown): b
   return halfLimitBarred(excludedHands) && reading.exposedTier === "half" && reading.concealedTier !== "half";
 }
 
-/** The sheet's line for a hand the bar makes concealed only: why calling a discard ends it. */
-export function exposedBarredNote(): string {
-  return (
-    "Concealed only in this Goulash: exposed, this hand pays half limit, and half-limit hands are barred here " +
-    "(Companion p. 55). Call Pung, Kong or Chow for it and it can neither win nor fish. You may still win on a discard."
-  );
-}
-
-/** The quiet marker row of a Goulash hand: a whole row under the figures. */
+/**
+ * The quiet marker row of a Goulash hand: a whole row under the figures. With
+ * the half-limit bar it carries the struck-out 500 mark, which opens the reason (#393).
+ */
 export function goulashRow(barred: boolean): string {
-  return `<span class="badge-goulash">Goulash${barred ? "<br>No half limit" : ""}</span>`;
+  const mark = barred
+    ? `<button class="badge-barred" type="button" data-barred-why aria-label="No half-limit hands in this Goulash. Why?">${barredIcon()}</button>`
+    : "";
+  return `<span class="badge-goulash">Goulash${mark}</span>`;
 }
 
 /** Is this view's hand a Goulash? The exchange view or the record of the exchanges says so, the whole hand through. */

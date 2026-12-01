@@ -56,6 +56,7 @@ import { discardLayout } from "./discard-layout.ts";
 import { installAppearance } from "./appearance-apply.ts";
 import { openClaims, refreshClaims } from "./claims.ts";
 import { halfLimitBarred, isGoulashView } from "./goulash-bar.ts";
+import { barredIcon, installBarredNote, openBarredNote, rememberBarredWin } from "./barred-mark.ts";
 import { hideRoundBadge, showRoundBadge } from "./round-badge.ts";
 import { statsGame, statsVisit } from "./stats.ts";
 
@@ -88,6 +89,8 @@ function refreshConsole(litView: GameView = onTable().view): void {
     })),
   };
   updateConsole(info);
+  // A barred complete hand you hold is kept for the result, which says it even if you broke it up later (#393).
+  rememberBarredWin(`${state.payload?.game ?? ""}:${view.handNumber}`, view.barredWin);
   // The centre pile has the middle: the console goes, and the round badge under the menu tells the round and your seat (#122).
   setConsoleShown(!discardLayout.pile);
   if (discardLayout.pile) showRoundBadge(info);
@@ -598,8 +601,21 @@ function showChoices({ chime = true }: { chime?: boolean } = {}): void {
   if (fishing) bar.append(button("Fishing", "claim", () => void act(fishing), fishing.wait.slice(0, 4), onTable().view.fishingDrawOnly ?? [], fishing.hand ?? ""));
   const win = wins[0] ?? mahjongClaim;
   if (win) bar.append(button("Mah Jong", "win", () => void act(win)));
+  // Your tiles make a hand only the Goulash bar leaves out: Mah Jong, struck, says why instead of winning (#393).
+  const barredWin = onTable().view.barredWin;
+  if (!win && barredWin) {
+    const struck = button("Mah Jong", "barred", () => openBarredNote({ hand: barredWin.name, worth: worthWords(barredWin), scoringWhen: barredWin.scoringWhen }));
+    struck.insertAdjacentHTML("beforeend", barredIcon());
+    struck.setAttribute("aria-label", `Mah Jong: ${barredWin.name} is barred in this Goulash. Why?`);
+    bar.append(struck);
+  }
   tipForChoices(legal, { callsOff: state.callsOff });
   keysOnChoices();
+}
+
+/** "Half limit · 500", as the hand sheet says it. */
+function worthWords(barred: { readonly points: number | null }): string {
+  return barred.points === null ? "Half limit" : `Half limit · ${barred.points.toLocaleString("en")}`;
 }
 
 /** `?seed=` pins the first game's seed (tests and bug reports); the next new game is random again. */
@@ -676,6 +692,7 @@ function ready(): void {
 async function boot(): Promise<void> {
   // First, so a report also names an error the rest of the boot runs into.
   watchErrors();
+  installBarredNote();
   sound.install(window);
   // Every button taps (the sound toggle makes its own, after it has switched).
   document.addEventListener(

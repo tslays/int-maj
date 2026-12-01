@@ -14,6 +14,7 @@ import { explainSettlement } from "./settlement.ts";
 import { singaporeFace } from "./result-singapore.ts";
 import { westernFace, type FaceSheet, type ResultFace } from "./result-face.ts";
 import { sound } from "./sound.ts";
+import { barredIcon, heldBarredLine, heldBarredWin, openBarredNote } from "./barred-mark.ts";
 import { statsHand } from "./stats.ts";
 import { counterSet, countersFor, isChips, payable, stickColor } from "./sticks.ts";
 import { showTip } from "./tips.ts";
@@ -107,6 +108,20 @@ function renderOutcome(outcome: OutcomePayload): void {
     main.append(reason);
   }
   if (win) main.append(winningTiles(outcome));
+  // You held a complete hand the Goulash bar left out: say so here, the question "why no Mah Jong?" answered (#393).
+  const heldBarred = win && outcome.winner === onTable().seat ? null : heldBarredWin(`${state.payload?.game ?? ""}:${onTable().view.handNumber}`);
+  if (heldBarred !== null) {
+    const line = document.createElement("p");
+    line.className = "result-barred";
+    line.innerHTML = barredIcon();
+    const why = document.createElement("button");
+    why.type = "button";
+    why.className = "result-barred-why";
+    why.textContent = "Why?";
+    why.addEventListener("click", () => openBarredNote({ hand: heldBarred.name, scoringWhen: heldBarred.scoringWhen }));
+    line.append(heldBarredLine(heldBarred), why);
+    main.append(line);
+  }
 
   // The style's own face: its big figure, where it came from, and the full sheet behind one button.
   const face = faceOf(outcome);

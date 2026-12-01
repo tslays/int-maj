@@ -41,6 +41,10 @@
   --chance-long-shot: #a8916a;
   --chance-remote: #968a77;
   --chance-trend: rgba(233, 228, 214, 0.6);
+  /* What a Goulash's half-limit bar leaves out: a muted brick red, never loud (#393). */
+  --barred: #d0766c;
+  --barred-line: rgba(208, 118, 108, 0.55);
+  --barred-fill: rgba(181, 83, 74, 0.16);
   /* The Chinese faces are for hand names in characters (Settings, Hand names); Latin text never reaches them. */
   --font: -apple-system, "SF Pro Display", "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
   --safe-l: max(12px, env(safe-area-inset-left));
@@ -5235,15 +5239,174 @@ html[data-game="singapore"] #fish-note {
   color: #f39a88;
 }
 
-.index-card.is-barred {
-  opacity: 0.5;
-}
+/* A hand the Goulash bar leaves out keeps its place and strength; only its mark says so (#393). */
 .index-barred {
+  display: inline-flex;
+  align-items: center;
   margin-left: auto;
-  padding: 1px 8px;
-  border-radius: 999px;
-  border: 1px solid var(--muted);
+  color: var(--barred);
+}
+.index-barred .barred-icon {
+  width: 34px;
+  height: 17px;
+}
+.index-value s {
+  color: var(--barred);
+  text-decoration-thickness: 2px;
+}
+
+/* ------------------------------------------------ the Goulash bar's mark (#393) */
+.barred-icon {
+  display: inline-block;
+  width: 30px;
+  height: 15px;
+  vertical-align: middle;
+  color: var(--barred);
+  overflow: visible;
+}
+.detail-fact.pill-barred {
+  border: 1px solid var(--barred-line);
+  background: var(--barred-fill);
+  color: var(--barred);
+  cursor: pointer;
+}
+.detail-fact.pill-barred small {
+  color: var(--barred);
+  opacity: 0.85;
+}
+.detail-fact.pill-barred s {
+  text-decoration-thickness: 1.5px;
+}
+.detail-card .detail-barred {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--barred);
+}
+.detail-barred button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.hand-detail.barred-sheet {
+  z-index: 31;
+}
+.barred-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.barred-icon-big {
+  width: 44px;
+  height: 22px;
+}
+.barred-card .barred-hand {
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--barred-line);
+  background: var(--barred-fill);
+  color: var(--ink);
+}
+.barred-card .barred-hand[hidden] {
+  display: none;
+}
+.barred-card .barred-rule p {
+  margin-top: 8px;
   color: var(--muted);
-  font-size: 11px;
-  white-space: nowrap;
+  font-size: 13px;
+  line-height: 1.4;
+}
+/* The round badge: the same mark under the word Goulash, tappable for the reason. */
+.badge-goulash .badge-barred {
+  display: block;
+  margin: 1px auto 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.badge-goulash .barred-icon {
+  width: 28px;
+  height: 14px;
+}
+/* A complete hand the bar leaves out: Mah Jong, struck, explains instead of winning. */
+.act.act-barred {
+  border: 1px solid var(--barred-line);
+  background: rgba(27, 35, 38, 0.92);
+  color: var(--barred);
+}
+.act.act-barred > span:first-child {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.act.act-barred .barred-icon {
+  width: 2.1em;
+  height: 1.05em;
+}
+.result-barred {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  color: var(--barred);
+  font-size: 13px;
+}
+.result-barred .result-barred-why {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+/* The reminder as a Goulash is dealt: it holds, then shrinks into the table's mark. */
+.goulash-flash {
+  position: fixed;
+  left: 50%;
+  top: 42%;
+  z-index: 24;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 22px 12px;
+  min-width: min(320px, calc(100vw - 32px));
+  box-sizing: border-box;
+  border: 1px solid var(--barred-line);
+  border-radius: 16px;
+  /* Solid: it sits over the exchange panel, which must not show through. */
+  background: #162126;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
+  color: var(--ink);
+  text-align: center;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: flash-in 260ms ease-out both;
+}
+.goulash-flash .barred-icon {
+  width: 84px;
+  height: 42px;
+}
+.goulash-flash strong {
+  font-size: 17px;
+  letter-spacing: 0.02em;
+}
+.goulash-flash small {
+  color: var(--muted);
+  font-size: 12px;
+}
+@keyframes flash-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.85);
+  }
 }
