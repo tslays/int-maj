@@ -256,7 +256,7 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   the goulash picks), `keys.ts` with `keymap.ts` (playing from the keyboard
   with arrows, Enter or Space and Esc, read by where you are: ← → and Enter
   on the hand or, after ↑, on the action buttons; Esc passes; no key is shown
-  on the table, and the guide's With a keyboard card (Your turn tab) and one first-game tip are where
+  on the table, and the guide's With a keyboard card (Using the app tab) and one first-game tip are where
   players learn them), `goulash.ts` (the small Goulash banner over the middle of the
   table during the three exchanges: which exchange, who your tiles go to, how
   many are picked; what a Goulash is lives in the first-game tip), `hints.ts` (closest-hands panel, the hand
@@ -266,10 +266,14 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   standings; one frame for every style, filled by the style's face, see below), `menu.ts`
   (the Calls and Sort buttons and closing the help sheet), `guide.ts`
   (Help: each style has its own guide in tabs of short cards, each with a
-  picture made of tile faces, copies of the game's buttons or a small sketch:
-  Western's Basics, Your turn, Calls, Helpers and More; Singapore's Basics,
-  Your turn, Calls, Scoring and More, whose More links to the rule sheet,
-  `/singapore-rules` on the landing page. It opens for the style on the table,
+  picture made of tile faces, copies of the game's buttons or a small sketch.
+  The tabs are built from the style's topic list (`topics.ts`, the list the
+  learning journey shares, `docs/LEARNING.md`): the Rules tabs, Basics and
+  Advanced, hold the beginner and then the advanced topics' cards in course
+  order, and Using the app holds the helpers, menu, settings, saving, phone,
+  report and tips. Singapore's Advanced tab links to the rule sheet,
+  `/singapore-rules` on the landing page. `test/app/topics.test.ts` checks
+  that every topic has a card and every Rules card belongs to one topic. It opens for the style on the table,
   or over the start screen the one picked there, and not at all before a style
   is picked, so no style's rules, the Goulash or fishing, read as everyone's.
   Every guide is laid out the same way, by `styles.css` and not by the guide:

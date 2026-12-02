@@ -35,7 +35,7 @@ describe("start screen: the style comes first", () => {
   it("gives every style its own guide and never falls back to another's", () => {
     assert.match(guide, /const GUIDES: Readonly<Record<GameStyleEntry\["id"\], readonly GuideTab\[\]>>/);
     assert.match(guide, /Object\.hasOwn\(GUIDES, style\) \? GUIDES\[style as GameStyleEntry\["id"\]\] : null/);
-    assert.doesNotMatch(guide, /\? SINGAPORE_TABS : WESTERN_TABS/);
+    assert.doesNotMatch(guide, /\? SINGAPORE_\w+ : WESTERN_\w+/);
   });
 
   it("keeps the guide's layout rules in the stylesheet: one picture height, no iOS text inflation", () => {

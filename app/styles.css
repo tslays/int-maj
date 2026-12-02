@@ -3627,11 +3627,6 @@ html.booting .rotate {
   padding: 12px 16px 14px;
   touch-action: pan-y;
 }
-.guide-intro {
-  margin: 0 0 8px !important;
-  color: var(--muted);
-  font-size: var(--guide-text);
-}
 /* The guide's With a keyboard card: each key, then what it does. */
 .guide-keys {
   display: grid;

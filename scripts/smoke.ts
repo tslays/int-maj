@@ -739,9 +739,8 @@ async function playThrough(browser: Browser, origin: string, shots: string | nul
   await page.waitForSelector("#help-sheet:not([hidden])", { timeout: 5000 });
   // The guide: tabs of cards, each tab its own cards.
   await page.waitForSelector("#guide-body .guide-card-item", { timeout: 5000 });
-  await page.click(".guide-tab:nth-child(3)");
-  const callsTab = await page.textContent("#guide-body");
-  if (!callsTab?.includes("Mah Jong")) throw new Error("the guide's Calls tab did not open");
+  const basicsTab = await page.textContent("#guide-body");
+  if (!basicsTab?.includes("Mah Jong")) throw new Error("the guide's Basics tab did not open with the calls");
   // Next opens the next topic at its top, even when this one was scrolled down.
   await page.$eval("#guide-body", (el) => { el.scrollTop = el.scrollHeight; });
   await page.click(".guide-next");
@@ -749,7 +748,7 @@ async function playThrough(browser: Browser, origin: string, shots: string | nul
   if (nextTop !== 0) throw new Error(`the guide's Next topic opened scrolled to ${nextTop}, not the top`);
   // The Western guide is Western only: no Singapore tab or tai anywhere in it.
   const westernGuide = await guideText(page);
-  assert.deepEqual(westernGuide.tabs, ["Basics", "Your turn", "Calls", "Helpers", "More"], "guide: the Western tabs");
+  assert.deepEqual(westernGuide.tabs, ["Basics", "Advanced", "Using the app"], "guide: the Western tabs, the Rules ones in course order");
   assert.doesNotMatch(westernGuide.text, /\btai\b|Singapore|animals/i, "guide: nothing from Singapore in the Western guide");
   await page.click("#help-close");
   await page.waitForSelector("#help-sheet", { state: "hidden", timeout: 5000 });
@@ -1420,7 +1419,7 @@ async function guideLayout(browser: Browser, origin: string, shots: string | nul
         assert.deepEqual(problems, [], `guide layout: ${style}, ${sizeName}, tab ${tab}`);
         if (shots !== null && (tab === 1 || tab === tabs)) await page.screenshot({ path: join(shots, `guide-${style}-${sizeName.replaceAll(" ", "-")}-${tab}.png`) });
       }
-      // Walking on with "Next" at the bottom of each page brings every tab into view too, the last ("More") included.
+      // Walking on with "Next" at the bottom of each page brings every tab into view too, the last ("Using the app") included.
       await page.click(".guide-tab:nth-child(1)");
       for (let tab = 2; tab <= tabs; tab++) {
         await page.click(".guide-next");
@@ -1580,7 +1579,7 @@ async function singaporeGame(browser: Browser, origin: string, shots: string | n
   await page.click("#help");
   await page.waitForSelector("#guide-body .guide-card-item", { timeout: 5000 });
   const sgGuide = await guideText(page);
-  assert.deepEqual(sgGuide.tabs, ["Basics", "Your turn", "Calls", "Scoring", "More"], "singapore: the guide's own tabs");
+  assert.deepEqual(sgGuide.tabs, ["Basics", "Advanced", "Using the app"], "singapore: the guide's own tabs");
   assert.doesNotMatch(sgGuide.text, /Goulash|Fishing|Reshuffle|Closest hands|Companion|Western/, "singapore: nothing from Western in its guide");
   assert.match(sgGuide.text, /unless a kong was made in it/, "singapore: the guide says a kong moves the deal on");
   if (shots !== null) await page.screenshot({ path: join(shots, "guide-singapore.png") });
