@@ -90,10 +90,7 @@ function card(hand: Hand): HTMLElement {
   const counts = document.createElement("span");
   counts.className = "index-play";
   counts.textContent = hand.howWon === true ? "On top of another tai" : "Counts to the minimum";
-  const rule = document.createElement("span");
-  rule.className = "index-rule";
-  rule.textContent = hand.rule;
-  foot.append(counts, rule);
+  foot.append(counts);
 
   // In pinyin or characters the English name stays under the heading, so the hand can still be matched with the rules.
   if (shown !== hand.name) {
@@ -202,7 +199,7 @@ async function load(): Promise<void> {
     hands: answer.hands.map((hand) => ({
       ...hand,
       // Whatever the name shown, a hand is found by its English name, its pinyin and its characters.
-      search: plain([hand.name, handLabel(hand.id, hand.name, "characters"), handLabel(hand.id, hand.name, "pinyin"), hand.text, names.get(hand.group) ?? "", hand.limit === true ? "limit" : `${hand.tai} tai`, hand.rule].join(" ")),
+      search: plain([hand.name, handLabel(hand.id, hand.name, "characters"), handLabel(hand.id, hand.name, "pinyin"), hand.text, names.get(hand.group) ?? "", hand.limit === true ? "limit" : `${hand.tai} tai`].join(" ")),
     })),
   };
   cards.clear();
