@@ -884,10 +884,10 @@ beside them.
   `exclusionsOf` in `src/core/styles/western/game/hands.ts`), and "Announce fishing to win"
   (off by default; token `rule:win-needs-fish`, read by `mayGoOut`, #118). A
   seat that has shown the fish carries a small fish beside its wind on the
-  middle console (`drawFish` in `stage.ts`). A Goulash under the half-limit
-  bar shows the struck-out 500 mark under GOULASH on the console
-  (`drawBarredMark`) or in the round badge; as such a Goulash is dealt, a
-  short "No half-limit hands" banner holds a moment and shrinks into that mark
+  middle console (`drawFish` in `stage.ts`). A Goulash hand reads GOULASH in large
+  letters on the console; under the half-limit bar the round badge also
+  carries the struck-out 500 mark, and as such a Goulash is dealt a short
+  "No half-limit hands" banner holds a moment and shrinks into the word
   (`goulash-flash.ts`). When your own tiles make a hand only the bar keeps
   from winning, the view says so (`barredWin`, `barredWinOf` in `hands.ts`):
   a struck "Mah Jong" button explains instead of winning, and the result
