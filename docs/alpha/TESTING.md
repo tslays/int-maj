@@ -49,8 +49,8 @@ games belong to this alpha address, so keep using the same icon.
 2. Pick the bots' level: Easy, Medium or Hard.
 3. Tap **Play Singapore vs bots**.
 
-Your table's house rules are in **Settings › Rules**: the minimum tai (1 or
-2), the tai limit (5 or 10) and standard or half payments for bites and
+Your table's house rules are in **Settings › Rules**: the minimum tai (1, 2 or
+3), the tai limit (5 or 10) and standard or half payments for bites and
 kongs. The starting stack is fixed at 200. A change starts with the next new
 game. **Settings › More › How to play** has a Singapore section,
 and the whole rule sheet is at https://www.mah-jong.workers.dev/singapore-rules.
@@ -67,17 +67,16 @@ and the whole rule sheet is at https://www.mah-jong.workers.dev/singapore-rules.
 
 <!-- guide:start -->
 
-## What to test in sg-alpha.4 {#test}
+## What to test in sg-alpha.5 {#test}
 
-1. Let a call come up on a discard. Does the discard you would take glow with
-   an arrow, and does its Chow or Pung button ring it? After a long think, does
-   the meld sound still play?
-2. In Singapore, offer a Chow where a Pung or a win could take the same tile.
-   Is the Chow offered only when nothing stronger can take it?
-3. In Singapore, hold a hand waiting on one tile with a sequence. With hints on,
-   does the hint read two tiles away, and show 0 tai, not 4?
-4. Win a hand and read the result card: is it tidier, and does its layout sit
-   well on your phone?
+1. In Settings › Rules, find the new minimum of 3 tai. Set it, play a few
+   hands: is the setting clear, and do the smaller hands stay out?
+2. Make a bite, a set or a kong, and look at your own quarter of the table:
+   does it show there?
+3. When a claim is offered on the white dragon, does its button keep its frame,
+   and do the tile faces show at once?
+4. In Singapore, read the hints, the rules screens and a result card: do you
+   see any rule numbers? There should be none.
 
 <!-- guide:end -->
 
@@ -129,15 +128,15 @@ Thank you for testing!
 <!-- whatsapp-welcome:end -->
 
 <!-- whatsapp-release:start -->
-**sg-alpha.4 is out.**
+**sg-alpha.5 is out.**
 
-NEW: when a call is offered, the discard you would take glows with an arrow, and its button rings it. A problem report that GitHub cannot take straight away is now kept and filed later.
+NEW: a minimum of 3 tai, which you can set in Settings › Rules.
 
-CHANGED: a Chow is only offered when no Pung or win will take the tile. Singapore hints read a one-tile sequence wait two tiles away, with no self-drawn figure, and the result card has a tidier layout.
+CHANGED: your own bites, sets and kongs show on your quarter of the table. Singapore screens no longer show internal rule numbers.
 
-FIXED: Singapore hints show 0 tai, not 4, for a one-tile Sequence Hand wait, and the two reports about it are fixed. A meld sound is no longer dropped after a long think.
+FIXED: the white dragon keeps its frame on the claim buttons, and the tile faces show at once.
 
-Already playing? Close the game and open it again at https://int-dev.mah-jong.workers.dev. The label by Settings reads **sg-alpha.4**.
+Already playing? Close the game and open it again at https://int-dev.mah-jong.workers.dev. The label by Settings reads **sg-alpha.5**.
 
 What did change exactly, how to install, what to try, and how to report: https://www.mah-jong.workers.dev/alpha
 
