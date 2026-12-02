@@ -19,6 +19,7 @@ import { isApplyError, type ApplyOk } from "./draft.ts";
 import { newGame, nextHand } from "./deal.ts";
 import { apply } from "./reduce.ts";
 import type { GameState, Seat } from "./state.ts";
+import type { StackedDeal } from "./stack.ts";
 
 export type ReplayStep =
   | Action
@@ -129,6 +130,8 @@ export interface ReplayOptions {
   readonly excludedHands?: readonly string[];
   /** The style's house rules the game was dealt with (`GameState.styleOptions`); absent means its defaults. */
   readonly styleOptions?: Readonly<Record<string, unknown>>;
+  /** The stacked deal hand 1 was dealt from (a lesson); absent for every ordinary game. */
+  readonly stack?: StackedDeal;
 }
 
 export function replaySteps(
@@ -141,6 +144,7 @@ export function replaySteps(
     ...(options.dealer === undefined ? {} : { dealer: options.dealer }),
     ...(options.excludedHands === undefined ? {} : { excludedHands: options.excludedHands }),
     ...(options.styleOptions === undefined ? {} : { styleOptions: options.styleOptions }),
+    ...(options.stack === undefined ? {} : { stack: options.stack }),
   });
   const rest = replayFrom(start.state, steps);
   return { state: rest.state, events: [...start.events, ...rest.events] };

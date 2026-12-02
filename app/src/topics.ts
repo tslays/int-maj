@@ -6,7 +6,7 @@
  *   cards    its How to play cards, by id, in the order the guide shows them
  *   drills   the Practice drills that train it (`practice.ts` kinds)
  *   tips     the first-game tips that touch it (`tips.ts`, `result.ts` ids)
- *   lesson   its lesson in the course; null until the course is built
+ *   lesson   its lesson in the course (`src/table/course-*.ts`), or null
  *
  * The guide (`guide.ts`) builds its Rules tabs from this list: the beginner
  * topics' cards first, then the advanced ones, each in the order given here.
@@ -15,7 +15,12 @@
  * card missing or a card no tab shows; `test/app/topics.test.ts` checks the
  * rest (each card in one place only, the drills and tips exist).
  *
- * Pure data, no DOM: the course (later) and the tests read it as it is.
+ * Each style's course lists its lessons in order (`COURSE_LESSONS`); a lesson
+ * with no topic of its own (the guided first hand) practises the beginner
+ * topics. `test/app/topics.test.ts` checks the list against the course the
+ * table plays.
+ *
+ * Pure data, no DOM: the course and the tests read it as it is.
  */
 
 import type { GameStyleEntry } from "./game-style.ts";
@@ -43,10 +48,11 @@ export interface StyleTopics<Card extends string = string> {
 
 export const WESTERN_TOPICS = {
   topics: [
-    { id: "aim", course: "beginner", name: "The aim", cards: ["aim", "sets"], drills: ["name", "aim"], tips: [], lesson: null },
-    { id: "turn", course: "beginner", name: "A turn", cards: ["table", "turn", "throw", "reshuffle"], drills: [], tips: ["throw", "reshuffle"], lesson: null },
-    { id: "calls", course: "beginner", name: "Calls", cards: ["take", "let-go", "kong"], drills: [], tips: ["claim", "kong"], lesson: null },
-    { id: "winning", course: "beginner", name: "Winning", cards: ["mahjong", "deal"], drills: [], tips: ["win", "result"], lesson: null },
+    { id: "tiles", course: "beginner", name: "The tiles", cards: ["tiles"], drills: [], tips: [], lesson: "tiles" },
+    { id: "aim", course: "beginner", name: "The aim", cards: ["aim", "sets"], drills: ["name", "aim"], tips: [], lesson: "aim" },
+    { id: "turn", course: "beginner", name: "A turn", cards: ["table", "turn", "throw", "reshuffle"], drills: [], tips: ["throw", "reshuffle"], lesson: "turn" },
+    { id: "calls", course: "beginner", name: "Calls", cards: ["take", "let-go", "kong"], drills: [], tips: ["claim", "kong"], lesson: "calls" },
+    { id: "winning", course: "beginner", name: "Winning", cards: ["mahjong", "deal"], drills: ["wait"], tips: ["win", "result"], lesson: "winning" },
     { id: "fishing", course: "advanced", name: "Fishing", cards: ["fishing"], drills: ["wait"], tips: ["fishing"], lesson: null },
     { id: "goulash", course: "advanced", name: "Goulash", cards: ["goulash"], drills: [], tips: ["goulash"], lesson: null },
     { id: "reading", course: "advanced", name: "Reading the table", cards: ["discards"], drills: [], tips: ["discards"], lesson: null },
@@ -117,6 +123,20 @@ export const TOPICS: Readonly<Record<GameStyleEntry["id"], StyleTopics>> = {
   western: WESTERN_TOPICS,
   singapore: SINGAPORE_TOPICS,
 };
+
+/**
+ * Each style's beginner course, its lessons in order, by id (the table's
+ * course, `src/table/course-*.ts`): empty for a style with no course yet.
+ */
+export const COURSE_LESSONS: Readonly<Record<GameStyleEntry["id"], readonly string[]>> = {
+  western: ["tiles", "aim", "turn", "calls", "winning", "first-hand"],
+  singapore: [],
+};
+
+/** The topic a lesson teaches, or null (the guided first hand has none). */
+export function topicOfLesson(list: StyleTopics, lesson: string): Topic | null {
+  return list.topics.find((topic) => topic.lesson === lesson) ?? null;
+}
 
 /** A course's topics, in course order. */
 export function topicsOf(list: StyleTopics, course: Course): readonly Topic[] {

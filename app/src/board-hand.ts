@@ -6,7 +6,7 @@
  */
 
 import * as THREE from "three";
-import { W, makeTile, markFishing, markReady, markReceived, tileOrder } from "./tiles.ts";
+import { W, makeTile, markCoach, markFishing, markReady, markReceived, tileOrder } from "./tiles.ts";
 import { picksStand, planHand } from "./hand-plan.ts";
 import { sortPref } from "./sort-pref.ts";
 import { H, HAND_DRAWN_GAP, HAND_GAP, HAND_LIFT, handTileStart, handWidth } from "./layout.ts";
@@ -271,6 +271,19 @@ export const handMethods = {
       }
     }
     this.noteLift();
+    requestRender();
+  },
+
+  /** Put the coach's arrow on every copy of each tile in `keys` (a lesson's step), and take it off the rest. */
+  markCoach(keys: ReadonlySet<string>): void {
+    for (const entry of this.hand) {
+      const want = keys.has(entry.key);
+      if (want && !entry.coach) entry.coach = markCoach(entry.tile);
+      if (!want && entry.coach) {
+        entry.coach.removeFromParent();
+        entry.coach = null;
+      }
+    }
     requestRender();
   },
 

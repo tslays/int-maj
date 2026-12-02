@@ -15,6 +15,7 @@ import type { Event } from "./events.ts";
 import { SEATS, type SettlementLevel, type GameState, type Seat } from "./state.ts";
 import { type ApplyOk, type Draft, type Emit, draftOf, draftPlayer, sortKeys } from "./draft.ts";
 import { drawFrom, refillLoose, replaceBonus } from "./draws.ts";
+import { stackWall, type StackedDeal } from "./stack.ts";
 
 /**
  * Deal one hand into `draft`. Shared by `newGame` and `nextHand` so the
@@ -28,12 +29,15 @@ export function dealHand(
   handNumber: number,
   events: Event[],
   emit: Emit,
+  stack?: StackedDeal,
 ): void {
   const style = styleFor(draft);
   const rng = createRng(seed);
   for (let step = 0; step < rngSteps; step++) rng.next();
   const set = style.tileSet(draft);
-  const tiles = rng.shuffle(set).map(tileKey);
+  const shuffled = rng.shuffle(set).map(tileKey);
+  // A stacked deal (hand 1 only) puts its tiles where the deal and draws take them; the RNG is spent as ever.
+  const tiles = stack === undefined ? shuffled : stackWall(shuffled, stack, dealer);
   const stepsAfter = rngSteps + (tiles.length - 1);
 
   draft.seed = seed;
@@ -116,6 +120,11 @@ export interface NewGameOptions {
   readonly goulash?: boolean;
   readonly goulashJokers?: "blank" | "two-bamboo";
   readonly goulashPool?: number;
+  /**
+   * Hand 1 dealt from a wall stacked in advance (`stack.ts`): a lesson's or a
+   * test's chosen tiles. Needs a fixed `dealer`; checked by the style.
+   */
+  readonly stack?: StackedDeal;
 }
 
 /**
@@ -183,7 +192,7 @@ export function newGame(seed: string | number, options: NewGameOptions = {}): Ap
   if (options.style !== undefined) draft.style = options.style;
   if (options.styleOptions !== undefined) draft.styleOptions = { ...options.styleOptions };
   style.configureGame(draft, options);
-  dealHand(draft, seed, 0, dealer, 1, events, emit);
+  dealHand(draft, seed, 0, dealer, 1, events, emit, options.stack);
   draft.eventSeq = seq;
   return { state: draft as GameState, events };
 }

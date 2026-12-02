@@ -15,7 +15,7 @@ consent banner.
 
 Only on a site whose Worker keeps the statistics (it writes
 `<meta name="int-maj-stats" content="on">` into the page); never in the
-offline preview, the tests or a review board (`?state=`). Each event is a
+offline preview, the tests or a review board (`?state=`, `?course=`). Each event is a
 small same-origin `POST /api/event`:
 
 - `visit`: the page was opened.
@@ -25,6 +25,10 @@ small same-origin `POST /api/event`:
   game was started on an earlier visit, which the stats leave out).
 - `time`: sent each time the game leaves the screen: the seconds on screen
   since the last one, with the hands and games played in them.
+- `course`: the course (`docs/LEARNING.md`): a lesson started (`start`),
+  finished (`finish`) or left before its end (`stop`: where players drop
+  off), and the whole beginner course done (`complete`), each with the
+  lesson's id and the style. A lesson's hand is not counted as a `hand`.
 
 Every event also carries a random visit id made in memory when the page opens
 (gone when it closes; never stored), touch or mouse, whether the game was

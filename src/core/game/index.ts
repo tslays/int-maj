@@ -21,6 +21,7 @@ export * from "../styles/western/game/hands.ts";
 export * from "../styles/western/game/settle.ts";
 export * from "../styles/western/game/extras.ts";
 export * from "../kernel/game/deal.ts";
+export * from "../kernel/game/stack.ts";
 export * from "../kernel/game/reduce.ts";
 export * from "../kernel/game/view.ts";
 export * from "../kernel/game/replay.ts";

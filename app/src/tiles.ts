@@ -487,6 +487,21 @@ export function markReady(tile: TileObject): THREE.Mesh {
   return mark;
 }
 
+/**
+ * The coach's mark (`course.ts`): a cyan arrow over a hand tile the lesson
+ * asks for, taller than the waits mark so the two never read alike.
+ */
+const COACH_FILL = "#62f2ea";
+const coachMarkGeometry = new THREE.PlaneGeometry(READY_MARK_W * 1.25, READY_MARK_H * 1.25);
+export function markCoach(tile: TileObject): THREE.Mesh {
+  const mark = new THREE.Mesh(coachMarkGeometry, arrowMaterial(COACH_FILL));
+  mark.name = "coach";
+  mark.position.set(0, H / 2 + 0.08 + (READY_MARK_H * 1.25) / 2, D / 2 + 0.01);
+  mark.renderOrder = 7;
+  tile.add(mark);
+  return mark;
+}
+
 /** The claim arrow's size, in the frame of the (pond-scaled) tile it points at. */
 export const CLAIM_ARROW = Object.freeze({ W: W * 0.62, H: W * 0.37 });
 let claimArrowMaterial: THREE.SpriteMaterial | null = null;

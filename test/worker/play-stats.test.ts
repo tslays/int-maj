@@ -34,7 +34,7 @@ describe("play events", () => {
     assert.deepEqual(store.points, [
       {
         indexes: [VISIT],
-        blobs: ["hand", "int-dev", "DE", "Berlin", "touch", "yes", "bots", "you", "dev · abc1234", ""],
+        blobs: ["hand", "int-dev", "DE", "Berlin", "touch", "yes", "bots", "you", "dev · abc1234", "", "", ""],
         doubles: [312, 0, 0],
       },
     ]);
@@ -63,10 +63,20 @@ describe("play events", () => {
       result: "you",
       build: "",
       style: "",
+      step: "",
+      lesson: "",
       seconds: 86_400,
       hands: 0,
       games: 0,
     });
+  });
+
+  it("keeps a course event's step and lesson, and nothing else's", () => {
+    const course = cleanEvent({ event: "course", visit: VISIT, style: "western", step: "stop", lesson: "calls" });
+    assert.deepEqual([course?.event, course?.step, course?.lesson, course?.style], ["course", "stop", "calls", "western"]);
+    assert.equal(cleanEvent({ event: "course", visit: VISIT, step: "cheat", lesson: "<b>" })?.step, "");
+    assert.equal(cleanEvent({ event: "course", visit: VISIT, lesson: "<b>" })?.lesson, "");
+    assert.equal(cleanEvent({ event: "hand", visit: VISIT, step: "start", lesson: "calls" })?.lesson, "");
   });
 
   it("keeps a known style", () => {

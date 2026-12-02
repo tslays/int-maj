@@ -611,11 +611,18 @@
               <button class="option-link option-danger" id="start-new-go" type="button">Start over</button>
             </div>
           </div>
+          <div class="option-confirm start-confirm start-offer" id="start-course-offer" role="alertdialog" aria-labelledby="start-offer-q" hidden>
+            <p><b id="start-offer-q">New to Western mahjong?</b> <span>Six short lessons on the table teach it by doing, about 10 minutes.</span></p>
+            <div class="option-confirm-buttons">
+              <button class="option-link" id="start-offer-skip" type="button">I know how to play</button>
+              <button class="option-link option-go" id="start-offer-go" type="button">Take the 10-minute course</button>
+            </div>
+          </div>
           <button class="start-card" id="start-friends" type="button">
             <b>Play with friends</b><small id="start-friends-note">A room code, each on their own phone</small>
           </button>
           <button class="start-card" id="start-practice" type="button">
-            <b>Practice</b><small id="start-practice-note">Spot hands, winning tiles and the best aim</small>
+            <b>Learn &amp; practice</b><small id="start-practice-note">Spot hands, winning tiles and the best aim</small>
           </button>
           <div class="start-app" id="start-app" role="note" hidden>
             <p><b>Play full screen</b><span id="start-app-note">Add it to your Home Screen: no browser bars.</span></p>
@@ -632,7 +639,7 @@
       <div class="practice-inner">
         <header class="practice-bar">
           <button class="practice-back" id="practice-back" type="button" aria-label="Back to menu"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-          <h2 class="practice-title" id="practice-title">Practice</h2>
+          <h2 class="practice-title" id="practice-title">Learn &amp; practice</h2>
           <div class="seg" id="practice-kind" role="radiogroup" aria-label="Drill">
             <button type="button" role="radio" aria-checked="true" data-kind="name">Name the hand</button>
             <button type="button" role="radio" aria-checked="false" data-kind="wait">Winning tile</button>
@@ -640,6 +647,7 @@
           </div>
           <span class="practice-streak" id="practice-streak" aria-live="polite"></span>
         </header>
+        <div class="practice-course" id="practice-course"></div>
         <div class="practice-rules-box" id="practice-rules" hidden></div>
         <p class="practice-prompt" id="practice-prompt"></p>
         <div id="practice-context" hidden></div>

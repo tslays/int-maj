@@ -38,9 +38,29 @@ export function tipsOn(): boolean {
   return !memory.off;
 }
 
+/** A lesson's coach is speaking: no tip talks over it (`course.ts`). */
+let held = false;
+export function setTipsHeld(on: boolean): void {
+  held = on;
+  if (on) hideTip();
+}
+
 /** Whether the tip `id` would still show. */
 export function tipPending(id: string): boolean {
-  return !REVIEW && !memory.off && !memory.seen.includes(id);
+  return !REVIEW && !held && !memory.off && !memory.seen.includes(id);
+}
+
+/** Whether the tip `id` has shown on this device (or been marked seen by a lesson). */
+export function tipSeen(id: string): boolean {
+  return memory.seen.includes(id);
+}
+
+/** A lesson just taught these: their first-game tips need not explain it again. */
+export function markTipsSeen(ids: readonly string[]): void {
+  const fresh = ids.filter((id) => !memory.seen.includes(id));
+  if (fresh.length === 0) return;
+  memory.seen.push(...fresh);
+  save();
 }
 
 let bubble: HTMLElement | null = null;

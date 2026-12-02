@@ -38,7 +38,17 @@ import { gameStyle, type GameStyleEntry } from "./game-style.ts";
 import { $, $maybe, faceChip, state } from "./shared.ts";
 import { chanceBadge } from "./hints.ts";
 import { KEY_NOTES, SHORTCUTS } from "./keymap.ts";
-import { courseCards, SINGAPORE_TOPICS, WESTERN_TOPICS, type SingaporeCard, type StyleTopics, type WesternCard } from "./topics.ts";
+import {
+  COURSE_LESSONS,
+  courseCards,
+  SINGAPORE_TOPICS,
+  TOPICS,
+  WESTERN_TOPICS,
+  type SingaporeCard,
+  type StyleTopics,
+  type WesternCard,
+} from "./topics.ts";
+import { goDeeper } from "./books.ts";
 
 /* --------------------------------------------------------- pictures */
 
@@ -387,6 +397,19 @@ const TIPS: GuideCard = {
 
 /** Every Western card, by its id in the topic list (`WESTERN_TOPICS`), which orders them into tabs. */
 const WESTERN_CARDS: Readonly<Record<WesternCard, GuideCard>> = {
+  tiles: {
+    title: "The tiles",
+    text: "Three suits, bamboos, circles and characters, run from 1 to 9, four of each. Winds and dragons are the honours. Flowers and seasons are bonus tiles: put beside your hand and replaced at once.",
+    picture: () =>
+      tiles(
+        [
+          ["b5", "o5", "c5"],
+          ["wE", "dR"],
+          ["f1", "s1"],
+        ],
+        ["suits", "honours", "bonus"],
+      ),
+  },
   aim: {
     title: "The aim",
     text: "Be first to complete 14 tiles: four sets and a pair, or a special hand. In an ordinary hand the suit tiles are all one suit; winds and dragons may join, and only one set may be a chow.",
@@ -654,6 +677,27 @@ export function guideTabsFor(style: string): readonly GuideTab[] | null {
 
 /* --------------------------------------------------------- the sheet */
 
+/** Opens a lesson of the style's course (`course.ts`); null leaves the course out. `lesson` null: where the player is. */
+type OpenLesson = (style: string, lesson: string | null) => void;
+let openLesson: OpenLesson | null = null;
+
+/** `course.ts` hands the guide its way into the course. */
+export function setGuideLessons(open: OpenLesson): void {
+  openLesson = open;
+}
+
+/** The lesson of the topic a card belongs to, or null. */
+function lessonOfCard(style: string, card: string): string | null {
+  if (!Object.hasOwn(TOPICS, style)) return null;
+  const list = TOPICS[style as GameStyleEntry["id"]];
+  return list.topics.find((topic) => (topic.cards as readonly string[]).includes(card))?.lesson ?? null;
+}
+
+/** Close the guide (a lesson opened from it takes the screen). */
+export function closeGuide(): void {
+  $("#help-sheet").hidden = true;
+}
+
 let current = 0;
 /** The tabs on show, and the style they were built for. */
 let tabsInView: readonly GuideTab[] = GUIDES.western;
@@ -692,6 +736,16 @@ function showTab(index: number): void {
   const body = $("#guide-body");
   body.replaceChildren();
   const tab = tabsInView[index]!;
+  const style = builtFor ?? "western";
+  const lessons = COURSE_LESSONS[style as GameStyleEntry["id"]] ?? [];
+  // The course first, ahead of the beginner cards.
+  if (index === 0 && lessons.length > 0 && openLesson !== null) {
+    const take = el("button", "guide-course");
+    take.type = "button";
+    take.append(el("b", "", "Take the course"), el("small", "", `${lessons.length} short lessons on the table, about 10 minutes`));
+    take.addEventListener("click", () => openLesson?.(style, null));
+    body.append(take);
+  }
   const grid = el("div", "guide-grid");
   // A card with `when` shows only where it holds (the keyboard card: only with a mouse).
   for (const card of tab.cards.filter((item) => item.when === undefined || item.when())) {
@@ -700,9 +754,21 @@ function showTab(index: number): void {
     const picture = el("div", "guide-picture");
     picture.append(card.picture());
     box.append(picture, el("h3", "", card.title), el("p", "", card.text));
+    const lesson = lessonOfCard(style, card.id);
+    if (lesson !== null && openLesson !== null) {
+      const tryIt = el("button", "ghost guide-try");
+      tryIt.type = "button";
+      tryIt.dataset.lesson = lesson;
+      tryIt.append(el("span", "", "Try it (90 s)"));
+      tryIt.addEventListener("click", () => openLesson?.(style, lesson));
+      box.append(tryIt);
+    }
     grid.append(box);
   }
   body.append(grid);
+  // The Rules tabs end with where to go deeper (Western: the two books).
+  const deeper = index < tabsInView.length - 1 ? goDeeper(style) : null;
+  if (deeper !== null) body.append(deeper);
   if (index < tabsInView.length - 1) {
     const next = el("button", "guide-next");
     next.type = "button";

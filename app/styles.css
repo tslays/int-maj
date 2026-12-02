@@ -3917,6 +3917,11 @@ html.booting .rotate {
   .guide-card-item:not(.guide-wide) h3 {
     margin-top: 2px;
   }
+  /* Try it sits under the words, beside the picture. */
+  .guide-card-item:not(.guide-wide) .guide-try {
+    grid-column: 2;
+    margin-top: 6px;
+  }
 }
 
 /* The start screen: what you can do, over the dimmed table. */
@@ -5441,4 +5446,346 @@ html[data-game="singapore"] #fish-note {
     opacity: 0;
     transform: translate(-50%, -50%) scale(0.85);
   }
+}
+
+/* ------------------------------------------------------------------ the course (course.ts) */
+
+/* The coach: one sentence a step, at the top of the real table, over the result card too. */
+.coach {
+  position: fixed;
+  z-index: 9;
+  top: calc(var(--safe-t) + 4px);
+  left: 50%;
+  translate: -50% 0;
+  box-sizing: border-box;
+  width: min(420px, calc(100% - 300px));
+  min-width: 280px;
+  padding: 7px 12px 8px;
+  border-radius: 14px;
+  border: 1.5px solid #62f2ea;
+  background: rgba(14, 26, 30, 0.96);
+  box-shadow: 0 0 0 4px rgba(98, 242, 234, 0.12), 0 10px 30px rgba(0, 0, 0, 0.55);
+  font-size: 14px;
+  animation: tip-in 240ms cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.coach-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.coach-where {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.coach-dots {
+  display: flex;
+  gap: 4px;
+}
+.coach-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(233, 228, 214, 0.22);
+}
+.coach-dots i.done {
+  background: rgba(98, 242, 234, 0.55);
+}
+.coach-dots i.now {
+  background: #62f2ea;
+  box-shadow: 0 0 0 2px rgba(98, 242, 234, 0.25);
+}
+.coach-tools {
+  display: flex;
+  align-items: center;
+}
+.coach-skip,
+.coach-leave {
+  min-width: 32px;
+  min-height: 30px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.coach-leave {
+  font-size: 20px;
+  line-height: 1;
+}
+.coach-say {
+  margin: 4px 0 0;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.38;
+}
+.coach-wait {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1;
+}
+.coach-nudge {
+  margin: 4px 0 0;
+  color: var(--gold-1);
+  font-size: 13px;
+  font-weight: 700;
+}
+.coach-buttons {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+.coach-next {
+  min-height: 36px;
+  padding: 0 18px;
+}
+.coach-folded {
+  width: auto;
+  min-width: 0;
+  padding: 3px 4px 3px 12px;
+}
+.coach-shake {
+  animation: coach-shake 360ms ease both;
+}
+@keyframes coach-shake {
+  20%,
+  60% {
+    translate: calc(-50% - 6px) 0;
+  }
+  40%,
+  80% {
+    translate: calc(-50% + 6px) 0;
+  }
+}
+/* The move a lesson asks for is lit; the others step back. */
+.actions .act.coach-target {
+  box-shadow: 0 0 0 3px #62f2ea, 0 0 18px rgba(98, 242, 234, 0.55);
+  animation: coach-pulse 1.4s ease-in-out infinite;
+}
+.actions .act.coach-dim {
+  opacity: 0.45;
+}
+@keyframes coach-pulse {
+  50% {
+    box-shadow: 0 0 0 5px rgba(98, 242, 234, 0.7), 0 0 24px rgba(98, 242, 234, 0.45);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coach,
+  .coach-shake,
+  .actions .act.coach-target {
+    animation: none;
+  }
+}
+/* A phone in portrait: the coach takes the width, below the round badge. */
+@media (max-width: 700px) {
+  .coach {
+    width: calc(100% - 24px);
+    min-width: 0;
+  }
+}
+
+/* The end of a lesson: what it pointed at, and what next. Under the guide, which opens from it. */
+.lesson-end {
+  position: fixed;
+  inset: 0;
+  z-index: 27;
+  display: grid;
+  place-items: center;
+  padding: var(--safe-t) var(--safe-r) 8px var(--safe-l);
+  overflow-y: auto;
+  background: rgba(8, 12, 14, 0.62);
+}
+.lesson-end-card {
+  box-sizing: border-box;
+  width: min(480px, 100%);
+  padding: 16px 20px 18px;
+  border: 1px solid rgba(98, 242, 234, 0.35);
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(30, 40, 44, 0.97), rgba(17, 25, 28, 0.97));
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  text-align: center;
+  animation: act-in 220ms ease-out both;
+}
+.lesson-end-kicker {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.lesson-end-card h2 {
+  margin: 2px 0 6px;
+  color: var(--gold-1);
+  font-size: 20px;
+}
+.lesson-end-card p {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.lesson-end-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.lesson-end-links .ghost {
+  font-size: 13px;
+}
+.lesson-end-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+.lesson-end-actions .act {
+  min-height: 40px;
+  padding: 0 20px;
+}
+
+/* Go deeper: the books, as plain text (books.ts). */
+.go-deeper {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(233, 228, 214, 0.12);
+  text-align: left;
+  font-size: 13px;
+}
+.go-deeper h3 {
+  margin: 0 0 4px;
+  color: var(--gold-1);
+  font-size: 14px;
+}
+.go-deeper p {
+  margin: 0 0 4px;
+  color: var(--muted);
+}
+.go-deeper ul {
+  margin: 0;
+  padding-left: 18px;
+  line-height: 1.45;
+}
+.guide-body .go-deeper {
+  font-size: var(--guide-text);
+}
+
+/* How to play: the way into the course, and a lesson from a card. */
+.guide-course {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border: 1px solid rgba(98, 242, 234, 0.4);
+  border-radius: 12px;
+  background: rgba(98, 242, 234, 0.08);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--guide-text);
+  text-align: left;
+  cursor: pointer;
+}
+.guide-course b {
+  color: #62f2ea;
+}
+.guide-course small {
+  color: var(--muted);
+}
+.guide-try {
+  align-self: flex-start;
+  margin-top: auto;
+}
+.guide-try span {
+  font-size: var(--guide-text);
+}
+
+/* Learn & practice: the course first, then the drills. */
+.practice-course {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(233, 228, 214, 0.05);
+  border: 1px solid rgba(233, 228, 214, 0.08);
+}
+.practice-course[hidden] {
+  display: none;
+}
+.course-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.course-head b {
+  color: var(--gold-1);
+}
+.course-head small {
+  flex: 1 1 auto;
+  color: var(--muted);
+}
+.course-check {
+  color: #62f2ea;
+  font-size: 13px;
+  font-weight: 700;
+}
+.course-lessons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.course-lesson {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 10px 4px 6px;
+  border: 1px solid rgba(233, 228, 214, 0.12);
+  border-radius: 10px;
+  background: rgba(17, 25, 28, 0.6);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.course-lesson.next {
+  border-color: #62f2ea;
+}
+.course-number {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(233, 228, 214, 0.1);
+  font-size: 12px;
+  font-weight: 800;
+}
+.course-lesson.done .course-number {
+  background: rgba(98, 242, 234, 0.25);
+  color: #62f2ea;
+}
+.course-go {
+  min-height: 38px;
+  padding: 0 18px;
+}
+
+/* The one-time offer before a first game: calm, not a warning. */
+.start-offer {
+  background: rgba(98, 242, 234, 0.08);
+}
+.option-link.option-go {
+  color: #62f2ea;
 }

@@ -32,10 +32,23 @@ interface Press {
 let press: Press | null = null; // the tile under a held pointer
 let goulashPicks: HandEntry[] = [];
 let act: (action: Action) => Promise<unknown> = async () => {};
+/** Whether a throw may be sent now (a lesson takes only the one it asks for, `course.ts`). */
+let allow: (action: Action) => boolean = () => true;
+/** A tap on a hand tile, by its key (a lesson's "tap a bamboo"). */
+let tap: (key: string) => void = () => {};
 
-/** `hooks.act` sends one of your decisions (owned by the turn loop in main.js). */
-export function installInput(hooks: { act: (action: Action) => Promise<unknown> }): void {
+/**
+ * `hooks.act` sends one of your decisions (owned by the turn loop in main.js);
+ * `allow` may refuse a throw before it starts; `tap` hears every tap on a hand tile.
+ */
+export function installInput(hooks: {
+  act: (action: Action) => Promise<unknown>;
+  allow?: (action: Action) => boolean;
+  tap?: (key: string) => void;
+}): void {
   act = hooks.act;
+  if (hooks.allow !== undefined) allow = hooks.allow;
+  if (hooks.tap !== undefined) tap = hooks.tap;
 }
 
 /**
@@ -91,7 +104,7 @@ export function tickFor(entry: HandEntry): void {
 /** Throw a hand tile you may throw now (a tap, a swipe, or Enter in `keys.ts`). */
 export function throwTile(entry: HandEntry): void {
   const discard = legalDiscard(entry.key);
-  if (discard === null) return;
+  if (discard === null || !allow(discard)) return;
   board.noteThrow(entry);
   sound.cue("lift");
   void act(discard);
@@ -132,6 +145,7 @@ renderer.domElement.addEventListener("pointerdown", (event) => {
     if (board.lifted !== null) void board.lift(board.lifted, false);
     return;
   }
+  tap(entry.key);
   // Press on a hand tile: a tap selects / moves the lift / discards, a drag re-arranges.
   const wasSelected = entry === board.lifted;
   if (board.lifted === null) {

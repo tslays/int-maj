@@ -101,13 +101,15 @@ play from it:
 The card ids are typed from the list, so the guide does not compile with a card
 missing or a card no tab shows. `test/app/topics.test.ts` checks that every
 topic has a card, every Rules card belongs to exactly one topic, and the
-drills and tips a topic names exist. Every `lesson` is `null` until the course
-is built.
+drills and tips a topic names exist. A topic's `lesson` names its lesson
+(Western's beginner topics since PR 2), or is `null`; `COURSE_LESSONS` lists
+each style's course in order, and `test/app/course.test.ts` checks it against
+the course the table plays.
 
 Some planned lessons have no How to play card yet, and so no topic yet:
 
-- Western: the tiles, special hands and tiers, scoring, payments, Bouquet,
-  false Mah Jong.
+- Western: special hands and tiers, scoring, payments, Bouquet, false Mah
+  Jong. (The tiles got its card and topic with its lesson in PR 2.)
 - Singapore: the bite and the throw (to be pinned down in PR 5, against
   `rules/singapore/RULES.md`; bites are on the *Paid at once* card today).
 
@@ -116,6 +118,36 @@ together, so the rule "every topic has a card" keeps holding. The guided first
 hand is a lesson that practises the beginner topics and needs no card of its
 own. A topic may also have cards but no lesson (Western's Reshuffle sits in *A
 turn*; Singapore's *Missed tiles* is its own topic).
+
+## How the course is built (PR 2)
+
+- **The deal.** `newGame` takes a stacked deal (`NewGameOptions.stack`,
+  `src/core/kernel/game/stack.ts`): the tiles each named seat is dealt, the
+  live wall's next draws and the loose tiles, declarative and checked by the
+  style's `checkOptions` against its own tile set. The wall is shuffled from
+  the seed as ever and the stacked tiles are laid in where the deal and the
+  draws take them, so the hands after it and every golden trace are
+  unchanged, and a lesson replays the same way every time.
+- **The lessons** are data (`src/table/course-western.ts`, played by
+  `src/table/course.ts`): a seed, the stack, the others' throws the lesson
+  needs (a seat with a scripted throw left throws it and lets calls go by;
+  after its last the Easy bot plays it), and the steps `{ say, expect, cite }`.
+  `expect` is a Next, a lift ("tap a bamboo"), a move at the table, or a free
+  hand. They run on the same `apply`, `viewFor` and bots as the review boards,
+  behind `routeApi` (`/api/course`, `/api/course/start`, `/api/course/next`;
+  every answer about a lesson carries `course`, the step in hand).
+  `test/table/course.test.ts` plays every lesson through on the engine.
+- **The coach** (`app/src/course.ts`) is a bubble on the real table: the
+  lesson and its progress dots, one sentence, Next, Skip and Leave; the tile
+  or button asked for is marked, every move and tap is gated to the step, and
+  a wrong one gets a nudge. The end card points to the topic's card and
+  drill, then the next lesson; after the last, "Play your first game" on Easy
+  and the two books (`app/src/books.ts`). Progress is kept per style on the
+  device (`app/src/course-progress.ts`); a finished lesson marks its topic's
+  tips as seen. A Singapore course needs only its lesson data, its stacks
+  checked by the Singapore style, and its ids in `COURSE_LESSONS`.
+- **Review board**: `/?course=western&lesson=1..6` opens a lesson at its first
+  step, keeping no progress and sending no statistics.
 
 ## Delivery
 
