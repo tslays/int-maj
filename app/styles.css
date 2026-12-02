@@ -5673,7 +5673,9 @@ html[data-game="singapore"] #fish-note {
   padding-left: 18px;
   line-height: 1.45;
 }
-.guide-body .go-deeper {
+/* In the guide, one text size throughout (smoke: guideLayout). */
+.guide-body .go-deeper,
+.guide-body .go-deeper h3 {
   font-size: var(--guide-text);
 }
 
@@ -5699,6 +5701,7 @@ html[data-game="singapore"] #fish-note {
 }
 .guide-course small {
   color: var(--muted);
+  font-size: var(--guide-text);
 }
 .guide-try {
   align-self: flex-start;
