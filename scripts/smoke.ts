@@ -273,7 +273,7 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     await page.waitForSelector("#hand-index:not([hidden])", { timeout: READY_MS });
     await page.fill("#index-search", "robert");
     await page.waitForSelector('.index-card[data-pattern="big-robert"]', { timeout: READY_MS });
-    assert.equal(await page.locator("#index-list s, #index-list .index-barred").count(), 0, "no bar outside the game");
+    assert.equal(await page.locator("#index-list s").count(), 0, "no bar outside the game");
     await page.click("#index-close");
   },
 };

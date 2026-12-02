@@ -5239,17 +5239,7 @@ html[data-game="singapore"] #fish-note {
   color: #f39a88;
 }
 
-/* A hand the Goulash bar leaves out keeps its place and strength; only its mark says so (#393). */
-.index-barred {
-  display: inline-flex;
-  align-items: center;
-  margin-left: auto;
-  color: var(--barred);
-}
-.index-barred .barred-icon {
-  width: 34px;
-  height: 17px;
-}
+/* A hand the Goulash bar leaves out keeps its place and strength; its struck-through value says so (#393). */
 .index-value s {
   color: var(--barred);
   text-decoration-thickness: 2px;

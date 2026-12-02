@@ -12,7 +12,6 @@
 import { chanceBadge, chanceWords, isPinned, onPinsChange, openHandDetail, pinIcon, playWord, TIER_LABEL } from "./hints.ts";
 import { bookPages } from "./pages.ts";
 import { barredInGoulash, exposedBarred, readingBarred } from "./goulash-bar.ts";
-import { barredIcon } from "./barred-mark.ts";
 import { gameStyle } from "./game-style.ts";
 import type { ClosestHand, ClosestPayload, HandDetail, HandGroup, HandIndexPayload, Tier } from "engine";
 import { $, companionRules, faceChip, handSetInForce, request, state } from "./shared.ts";
@@ -237,8 +236,7 @@ function syncReset(): void {
 function renderList(): void {
   if (catalogue === null) return;
   // Every hand keeps its place and strength in a Goulash with the half-limit rule on: the bar never hides one.
-  // A hand it leaves out wholly carries the mark at its foot; tap the card and its sheet says why (#393).
-  const excluded = excludedNow();
+  // A scoring it leaves out is struck through in the card's corner; tap the card and its sheet says why (#393).
   const hands = ordered(catalogue.hands.filter(matches));
   const list = $("#index-list");
   $("#index-count").textContent = `${hands.length} of ${catalogue.hands.length}`;
@@ -253,24 +251,7 @@ function renderList(): void {
     showAll.addEventListener("click", resetFilters);
     list.replaceChildren(empty, showAll);
   } else {
-    list.replaceChildren(
-      ...hands.map((hand) => {
-        const item = card(hand);
-        const isBarred = barredInGoulash(hand, excluded);
-        const foot = item.querySelector(".index-foot");
-        let tag = item.querySelector<HTMLElement>(".index-barred");
-        if (isBarred && tag === null) {
-          tag = document.createElement("span");
-          tag.className = "index-barred";
-          tag.setAttribute("aria-label", "Barred in this Goulash");
-          tag.innerHTML = barredIcon();
-          foot?.append(tag);
-        } else if (!isBarred) {
-          tag?.remove();
-        }
-        return item;
-      }),
-    );
+    list.replaceChildren(...hands.map(card));
   }
   list.scrollTop = 0;
   syncReset();
