@@ -606,6 +606,21 @@ tab on the button's top edge that reads "self-draw only" ("faded: self-draw
 only" when only some waits are, and only then are the tiles faded), so nobody
 fishes for it by accident.
 
+**The Bouquet choice** (Western, Companion p. 63). A player who forms a Bouquet,
+all four Seasons or all four Flowers, must decide at once. The action bar then
+holds two buttons and nothing else, like the Goulash exchange: **Collect 3,000**
+("1,000 from each player") and **Keep** ("3 doubles if you win"). Collecting
+puts one 1,000 counter from each other player on the ledger at once (kind
+`bouquet`, in the result's totals and settlement words, `settlement.ts`) and
+turns the four tiles face down in the seat's lane (`TableSeat.collected`,
+drawn by `board.ts` as backs); they are out of play and score nothing more.
+Keeping leaves them face up for their three doubles. A call-out over the seat
+says which ("Bouquet! +3,000" or "Bouquet kept", `bouquet.ts`), and a
+first-time tip explains the choice. A Bouquet dealt in the opening hand is
+decided by its seat before East's first discard. A bot decides by its plan
+(`chooseBouquet`: collect for a special hand, keep for an ordinary or one-suit
+hand). Review board `/?state=bouquet`: East is dealt all four Seasons.
+
 ## Sound
 
 `app/src/sound.ts` plays named cues (`sound.cue("clack", { delay, pan, far })`)
@@ -645,7 +660,7 @@ Two URL options help when testing:
 
 | URL | Opens |
 | --- | --- |
-| `/?state=turn\|claim\|wait\|fishing\|announce\|selfdraw\|ron\|win\|special\|limit\|drawn\|result\|goulash\|claims\|sgresult\|sgkong\|sgbite\|sgthrow` | one fixed review board, replayed from a seed (`claims` opens on the claims sheet) |
+| `/?state=turn\|claim\|wait\|fishing\|announce\|selfdraw\|bouquet\|ron\|win\|special\|limit\|drawn\|result\|goulash\|claims\|sgresult\|sgkong\|sgbite\|sgthrow` | one fixed review board, replayed from a seed (`claims` opens on the claims sheet) |
 | `/?phone` | the table inside an iPhone-landscape frame, on any screen |
 | `/?install=ios\|android\|ios-webview\|android-webview` | that install guide on the turn-your-phone screen, on any phone held upright |
 

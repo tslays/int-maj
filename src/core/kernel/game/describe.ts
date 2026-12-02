@@ -40,6 +40,8 @@ export function formatAction(action: Action): string {
       return `${action.seat} asks for a reshuffle`;
     case "FalseMahJong":
       return `${action.seat} declares a false Mah Jong`;
+    case "BouquetChoice":
+      return `${action.seat} ${action.choice === "collect" ? "collects" : "keeps"} the ${action.bouquet} Bouquet`;
     default:
       return `${(action as Action).seat} ${(action as Action).type}`;
   }
@@ -68,6 +70,8 @@ export function describeEvent(event: Event): string {
       return `${event.seat} announces fishing on ${event.wait.join(" ")} (${event.tier})`;
     case "FishingWithdrawn":
       return `${event.seat} takes the fish down`;
+    case "BouquetDecided":
+      return `${event.seat} ${event.choice === "collect" ? "collects the bonus for" : "keeps the doubles of"} the Bouquet of ${event.bouquet === "seasons" ? "Seasons" : "Flowers"}`;
     case "WinDeclared":
       return (
         `${event.seat} wins ${event.selfDrawn ? "self-drawn" : `on ${event.from}'s discard`}` +

@@ -259,6 +259,9 @@ function ledgerFor(
 }
 
 export function finishDrawn(draft: Draft, reason: string, emit: Emit): void {
+  // A Bouquet formed by the very tile the wall ran out under cannot be decided any more.
+  delete draft.bouquetPending;
+  delete draft.bouquetResume;
   draft.phase = "finished";
   draft.claimWindow = null;
   draft.lastDraw = null;

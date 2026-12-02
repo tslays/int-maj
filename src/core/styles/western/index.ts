@@ -14,6 +14,8 @@
  *     fishing, advanced all hands with pairwise loser differences (R94)
  *   - a drawn hand repeats East once and makes the next hand a Goulash with
  *     three chosen three-tile exchanges (R100-R104)
+ *   - a player who forms a Bouquet decides at once: the bonus from each other
+ *     player (the tiles then score nothing) or the three doubles (C3)
  */
 
 import { createTileSet, isBonus } from "../../kernel/tiles.ts";
@@ -22,7 +24,16 @@ import { DEFAULT_LIMIT } from "./score.ts";
 import { claimOptions, completesAsChow, handIsComplete, waitsOf, winsOnDiscard } from "./game/hands.ts";
 import { finishDrawn, finishWin } from "./game/settle.ts";
 import { readyOf } from "./game/ready.ts";
-import { afterDiscard, applyExtra, extraActions, viewExtras } from "./game/extras.ts";
+import {
+  afterDiscard,
+  applyExtra,
+  dropBouquetDecisions,
+  extraActions,
+  heldActions,
+  holdForBouquet,
+  onBonusExposed,
+  viewExtras,
+} from "./game/extras.ts";
 import { chooseAction } from "./game/bot.ts";
 
 export const westernStyle: Style = {
@@ -63,6 +74,7 @@ export const westernStyle: Style = {
   resetHand(draft) {
     draft.fishing = [];
     delete draft.goulashLast;
+    dropBouquetDecisions(draft);
   },
 
   afterDeal(draft) {
@@ -73,6 +85,8 @@ export const westernStyle: Style = {
       draft.goulashPicks = {};
       draft.lastDraw = null;
     }
+    // A Bouquet dealt in the opening hand is decided before East's first discard.
+    holdForBouquet(draft);
   },
 
   beforeNextDeal(draft, finished) {
@@ -82,8 +96,9 @@ export const westernStyle: Style = {
     draft.goulash = result.goulash === true;
   },
 
-  // Western pays nothing during the hand: bonus tiles and kongs score at the end.
-  onBonusExposed() {},
+  // Western pays nothing during the hand but a collected Bouquet (C3): other
+  // bonus tiles and kongs score at the end.
+  onBonusExposed,
   onKong() {},
   onPass() {},
   onClaimed() {},
@@ -102,6 +117,7 @@ export const westernStyle: Style = {
 
   afterDiscard,
   extraActions,
+  heldActions,
   applyExtra,
   viewExtras,
 

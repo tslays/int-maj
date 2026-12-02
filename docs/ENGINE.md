@@ -61,7 +61,7 @@ is asked in turn order after the konger.
 | Bonus tiles and kongs | `onBonusExposed(…, dealt)`, `onKong(…, kind, from)`, optional `kongWithoutReplacement` | no-ops: paid at the end of the hand; a kong always needs a replacement | instant payments: bites, flower sets, kongs, concealed (dealt) double (S-031-S-041); H-8 kong on the last tile (S-131) |
 | Claims and winning | `claimOptions`, `completesAsChow`, `winsOnDiscard`, `robsConcealedKong`, `isWinningHand`, `waitsOf` | catalogue hands; chow from the right or to win; no hand robs a concealed kong | missed and sacred discards, Thirteen Wonders priority (S-026-S-028); minimum 1 tai (S-051); a Thirteen Wonders robs a concealed kong (S-042) |
 | Settlement and progression | `finishWin`, `finishDrawn` (each sets `result.nextDealer`) | payments, fishing, settlement levels (R94) | tai to payment table, cap 5, shooter rule H-4, paying for all (S-100-S-114); a drawn hand passes the deal only after a kong (S-130) |
-| Extras | `afterDiscard`, `extraActions`, `applyExtra`, `viewExtras` | fishing (announce phase), Goulash (exchange phase), reshuffle, false Mah Jong | none planned |
+| Extras | `afterDiscard`, `extraActions`, `heldActions`, `applyExtra`, `viewExtras` | fishing (announce phase), Goulash (exchange phase), reshuffle, false Mah Jong, the Bouquet choice (`heldActions` holds the table on it: while a Bouquet waits its seat may only decide, `GameState.bouquetPending`) | none planned |
 | Advisory | `bot(view, seat, level)`, optional `hints(view, limit)` | the bot; hints are the catalogue's `closestHands`, not this hook | the bot; `hints` returns the scoring targets nearest to the seat (`HintTarget`: tai, tiles needed, chance) |
 | Waits panel | `readyOf(state, seat, throwing?)` (`ReadyView`, `src/core/kernel/ready.ts`) | each tile that wins the 13 as a catalogue hand, scored as `finishWin` scores it, drawn and off a discard (`game/ready.ts`) | each tile that completes the shape, its tai drawn and off a discard; a tile that completes it for under the minimum tai, or is barred off a discard for now (S-027, S-028), carries a note (`ready.ts`) |
 
@@ -369,6 +369,14 @@ Actions, one decision by one seat:
   tiles.
 - `AddedKong` — the fourth tile onto your own exposed or concealed pung.
 - `Pass` — decline a claim or a fishing announcement.
+- `BouquetChoice` — Western: `collect` or `keep` a Bouquet just formed (Companion
+  p. 63), decided at once and final. Collect pays 1000 from each other player
+  (ledger kind `bouquet`, a flat counter: East neither pays nor receives double)
+  and moves the four tiles to `PlayerState.collected`, out of play, so they
+  score nothing more; keep leaves them for the three doubles. Offered whenever
+  a Bouquet is formed; `Style.heldActions` leaves every other seat, and every
+  other action, with nothing to do until it is answered. A Bouquet dealt in the
+  opening hand is decided before East's first discard.
 - `Win` — `self-drawn`, or `on-discard` (sugar for the mahjong claim).
 
 Events, the public log a replayer needs:
@@ -382,6 +390,8 @@ Events, the public log a replayer needs:
 - `KongDeclared` — a concealed or added kong.
 - `KongReplacementDrawn` — the loose or dead-wall tile taken after a kong.
 - `FishingDeclared` — the announced wait and its printed value.
+- `BouquetDecided` — a Bouquet's seat collected the bonus or kept the doubles
+  (a collect is followed by its `Payments`).
 - `WinDeclared` — the winner, the source tile, the pattern and the points.
 - `HandScored` — the winning pattern and its computed points.
 - `Payments` — ledger entries naming both sides and the reason.

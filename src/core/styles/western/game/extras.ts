@@ -6,14 +6,24 @@
  *     (R100-R104)
  *   - `RequestReshuffle` for a featureless hand before play (R82)
  *   - `FalseMahJong`, the half-limit penalty
+ *   - the Bouquet choice: a player who forms a Bouquet must decide at once
+ *     between the bonus from every other player and the three doubles
+ *     (Companion p. 63, owner ruling 2026-12-02; rules/RULES.md Part III §4, C3)
  *
  * Moved here unchanged from the kernel's reducer, legality and view; the
  * kernel reaches them through the style's extras hooks.
  */
 
-import type { Action } from "../../../kernel/game/actions.ts";
+import type { Action, BouquetDecision } from "../../../kernel/game/actions.ts";
 import type { Event } from "../../../kernel/game/events.ts";
-import { SEATS, type GameState, type LedgerEntry, type Seat } from "../../../kernel/game/state.ts";
+import {
+  SEATS,
+  type BouquetKind,
+  type BouquetRef,
+  type GameState,
+  type LedgerEntry,
+  type Seat,
+} from "../../../kernel/game/state.ts";
 import {
   type ApplyError,
   type Draft,
@@ -25,6 +35,7 @@ import {
 } from "../../../kernel/game/draft.ts";
 import { openClaims } from "../../../kernel/game/reduce.ts";
 import { dealHand } from "../../../kernel/game/deal.ts";
+import { parseTile } from "../../../kernel/tiles.ts";
 import type { StyleViewExtras } from "../../../kernel/style.ts";
 import { DEFAULT_LIMIT } from "../score.ts";
 import { declareFishing } from "../fishing.ts";
@@ -264,9 +275,126 @@ function applyAnnouncePass(draft: Draft, seat: Seat, events: Event[], emit: Emit
   return null;
 }
 
+// ---------------------------------------------------------------------------
+// The Bouquet choice (rules/RULES.md Part III §4, row C3).
+//
+// The Companion: a player who forms a Bouquet "must" decide when it is formed,
+// either to receive bonus points from each player or to save the Bouquet and
+// take three doubles, and cannot change it later [C p. 63]. The Companion
+// prints no amount; the Illustrated's is one 1000-point counter from each
+// other player, the four tiles then turned face down [I p. 32, R-072] - a
+// recorded reading ([A], rules/archive/ASSUMPTIONS.md, "The Companion over the
+// Illustrated"). The app cannot know whether a player is after a special
+// hand, so the choice is offered whenever a Bouquet is formed.
+// ---------------------------------------------------------------------------
+
+/** One 1000-point counter from each other player (I p. 32, R-072). A flat counter, not a hand score: East neither pays nor receives double. */
+export const BOUQUET_BONUS = 1000;
+
+const BOUQUET_NAMES: Readonly<Record<BouquetKind, string>> = { seasons: "Bouquet of Seasons", flowers: "Bouquet of Flowers" };
+
+/** The Bouquet decision waiting, oldest first; null when none. */
+export function pendingBouquet(state: GameState): BouquetRef | null {
+  return state.bouquetPending?.[0] ?? null;
+}
+
+/** A bonus tile was set out: when it completes a Bouquet, that seat must decide on it. */
+export function onBonusExposed(draft: Draft, seat: Seat, tile: string): void {
+  const kind = parseTile(tile).kind;
+  const bouquet: BouquetKind | null = kind === "season" ? "seasons" : kind === "flower" ? "flowers" : null;
+  if (bouquet === null) return;
+  if (draftPlayer(draft, seat)[bouquet].length !== 4) return;
+  draft.bouquetPending = [...(draft.bouquetPending ?? []), { seat, bouquet }];
+}
+
+/**
+ * After the deal: a Bouquet formed in the opening hand is decided before the
+ * first discard, by the seat that formed it; East's turn returns after.
+ */
+export function holdForBouquet(draft: Draft): void {
+  const first = draft.bouquetPending?.[0];
+  if (first === undefined) return;
+  draft.bouquetResume = draft.turn;
+  draft.turn = first.seat;
+}
+
+/** The hand is over: a decision still waiting (the wall ran out under it) lapses. */
+export function dropBouquetDecisions(draft: Draft): void {
+  delete draft.bouquetPending;
+  delete draft.bouquetResume;
+}
+
+function applyBouquetChoice(
+  draft: Draft,
+  seat: Seat,
+  bouquet: BouquetKind,
+  choice: BouquetDecision,
+  emit: Emit,
+): ApplyError | null {
+  const waiting = draft.bouquetPending?.[0];
+  if (waiting === undefined) return { error: "no Bouquet is waiting for a decision", state: draft as GameState };
+  if (waiting.seat !== seat) return { error: `not your Bouquet to decide: ${seat}`, state: draft as GameState };
+  if (waiting.bouquet !== bouquet) {
+    return { error: `the Bouquet to decide is the ${waiting.bouquet}, not the ${bouquet}`, state: draft as GameState };
+  }
+  if (choice !== "collect" && choice !== "keep") {
+    return { error: `a Bouquet is collected or kept, not "${String(choice)}"`, state: draft as GameState };
+  }
+
+  emit({ type: "BouquetDecided", seat, bouquet, choice });
+  if (choice === "collect") {
+    // The four tiles are turned face down and out of play: they score nothing
+    // more, no own-Season or own-Flower double, no Bouquet doubles.
+    const player = draftPlayer(draft, seat);
+    player.collected = sortKeys([...(player.collected ?? []), ...player[bouquet]]);
+    player[bouquet] = [];
+    const entries: LedgerEntry[] = SEATS.filter((other) => other !== seat).map((other) => ({
+      from: other,
+      to: seat,
+      points: BOUQUET_BONUS,
+      reason: `${BOUQUET_NAMES[bouquet]} collected`,
+      kind: "bouquet",
+    }));
+    draft.ledger.push(...entries);
+    emit({ type: "Payments", entries });
+  }
+
+  const rest = draft.bouquetPending!.slice(1);
+  if (rest.length > 0) {
+    draft.bouquetPending = rest;
+    draft.turn = rest[0]!.seat;
+  } else {
+    delete draft.bouquetPending;
+    if (draft.bouquetResume !== undefined) {
+      draft.turn = draft.bouquetResume;
+      delete draft.bouquetResume;
+    }
+  }
+  return null;
+}
+
+/** While a Bouquet waits, its seat may only decide it; everyone else waits. */
+export function heldActions(state: GameState, seat: Seat): Action[] | null {
+  const waiting = pendingBouquet(state);
+  if (waiting === null) return null;
+  if (waiting.seat !== seat) return [];
+  return (["collect", "keep"] as const).map((choice) => ({
+    type: "BouquetChoice",
+    seat,
+    bouquet: waiting.bouquet,
+    choice,
+  }));
+}
+
 /** Apply a Western-only action; undefined for an action the kernel handles. */
 export function applyExtra(draft: Draft, action: Action, events: Event[], emit: Emit): ApplyError | null | undefined {
+  if (draft.bouquetPending !== undefined && draft.bouquetPending.length > 0 && action.type !== "BouquetChoice") {
+    const waiting = draft.bouquetPending[0]!;
+    return { error: `the ${waiting.bouquet} Bouquet of ${waiting.seat} is decided first`, state: draft as GameState };
+  }
   switch (action.type) {
+    case "BouquetChoice":
+      return applyBouquetChoice(draft, action.seat, action.bouquet, action.choice, emit);
     case "DeclareFishing":
       return applyDeclareFishing(draft, action.seat, action.wait, events, emit);
     case "GoulashExchange":
@@ -347,5 +475,6 @@ export function viewExtras(state: GameState, seat: Seat): StyleViewExtras {
         : null,
     excludedHands: [...exclusionsOf(state, seat)],
     barredWin: barredWinOf(state, seat),
+    bouquetDecision: pendingBouquet(state),
   };
 }

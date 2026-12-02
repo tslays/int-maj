@@ -95,7 +95,7 @@ export const singaporeStyle: Style = {
   afterDiscard,
   extraActions,
   applyExtra,
-  viewExtras: () => ({ fishingDrawOnly: [], goulash: null, excludedHands: [], barredWin: null }),
+  viewExtras: () => ({ fishingDrawOnly: [], goulash: null, excludedHands: [], barredWin: null, bouquetDecision: null }),
 
   bot: chooseSingaporeAction,
   hints: singaporeHints,

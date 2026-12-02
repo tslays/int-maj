@@ -20,6 +20,7 @@
  *   KongReplacementDrawn  the loose (or Chinese dead-wall) tile
  *   FishingDeclared       the fish is shown; the wait is the fisher's alone
  *   FishingWithdrawn      the fish comes down: a throw left the hand waiting on nothing
+ *   BouquetDecided        a Bouquet's player collects the bonus or keeps the doubles
  *   WinDeclared           mah jong, self-drawn or on the discard
  *   HandScored            the winning pattern and its points
  *   Payments              ledger entries; each names both sides and a reason
@@ -29,8 +30,8 @@
 
 import type { MeldKind } from "../hand.ts";
 import type { ScoreItem, Tier } from "./result-types.ts";
-import type { ClaimKind } from "./actions.ts";
-import type { LedgerEntry, Seat } from "./state.ts";
+import type { BouquetDecision, ClaimKind } from "./actions.ts";
+import type { BouquetKind, LedgerEntry, Seat } from "./state.ts";
 
 export interface EventBase {
   readonly seq: number;
@@ -104,6 +105,13 @@ export interface FishingDeclaredEvent extends EventBase {
 export interface FishingWithdrawnEvent extends EventBase {
   readonly type: "FishingWithdrawn";
   readonly seat: Seat;
+}
+
+export interface BouquetDecidedEvent extends EventBase {
+  readonly type: "BouquetDecided";
+  readonly seat: Seat;
+  readonly bouquet: BouquetKind;
+  readonly choice: BouquetDecision;
 }
 
 export interface WinDeclaredEvent extends EventBase {
@@ -181,6 +189,7 @@ export type Event =
   | KongReplacementDrawnEvent
   | FishingDeclaredEvent
   | FishingWithdrawnEvent
+  | BouquetDecidedEvent
   | WinDeclaredEvent
   | HandScoredEvent
   | PaymentsEvent

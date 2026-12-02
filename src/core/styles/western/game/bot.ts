@@ -20,7 +20,10 @@
  *      concealed-only hand and the concealed bonuses, so a bot with a good
  *      concealed hand lets the discard go, as a careful player would.
  *   3. Declare a kong when the extra tile is worth more than discarding.
- *   4. Discard the tile whose loss costs least, with a defensive penalty for
+ *   4. A Bouquet just formed: collect the bonus when the leading plan is a
+ *      special hand, whose fixed score no double raises; keep the doubles for
+ *      an ordinary or one-suit hand, which they multiply (C3).
+ *   5. Discard the tile whose loss costs least, with a defensive penalty for
  *      tiles an opponent's exposed sets show it needs (a careless discard
  *      pays the other losers' debts too), more so when it shows the fish.
  *
@@ -48,6 +51,7 @@ import {
   expectedValue,
   indexOf,
   KEYS,
+  leadingGoal,
   KINDS,
   oddsFor,
   planGoals,
@@ -343,6 +347,26 @@ function chooseClaim(view: GameView, situation: Situation, level: BotLevel): Act
   return best;
 }
 
+/**
+ * A Bouquet just formed (Companion p. 63): the bonus is paid at once, the
+ * doubles only count in a calculated hand. So collect when the seat's leading
+ * plan is a special hand (printed score, doubles worthless there), and keep
+ * when it is an ordinary or one-suit hand (Ordinary, Purity, All Honour: the
+ * hands the doubles multiply). With no plan at all there is nothing for the
+ * doubles to multiply, so collect.
+ */
+export function chooseBouquet(view: GameView, situation: Situation): Action | null {
+  const choices = view.legalActions.filter(
+    (action): action is Extract<Action, { type: "BouquetChoice" }> => action.type === "BouquetChoice",
+  );
+  if (choices.length === 0) return null;
+  const lead = leadingGoal(planGoals(situation), situation.hand, oddsFor(situation));
+  const tier = lead === null ? undefined : PATTERN_BY_ID.get(lead.pattern)?.tier;
+  const doublesCount = tier === "calculate";
+  const want = doublesCount ? "keep" : "collect";
+  return choices.find((action) => action.choice === want) ?? choices[0]!;
+}
+
 /** Goulash: give away the three tiles the hand misses least. */
 function chooseExchange(view: GameView, situation: Situation): Action | null {
   const exchanges = view.legalActions.filter(
@@ -384,6 +408,11 @@ export function chooseAction(view: GameView, seat: Seat, level: BotLevel = DEFAU
   }
   const legal = view.legalActions;
   if (legal.length === 0) return null;
+
+  // A Bouquet just formed is decided before anything else.
+  if (legal.some((action) => action.type === "BouquetChoice")) {
+    return chooseBouquet(view, situationFor(view, seat, level));
+  }
 
   const win = legal.find((action) => action.type === "Win");
   if (win !== undefined) return win;

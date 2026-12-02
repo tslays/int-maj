@@ -14,6 +14,7 @@ import type {
   MeldState,
   Phase,
   Seat,
+  BouquetRef,
   LedgerEntry,
   HandResult,
   GameState,
@@ -32,6 +33,8 @@ export interface PlayerView {
   /** Animal bonus tiles set out (Singapore); absent when none. */
   readonly animals?: readonly string[];
   readonly discards: readonly string[];
+  /** A collected Bouquet's four tiles, turned face down and out of play (Western); absent when none. */
+  readonly collected?: readonly string[];
 }
 
 export interface OpponentView {
@@ -43,6 +46,8 @@ export interface OpponentView {
   /** Animal bonus tiles set out (Singapore); absent when none. */
   readonly animals?: readonly string[];
   readonly discards: readonly string[];
+  /** A collected Bouquet's four tiles, turned face down and out of play (Western); absent when none. */
+  readonly collected?: readonly string[];
 }
 
 /**
@@ -134,6 +139,13 @@ export interface GameView {
    */
   readonly barredWin?: BarredWinView;
   /**
+   * A Bouquet a seat has just formed and must decide on before play goes on
+   * (Western, Companion p. 63). Public: the Bouquet's
+   * tiles are on the table face up. Only that seat's `legalActions` hold the
+   * choice. Absent when none waits, so a view without one is the same as before.
+   */
+  readonly bouquetDecision?: BouquetRef;
+  /**
    * The style's house rules for this table (public, the same for every seat),
    * e.g. Singapore's minimum tai and limit; absent when the table plays them
    * all at their defaults.
@@ -164,6 +176,7 @@ export function viewFor(state: GameState, seat: Seat): GameView {
       seasons: [...player.seasons],
       ...(player.animals === undefined ? {} : { animals: [...player.animals] }),
       discards: [...player.discards],
+      ...(player.collected === undefined || player.collected.length === 0 ? {} : { collected: [...player.collected] }),
     });
   }
 
@@ -185,6 +198,7 @@ export function viewFor(state: GameState, seat: Seat): GameView {
       seasons: [...own.seasons],
       ...(own.animals === undefined ? {} : { animals: [...own.animals] }),
       discards: [...own.discards],
+      ...(own.collected === undefined || own.collected.length === 0 ? {} : { collected: [...own.collected] }),
     },
     opponents,
     wallRemaining: wallRemaining(state),
@@ -221,6 +235,7 @@ export function viewFor(state: GameState, seat: Seat): GameView {
         : { stage: state.goulashLast.stage, tiles: [...(state.goulashLast.received[seat] ?? [])] },
     excludedHands: [...extras.excludedHands],
     ...(extras.barredWin === null ? {} : { barredWin: { ...extras.barredWin } }),
+    ...(extras.bouquetDecision === null ? {} : { bouquetDecision: { ...extras.bouquetDecision } }),
     ...(state.styleOptions === undefined ? {} : { styleOptions: { ...state.styleOptions } }),
   };
 }

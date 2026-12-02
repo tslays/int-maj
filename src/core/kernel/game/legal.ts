@@ -10,7 +10,8 @@
  *   discard  the turn seat discards, or declares a kong/win
  *   claim    each eligible seat answers once; precedence resolves after all
  * A style adds its own actions after the shared ones (`extraActions`): the
- * Western announce and exchange phases are entirely the style's.
+ * Western announce and exchange phases are entirely the style's. A style may
+ * also hold the table on one decision (`heldActions`): the Western Bouquet choice.
  */
 
 import { tilesLeft, type GameState, type Seat } from "./state.ts";
@@ -31,7 +32,11 @@ export function kongTileAvailable(state: GameState, seat: Seat, tile: string): b
 
 export function legalActions(state: GameState, seat: Seat): Action[] {
   if (state.phase === "finished") return [];
-  return [...sharedActions(state, seat), ...styleFor(state).extraActions(state, seat)];
+  const style = styleFor(state);
+  // A decision the style puts before everything else leaves nothing else to do.
+  const held = style.heldActions?.(state, seat);
+  if (held !== undefined && held !== null) return held;
+  return [...sharedActions(state, seat), ...style.extraActions(state, seat)];
 }
 
 function sharedActions(state: GameState, seat: Seat): Action[] {

@@ -131,6 +131,13 @@ export function tipForChoices(legal: readonly Action[], { callsOff }: { callsOff
   if (has((a) => a.type === "Win" || (a.type === "Claim" && a.kind === "mahjong"))) {
     candidates.push(["win", "Your hand is complete. Tap Mah Jong to win it!", "You can win"]);
   }
+  if (has((a) => a.type === "BouquetChoice")) {
+    candidates.push([
+      "bouquet",
+      "You have all four Seasons (or Flowers): a Bouquet. Decide now, it can't be changed. Collect takes 1,000 from each other player at once, and the four tiles then score nothing more. Keep holds them for three doubles if you win.",
+      "A Bouquet",
+    ]);
+  }
   if (has((a) => a.type === "DeclareFishing")) {
     candidates.push([
       "fishing",

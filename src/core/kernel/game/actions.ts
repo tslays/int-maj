@@ -23,9 +23,12 @@
  * names the three tiles one seat gives in the current pairing, `RequestReshuffle`
  * exercises R82, and `FalseMahJong` is the table declaration that R80(3)
  * penalises. Normal play never offers the last two; they are table events.
+ * `BouquetChoice` answers the one decision the Western style puts in front of
+ * everything else: a player who has just formed a Bouquet collects the bonus
+ * or keeps the doubles.
  */
 
-import type { Seat } from "./state.ts";
+import type { BouquetKind, Seat } from "./state.ts";
 
 export type ClaimKind = "pung" | "kong" | "chow" | "mahjong";
 
@@ -57,7 +60,17 @@ export type Action =
       readonly tiles: readonly string[];
     }
   | { readonly type: "RequestReshuffle"; readonly seat: Seat }
-  | { readonly type: "FalseMahJong"; readonly seat: Seat };
+  | { readonly type: "FalseMahJong"; readonly seat: Seat }
+  | {
+      /** Western: the decision on a Bouquet just formed, made at once and final (Companion p. 63). */
+      readonly type: "BouquetChoice";
+      readonly seat: Seat;
+      readonly bouquet: BouquetKind;
+      /** collect: the bonus from each player, the four tiles out of play; keep: the three doubles. */
+      readonly choice: BouquetDecision;
+    };
+
+export type BouquetDecision = "collect" | "keep";
 
 export type ActionType = Action["type"];
 

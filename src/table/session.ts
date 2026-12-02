@@ -399,6 +399,8 @@ export interface TableSeat {
   readonly seasons: readonly string[];
   /** Animal tiles set out (Singapore only; absent in a Western game). */
   readonly animals?: readonly string[];
+  /** A collected Bouquet's four tiles, lying face down and out of play (Western); absent when none. */
+  readonly collected?: readonly string[];
 }
 
 export interface StatePayload {
@@ -627,6 +629,7 @@ function tableFor(state: GameState, view: GameView): TableSeat[] {
         discards: view.player.discards,
         flowers: view.player.flowers,
         seasons: view.player.seasons,
+        ...(view.player.collected === undefined ? {} : { collected: view.player.collected }),
         ...animalsOf(state, view.player.animals),
       };
     }
@@ -642,6 +645,7 @@ function tableFor(state: GameState, view: GameView): TableSeat[] {
       discards: opponent.discards,
       flowers: opponent.flowers,
       seasons: opponent.seasons,
+      ...(opponent.collected === undefined ? {} : { collected: opponent.collected }),
       ...animalsOf(state, opponent.animals),
     };
   });
