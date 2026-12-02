@@ -18,7 +18,7 @@
 // Registers the styles: this module runs the turn engine directly.
 import "../core/styles/index.ts";
 import { decisionOf, type Action } from "../core/kernel/game/actions.ts";
-import { fishingDiscards } from "../core/styles/western/game/hands.ts";
+import { fishingDiscards, GOULASH_NO_HALF_LIMIT } from "../core/styles/western/game/hands.ts";
 import type { Event } from "../core/kernel/game/events.ts";
 import { isApplyError } from "../core/kernel/game/draft.ts";
 import { newGame } from "../core/kernel/game/deal.ts";
@@ -42,6 +42,8 @@ export interface Scenario {
   readonly seed: string;
   /** The hand is dealt as a Goulash, as after a drawn hand (I p. 21). */
   readonly goulash?: boolean;
+  /** House-rule tokens the hand is dealt with (`excludedHandsFor`), e.g. the Goulash half-limit bar. */
+  readonly excludedHands?: readonly string[];
   /** The style the board is played in; Western when absent. */
   readonly style?: StyleId;
   /** True at the board the page freezes. */
@@ -245,6 +247,8 @@ const TABLE = {
     title: "The first Goulash exchange",
     seed: "goulash-0",
     goulash: true,
+    // Dealt as a new game is, with the half-limit bar on by default (C p. 55): the board shows its mark (#393).
+    excludedHands: [GOULASH_NO_HALF_LIMIT],
     at: (view) =>
       view.phase === "exchange" &&
       view.goulash?.stage === 0 &&
@@ -271,6 +275,7 @@ export function buildScenario(name: ScenarioName): Omit<WebSession, "id"> {
   const started = newGame(scenario.seed, {
     dealer: "E",
     goulash: scenario.goulash === true,
+    ...(scenario.excludedHands === undefined ? {} : { excludedHands: scenario.excludedHands }),
     ...(scenario.style === undefined ? {} : { style: scenario.style }),
   });
   let state = started.state;

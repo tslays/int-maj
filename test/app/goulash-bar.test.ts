@@ -9,7 +9,7 @@ import { describe, it } from "node:test";
 import type { Tier } from "../../src/table/app-types.ts";
 
 // prettier-ignore
-const { barredInGoulash, exposedBarred, exposedBarredNote, halfLimitBarred, readingBarred } = await import("../../app/src/goulash-bar.ts");
+const { barredInGoulash, exposedBarred, halfLimitBarred, readingBarred } = await import("../../app/src/goulash-bar.ts");
 
 const BAR = ["tier:half"];
 const reading = (concealedTier: Tier, exposedTier: Tier | null) => ({ concealedTier, exposedTier });
@@ -70,8 +70,4 @@ describe("a hand the bar makes concealed only (#295)", () => {
     assert.equal(exposedBarred(reading("half", "half"), BAR), false);
   });
 
-  it("tells the player that a call ends it", () => {
-    assert.match(exposedBarredNote(), /Concealed only in this Goulash/);
-    assert.match(exposedBarredNote(), /Companion p\. 55/);
-  });
 });

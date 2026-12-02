@@ -20,6 +20,7 @@ import { openGuide } from "./guide.ts";
 import { showInstallOffer } from "./install.ts";
 import { openLegal } from "./legal.ts";
 import { $, scores, state } from "./shared.ts";
+import { openIndex } from "./handbook.ts";
 import { gameStyle } from "./game-style.ts";
 import { continueNote } from "./start-note.ts";
 import { installStyleCards, newGameAsk, playLabel, showPickedStyle, stopBrowsing } from "./start-styles.ts";
@@ -137,7 +138,8 @@ export function installStart(next: StartHooks): void {
     focusStep(resumable);
   });
   $("#start-guide").addEventListener("click", openGuide);
-  $("#start-hands").addEventListener("click", () => $("#index-open").click());
+  // The plain catalogue of every hand, never the state of a game waiting behind the start screen (#393).
+  $("#start-hands").addEventListener("click", () => void openIndex({ fromGame: false }));
   $("#start-settings").addEventListener("click", () => $("#options").click());
   $("#start-notice").addEventListener("click", openLegal);
 }

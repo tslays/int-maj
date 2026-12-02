@@ -392,7 +392,7 @@ export function installPractice({ back }: { back: () => void }): void {
   $("#practice-back").addEventListener("click", leave);
   $("#practice-next").addEventListener("click", () => void next());
   $("#practice-see").addEventListener("click", () => {
-    if (question !== null && !isSingapore(question)) void openHandDetail(question.hand.id);
+    if (question !== null && !isSingapore(question)) void openHandDetail(question.hand.id, null, []);
   });
   $("#practice-kind").addEventListener("click", (event) => {
     const button = (event.target as Element).closest<HTMLElement>("[data-kind]");

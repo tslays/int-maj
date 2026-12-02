@@ -10,8 +10,9 @@ import { bandOdds, bandRank, chanceBand, chanceWords, needGroups } from "./chanc
 import { chanceBadge, chanceMark, chanceRing } from "./chance-ring.ts";
 import { factChip, tileWords, withLeft } from "./hint-tiles.ts";
 import { familiar } from "./familiar.ts";
-import { exposedBarred, exposedBarredNote, readingBarred } from "./goulash-bar.ts";
-import { barredNote, nearerNote, versionNote } from "./nearer.ts";
+import { exposedBarred, readingBarred } from "./goulash-bar.ts";
+import { nearerNote, versionNote } from "./nearer.ts";
+import { barredIcon, barredPill, openBarredNote, type BarredContext } from "./barred-mark.ts";
 import { hintStyle } from "./hint-style.ts";
 import { refreshSingaporeHints } from "./hints-singapore.ts";
 import { bookPages, visibleSamples } from "./pages.ts";
@@ -459,9 +460,15 @@ function anotherNote(progress: ClosestHand): HTMLParagraphElement | null {
 /**
  * The sheet for one hand. `progress` is the hand's closest-hands entry (how
  * many tiles away, which ones), or null when the hand is out of reach or no
- * hand is being played.
+ * hand is being played. `excluded` is what the table leaves out of the hand
+ * in play (the Goulash bar); outside a game (the start screen's catalogue,
+ * Practice) it is empty, so the sheet shows the book's hand plainly (#393).
  */
-export async function openHandDetail(pattern: string, progress: ClosestHand | null = null): Promise<void> {
+export async function openHandDetail(
+  pattern: string,
+  progress: ClosestHand | null = null,
+  excluded: readonly string[] = state.payload?.view?.excludedHands ?? [],
+): Promise<void> {
   let detail: HandDetail;
   try {
     detail = await request<HandDetail>(`/api/hand?pattern=${encodeURIComponent(pattern)}`);
@@ -508,8 +515,8 @@ export async function openHandDetail(pattern: string, progress: ClosestHand | nu
     });
   };
 
-  // In a Goulash with the half-limit bar a scoring the bar leaves out is not offered (C p. 55): Big Robert pays only its limit.
-  const excluded = state.payload?.view?.excludedHands ?? [];
+  // In a Goulash with the half-limit bar a scoring the bar leaves out is not played (C p. 55): Big Robert pays only its
+  // limit. Nothing is hidden for it: the barred scoring keeps its pill, struck through in red, and the pill says why (#393).
   const inPlay = detail.readings.filter((reading) => !readingBarred(reading, excluded));
   const readings = inPlay.length > 0 ? inPlay : detail.readings;
   const barred = detail.readings.filter((reading) => !readings.includes(reading));
@@ -624,10 +631,19 @@ export async function openHandDetail(pattern: string, progress: ClosestHand | nu
       facts.append(far);
     }
   }
+  const barredContext = (reading: { concealedTier: Tier; concealedPoints: number | null; scoringWhen: string | null }): BarredContext => ({
+    hand: detail.name,
+    worth: worth(reading.concealedTier, reading.concealedPoints),
+    scoringWhen: reading.scoringWhen,
+  });
+  const allBarred = inPlay.length === 0 && detail.readings.length > 0;
+  // The red pill: the tier as its small label, the value struck through ("Half limit ~~500~~").
+  const struckPill = (tier: Tier, points: number | null, context: BarredContext, label: string = TIER_LABEL[tier]) =>
+    barredPill(points === null ? TIER_LABEL[tier] : points.toLocaleString("en"), context, label);
   const concealedWorth = worth(one.concealedTier, one.concealedPoints);
   const exposedWorth = concealedOnly || one.exposedTier === null ? null : worth(one.exposedTier, one.exposedPoints);
   // A hand with more than one scoring gets a "Pays" chip over the range; it opens each scoring and when it applies.
-  const scorings = readings.length > 1;
+  const scorings = readings.length > 1 && !allBarred;
   let paysNote: HTMLElement | null = null;
   if (scorings) {
     const values = readings.map((reading) => reading.concealedPoints);
@@ -653,14 +669,25 @@ export async function openHandDetail(pattern: string, progress: ClosestHand | nu
     paysNote.append(readingList(readings));
     wireNote(pays, paysNote);
     facts.append(pays);
+  } else if (allBarred) {
+    // Every scoring is half limit: each keeps its value, struck through.
+    facts.append(...readings.map((reading) => struckPill(reading.concealedTier, reading.concealedPoints, barredContext(reading))));
   } else {
-    if (exposedWorth === null || exposedWorth === concealedWorth) {
+    if (exposedOut && one.exposedTier !== null) {
+      // Exposed it pays half limit, which the bar leaves out: the exposed value stays, struck through (#295).
+      facts.append(
+        factChip("Concealed", concealedWorth),
+        struckPill(one.exposedTier, one.exposedPoints, { hand: detail.name, exposed: true }, "Exposed"),
+      );
+    } else if (exposedWorth === null || exposedWorth === concealedWorth) {
       // One value when the hand pays the same either way, or cannot be exposed.
       facts.append(factChip("Pays", concealedWorth));
     } else {
       facts.append(factChip("Concealed", concealedWorth), factChip("Exposed", exposedWorth));
     }
   }
+  // A scoring the bar leaves out keeps its place beside the ones in play, struck through.
+  if (!allBarred) for (const reading of barred) facts.append(struckPill(reading.concealedTier, reading.concealedPoints, barredContext(reading)));
 
   const lede = document.createElement("p");
   lede.className = "detail-lede";
@@ -674,27 +701,25 @@ export async function openHandDetail(pattern: string, progress: ClosestHand | nu
   // Companion-only table sees the Companion's pictures and pages alone.
   const samples = visibleSamples(detail.samples, companionRules());
   card.append(sampleSection(samples, detail.pages, detail.example), lede);
-  if (inPlay.length === 0 && detail.readings.length > 0) {
-    // Every scoring of this hand is half limit: the bar leaves the whole hand out.
-    const bar = document.createElement("p");
-    bar.className = "detail-muted detail-barred";
-    bar.textContent = barredNote();
-    card.append(bar);
-  }
-  if (exposedOut) {
-    // Said in the open, not only behind the play chip: the panel showed this hand exposed before (#295).
-    const bar = document.createElement("p");
-    bar.className = "detail-muted detail-barred";
-    bar.textContent = exposedBarredNote();
-    card.append(bar);
-  }
-  if (barred.length > 0) {
-    const bar = document.createElement("p");
-    bar.className = "detail-muted detail-barred";
-    bar.textContent =
-      `Not in this Goulash: ${barred.map((reading) => `${worth(reading.concealedTier, reading.concealedPoints)} ${reading.scoringWhen ?? ""}`.trim()).join("; ")}. ` +
-      "Half-limit hands are barred in a Goulash at this table (Companion p. 55).";
-    card.append(bar);
+  // One short line under the description, the mark first; the full reason waits behind "Why?".
+  const barLine = (text: string, context: BarredContext) => {
+    const line = document.createElement("p");
+    line.className = "detail-muted detail-barred";
+    const why = document.createElement("button");
+    why.type = "button";
+    why.textContent = "Why?";
+    why.addEventListener("click", () => openBarredNote(context));
+    line.innerHTML = barredIcon();
+    line.append(text, why);
+    card.append(line);
+  };
+  if (allBarred) {
+    barLine("Barred in this Goulash: half-limit hands can't win or fish.", barredContext(detail.readings[0]!));
+  } else if (exposedOut) {
+    barLine("Concealed only in this Goulash: exposed it pays half limit, which is barred.", { hand: detail.name, exposed: true });
+  } else if (barred.length > 0) {
+    const words = barred.map((reading) => [worth(reading.concealedTier, reading.concealedPoints), reading.scoringWhen].filter((part) => part !== null).join(", "));
+    barLine(`Barred in this Goulash: ${words.join("; ")}.`, barredContext(barred[0]!));
   }
 
   // Then, clearly apart, your own hand: the tiles still needed to complete it.
@@ -744,6 +769,19 @@ export async function openHandDetail(pattern: string, progress: ClosestHand | nu
         const line = document.createElement("p");
         line.className = "detail-muted need-note need-version";
         line.textContent = words;
+        yours.append(line);
+      }
+      const nearer = progress.nearer ?? null;
+      if (nearer !== null && nearer.barred === "half") {
+        // The nearer version is the one the bar leaves out: its mark, and why (#393).
+        const line = document.createElement("p");
+        line.className = "detail-muted detail-barred";
+        const why = document.createElement("button");
+        why.type = "button";
+        why.textContent = "Why is it barred?";
+        why.addEventListener("click", () => openBarredNote({ hand: detail.name, worth: TIER_LABEL.half, scoringWhen: nearer.scoringWhen }));
+        line.innerHTML = barredIcon();
+        line.append(why);
         yours.append(line);
       }
     }

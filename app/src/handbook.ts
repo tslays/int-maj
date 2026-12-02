@@ -11,16 +11,35 @@
 
 import { chanceBadge, chanceWords, isPinned, onPinsChange, openHandDetail, pinIcon, playWord, TIER_LABEL } from "./hints.ts";
 import { bookPages } from "./pages.ts";
-import { barredInGoulash, exposedBarred } from "./goulash-bar.ts";
+import { barredInGoulash, exposedBarred, readingBarred } from "./goulash-bar.ts";
+import { barredIcon } from "./barred-mark.ts";
+import { gameStyle } from "./game-style.ts";
 import type { ClosestHand, ClosestPayload, HandDetail, HandGroup, HandIndexPayload, Tier } from "engine";
 import { $, companionRules, faceChip, handSetInForce, request, state } from "./shared.ts";
 import { focusSingaporeHand, searchSingapore, showSingaporeIndex, warmSingaporeIndex } from "./handbook-singapore.ts";
 import { onSingaporeEntry } from "./hints-singapore.ts";
 
+/**
+ * Where the index was opened: in the game it reads the hand in play (its hand
+ * set, the Goulash bar, your chances); from the start screen it is the plain
+ * catalogue of every hand, whatever game waits behind it (#393).
+ */
+let fromGame = true;
+
+/** What the table leaves out of the hand in play; nothing outside the game. */
+function excludedNow(): readonly string[] {
+  return fromGame ? (state.payload?.view?.excludedHands ?? []) : [];
+}
+
+/** The hand set the index lists: the game's, or every hand outside it. */
+function setNow(): string {
+  return fromGame ? handSetInForce() : "all";
+}
+
 /** A hand of the index, with the words a search looks through. */
 type IndexHand = HandDetail & { search: string };
 
-let catalogue: { set: string; groups: readonly HandGroup[]; hands: IndexHand[] } | null = null; // the hands in play, fetched again when the hand set changes
+let catalogue: { set: string; fromGame: boolean; bar: string; groups: readonly HandGroup[]; hands: IndexHand[] } | null = null; // the hands in play, fetched again when the hand set changes
 let progress = new Map<string, ClosestHand>(); // pattern -> closest-hands entry, for the hand in play
 const cards = new Map<string, HTMLButtonElement>(); // pattern -> its card, built once per catalogue and reused by every list
 const FILTER_START = { text: "", group: "all", tier: "all", play: "all", book: "all", sort: "book" };
@@ -61,7 +80,7 @@ function haystack(hand: HandDetail, groupsIn: readonly HandGroup[]): string {
  */
 function playsConcealed(hand: HandDetail): boolean {
   if (hand.concealedOnly) return true;
-  const excluded = state.payload?.view?.excludedHands ?? [];
+  const excluded = excludedNow();
   const readings: readonly { concealedTier: Tier; exposedTier: Tier | null }[] =
     Array.isArray(hand.readings) && hand.readings.length > 0 ? hand.readings : [hand];
   return readings.every((reading) => exposedBarred(reading, excluded));
@@ -93,15 +112,29 @@ function ordered(hands: readonly IndexHand[]): IndexHand[] {
 /**
  * The value in a card's corner: the points of its one scoring, or both of a
  * hand with two, lowest first ("500/1,000"). The sheet says when each applies.
+ * A scoring the Goulash bar leaves out stays, struck through (#393).
  */
-function cornerValue(hand: HandDetail): string {
-  if (hand.readings.length < 2) return hand.concealedPoints === null ? "Calculated" : hand.concealedPoints.toLocaleString("en");
-  const points = hand.readings.map((reading) => reading.concealedPoints);
-  if (points.includes(null)) return "Calculated";
-  return (points as number[])
-    .sort((a, b) => a - b)
-    .map((value) => value.toLocaleString("en"))
-    .join("/");
+function cornerValue(hand: HandDetail, excluded: readonly string[]): (string | HTMLElement)[] {
+  const struck = (text: string): HTMLElement => {
+    const mark = document.createElement("s");
+    mark.textContent = text;
+    return mark;
+  };
+  if (hand.readings.length < 2) {
+    if (hand.concealedPoints === null) return ["Calculated"];
+    const text = hand.concealedPoints.toLocaleString("en");
+    return [barredInGoulash(hand, excluded) ? struck(text) : text];
+  }
+  if (hand.readings.some((reading) => reading.concealedPoints === null)) return ["Calculated"];
+  const parts: (string | HTMLElement)[] = [];
+  [...hand.readings]
+    .sort((a, b) => a.concealedPoints! - b.concealedPoints!)
+    .forEach((reading, index) => {
+      if (index > 0) parts.push("/");
+      const text = reading.concealedPoints!.toLocaleString("en");
+      parts.push(readingBarred(reading, excluded) ? struck(text) : text);
+    });
+  return parts;
 }
 
 function card(hand: HandDetail): HTMLButtonElement {
@@ -118,7 +151,7 @@ function card(hand: HandDetail): HTMLButtonElement {
   name.textContent = hand.name;
   const value = document.createElement("span");
   value.className = "index-value";
-  value.textContent = cornerValue(hand);
+  value.append(...cornerValue(hand, excludedNow()));
   head.append(name, value);
 
   const tiles = document.createElement("span");
@@ -139,7 +172,7 @@ function card(hand: HandDetail): HTMLButtonElement {
   // Every card has the same rows; a hand with two scorings shows both in its corner, and its sheet lists each.
   item.append(head, tiles, text, foot);
   // The closest-hands entry is read when the card is tapped, so it is never stale.
-  item.addEventListener("click", () => void openHandDetail(hand.pattern, progress.get(hand.pattern) ?? null));
+  item.addEventListener("click", () => void openHandDetail(hand.pattern, progress.get(hand.pattern) ?? null, excludedNow()));
   cards.set(hand.pattern, item);
   applyPins();
   return item;
@@ -203,16 +236,13 @@ function syncReset(): void {
 
 function renderList(): void {
   if (catalogue === null) return;
-  // In a Goulash with the half-limit rule on, the hands the bar leaves out are not listed (as in the hints).
-  const excluded = state.payload?.view?.excludedHands ?? [];
-  const matching = ordered(catalogue.hands.filter(matches));
-  const hands = matching.filter((hand) => !barredInGoulash(hand, excluded));
-  // The barred hands stay in the list, last and marked, so a player looking for one learns why it is no wait.
-  const barred = matching.filter((hand) => barredInGoulash(hand, excluded));
+  // Every hand keeps its place and strength in a Goulash with the half-limit rule on: the bar never hides one.
+  // A hand it leaves out wholly carries the mark at its foot; tap the card and its sheet says why (#393).
+  const excluded = excludedNow();
+  const hands = ordered(catalogue.hands.filter(matches));
   const list = $("#index-list");
-  const listed = catalogue.hands.filter((hand) => !barredInGoulash(hand, excluded)).length;
-  $("#index-count").textContent = `${hands.length} of ${listed}`;
-  if (hands.length === 0 && barred.length === 0) {
+  $("#index-count").textContent = `${hands.length} of ${catalogue.hands.length}`;
+  if (hands.length === 0) {
     const empty = document.createElement("p");
     empty.className = "index-empty";
     empty.textContent = "No hand matches. Try fewer words or another filter.";
@@ -223,22 +253,24 @@ function renderList(): void {
     showAll.addEventListener("click", resetFilters);
     list.replaceChildren(empty, showAll);
   } else {
-    const cardOf = (hand: IndexHand, isBarred: boolean) => {
-      const item = card(hand);
-      item.classList.toggle("is-barred", isBarred);
-      const foot = item.querySelector(".index-foot");
-      let tag = item.querySelector<HTMLElement>(".index-barred");
-      if (isBarred && tag === null) {
-        tag = document.createElement("span");
-        tag.className = "index-barred";
-        tag.textContent = "Barred in this Goulash";
-        foot?.append(tag);
-      } else if (!isBarred) {
-        tag?.remove();
-      }
-      return item;
-    };
-    list.replaceChildren(...hands.map((hand) => cardOf(hand, false)), ...barred.map((hand) => cardOf(hand, true)));
+    list.replaceChildren(
+      ...hands.map((hand) => {
+        const item = card(hand);
+        const isBarred = barredInGoulash(hand, excluded);
+        const foot = item.querySelector(".index-foot");
+        let tag = item.querySelector<HTMLElement>(".index-barred");
+        if (isBarred && tag === null) {
+          tag = document.createElement("span");
+          tag.className = "index-barred";
+          tag.setAttribute("aria-label", "Barred in this Goulash");
+          tag.innerHTML = barredIcon();
+          foot?.append(tag);
+        } else if (!isBarred) {
+          tag?.remove();
+        }
+        return item;
+      }),
+    );
   }
   list.scrollTop = 0;
   syncReset();
@@ -285,8 +317,7 @@ function choices(
 
 function renderFilters(): void {
   if (catalogue === null) return;
-  const excluded = state.payload?.view?.excludedHands ?? [];
-  const listed = catalogue.hands.filter((hand) => !barredInGoulash(hand, excluded));
+  const listed = catalogue.hands;
   const count = (test: (hand: IndexHand) => boolean) => listed.filter(test).length;
   const sections: HTMLElement[] = [];
   if (progress.size > 0) {
@@ -332,7 +363,7 @@ function renderFilters(): void {
 /** How far your tiles are from each hand in reach; empty when no hand is being played. */
 async function readProgress(): Promise<Map<string, ClosestHand>> {
   const payload = state.payload;
-  if (payload === null || payload.outcome !== null || payload.view.phase === "finished") return new Map();
+  if (!fromGame || payload === null || payload.outcome !== null || payload.view.phase === "finished") return new Map();
   try {
     const answer = await request<ClosestPayload>(`/api/closest?game=${encodeURIComponent(payload.game)}&limit=100`);
     return new Map(answer.hands.map((hand) => [hand.pattern, hand]));
@@ -343,10 +374,10 @@ async function readProgress(): Promise<Map<string, ClosestHand>> {
 
 /** Fetch the hands in play and build their cards, when the hand set has changed since they were. */
 async function loadCatalogue(): Promise<void> {
-  const set = handSetInForce();
-  if (catalogue !== null && catalogue.set === set) return;
+  const set = setNow();
+  if (catalogue !== null && catalogue.set === set && catalogue.fromGame === fromGame && catalogue.bar === barKey()) return;
   const answer = await request<HandIndexPayload>(`/api/hands?set=${set}`);
-  catalogue = { set, groups: answer.groups, hands: answer.hands.map((hand) => ({ ...hand, search: haystack(hand, answer.groups) })) };
+  catalogue = { set, fromGame, bar: barKey(), groups: answer.groups, hands: answer.hands.map((hand) => ({ ...hand, search: haystack(hand, answer.groups) })) };
   cards.clear();
   filter.group = "all";
   filter.book = "all";
@@ -380,9 +411,20 @@ async function refreshProgress(): Promise<void> {
   if (filter.sort === "near") renderList();
 }
 
-export async function openIndex(): Promise<void> {
+/** The cards' corners read the bar: they are built again when it changes (a Goulash comes or goes). */
+function barKey(): string {
+  return excludedNow().join(" ");
+}
+
+/**
+ * Open the index. In the game it reads the hand in play; `{ fromGame: false }`
+ * (the start screen) shows every hand plainly, with no bar and no chances.
+ */
+export async function openIndex({ fromGame: inGame = true }: { fromGame?: boolean } = {}): Promise<void> {
   if (state.api === null) return;
-  if (singaporeTable()) {
+  fromGame = inGame;
+  // From the start screen the index follows the style picked there, not the game behind it.
+  if (inGame ? singaporeTable() : gameStyle.id === "singapore") {
     // Singapore's index is a plain list: no chances, no pins, no hand sheet.
     if (await showSingaporeIndex()) $("#hand-index").hidden = false;
     return;
@@ -394,6 +436,8 @@ export async function openIndex(): Promise<void> {
   }
   $<HTMLInputElement>("#index-search").placeholder = "Search: dragon, 1-9, pairs, limit\u2026";
   $<HTMLInputElement>("#index-search").value = filter.text;
+  if (!fromGame) progress = new Map();
+  applyProgress();
   if (progress.size === 0) filter.sort = "book";
   renderFilters();
   renderList();
@@ -415,7 +459,7 @@ onSingaporeEntry((entry) => {
     if (!$("#hand-index").hidden) focusSingaporeHand(entry);
   });
 });
-$("#index-open").addEventListener("click", () => void openIndex());
+$("#index-open").addEventListener("click", () => void openIndex({ fromGame: true }));
 $("#index-close").addEventListener("click", closeIndex);
 $("#hand-index").addEventListener("click", (event) => {
   if (event.target === event.currentTarget) closeIndex();

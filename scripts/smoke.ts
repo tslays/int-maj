@@ -253,6 +253,28 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     assert.match((await page.textContent("#goulash")) ?? "", /Pass 3 tiles to South, on your right/);
     // The tiles the first exchange brought in are marked (#119).
     await page.waitForFunction(() => window.mahjong!.received().length > 0, null, { timeout: READY_MS });
+    // The half-limit bar is on (#393): nothing is hidden, the barred scoring is struck out and says why.
+    assert.ok(payload.view.excludedHands.includes("tier:half"), "the board is dealt with the Goulash bar");
+    await page.click("#index-open");
+    await page.waitForSelector("#hand-index:not([hidden])", { timeout: READY_MS });
+    await page.fill("#index-search", "robert");
+    await page.waitForSelector('.index-card[data-pattern="big-robert"] .index-value s', { timeout: READY_MS });
+    await page.click('.index-card[data-pattern="big-robert"]');
+    await page.waitForSelector("#hand-detail .pill-barred", { timeout: READY_MS });
+    await page.click("#hand-detail .pill-barred");
+    await page.waitForSelector("#barred-sheet:not([hidden])", { timeout: READY_MS });
+    assert.match((await page.textContent("#barred-hand")) ?? "", /Big Robert/, "the reason names the hand");
+    await page.keyboard.press("Escape");
+    await page.waitForSelector("#barred-sheet", { state: "hidden", timeout: READY_MS });
+    await page.keyboard.press("Escape");
+    await page.click("#index-close");
+    // The start screen's All hands is the plain catalogue, whatever game waits behind it.
+    await page.evaluate(() => document.querySelector<HTMLElement>("#start-hands")!.click());
+    await page.waitForSelector("#hand-index:not([hidden])", { timeout: READY_MS });
+    await page.fill("#index-search", "robert");
+    await page.waitForSelector('.index-card[data-pattern="big-robert"]', { timeout: READY_MS });
+    assert.equal(await page.locator("#index-list s, #index-list .index-barred").count(), 0, "no bar outside the game");
+    await page.click("#index-close");
   },
 };
 

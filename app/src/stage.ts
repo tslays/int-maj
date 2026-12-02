@@ -200,6 +200,17 @@ export function setConsoleShown(on: boolean): void {
   requestRender();
 }
 
+/**
+ * Where the console's GOULASH sits on screen, for the half-limit reminder to
+ * shrink into (#393); null when the console is put away (the centre pile:
+ * the round badge carries the mark then).
+ */
+export function barredMarkPoint(): { x: number; y: number } | null {
+  if (consolePanel === null || !consolePanel.visible) return null;
+  // The canvas's top edge is the far side of the console (-z); the word's middle is about 106 of 256 px above the centre.
+  return screenPoint(new THREE.Vector3(0, 0.24, -CENTER_HALF * (106 / (CONSOLE_SIZE / 2))));
+}
+
 function buildConsole() {
   // No clearcoat: seen from straight above (the zoomed pond view), its mirror
   // reflection of the room washed the scoring centre out to grey.
@@ -450,13 +461,16 @@ export function updateConsole(info: ConsoleInfo): void {
     context.fillText(`${WIND_WORD[info.round]} ${info.hand}`, size / 2, size / 2 - 30);
     if (info.goulash) {
       // A Goulash hand, the whole hand through: two quiet lines above the round.
-      context.fillStyle = "#e8c46a";
-      context.font = `700 30px -apple-system, "Helvetica Neue", Arial, sans-serif`;
-      context.fillText("GOULASH", size / 2, size / 2 - 104);
-      if (info.goulashBarred) {
-        context.font = `700 24px -apple-system, "Helvetica Neue", Arial, sans-serif`;
-        context.fillText("NO HALF LIMIT", size / 2, size / 2 - 74);
-      }
+      // One large word, readable from the hand: the bar's mark lives in the badge, sheets and reminder, not here (#393).
+      // A ribbon, not one more gold line: dark letters on an amber band, unlike any score.
+      context.font = `800 46px -apple-system, "Helvetica Neue", Arial, sans-serif`;
+      const ribbon = context.measureText("GOULASH").width + 44;
+      context.fillStyle = "#e5a12f";
+      context.beginPath();
+      context.roundRect(size / 2 - ribbon / 2, size / 2 - 134, ribbon, 58, 12);
+      context.fill();
+      context.fillStyle = "#2a1a05";
+      context.fillText("GOULASH", size / 2, size / 2 - 88);
       context.fillStyle = "#e8e2cf";
     }
     context.fillStyle = "#62f2ea";

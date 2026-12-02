@@ -198,6 +198,57 @@ export function handIsComplete(state: GameState, seat: Seat, winningTile: string
 }
 
 /**
+ * A complete hand that only a Goulash's half-limit bar keeps from winning
+ * (C p. 55, `GOULASH_NO_HALF_LIMIT`), so the table can say why there is no
+ * Mah Jong (#393): your own 14 tiles on your turn, or the discard you are
+ * asked about. The bar itself is unchanged; this only names what it leaves out.
+ */
+export interface BarredWin {
+  readonly pattern: string;
+  readonly name: string;
+  readonly tier: Tier;
+  readonly points: number | null;
+  readonly scoringWhen: string | null;
+  /** "self-drawn": your tiles on your turn; "discard": the discard you are asked about. */
+  readonly on: "self-drawn" | "discard";
+}
+
+export function barredWinOf(state: GameState, seat: Seat): BarredWin | null {
+  if (state.goulash !== true || !(state.excludedHands ?? []).includes(GOULASH_NO_HALF_LIMIT)) return null;
+  if (!mayGoOut(state, seat)) return null;
+  const open: GameState = { ...state, excludedHands: (state.excludedHands ?? []).filter((entry) => entry !== GOULASH_NO_HALF_LIMIT) };
+  const player = playerOf(state, seat);
+  if (state.phase === "discard" && state.turn === seat && state.lastDraw !== null && state.lastDraw.seat === seat) {
+    if (effectiveCount(player) !== 14 || handIsComplete(state, seat, state.lastDraw.tile) !== null) return null;
+    const score = handIsComplete(open, seat, state.lastDraw.tile);
+    return score?.winning == null ? null : barred(score, "self-drawn");
+  }
+  const window = state.claimWindow;
+  if (state.phase === "claim" && window !== null && window.discarder !== seat && window.pending.includes(seat)) {
+    if (completesFromDiscard(state, seat, window.tile)) return null;
+    if (!completesFromDiscard(open, seat, window.tile)) return null;
+    const hand = buildHand(open, seat, { extra: window.tile, winningTile: window.tile, selfDrawn: false });
+    if (hand === null) return null;
+    const score = scoreHand(hand, { limit: state.limit ?? DEFAULT_LIMIT, goulash: true, excluded: exclusionsOf(open) });
+    return score.winning === null ? null : barred(score, "discard");
+  }
+  return null;
+}
+
+function barred(score: ScoreResult, on: BarredWin["on"]): BarredWin | null {
+  const winning = score.winning;
+  if (winning === null || winning.tier !== "half") return null;
+  return {
+    pattern: winning.pattern.id,
+    name: winning.pattern.name,
+    tier: winning.tier,
+    points: score.points,
+    scoringWhen: winning.pattern.scoringWhen ?? null,
+    on,
+  };
+}
+
+/**
  * Every tile that completes the seat's 13-effective hand. The wait is the
  * full set, canonical order; this is what a fishing announcement fixes.
  */

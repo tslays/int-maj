@@ -486,6 +486,18 @@ applies. The rail on the left filters by:
   numbers) is one card, whose corner gives both values; its sheet has a line
   per scoring. The closest-hands panel reports it once, at the scoring it is
   nearest to.
+- **The Goulash bar's mark (#393).** In a Goulash under "No half-limit hands"
+  nothing is hidden: every hand keeps its place, strength and count, and what
+  the bar leaves out is struck through in a muted red, a pill with its value
+  crossed out (`barred-mark.ts`; the corner reads ~~500~~/1,000 for Big
+  Robert). The sheet keeps the barred scoring as a red pill beside the ones in
+  play, with one short line under the description; tapping the pill, the
+  line's "Why?", the round badge's mark or a struck Mah Jong button opens
+  `#barred-sheet`, which names the hand and gives the rule (C p. 55) and its
+  switch. The closest-hands panel still offers only what can win (Big Robert
+  at limit). Opened from the start screen, the index is the plain catalogue
+  of every hand (`openIndex({ fromGame: false })`): no hand set of a game
+  behind it, no bar and no chances; the sheets it opens show no bar either.
 - **Value** (the concealed tier), **Play** (Concealed or Exposed)
   and **Book** (printed in the Illustrated book, or only in the Companion).
 
@@ -872,7 +884,14 @@ beside them.
   `exclusionsOf` in `src/core/styles/western/game/hands.ts`), and "Announce fishing to win"
   (off by default; token `rule:win-needs-fish`, read by `mayGoOut`, #118). A
   seat that has shown the fish carries a small fish beside its wind on the
-  middle console (`drawFish` in `stage.ts`). For the hand set, see
+  middle console (`drawFish` in `stage.ts`). A Goulash hand carries GOULASH on an amber
+  ribbon on the console, dark letters unlike any score; under the half-limit bar the round badge also
+  carries the struck-out 500 mark, and as such a Goulash is dealt a short
+  "No half-limit hands" banner holds a moment and shrinks into the word
+  (`goulash-flash.ts`). When your own tiles make a hand only the bar keeps
+  from winning, the view says so (`barredWin`, `barredWinOf` in `hands.ts`):
+  a struck "Mah Jong" button explains instead of winning, and the result
+  names the hand if the deal ends while you held it. For the hand set, see
   `rules/RULES.md` Part III §5. Hand values are the Companion's in every set;
   in the three Companion sets (Companion, Pictured, Rare) the hand sheet and result card name only Companion
   pages (`pages.ts`) and the payment explanations drop their Illustrated page

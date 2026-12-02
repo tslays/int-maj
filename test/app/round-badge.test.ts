@@ -13,9 +13,13 @@ describe("the round badge's Goulash marker", () => {
     assert.equal(isGoulashView(undefined), false);
   });
 
-  it("says briefly when half-limit hands are barred, and carries no tooltip", () => {
+  it("shows the struck-out 500 mark when half-limit hands are barred, and carries no tooltip", () => {
     assert.match(goulashRow(false), /Goulash<\/span>/);
-    assert.match(goulashRow(true), /Goulash<br>No half limit/);
+    assert.doesNotMatch(goulashRow(false), /barred/);
+    assert.match(goulashRow(true), /class="badge-barred"/);
+    assert.match(goulashRow(true), /data-barred-why/);
+    assert.match(goulashRow(true), /aria-label="No half-limit hands in this Goulash/);
+    assert.match(goulashRow(true), />500<\/text>/);
     assert.doesNotMatch(goulashRow(true), /title/);
   });
 });

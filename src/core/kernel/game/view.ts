@@ -64,6 +64,20 @@ export interface ClaimWindowView {
   readonly pending: readonly Seat[];
 }
 
+/**
+ * A complete hand of yours that only a house rule keeps from winning: in the
+ * Western game, a half-limit hand in a Goulash that bars them (C p. 55, #393).
+ * Your own view only; the table uses it to say why there is no Mah Jong.
+ */
+export interface BarredWinView {
+  readonly pattern: string;
+  readonly name: string;
+  readonly tier: Tier;
+  readonly points: number | null;
+  readonly scoringWhen: string | null;
+  readonly on: "self-drawn" | "discard";
+}
+
 export interface GameView {
   readonly seat: Seat;
   readonly handNumber: number;
@@ -114,6 +128,11 @@ export interface GameView {
    * Goulash). Pass it to the matcher as `excluded`.
    */
   readonly excludedHands: readonly string[];
+  /**
+   * Your complete hand that a house rule bars from winning (#393); absent
+   * otherwise, so a view without one is the same as before the field came.
+   */
+  readonly barredWin?: BarredWinView;
   /** House rule `WIN_NEEDS_FISH`: a player offered the fishing announcement goes out only after showing the fish. */
   readonly winNeedsFish: boolean;
   /**
@@ -203,6 +222,7 @@ export function viewFor(state: GameState, seat: Seat): GameView {
         ? null
         : { stage: state.goulashLast.stage, tiles: [...(state.goulashLast.received[seat] ?? [])] },
     excludedHands: [...extras.excludedHands],
+    ...(extras.barredWin === null ? {} : { barredWin: { ...extras.barredWin } }),
     winNeedsFish: extras.winNeedsFish,
     ...(state.styleOptions === undefined ? {} : { styleOptions: { ...state.styleOptions } }),
   };
