@@ -53,8 +53,8 @@ export function drawnDealerNote(details: unknown, name: (seat: Seat) => string):
   if (value.drawn !== true || typeof value.kongs !== "number") return null;
   if (typeof value.dealer !== "string" || typeof value.nextDealer !== "string") return null;
   const who = (seat: Seat): string => (name(seat) === "You" ? "you" : name(seat));
-  if (value.kongs === 0) return `No kong was made in this hand, so the deal stays with ${who(value.dealer as Seat)} (S-130).`;
-  return `A kong was made in this hand, so the deal passes to ${who(value.nextDealer as Seat)} (S-130).`;
+  if (value.kongs === 0) return `No kong was made in this hand, so the deal stays with ${who(value.dealer as Seat)}.`;
+  return `A kong was made in this hand, so the deal passes to ${who(value.nextDealer as Seat)}.`;
 }
 
 /**
@@ -77,10 +77,10 @@ export function winDealerNote(
   const you = (seat: Seat): boolean => name(seat) === "You";
   const who = (seat: Seat): string => (you(seat) ? "you" : name(seat));
   if (winner === dealer) {
-    return `${you(dealer) ? "You" : name(dealer)} won as dealer, so the deal stays with ${who(dealer)} (S-121).`;
+    return `${you(dealer) ? "You" : name(dealer)} won as dealer, so the deal stays with ${who(dealer)}.`;
   }
   const east = you(next) ? "you are East next hand" : `${name(next)} is East next hand`;
-  return `The dealer did not win, so the deal passes to ${who(next)}: ${east} (S-121).`;
+  return `The dealer did not win, so the deal passes to ${who(next)}: ${east}.`;
 }
 
 const ROUND_WORD: Readonly<Record<string, string>> = { E: "East", S: "South", W: "West", N: "North" };
@@ -96,8 +96,8 @@ export function roundEndNote(details: unknown): string | null {
   const value = details as { roundEnds?: unknown; round?: unknown };
   if (value.roundEnds !== true || typeof value.round !== "string") return null;
   const next = NEXT_ROUND[value.round];
-  if (next === undefined) return "This was the last hand of the North round, so the game is over (S-123).";
-  return `The ${ROUND_WORD[value.round] ?? value.round} round is over, so the ${next} round begins (S-122).`;
+  if (next === undefined) return "This was the last hand of the North round, so the game is over.";
+  return `The ${ROUND_WORD[value.round] ?? value.round} round is over, so the ${next} round begins.`;
 }
 
 const TILE_NAMES: Readonly<Record<string, string>> = {

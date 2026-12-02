@@ -2696,10 +2696,6 @@ button.detail-rule {
   -webkit-line-clamp: unset;
   line-clamp: unset;
 }
-.index-rule {
-  flex: none;
-  font-variant-numeric: tabular-nums;
-}
 .index-foot {
   display: flex;
   align-items: center;

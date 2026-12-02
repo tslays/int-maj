@@ -99,7 +99,7 @@ describe("the Singapore result face", () => {
     // The full sentences, with their rules, are in the sheet.
     assert.equal(face.sheet!.title, "Tai and payments");
     assert.ok(face.sheet!.notes.some((note: string) => /a single share is \d+/.test(note)));
-    assert.ok(face.sheet!.notes.some((note: string) => /\(S-121\)/.test(note)));
+    assert.ok(face.sheet!.notes.some((note: string) => /deal (stays|passes)/.test(note)));
     assert.ok(!face.badges.some((text: string) => /S-\d/.test(text)), "no rule numbers at a glance");
   });
 
@@ -142,6 +142,7 @@ describe("the Singapore result face", () => {
     // Why the deal moves, where the player takes note of it; not again as a badge.
     assert.equal(face.callout, "A kong was made, so the deal moves: South deals next");
     assert.deepEqual(face.badges, []);
-    assert.match(face.sheet!.notes[0]!, /\(S-130\)/);
+    assert.match(face.sheet!.notes[0]!, /kong was made/);
+    assert.ok(!face.sheet!.notes.some((note: string) => /S-\d/.test(note)), "no rule numbers in the sheet");
   });
 });

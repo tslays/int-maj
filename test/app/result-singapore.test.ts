@@ -126,13 +126,13 @@ describe("Singapore result", () => {
     const base = { drawn: true, dealer: "S" };
     assert.equal(
       drawnDealerNote({ ...base, kongs: 0, nextDealer: "S" }, name),
-      "No kong was made in this hand, so the deal stays with South (S-130).",
+      "No kong was made in this hand, so the deal stays with South.",
     );
     assert.equal(
       drawnDealerNote({ ...base, kongs: 2, nextDealer: "W" }, name),
-      "A kong was made in this hand, so the deal passes to West (S-130).",
+      "A kong was made in this hand, so the deal passes to West.",
     );
-    assert.equal(drawnDealerNote({ ...base, kongs: 1, nextDealer: "W" }, (seat) => (seat === "W" ? "You" : name(seat))), "A kong was made in this hand, so the deal passes to you (S-130).");
+    assert.equal(drawnDealerNote({ ...base, kongs: 1, nextDealer: "W" }, (seat) => (seat === "W" ? "You" : name(seat))), "A kong was made in this hand, so the deal passes to you.");
     assert.equal(drawnDealerNote(undefined, name), null);
     assert.equal(drawnDealerNote(details, name), null);
   });
@@ -141,20 +141,20 @@ describe("Singapore result", () => {
     const you = (seat: Seat) => (seat === "E" ? "You" : name(seat));
     assert.equal(
       winDealerNote({ dealer: "S", nextDealer: "S", round: "E", roundEnds: false }, "S", name),
-      "South won as dealer, so the deal stays with South (S-121).",
+      "South won as dealer, so the deal stays with South.",
     );
     assert.equal(
       winDealerNote({ dealer: "N", nextDealer: "E", round: "E", roundEnds: false }, "E", you),
-      "The dealer did not win, so the deal passes to you: you are East next hand (S-121).",
+      "The dealer did not win, so the deal passes to you: you are East next hand.",
     );
     assert.equal(
       winDealerNote({ dealer: "S", nextDealer: "W", round: "E", roundEnds: false }, "N", name),
-      "The dealer did not win, so the deal passes to West: West is East next hand (S-121).",
+      "The dealer did not win, so the deal passes to West: West is East next hand.",
     );
     assert.equal(winDealerNote({ drawn: true, dealer: "S", nextDealer: "W" }, "N", name), null);
     assert.equal(winDealerNote(undefined, "N", name), null);
     assert.equal(roundEndNote({ roundEnds: false, round: "E" }), null);
-    assert.equal(roundEndNote({ roundEnds: true, round: "E" }), "The East round is over, so the South round begins (S-122).");
-    assert.equal(roundEndNote({ roundEnds: true, round: "N" }), "This was the last hand of the North round, so the game is over (S-123).");
+    assert.equal(roundEndNote({ roundEnds: true, round: "E" }), "The East round is over, so the South round begins.");
+    assert.equal(roundEndNote({ roundEnds: true, round: "N" }), "This was the last hand of the North round, so the game is over.");
   });
 });

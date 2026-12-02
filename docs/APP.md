@@ -370,7 +370,7 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   (Singapore: who deals next, a new round). After a drawn Singapore hand a
   highlighted line says why the deal moves or stays (a kong was made or not,
   S-130). Everything else (the itemised sheet, the book's wording of the
-  hand and its pages, rule numbers, rounding, payments during the hand) is
+  hand and its pages, rounding, payments during the hand) is
   behind one button (Score sheet; Tai and payments), and the sheet takes the
   summary's place, so the card keeps its size (owner, 2026-11-28: the old card
   was busy, tiny text and hidden menus). A new style adds its own face.
@@ -560,7 +560,7 @@ In a Singapore game **All hands** opens the same panel with Singapore's own
 index (`app/src/handbook-singapore.ts`, `GET /api/hands?style=singapore`): every
 element a win can show, one card each, with its name, its value ("2 tai" or
 "Limit"), example tiles, a line in our own words, whether it counts toward the
-minimum or only on top of another tai, and its rule number. The rail filters by
+minimum or only on top of another tai (no internal rule numbers are shown to players). The rail filters by
 **Kind of hand** (Bonus tiles, Sets of value, Hands, Limit hands, How you win)
 and **Value** (the Limit chip names the cap in force, 5 or 10); the search matches
 words in a name, its line, its heading, its value and its rule. A card opens
