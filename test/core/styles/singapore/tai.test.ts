@@ -127,6 +127,13 @@ describe("Singapore tai", () => {
     assert.equal(tai({ hand: "b1 b2 b3 b4 b5 b6 c2 c3 c4 o6 o7 o8 c9 c9" }, "b1", false, { minTai: 2 }), 4);
   });
 
+  it("H-1: a 3-tai minimum rejects a 2-tai hand and accepts a 3-tai hand (S-051)", () => {
+    const twoTai = { hand: "dR dR dR dG dG dG c2 c3 c4 o6 o7 o8 c9 c9" };
+    assert.equal(tai(twoTai, "c2", false, { minTai: 2 }), 2);
+    assert.equal(tai(twoTai, "c2", false, { minTai: 3 }), null);
+    assert.equal(tai({ hand: "b1 b2 b3 b4 b5 b6 c2 c3 c4 o6 o7 o8 c9 c9" }, "b1", false, { minTai: 3 }), 4);
+  });
+
   it("H-1: how-won tai still cannot meet a 2-tai minimum (S-052)", () => {
     // 1 tai from the dragon pong plus 1 for the win on a kong-free self-draw (Fully Concealed): 2 in all, but only 1 counts toward the minimum.
     const hand = { hand: "dR dR dR b1 b2 b3 c2 c3 c4 o6 o7 o8 c9 c9" };

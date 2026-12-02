@@ -38,6 +38,9 @@ describe("Singapore house rules (Settings, Rules)", () => {
     const rules = createSgRules({ storage: store });
     assert.equal(rules.isDefault, true);
     assert.equal(rules.set("minTai", 2), true);
+    assert.equal(rules.set("minTai", 3), true);
+    assert.equal(rules.set("minTai", 4), false, "a minimum Singapore does not offer");
+    assert.equal(rules.set("minTai", 2), true);
     assert.equal(rules.set("scale", "half"), true);
     assert.equal(rules.set("limit", 7), false);
     assert.equal(rules.set("scale", "double"), false, "a scale Singapore does not offer");
@@ -48,12 +51,12 @@ describe("Singapore house rules (Settings, Rules)", () => {
   });
 
   it("starts from the defaults on unreadable, odd or missing storage", () => {
-    for (const saved of ["not json", "null", "[1]", '{"minTai":3,"limit":10}']) {
+    for (const saved of ["not json", "null", "[1]", '{"minTai":4,"limit":10}']) {
       const rules = createSgRules({ storage: memory({ [SG_RULES_KEY]: saved }) }).rules;
       assert.equal(rules.minTai, 1, saved);
       assert.equal(rules.scale, "standard", saved);
     }
-    assert.equal(createSgRules({ storage: memory({ [SG_RULES_KEY]: '{"minTai":3,"limit":10}' }) }).rules.limit, 10);
+    assert.equal(createSgRules({ storage: memory({ [SG_RULES_KEY]: '{"minTai":4,"limit":10}' }) }).rules.limit, 10);
     const refusing = { getItem: () => { throw new Error("no"); }, setItem: () => { throw new Error("no"); } };
     const rules = createSgRules({ storage: refusing });
     assert.equal(rules.set("limit", 10), true, "the choice lasts until the page is closed");

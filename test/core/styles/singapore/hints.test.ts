@@ -124,7 +124,7 @@ describe("Singapore hints", () => {
   });
 
   it("only offer targets that reach the table's minimum tai, and no more than asked", () => {
-    for (const minTai of [1, 2]) {
+    for (const minTai of [1, 2, 3]) {
       for (let game = 0; game < 6; game++) {
         const { state } = newGame(`sg-hints-min-${game}`, { style: "singapore", styleOptions: { minTai } });
         const view = viewFor(state, "E");

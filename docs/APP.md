@@ -859,7 +859,7 @@ beside them.
   Each mahjong has its own house rules."), the others are "The same for every
   mahjong you play."; neither lists the other styles, so it scales as styles
   are added, and neither says "style", which the Style tab uses for the look.
-  More has none. Singapore's are the minimum tai (H-1: 1 or 2), the tai limit
+  More has none. Singapore's are the minimum tai (H-1: 1, 2 or 3), the tai limit
   (H-2: 5 or 10) and the instant-payment scale (H-3: standard or half),
   defaults from the club booklet v1.4 (1, 5, standard). They are kept on
   the device (`int-maj:sg-house-rules`, `app/src/sg-rules.ts`) and sent as

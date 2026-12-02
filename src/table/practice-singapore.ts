@@ -37,7 +37,7 @@ export function isSgPracticeKind(value: unknown): value is SgPracticeKind {
 
 /** The house rules a question is graded by: the two that change these drills. */
 export interface SgPracticeRules {
-  readonly minTai: 1 | 2;
+  readonly minTai: 1 | 2 | 3;
   readonly limit: 5 | 10;
 }
 

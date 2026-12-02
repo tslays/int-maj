@@ -30,6 +30,7 @@ const RULES: readonly SgPracticeRules[] = [
   { minTai: 2, limit: 5 },
   { minTai: 1, limit: 10 },
   { minTai: 2, limit: 10 },
+  { minTai: 3, limit: 5 },
 ];
 
 /** The seat of the board whose seat wind is `wind`, with the player (E) given `seatWind`. */
@@ -103,7 +104,7 @@ describe("Singapore practice", () => {
         for (const option of question.options) assert.ok(option.id === "none" || Number(option.id) <= rules.limit, "no choice above the cap");
       }
       assert.ok(answers.has("none"), "some hands are no win");
-      assert.ok(answers.size >= 5, "a spread of tai");
+      assert.ok(answers.size >= Math.min(5, 7 - rules.minTai), "a spread of tai");
     }
   });
 
@@ -187,7 +188,7 @@ describe("Singapore practice", () => {
     assert.equal(answer.status, 200);
     assert.deepEqual(answer.body, sgPracticeQuestion("x", "pay", { minTai: 2, limit: 10 }));
     assert.equal(get("/api/practice?style=singapore&seed=x&kind=name").status, 400);
-    assert.equal(get("/api/practice?style=singapore&seed=x&minTai=3").status, 400);
+    assert.equal(get("/api/practice?style=singapore&seed=x&minTai=4").status, 400);
     assert.equal(get("/api/practice?style=singapore&seed=x&limit=6").status, 400);
     assert.equal(get("/api/practice?style=singapore&kind=tai").status, 400);
     assert.equal(get("/api/practice?style=hongkong&seed=x").status, 400);

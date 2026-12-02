@@ -15,7 +15,7 @@ import { browserStorage, storedString, type StorageSource } from "./prefs.ts";
 export const SG_RULES_KEY = "int-maj:sg-house-rules";
 
 export type SgRules = {
-  readonly minTai: 1 | 2;
+  readonly minTai: 1 | 2 | 3;
   readonly limit: 5 | 10;
   readonly scale: "standard" | "half";
 };
@@ -23,7 +23,7 @@ export type SgRules = {
 export const SG_DEFAULT_RULES: SgRules = Object.freeze({ minTai: 1, limit: 5, scale: "standard" });
 
 export const SG_CHOICES: { readonly [K in keyof SgRules]: readonly SgRules[K][] } = Object.freeze({
-  minTai: [1, 2],
+  minTai: [1, 2, 3],
   limit: [5, 10],
   scale: ["standard", "half"],
 });
