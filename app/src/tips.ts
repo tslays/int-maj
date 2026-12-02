@@ -151,7 +151,7 @@ export function tipForChoices(legal: readonly Action[], { callsOff }: { callsOff
       "The last hand was drawn, so before play everyone passes three tiles to a neighbour, three times. Tap three tiles, then Pass 3 tiles. The tiles you receive are marked in teal. No chows this hand, except in a special hand." +
         (halfLimitBarred(state.payload?.view?.excludedHands) ? " Half-limit hands, such as Crazy Chows, are barred this hand." : ""),
       "Goulash",
-      { guide: true },
+      { guide: "goulash" },
     ]);
   }
   if (has((a) => a.type === "RequestReshuffle")) {
@@ -174,7 +174,7 @@ export function tipForChoices(legal: readonly Action[], { callsOff }: { callsOff
       "throw",
       "Tap a tile to lift it, tap it again to throw it.",
       "Your turn",
-      { guide: true },
+      { guide: "throw" },
     ]);
     // With a mouse there is likely a keyboard: say once that it plays too, after the first throw.
     if (!tipPending("throw") && window.matchMedia("(any-hover: hover) and (any-pointer: fine)").matches) {

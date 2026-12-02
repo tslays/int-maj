@@ -1,0 +1,131 @@
+# Learning journey
+
+How a new player learns each style: a short course that teaches by doing, a
+look-up reference, drills and just-in-time tips, all built on one topic list per
+style. The owner approved this plan on 2026-12-02; it is delivered in five pull
+requests (below). This file is the plan later sessions work from.
+
+## The four parts and their roles
+
+| Part | What it is for | Where it lives |
+| --- | --- | --- |
+| **Course** | Teaches once, by doing, on a staged table. | Start screen, *Learn & practice* |
+| **How to play** | The look-up reference, any time, also from the in-game menu. | `app/src/guide.ts` |
+| **Drills** | Keep a skill sharp. | Practice, `app/src/practice.ts` |
+| **First-game tips** | A nudge the first time something happens at the table. | `app/src/tips.ts` |
+
+All four share **one topic list per style** (`app/src/topics.ts`). A topic is
+one thing a player learns (the aim, the calls, fishing...). It belongs to the
+beginner or the advanced course and names its How to play cards, the drills
+that train it, the tips that touch it and, once the course exists, its lesson.
+
+How they point at each other, once the course is built:
+
+- A Rules card in How to play gets a **Try it (90 s)** button that opens its
+  lesson.
+- A lesson ends by pointing to its card and its drill.
+- Finishing a lesson marks that topic's tips as seen, so the table does not
+  explain again what the player has just done.
+
+## The player's journey
+
+1. Pick a style on the start screen.
+2. The first *Play vs bots* in a style shows one sheet, once per style:
+   **Take the 10-minute course** or **I know how to play**.
+3. The beginner course, then **Play your first game** against Easy bots.
+4. During the first games, some tips gain a **Learn this (90 s)** link to an
+   advanced lesson: the first Goulash, the first chance to fish, the first
+   special hand.
+5. After a few games, the *Learn & practice* card suggests the advanced course.
+6. **Go deeper.** Western: the two books, by full title, author and ISBN, taken
+   from the books' own pages in `tslays/int-maj-rules`, as plain text (no
+   covers, quotations or shop links). Singapore: the rule sheet PDF (versioned
+   file name, metadata stripped; `site/booklet/`).
+
+Nothing ever opens by itself when the app starts.
+
+## Start screen
+
+- The Practice card becomes **Learn & practice**; inside it the course comes
+  first, ahead of the drills.
+- Its small line reads "New? A 10-minute course, then drills" until the
+  beginner course is done.
+- A light checklist shows progress (for example *Beginner ✓, Advanced 3/8*). No
+  badges, no points.
+
+## The beginner course
+
+About 8 to 10 minutes: 6 lessons of 60 to 90 seconds each.
+
+- Every step is one sentence and one required tap on the real table. A wrong
+  tap gets a gentle nudge. No fail screens, timers or quizzes.
+- Lessons can be skipped and resumed; progress dots show where you are.
+- **Western:** the tiles; the aim (four sets and a pair); a turn; calls (pung
+  from anyone, chow only from the player on your left, a kong and its
+  replacement tile); winning, with a one-line teaser for fishing; a guided
+  first hand against Easy bots.
+- **Singapore:** the same frame, plus animals, the minimum tai and a one-line
+  note that some payments are made at once.
+
+## The advanced course
+
+About 8 topic lessons of roughly 90 seconds. Each opens on its own and none is
+ever locked.
+
+- **Western:** fishing, special hands and their tiers, scoring, payments,
+  Goulash, Bouquet, false Mah Jong, reading the table.
+- **Singapore:** tai, instant payments, paying for all, the bite and the
+  throw, the dead wall, house rules.
+
+Each lesson ends with a link to its drill.
+
+## Rules discipline
+
+Every line of a lesson stays within `rules/RULES.md` (Western) or
+`rules/singapore/RULES.md` (Singapore), both in the private
+`tslays/int-maj-rules`, and cites the rule number in the code. Each line is
+checked against the engine and the pages. Lessons drive the real engine, not
+a separate tutorial path. No book text is copied here or into the app
+(`CLAUDE.md`).
+
+## The topic lists today
+
+`app/src/topics.ts` holds the list of each style; `guide.ts` builds How to
+play from it:
+
+- **Basics**: the beginner topics' cards, topic after topic in course order.
+- **Advanced**: the advanced topics' cards, the same way.
+- **Using the app**: every other card (helpers, menu, settings, saving,
+  phone, report, tips), listed once in the style's `app` list.
+
+The card ids are typed from the list, so the guide does not compile with a card
+missing or a card no tab shows. `test/app/topics.test.ts` checks that every
+topic has a card, every Rules card belongs to exactly one topic, and the
+drills and tips a topic names exist. Every `lesson` is `null` until the course
+is built.
+
+Some planned lessons have no How to play card yet, and so no topic yet:
+
+- Western: the tiles, special hands and tiers, scoring, payments, Bouquet,
+  false Mah Jong.
+- Singapore: the bite and the throw (to be pinned down in PR 5, against
+  `rules/singapore/RULES.md`; bites are on the *Paid at once* card today).
+
+The pull request that writes such a lesson adds its card and its topic
+together, so the rule "every topic has a card" keeps holding. The guided first
+hand is a lesson that practises the beginner topics and needs no card of its
+own. A topic may also have cards but no lesson (Western's Reshuffle sits in *A
+turn*; Singapore's *Missed tiles* is its own topic).
+
+## Delivery
+
+| PR | Scope |
+| --- | --- |
+| 1 | Groundwork: this file, the topic lists, How to play regrouped into Rules tabs (Basics, Advanced) and Using the app, and their test. |
+| 2 | Western beginner: a deterministic stacked-deal option for `newGame` in `src/core` (pure; the golden traces unchanged), lesson data in `src/table/course*.ts` behind `routeApi`, `app/src/course.ts` with a coach bubble and input gating, the *Learn & practice* rename, the one-time sheet, the end card, and a review board `?course=western&lesson=N`. |
+| 3 | Western advanced. |
+| 4 | Singapore beginner. |
+| 5 | Singapore advanced. |
+
+Course starts, finishes and the lesson where a player stops are counted in
+the anonymous play statistics (`docs/ANALYTICS.md`).

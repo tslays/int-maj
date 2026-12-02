@@ -1,0 +1,129 @@
+/**
+ * The topic list of each style: the one list the learning journey shares
+ * (`docs/LEARNING.md`). A topic is one thing a player learns, such as the aim,
+ * the calls or fishing. It belongs to a course (beginner or advanced) and names:
+ *
+ *   cards    its How to play cards, by id, in the order the guide shows them
+ *   drills   the Practice drills that train it (`practice.ts` kinds)
+ *   tips     the first-game tips that touch it (`tips.ts`, `result.ts` ids)
+ *   lesson   its lesson in the course; null until the course is built
+ *
+ * The guide (`guide.ts`) builds its Rules tabs from this list: the beginner
+ * topics' cards first, then the advanced ones, each in the order given here.
+ * Every other card is listed once in `app` and goes in the Using the app tab.
+ * The card ids are typed from this list, so the guide does not compile with a
+ * card missing or a card no tab shows; `test/app/topics.test.ts` checks the
+ * rest (each card in one place only, the drills and tips exist).
+ *
+ * Pure data, no DOM: the course (later) and the tests read it as it is.
+ */
+
+import type { GameStyleEntry } from "./game-style.ts";
+
+export type Course = "beginner" | "advanced";
+
+export interface Topic<Card extends string = string> {
+  readonly id: string;
+  readonly course: Course;
+  /** The topic's name, as a course list will show it. */
+  readonly name: string;
+  readonly cards: readonly Card[];
+  readonly drills: readonly string[];
+  readonly tips: readonly string[];
+  readonly lesson: string | null;
+}
+
+export interface StyleTopics<Card extends string = string> {
+  readonly topics: readonly Topic<Card>[];
+  /** The Using the app cards, in order: helpers, menu, settings, saving, phone, report, tips. */
+  readonly app: readonly Card[];
+}
+
+/* --------------------------------------------------------- Western */
+
+export const WESTERN_TOPICS = {
+  topics: [
+    { id: "aim", course: "beginner", name: "The aim", cards: ["aim", "sets"], drills: ["name", "aim"], tips: [], lesson: null },
+    { id: "turn", course: "beginner", name: "A turn", cards: ["table", "turn", "throw", "reshuffle"], drills: [], tips: ["throw", "reshuffle"], lesson: null },
+    { id: "calls", course: "beginner", name: "Calls", cards: ["take", "let-go", "kong"], drills: [], tips: ["claim", "kong"], lesson: null },
+    { id: "winning", course: "beginner", name: "Winning", cards: ["mahjong", "deal"], drills: [], tips: ["win", "result"], lesson: null },
+    { id: "fishing", course: "advanced", name: "Fishing", cards: ["fishing"], drills: ["wait"], tips: ["fishing"], lesson: null },
+    { id: "goulash", course: "advanced", name: "Goulash", cards: ["goulash"], drills: [], tips: ["goulash"], lesson: null },
+    { id: "reading", course: "advanced", name: "Reading the table", cards: ["discards"], drills: [], tips: ["discards"], lesson: null },
+  ],
+  app: [
+    "start",
+    "friends",
+    "arrange",
+    "keyboard",
+    "after",
+    "closest",
+    "ring",
+    "arrows",
+    "hint-style",
+    "all-hands",
+    "practice",
+    "menu",
+    "hands-in-play",
+    "table-settings",
+    "look",
+    "saving",
+    "phone",
+    "report",
+    "tips",
+  ],
+} as const satisfies StyleTopics;
+
+/* --------------------------------------------------------- Singapore */
+
+export const SINGAPORE_TOPICS = {
+  topics: [
+    { id: "aim", course: "beginner", name: "The aim", cards: ["singapore", "sets"], drills: [], tips: ["sg-aim"], lesson: null },
+    { id: "turn", course: "beginner", name: "A turn", cards: ["table", "turn", "throw"], drills: [], tips: ["throw"], lesson: null },
+    { id: "animals", course: "beginner", name: "Animals and flowers", cards: ["animals"], drills: [], tips: [], lesson: null },
+    { id: "calls", course: "beginner", name: "Calls", cards: ["take", "let-go", "kong"], drills: [], tips: ["claim", "kong"], lesson: null },
+    { id: "winning", course: "beginner", name: "Winning", cards: ["mahjong", "deal"], drills: ["wait"], tips: ["win", "sg-result"], lesson: null },
+    { id: "tai", course: "advanced", name: "Tai and payment", cards: ["tai", "who-pays"], drills: ["tai", "pay"], tips: [], lesson: null },
+    { id: "instant", course: "advanced", name: "Paid at once", cards: ["instant"], drills: [], tips: ["sg-instant"], lesson: null },
+    { id: "pay-all", course: "advanced", name: "Paying for all", cards: ["pay-all"], drills: [], tips: [], lesson: null },
+    { id: "missed", course: "advanced", name: "Missed tiles", cards: ["missed"], drills: [], tips: [], lesson: null },
+    { id: "dead-wall", course: "advanced", name: "The end of the wall", cards: ["dead-wall"], drills: [], tips: ["sg-wall"], lesson: null },
+    { id: "house-rules", course: "advanced", name: "House rules", cards: ["house-rules", "rule-sheet"], drills: [], tips: [], lesson: null },
+  ],
+  app: [
+    "start",
+    "friends",
+    "arrange",
+    "keyboard",
+    "after",
+    "practice",
+    "menu",
+    "table-settings",
+    "look",
+    "saving",
+    "phone",
+    "report",
+    "tips",
+  ],
+} as const satisfies StyleTopics;
+
+/** Every card id of a style's topic list: its topics' cards and its app cards. */
+export type CardsOf<T extends StyleTopics> = T["topics"][number]["cards"][number] | T["app"][number];
+export type WesternCard = CardsOf<typeof WESTERN_TOPICS>;
+export type SingaporeCard = CardsOf<typeof SINGAPORE_TOPICS>;
+
+/** Each style's topic list, keyed by the style's id: a new style does not compile until it has one. */
+export const TOPICS: Readonly<Record<GameStyleEntry["id"], StyleTopics>> = {
+  western: WESTERN_TOPICS,
+  singapore: SINGAPORE_TOPICS,
+};
+
+/** A course's topics, in course order. */
+export function topicsOf(list: StyleTopics, course: Course): readonly Topic[] {
+  return list.topics.filter((topic) => topic.course === course);
+}
+
+/** A course's cards, topic after topic, as its Rules tab shows them. */
+export function courseCards<Card extends string>(list: StyleTopics<Card>, course: Course): Card[] {
+  return list.topics.filter((topic) => topic.course === course).flatMap((topic) => [...topic.cards]);
+}
