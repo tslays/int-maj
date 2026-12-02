@@ -53,6 +53,13 @@ export interface PlayerState {
   /** Animal bonus tiles set out (Singapore); absent when none. */
   readonly animals?: readonly string[];
   readonly discards: readonly string[];
+  /**
+   * Western: the four tiles of a Bouquet whose player took the bonus instead
+   * of the doubles (Companion p. 63). They are turned face down and out of
+   * play: they leave `flowers`/`seasons`, so they score nothing. Absent when
+   * the player has collected none.
+   */
+  readonly collected?: readonly string[];
 }
 
 export interface ClaimRecord {
@@ -92,6 +99,15 @@ export interface FishingState {
   readonly value?: number | null;
 }
 
+/** The two Bouquets: all four Seasons, or all four Flowers (Western). */
+export type BouquetKind = "seasons" | "flowers";
+
+/** A Bouquet a seat has formed and must decide on (Western, Companion p. 63). */
+export interface BouquetRef {
+  readonly seat: Seat;
+  readonly bouquet: BouquetKind;
+}
+
 /** Why one seat pays another; the table shows each kind in plain words. */
 export type LedgerKind =
   | "win" /* a loser pays the winner (I p. 21 #24) */
@@ -101,6 +117,7 @@ export type LedgerKind =
   | "goulash" /* the Goulash pool goes to the winner (I p. 21) */
   | "too-many-tiles" /* a player with too many tiles pays everyone (I p. 22) */
   | "false-mahjong" /* a false Mah Jong pays a half limit to each other player */
+  | "bouquet" /* a Bouquet collected: each other player pays 1000 at once (I p. 32, C p. 63) */
   | StyleLedgerKind;
 
 /**
@@ -235,6 +252,15 @@ export interface GameState {
    * style and cleared by it at each deal; absent for Western.
    */
   readonly styleHand?: Readonly<Record<string, unknown>>;
+  /**
+   * Western Bouquets formed and not yet decided, oldest first. While any is
+   * waiting, its seat must answer with `BouquetChoice` before anything else
+   * is played (Companion p. 63: "must" decide at once). Cleared at each deal
+   * and when the hand ends.
+   */
+  readonly bouquetPending?: readonly BouquetRef[];
+  /** The seat whose turn it is once the Bouquet decisions made in the deal are answered. */
+  readonly bouquetResume?: Seat;
   /** The next hand is a Goulash: no chow claims, no no-chow double. */
   readonly goulash?: boolean;
   /** Dice roll and East's chosen seat for the game, when the deal selected it. */

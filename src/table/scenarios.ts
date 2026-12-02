@@ -135,6 +135,15 @@ const TABLE = {
       view.fishingDrawOnly.length > 0,
   },
 
+  bouquet: {
+    title: "A Bouquet to collect or keep",
+    // East is dealt all four Seasons: the choice comes before the first discard (Companion p. 63).
+    seed: "dealt-1920",
+    at: (view) =>
+      view.bouquetDecision?.seat === view.seat &&
+      view.legalActions.some((action) => action.type === "BouquetChoice"),
+  },
+
   ron: {
     title: "A winning tile in the claim window",
     seed: "ron-v12-20",

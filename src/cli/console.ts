@@ -181,6 +181,14 @@ export function parseCommand(line: string, view: GameView): ConsoleCommand {
     return action === undefined ? invalid("Fishing is not legal now.") : { kind: "action", action };
   }
 
+  // A Bouquet just formed (Companion p. 63): collect the bonus or keep the doubles.
+  if (command === "collect" || command === "keep") {
+    const action = view.legalActions.find(
+      (candidate) => candidate.type === "BouquetChoice" && candidate.choice === command,
+    );
+    return action === undefined ? invalid("There is no Bouquet to decide now.") : { kind: "action", action };
+  }
+
   return invalid(`Unknown command "${tokens[0]}".`);
 }
 
@@ -221,6 +229,9 @@ export function commandPrompt(view: GameView): string {
         break;
       case "Pass":
         add("space pass");
+        break;
+      case "BouquetChoice":
+        add(action.choice === "collect" ? "collect (1000 from each player)" : "keep (3 doubles)");
         break;
     }
   }

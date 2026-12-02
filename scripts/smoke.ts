@@ -111,6 +111,32 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     assert.equal(await page.locator("#actions .act-warn").count(), 0, "no separate warning element");
     assert.equal((await page.textContent("#actions .act-note"))?.trim(), "self-draw only", "the note");
   },
+  bouquet: async (payload, page) => {
+    // Dealt all four Seasons: collect or keep, before anything else (Companion p. 63).
+    assert.deepEqual(payload.view.bouquetDecision, { seat: "E", bouquet: "seasons" });
+    assert.deepEqual(
+      payload.legalActions.map((action) => action.type),
+      ["BouquetChoice", "BouquetChoice"],
+      "the choice is all there is to do",
+    );
+    const labels = await buttons(page);
+    assert.equal(labels.length, 2);
+    assert.match(labels[0]!, /^Collect 3,000.*1,000 from each player/, "what collecting pays");
+    assert.match(labels[1]!, /^Keep.*3 doubles/, "what keeping scores");
+    assert.equal(payload.view.player.seasons.length, 4, "the four Seasons lie face up");
+    // Collect: one 1,000 counter from each other player on the ledger, the tiles turned face down, the first discard next.
+    await page.click("#actions .act[data-bouquet=collect]");
+    await page.waitForSelector('.callout:has-text("Bouquet! +3,000")', { timeout: READY_MS });
+    const after = await yourMove(page);
+    assert.deepEqual(
+      after.view.ledger.filter((entry) => entry.kind === "bouquet").map((entry) => [entry.from, entry.to, entry.points]),
+      [["S", "E", 1000], ["W", "E", 1000], ["N", "E", 1000]],
+    );
+    assert.equal(after.view.player.seasons.length, 0, "the four Seasons no longer score");
+    assert.equal(after.view.player.collected?.length, 4, "they lie face down");
+    assert.ok(after.legalActions.some((action) => action.type === "Discard"), "East discards next");
+    assert.equal(after.view.bouquetDecision, undefined);
+  },
   ron: async (payload, page) => {
     assert.equal(payload.view.phase, "claim");
     assert.ok((await buttons(page)).includes("Mah Jong"), "the winning claim is offered");

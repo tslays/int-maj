@@ -33,6 +33,7 @@ import { houseRules, installOptions } from "./options.ts";
 import { gameStyle, rulesEntry } from "./game-style.ts";
 import { sgRules } from "./sg-rules.ts";
 import { newBonusMoments, newInstantNotices } from "./instant-notice.ts";
+import { bouquetButtons, bouquetDecided } from "./bouquet.ts";
 import { celebrateBonus, celebrateInstant } from "./celebrate.ts";
 import { flyChips } from "./chip-flight.ts";
 import { CHIPS } from "./sticks.ts";
@@ -302,6 +303,13 @@ async function apply(
       sound.cue("fishing", board.ear(seat));
     }
   }
+  // A Bouquet decided (Western): the bonus collected, or the doubles kept.
+  if (animated) {
+    for (const decided of bouquetDecided(before, next)) {
+      announcements.push(callOut(decided.seat, decided.words, 1100));
+      sound.cue("bonus", { ...board.ear(decided.seat), own: decided.seat === next.seat });
+    }
+  }
   // Singapore's instant payments (bites, sets, kongs) and bonus tiles worth a moment: celebrated at the seat that gets each.
   announcements.push(...instantNotices(before, next, { animated, opening, after: calls.length > 0 }));
   // A throw that left a shown fish waiting on nothing takes it down. Only on
@@ -529,6 +537,7 @@ function alertFor(legal: readonly Action[]): void {
       (a.type === "Claim" && a.kind !== "mahjong" && !state.callsOff) ||
       ((a.type === "ConcealedKong" || a.type === "AddedKong") && !state.callsOff) ||
       a.type === "DeclareFishing" ||
+      a.type === "BouquetChoice" ||
       a.type === "GoulashExchange",
   );
   if (!canWin && !canCall) return;
@@ -552,6 +561,22 @@ function showChoices({ chime = true }: { chime?: boolean } = {}): void {
   if (autoZoomWanted()) setPondZoom(false);
   void refreshHints(true);
   if (chime) alertFor(legal);
+
+  // A Bouquet you just formed is decided at once, before anything else (Companion p. 63): two buttons, nothing more.
+  const bouquet = ofType(legal, "BouquetChoice");
+  if (bouquet.length > 0) {
+    clearSelection(true);
+    const words = bouquetButtons(bouquet[0]!.bouquet);
+    for (const action of bouquet) {
+      const { label, note } = words[action.choice];
+      const element = button(label, "claim", () => void act(action), [], [], note);
+      element.dataset.bouquet = action.choice;
+      bar.append(element);
+    }
+    tipForChoices(legal, { callsOff: state.callsOff });
+    keysOnChoices();
+    return;
+  }
 
   if (legal.some((action) => action.type === "GoulashExchange")) {
     resetGoulash();

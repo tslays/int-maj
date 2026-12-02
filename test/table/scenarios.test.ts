@@ -91,6 +91,15 @@ describe("review states", () => {
     assert.notEqual(claim.view.claimWindow, null);
     assert.ok(chows.length >= 2, "a chow window needs two runs to choose between");
 
+    const bouquet = payloadFor("bouquet");
+    assert.deepEqual(bouquet.view.bouquetDecision, { seat: "E", bouquet: "seasons" });
+    assert.deepEqual(
+      bouquet.legalActions.map((action) => action.type),
+      ["BouquetChoice", "BouquetChoice"],
+      "collect or keep, and nothing else",
+    );
+    assert.equal(bouquet.view.player.seasons.length, 4);
+
     const wait = payloadFor("wait");
     assert.ok(wait.checker.size === 13 && wait.checker.waits.length > 0);
     assert.equal(

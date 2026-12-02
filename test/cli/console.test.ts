@@ -264,3 +264,42 @@ describe("undo", () => {
     assert.equal(serialize(session.state), before);
   });
 });
+
+describe("the Bouquet choice at the console", () => {
+  const deciding = () => {
+    const state = fixture({
+      hands: {
+        E: "b1 b1 b1 b2 b2 b2 b3 b3 b3 b4 b4 b4 b5",
+        S: "b7 b8 b9 c7 c8 c9 o1 o2 o3 wE wS wW wN",
+        W: "b1 b2 b3 b4 b5 b6 c1 c2 c3 c4 c5 c6 c7",
+        N: "b7 b8 b9 c7 c8 c9 o1 o2 o3 wE wS wW wN",
+      },
+      seasons: { E: "s1 s2 s3" },
+      wall: ["s4", "c6", "o7", "dW"],
+      loose: ["b5", "c8"],
+      phase: "draw",
+      turn: "E",
+    });
+    return play(state, { type: "Draw", seat: "E" }).state;
+  };
+
+  it("offers collect and keep, and nothing else", () => {
+    const view = viewFor(deciding(), "E");
+    assert.equal(commandPrompt(view), "Legal: collect (1000 from each player) | keep (3 doubles)");
+    assert.equal(parseCommand("d 1", view).kind, "invalid", "no discard until it is decided");
+  });
+
+  it("maps collect and keep to the choice, and rejects them when no Bouquet waits", () => {
+    const view = viewFor(deciding(), "E");
+    assert.deepEqual(parseCommand("collect", view), {
+      kind: "action",
+      action: { type: "BouquetChoice", seat: "E", bouquet: "seasons", choice: "collect" },
+    });
+    assert.deepEqual(parseCommand("keep", view), {
+      kind: "action",
+      action: { type: "BouquetChoice", seat: "E", bouquet: "seasons", choice: "keep" },
+    });
+    const after = viewFor(play(deciding(), { type: "BouquetChoice", seat: "E", bouquet: "seasons", choice: "keep" }).state, "E");
+    assert.equal(parseCommand("collect", after).kind, "invalid");
+  });
+});

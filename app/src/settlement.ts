@@ -103,6 +103,8 @@ export function explainSettlement({
         return "The Goulash pool goes to the winner (Illustrated p. 21).";
       case "too-many-tiles":
         return `${capital(who(entry.from))} had too many tiles, so ${pays(entry.from)} every other player (Illustrated p. 22).`;
+      case "bouquet":
+        return `Bouquet: ${who(entry.to)} formed the Bouquet of ${/Seasons/.test(entry.reason) ? "Seasons" : "Flowers"} and took the bonus, one 1,000 counter from each other player, instead of the three doubles; the four tiles then score nothing more (Companion p. 63). The 1,000 is the Illustrated's figure (Illustrated p. 32).`;
       case "false-mahjong":
         return `${capital(who(entry.from))} declared a false Mah Jong, so ${pays(
           entry.from,

@@ -699,8 +699,12 @@ export class Board {
 
   /** The groups a seat has laid out: its bonus tiles first, then its melds in order. */
   exposedGroups(entry: TableSeat): GroupPiece[][] {
-    const bonus = bonusTiles(entry);
-    const groups = bonus.length > 0 ? [bonus.map((key) => ({ key, faceUp: true }))] : [];
+    // The bonus tiles lie face up; a collected Bouquet's four lie face down beside them (Companion p. 63).
+    const bonus: GroupPiece[] = [
+      ...bonusTiles(entry).map((key) => ({ key, faceUp: true })),
+      ...(entry.collected ?? []).map(() => ({ key: null, faceUp: false })),
+    ];
+    const groups = bonus.length > 0 ? [bonus] : [];
     return [...groups, ...entry.melds.map((meld) => meldTiles(meld, 1))];
   }
 
@@ -731,7 +735,7 @@ export class Board {
     state.melds.clear();
     if (groups.length === 0 && !fishing) return [];
     const work: Promise<void>[] = [];
-    const bonusFirst = bonusTiles(entry).length > 0;
+    const bonusFirst = bonusTiles(entry).length > 0 || (entry.collected?.length ?? 0) > 0;
     const offset = bonusFirst ? 1 : 0;
     const kongs = entry.melds.flatMap((meld, index) => (meld.kind === "kong" ? [index + offset] : []));
     const sizes = groups.map((group) => group.length);

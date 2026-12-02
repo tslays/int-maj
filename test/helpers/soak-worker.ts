@@ -78,6 +78,7 @@ const EVENT_TYPES = new Set<string>([
   "KongReplacementDrawn",
   "FishingDeclared",
   "FishingWithdrawn",
+  "BouquetDecided",
   "WinDeclared",
   "HandScored",
   "Payments",
@@ -114,6 +115,7 @@ function assertTileCensus(state: GameState, seed: string, step: number): void {
     addKeys(census, player.hand);
     addKeys(census, player.flowers);
     addKeys(census, player.seasons);
+    addKeys(census, player.collected ?? []);
     addKeys(census, player.discards);
     for (const meld of player.melds) addKeys(census, meld.tiles);
   }
@@ -143,7 +145,7 @@ function assertTileCensus(state: GameState, seed: string, step: number): void {
 function assertDrawsLeft(state: GameState, seed: string, step: number): void {
   let held = 0;
   for (const player of state.players) {
-    held += player.hand.length + player.flowers.length + player.seasons.length + player.discards.length;
+    held += player.hand.length + player.flowers.length + player.seasons.length + (player.collected?.length ?? 0) + player.discards.length;
     for (const meld of player.melds) held += meld.tiles.length;
   }
   const undrawn = state.wall.tiles.length - held;

@@ -15,7 +15,7 @@
 
 import type { Tile } from "./tiles.ts";
 import type { Action } from "./game/actions.ts";
-import type { ClaimRecord, GameState, Seat } from "./game/state.ts";
+import type { BouquetRef, ClaimRecord, GameState, Seat } from "./game/state.ts";
 import type { ApplyError, Draft, Emit } from "./game/draft.ts";
 import type { Event } from "./game/events.ts";
 import type { NewGameOptions } from "./game/deal.ts";
@@ -67,6 +67,8 @@ export interface StyleViewExtras {
   readonly goulash: { readonly stage: 0 | 1 | 2; readonly partner: Seat } | null;
   readonly excludedHands: readonly string[];
   readonly barredWin: BarredWinView | null;
+  /** The Bouquet decision the table is waiting on (public: the tiles are face up); null when none. */
+  readonly bouquetDecision: BouquetRef | null;
 }
 
 export type KongKind = "concealed" | "added" | "claimed";
@@ -204,6 +206,13 @@ export interface Style {
   afterDiscard(draft: Draft, seat: Seat, events: Event[], emit: Emit): boolean;
   /** Actions of the style's own, appended to the shared ones for this phase. */
   extraActions(state: GameState, seat: Seat): Action[];
+  /**
+   * A decision that must be answered before anything else is played (Western:
+   * the choice on a Bouquet just formed). While one is waiting, this is all
+   * `seat` may do: its actions for the seat that must answer, an empty list
+   * for every other seat. Null when nothing is held. Absent: nothing ever is.
+   */
+  heldActions?(state: GameState, seat: Seat): Action[] | null;
   /** Apply a style action; undefined when the action is not the style's. */
   applyExtra(draft: Draft, action: Action, events: Event[], emit: Emit): ApplyError | null | undefined;
   /** The style's fields of a seat's view. */

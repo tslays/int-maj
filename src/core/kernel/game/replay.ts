@@ -55,6 +55,9 @@ export function stepsFromEvents(events: readonly Event[]): ReplayStep[] {
       case "FishingDeclared":
         steps.push({ type: "DeclareFishing", seat: event.seat, wait: event.wait });
         break;
+      case "BouquetDecided":
+        steps.push({ type: "BouquetChoice", seat: event.seat, bouquet: event.bouquet, choice: event.choice });
+        break;
       case "WinDeclared":
         steps.push(
           event.selfDrawn

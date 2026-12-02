@@ -46,6 +46,29 @@ describe("problem report", () => {
     assert.deepEqual(replayed.events, live.events);
   });
 
+  it("replays a Bouquet decision, collected or kept, to an identical state", () => {
+    // Seeds whose opening deal gives East all four Seasons (or Flowers), with
+    // East dealer (rep-792) and with another seat dealer (rep-2000): the
+    // decision is the first move, and the dealer's turn follows it.
+    for (const [seed, choice] of [["rep-792", "collect"], ["rep-2000", "keep"]] as const) {
+      const store = new GameStore();
+      const { session } = store.create(seed);
+      const waiting = store.get(session.id)!.state.bouquetPending![0]!;
+      assert.equal(waiting.seat, "E");
+      const moved = store.move(session.id, { type: "BouquetChoice", seat: "E", bouquet: waiting.bouquet, choice });
+      assert.ok(!("error" in moved), seed);
+      playOut(store, session.id);
+      const live = store.get(session.id)!;
+      assert.equal(live.state.ledger.some((entry) => entry.kind === "bouquet"), choice === "collect", seed);
+      const parsed = parseReport(buildReport(live, INFO));
+      assert.ok(!("error" in parsed));
+      const replayed = replayReport(parsed);
+      assert.deepEqual(replayed.state, live.state, seed);
+      assert.deepEqual(replayed.events, live.events, seed);
+      assert.ok(parsed.steps.some((step) => step.type === "BouquetChoice"), "the decision is in the report");
+    }
+  });
+
   it("replays a report cut off mid-hand", () => {
     const store = new GameStore();
     const { session } = store.create("report-2");
