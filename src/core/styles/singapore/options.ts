@@ -20,7 +20,7 @@ export interface SingaporeOptions {
   /** H-8, S-131: the last available tile can only win, or may also be konged. */
   readonly lastTile: "win-only" | "kong";
   /** H-1, S-051: the minimum tai a hand needs to be declared. */
-  readonly minTai: 1 | 2;
+  readonly minTai: 1 | 2 | 3;
   /** H-2, S-100: the cap on tai ("the limit"); a limit hand scores it. */
   readonly limit: 5 | 10;
   /**
@@ -51,7 +51,7 @@ const CHOICES: { readonly [K in keyof SingaporeOptions]: readonly SingaporeOptio
   freshTile: ["unseen", "undiscarded", "not-in-pool"],
   whoPays: ["all", "shooter"],
   lastTile: ["win-only", "kong"],
-  minTai: [1, 2],
+  minTai: [1, 2, 3],
   limit: [5, 10],
   earlyDeclaration: ["hidden", "free"],
 };

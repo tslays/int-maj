@@ -178,6 +178,8 @@ describe("Singapore bot planner", () => {
     const one = base("dR dR dR b1 b2 b3 c4 c5 c6 o7 o8 o9 b5");
     const two = base("dR dR dR b1 b2 b3 c4 c5 c6 o7 o8 o9 b5", { minTai: 2 });
     assert.ok(two.value < one.value / 2, "1 tai is short of a 2-tai minimum");
+    const three = base("dR dR dR b1 b2 b3 c4 c5 c6 o7 o8 o9 b5", { minTai: 3 });
+    assert.ok(three.value < two.value, "a 3-tai minimum is further off than a 2-tai one");
   });
 
   it("finds the flush and all-pungs lines in a hand that has them", () => {

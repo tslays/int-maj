@@ -202,7 +202,7 @@ function singaporeTips(legal: readonly Action[]): [string, string, string, TipEx
   if (payload === null) return [];
   const tips: [string, string, string, TipExtra][] = [];
   if (legal.some((action) => action.type === "Discard")) {
-    const minTai = payload.view.styleOptions?.minTai === 2 ? 2 : 1;
+    const minTai = payload.view.styleOptions?.minTai === 2 || payload.view.styleOptions?.minTai === 3 ? payload.view.styleOptions.minTai : 1;
     tips.push([
       "sg-aim",
       `Four sets and a pair, any suits, chows welcome. To win, the hand needs at least ${minTai} tai: a dragon pung, your own wind, each animal and each flower of your number is 1.`,

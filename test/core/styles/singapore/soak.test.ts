@@ -111,7 +111,7 @@ function assertPayments(entries: readonly { from: string; to: string; points: nu
  * The house rules of hand `index`: every pairing of minimum tai and limit in
  * turn, so hand 0 keeps the defaults, with the payment scale cycled on top.
  */
-function houseRules(index: number): { minTai: 1 | 2; limit: 5 | 10; scale: "standard" | "half"; lastTile: "win-only" | "kong" } {
+function houseRules(index: number): { minTai: 1 | 2 | 3; limit: 5 | 10; scale: "standard" | "half"; lastTile: "win-only" | "kong" } {
   const minTais = singaporeChoices("minTai");
   const limits = singaporeChoices("limit");
   const scales = singaporeChoices("scale");

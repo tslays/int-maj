@@ -260,7 +260,7 @@ function routeGet(context: ApiContext, request: ApiRequest): ApiResponse | null 
       // The player's house rules (H-1, H-2): the questions are graded by them.
       const minTai = Number(request.query.get("minTai") ?? "1");
       const limit = Number(request.query.get("limit") ?? "5");
-      if (minTai !== 1 && minTai !== 2) return fail(400, "minTai must be 1 or 2");
+      if (minTai !== 1 && minTai !== 2 && minTai !== 3) return fail(400, "minTai must be 1, 2 or 3");
       if (limit !== 5 && limit !== 10) return fail(400, "limit must be 5 or 10");
       const rules: SgPracticeRules = { minTai, limit };
       const focus = (request.query.get("focus") ?? "").split(",").filter((id) => id.length > 0).slice(0, 8);
