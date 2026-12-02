@@ -89,3 +89,14 @@ describe("the faces' sharpness", () => {
     assert.equal(faceScaleFor({ width: 3840, height: 2160, pixelRatio: 1, maxTexture: 256 }), 1);
   });
 });
+
+describe("the white dragon's drawn frame", () => {
+  it("is a border, not an outline, so the taken-tile ring on a call button cannot replace it", () => {
+    const css = readFileSync(new URL("../../app/styles.css", import.meta.url), "utf8");
+    const rule = /\n\.chip-white::after \{([^}]*)\}/.exec(css);
+    assert.ok(rule, "the frame is drawn on .chip-white::after");
+    assert.match(rule[1]!, /border:[^;]*var\(--face-frame\)/);
+    const base = /\n\.chip-white \{([^}]*)\}/.exec(css);
+    assert.ok(base && !/outline/.test(base[1]!), ".chip-white itself sets no outline");
+  });
+});

@@ -89,6 +89,8 @@ export function setTileLook({
   dimFollow();
   if (faces !== undefined && faces.id !== faceSet.id) {
     faceSet = faces;
+    // The old set's pictures are no longer needed; the new set's load through the same cache.
+    for (const url of faceImages.keys()) if (!url.includes(`/faces/${faces.id}/`)) faceImages.delete(url);
     repaint = true;
   }
   if (repaint) repaintFaces();
@@ -179,13 +181,27 @@ function indexFor(key: string): { text: string; colour: string } | null {
   return null;
 }
 
+/** Every face picture loaded so far, kept: holding the decoded image in the page means the
+ * button and claim-sheet chips (plain <img> of the same URL) show at once, with no trip back
+ * through the service worker. A failed load is dropped so the next ask tries again. */
+const faceImages = new Map<string, Promise<HTMLImageElement>>();
+
 function loadImage(url: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const image = new Image(300, 400);
-    image.onload = () => resolve(image);
-    image.onerror = reject;
-    image.src = url;
-  });
+  let loading = faceImages.get(url);
+  if (loading === undefined) {
+    loading = new Promise<HTMLImageElement>((resolve, reject) => {
+      const image = new Image(300, 400);
+      image.onload = () => resolve(image);
+      image.onerror = reject;
+      image.src = url;
+    }).then(async (image) => {
+      await image.decode().catch(() => {});
+      return image;
+    });
+    loading.catch(() => faceImages.delete(url));
+    faceImages.set(url, loading);
+  }
+  return loading;
 }
 
 /** The latest paint asked of each canvas: an older one that finishes later draws nothing. */
