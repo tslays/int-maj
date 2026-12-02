@@ -462,8 +462,14 @@ export function updateConsole(info: ConsoleInfo): void {
     if (info.goulash) {
       // A Goulash hand, the whole hand through: two quiet lines above the round.
       // One large word, readable from the hand: the bar's mark lives in the badge, sheets and reminder, not here (#393).
-      context.fillStyle = "#e8c46a";
-      context.font = `800 52px -apple-system, "Helvetica Neue", Arial, sans-serif`;
+      // A ribbon, not one more gold line: dark letters on an amber band, unlike any score.
+      context.font = `800 46px -apple-system, "Helvetica Neue", Arial, sans-serif`;
+      const ribbon = context.measureText("GOULASH").width + 44;
+      context.fillStyle = "#e5a12f";
+      context.beginPath();
+      context.roundRect(size / 2 - ribbon / 2, size / 2 - 134, ribbon, 58, 12);
+      context.fill();
+      context.fillStyle = "#2a1a05";
       context.fillText("GOULASH", size / 2, size / 2 - 88);
       context.fillStyle = "#e8e2cf";
     }
