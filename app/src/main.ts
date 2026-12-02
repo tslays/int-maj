@@ -578,10 +578,8 @@ function showChoices({ chime = true }: { chime?: boolean } = {}): void {
   const pass = legal.find((action) => action.type === "Pass");
   const reshuffle = legal.find((action) => action.type === "RequestReshuffle");
 
-  // Under the house rule "Announce fishing to win" keeping quiet gives up the win (#118): say so.
-  const quiet = onTable().view.winNeedsFish ? "Stay quiet, no win" : "Don't announce";
   if (pass) {
-    const element = button(fishing ? quiet : "Pass", "pass", () => void act(pass));
+    const element = button(fishing ? "Don't announce" : "Pass", "pass", () => void act(pass));
     element.dataset.pass = "true"; // what Esc presses (keys.js)
     bar.append(element);
   }

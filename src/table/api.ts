@@ -17,7 +17,7 @@
  *                             `&pins=a,b,c` also reports how near each pinned hand is)
  *   GET  /api/hand?pattern=   one catalogue hand's conditions (concealed or open)
  *   GET  /api/house-rules     the hand sets on offer and the hands each leaves out
- *   GET  /api/hands?set=      the hands in play (set: all, companion, companion-pictured, rare) with the book's headings, for the index
+ *   GET  /api/hands?set=      the hands in play (set: companion, companion-pictured, rare) with the book's headings, for the index
  *   GET  /api/hands?style=singapore  Singapore's index: every element a win can show, with its tai, a line and example tiles
  *   GET  /api/scenario?state= a fixed review board (turn, claim, win, ...)
  *   POST /api/new             deal a game from `{ seed, houseRules, style, styleOptions }`;
@@ -33,9 +33,10 @@
  *   POST /api/next            deal the next hand after a finished one, under
  *                             `{ houseRules }` when they are given
  *
- * `houseRules` is `{ handSet: "all" | "companion" | "companion-pictured" | "rare",
- * goulashNoHalfLimit: boolean, winNeedsFish: boolean }` (each optional,
- * defaulting to all, true and false); a hand keeps the rules
+ * `houseRules` is `{ handSet: "companion" | "companion-pictured" | "rare",
+ * goulashNoHalfLimit: boolean }` (each optional, defaulting to companion and
+ * false; "all", the first set, reads as companion, and a stale `winNeedsFish`
+ * is ignored); a hand keeps the rules
  * it was dealt with, so a change shows from the next deal.
  */
 
@@ -58,7 +59,7 @@ import {
   GameStore,
   houseRulesPayload,
   isDone,
-  isHandSet,
+  readHandSet,
   statePayload,
   targetsForView,
   type HouseRules,
@@ -150,19 +151,15 @@ function optionalHouseRules(record: Record<string, unknown>): HouseRules | undef
     throw new ApiError(400, "houseRules must be an object");
   }
   const rules = value as Record<string, unknown>;
-  const handSet = rules.handSet ?? DEFAULT_HOUSE_RULES.handSet;
-  if (!isHandSet(handSet)) {
+  const handSet = readHandSet(rules.handSet ?? DEFAULT_HOUSE_RULES.handSet);
+  if (handSet === null) {
     throw new ApiError(400, `houseRules.handSet must be one of ${HAND_SETS.join(", ")}`);
   }
   const goulashNoHalfLimit = rules.goulashNoHalfLimit ?? DEFAULT_HOUSE_RULES.goulashNoHalfLimit;
   if (typeof goulashNoHalfLimit !== "boolean") {
     throw new ApiError(400, "houseRules.goulashNoHalfLimit must be true or false");
   }
-  const winNeedsFish = rules.winNeedsFish ?? DEFAULT_HOUSE_RULES.winNeedsFish;
-  if (typeof winNeedsFish !== "boolean") {
-    throw new ApiError(400, "houseRules.winNeedsFish must be true or false");
-  }
-  return { handSet, goulashNoHalfLimit, winNeedsFish };
+  return { handSet, goulashNoHalfLimit };
 }
 
 /** `/api/new`'s `styleOptions`: the style's own house rules (Singapore's minimum tai, cap and payment scale), checked by the style. */
@@ -244,8 +241,8 @@ function routeGet(context: ApiContext, request: ApiRequest): ApiResponse | null 
     const style = request.query.get("style") ?? "western";
     if (style !== "western" && style !== "singapore") return fail(400, "style must be western or singapore");
     if (style === "singapore") return ok(singaporeHandIndex(), request.query.has("pretty"));
-    const set = request.query.get("set") ?? "all";
-    if (!isHandSet(set)) return fail(400, `set must be one of ${HAND_SETS.join(", ")}`);
+    const set = readHandSet(request.query.get("set") ?? "companion");
+    if (set === null) return fail(400, `set must be one of ${HAND_SETS.join(", ")}`);
     return ok(handIndex(HAND_SET_EXCLUDED[set]), request.query.has("pretty"));
   }
 
@@ -268,8 +265,8 @@ function routeGet(context: ApiContext, request: ApiRequest): ApiResponse | null 
     }
     const kind = request.query.get("kind") ?? "name";
     if (!isPracticeKind(kind)) return fail(400, `kind must be one of ${PRACTICE_KINDS.join(", ")}`);
-    const set = request.query.get("set") ?? "all";
-    if (!isHandSet(set)) return fail(400, `set must be one of ${HAND_SETS.join(", ")}`);
+    const set = readHandSet(request.query.get("set") ?? "companion");
+    if (set === null) return fail(400, `set must be one of ${HAND_SETS.join(", ")}`);
     const seed = request.query.get("seed") ?? "";
     if (seed.length === 0) return fail(400, "seed is required");
     // Hands the player missed, to ask again sooner (at most a handful are honoured).

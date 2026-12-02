@@ -120,11 +120,10 @@ The stale notes and the `provisional` flag on Crazy Chows are corrected in
 ## 6. The Rare hand set
 
 **Name and place.** "Rare", the fourth and narrowest step of "Hands in
-play": All, Companion, Pictured, Rare. Each step leaves out more than the one
-before, so Rare also leaves out what Pictured does (the Illustrated-only and
-the unpictured hands) and plays 73 of the 89 hands. A table that wants every
-Illustrated hand without the easy five has no set for that; it can be added
-as a separate switch later if wanted.
+play": Companion, Pictured, Rare (the All step went with the Illustrated
+level, owner ruling 2026-12-02). Each step leaves out more than the one
+before, so Rare also leaves out what Pictured does (the unpictured hands) and
+plays 72 of the 84 hands.
 
 **Rule text:** `rules/RULES.md` Part III §5, set 4.
 
@@ -147,15 +146,15 @@ and the house rules started below the fold. The sheet now has three tabs
 (Game, Table, Rules), one height for all of them, and New game, Help and
 Report under every tab.
 
-- **Hands in play** is a filter of four steps, All, Companion, Pictured,
-  Rare, each leaving out more, with a count of the hands that stay ("73 of 88
+- **Hands in play** is a filter of three steps, Companion, Pictured,
+  Rare, each leaving out more, with a count of the hands that stay ("72 of 84
   hands", as the hand index counts them). The note names only what the chosen
   step adds, so Robin, already out of Pictured, is not named again under
   Rare. Rare's note says it is our own rule and why: the easy hands nearly
   any deal is halfway to are out, so the rarer ones are worth chasing.
-- **Rules of play**: the Goulash switch, and "Announce fishing to win",
-  described as our own rule: you go out only after announcing you need one
-  tile, so no win comes without warning.
+- **Optional rules**: the Goulash switch (C p. 55), off by default. (The
+  "Announce fishing to win" rule was removed on 2026-12-02: neither book
+  requires it.)
 - A rule changed mid-hand shows "Changes start next hand" in the header and
   an amber light on the Rules tab.
 

@@ -13,7 +13,7 @@ import type { GameState, Seat } from "../../../kernel/game/state.ts";
 import { effectiveCount } from "../../../kernel/game/state.ts";
 import { afterThrow, unseenFor, type ReadyView, type ReadyWait, type WaitWin } from "../../../kernel/ready.ts";
 import { DEFAULT_LIMIT, scoreHand } from "../score.ts";
-import { allowedPattern, buildHand, exclusionsOf, mayGoOut, waitsOf } from "./hands.ts";
+import { allowedPattern, buildHand, exclusionsOf, waitsOf } from "./hands.ts";
 
 /** The win `tile` makes, drawn or off a discard, or null when it is none. */
 function winWith(state: GameState, seat: Seat, tile: string, selfDrawn: boolean): WaitWin | null {
@@ -41,17 +41,15 @@ export function readyOf(before: GameState, seat: Seat, throwing?: string): Ready
   const tiles = waitsOf(state, seat);
   if (tiles.length === 0) return null;
   const unseen = unseenFor(state, seat);
-  // House rule: with the fish offered and not shown, no win at all until it is.
-  const fishFirst = !mayGoOut(state, seat);
   const waits: ReadyWait[] = tiles.map((tile) => {
     const selfDrawn = winWith(state, seat, tile, true);
     const onDiscard = winWith(state, seat, tile, false);
     return {
       tile,
       unseen: unseen(tile),
-      onDiscard: fishFirst ? null : onDiscard,
-      selfDrawn: fishFirst ? null : selfDrawn,
-      note: fishFirst ? "show the fish first" : null,
+      onDiscard,
+      selfDrawn,
+      note: null,
     };
   });
   return { waits };

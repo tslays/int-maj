@@ -66,7 +66,6 @@ export interface StyleViewExtras {
   readonly fishingDrawOnly: readonly string[];
   readonly goulash: { readonly stage: 0 | 1 | 2; readonly partner: Seat } | null;
   readonly excludedHands: readonly string[];
-  readonly winNeedsFish: boolean;
   readonly barredWin: BarredWinView | null;
 }
 

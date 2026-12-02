@@ -13,7 +13,7 @@
  * rules at its deal, so `houseRules()` is sent with every new game and every
  * next hand, and a change made mid-hand shows as pending until then.
  *
- * The Rules tab shows one style's house rules: the style on the table, or
+ * The Rules tab shows one style's rules and options: the style on the table, or
  * over the start screen the one picked there. Singapore's (`sg-rules.ts`: the
  * minimum tai, the tai limit and the starting stack) are fixed for a whole
  * game, so a change shows as pending until the next new game.
@@ -46,8 +46,10 @@ import { viewport } from "./stage.ts";
 import type { HandSet, HouseRules, HouseRulesPayload } from "engine";
 
 const RULES_KEY = "int-maj:house-rules";
+/** 2: the Goulash bar became an optional rule, off by default. */
+const RULES_VERSION = 2;
 /** Widest first: each step leaves out what the one before does, and more. */
-const HAND_SETS: readonly HandSet[] = ["all", "companion", "companion-pictured", "rare"];
+const HAND_SETS: readonly HandSet[] = ["companion", "companion-pictured", "rare"];
 const isHandSet = (value: unknown): value is HandSet => (HAND_SETS as readonly unknown[]).includes(value);
 
 /**
@@ -55,10 +57,9 @@ const isHandSet = (value: unknown): value is HandSet => (HAND_SETS as readonly u
  * does and more; the table names only the hands the step adds.
  */
 const HAND_SET_TEXT: Readonly<Record<HandSet, string>> = {
-  all: "Every hand either book prints. Each step to the right leaves out more.",
-  companion: "Only the hands the Companion prints. Left out:",
-  "companion-pictured": "Only Companion hands with a sample picture. Also left out:",
-  rare: "Our own house rule: also drops the easy hands nearly any deal is halfway to, so the rarer ones are worth chasing. Left out:",
+  companion: "Every hand the Companion prints. Each step to the right leaves out more.",
+  "companion-pictured": "Only hands with a sample picture in the Companion. Left out:",
+  rare: "Our own house rule: also drops the easy hands nearly any deal is halfway to, so the rarer ones are worth chasing. Also left out:",
 };
 
 /** What each Phone discards choice does, under its buttons. */
@@ -72,17 +73,16 @@ const TABS = ["game", "table", "style", "rules", "more"];
 
 type Rules = { -readonly [K in keyof HouseRules]: HouseRules[K] };
 
-const DEFAULT_RULES: HouseRules = { handSet: "all", goulashNoHalfLimit: true, winNeedsFish: false };
+const DEFAULT_RULES: HouseRules = { handSet: "companion", goulashNoHalfLimit: false };
 
 function savedRules(): Rules {
   const rules: Rules = { ...DEFAULT_RULES };
   try {
     const saved = JSON.parse(storage()?.getItem(RULES_KEY) ?? "{}");
+    // "all" was the first set: every hand either book printed. It reads as the Companion's hands.
     if (isHandSet(saved?.handSet)) rules.handSet = saved.handSet;
-    // The first version of this option was a plain on/off switch.
-    else if (saved?.companionHandsOnly === true) rules.handSet = "companion";
-    if (typeof saved?.goulashNoHalfLimit === "boolean") rules.goulashNoHalfLimit = saved.goulashNoHalfLimit;
-    if (typeof saved?.winNeedsFish === "boolean") rules.winNeedsFish = saved.winNeedsFish;
+    // The Goulash bar was on by default once; only a choice made since it became optional (v 2) is kept.
+    if (saved?.v === RULES_VERSION && typeof saved.goulashNoHalfLimit === "boolean") rules.goulashNoHalfLimit = saved.goulashNoHalfLimit;
   } catch {
     // Unreadable: start from the default.
   }
@@ -91,7 +91,7 @@ function savedRules(): Rules {
 
 function saveRules(): void {
   try {
-    storage()?.setItem(RULES_KEY, JSON.stringify(rules));
+    storage()?.setItem(RULES_KEY, JSON.stringify({ ...rules, v: RULES_VERSION }));
   } catch {
     // Storage refused: the choice lasts until the page is closed.
   }
@@ -171,23 +171,20 @@ function showRules(): void {
   const before = new Set(previous !== undefined ? (leftOut?.[previous] ?? []) : []);
   const names = (leftOut?.[rules.handSet] ?? []).filter((name) => !before.has(name));
   const setNote =
-    rules.handSet === "all" || names.length === 0
+    rules.handSet === "companion" || names.length === 0
       ? HAND_SET_TEXT[rules.handSet].replace(/ (Also left|Left) out:$/, "").replace(/:$/, ".")
       : `${HAND_SET_TEXT[rules.handSet]} ${names.join(", ")}.`;
-  $("#hand-set-note").textContent =
-    rules.handSet === "all" && rules.goulashNoHalfLimit ? `${setNote} A Goulash may still bar half-limit hands (below).` : setNote;
+  $("#hand-set-note").textContent = setNote;
   $("#hand-count").textContent = inPlay === null ? "" : `${inPlay[rules.handSet]} of ${total} hands`;
   // Pending: the hand on the table was dealt under other rules.
   const inForce = state.payload?.houseRules;
   const pending =
     inForce !== undefined &&
     (inForce.handSet !== rules.handSet ||
-      inForce.goulashNoHalfLimit !== rules.goulashNoHalfLimit ||
-      inForce.winNeedsFish !== rules.winNeedsFish);
+      inForce.goulashNoHalfLimit !== rules.goulashNoHalfLimit);
   $("#hand-set-pending").hidden = !pending || !western;
   $("#rules-dot").hidden = singapore ? !sgPending : !western || !pending;
   $("#goulash-rule").setAttribute("aria-checked", String(rules.goulashNoHalfLimit));
-  $("#fish-rule").setAttribute("aria-checked", String(rules.winNeedsFish));
   showScope();
   showResets();
 }
@@ -223,7 +220,7 @@ const TAB_RESETS: Record<string, { label: string; isDefault(): boolean; reset():
   },
   // The house rules of the style the tab shows (`rulesStyle`).
   rules: {
-    label: "House rules reset",
+    label: "Rules reset",
     isDefault: () =>
       rulesStyle() === null ||
       (rulesStyle() === "singapore"
@@ -274,7 +271,7 @@ function scopeLine(name: string, style: string | null): string {
   if (name === "more") return "";
   if (name !== "rules") return "The same for every mahjong you play.";
   if (style === null) return "";
-  return `Only for ${rulesEntry(style).label} mahjong. Each mahjong has its own house rules.`;
+  return `Only for ${rulesEntry(style).label} mahjong. Each mahjong has its own rules and options.`;
 }
 
 function showScope(): void {
@@ -573,12 +570,6 @@ export function installOptions({ mainMenu }: { mainMenu: () => void }): void {
 
   $("#goulash-rule").addEventListener("click", () => {
     rules.goulashNoHalfLimit = !rules.goulashNoHalfLimit;
-    saveRules();
-    showRules();
-  });
-
-  $("#fish-rule").addEventListener("click", () => {
-    rules.winNeedsFish = !rules.winNeedsFish;
     saveRules();
     showRules();
   });

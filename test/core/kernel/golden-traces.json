@@ -9,25 +9,25 @@
     ]
   },
   "standard-1": {
-    "hash": "c63ff557848fe577d6948071b6400ceb92d7ee86c5394e14f0d3cd88840342d5",
+    "hash": "7cc211a2cef56f1471a8a89b5f9f0503ad3ad5b4430c3422fc028f10fdbdf1d7",
     "hands": 3,
     "results": [
       "S windy-chow off E 500",
       "drawn (goulash)",
-      "E apple-blossom off N 1000"
+      "E dragons-run off S 1500"
     ]
   },
   "standard-2": {
-    "hash": "b438423c7ed0e70cb7300f54aef6b81ca8301d7b0f9ae50ff7adb595e9076e2d",
+    "hash": "b2eb15ec87a11a8a4d17be66b3abe8ebe6bfa0e762e81ce4a55d4e5d648f760e",
     "hands": 3,
     "results": [
-      "drawn (goulash)",
-      "S professors off E 500",
-      "W five-odd-honours self-drawn 500"
+      "W three-philosophers self-drawn 1000",
+      "N crazy-chows off S 500",
+      "E windy-chow off N 500"
     ]
   },
   "standard-3": {
-    "hash": "8c0f64f48ce6ad69b0c1c3a6a5eb4c1118bf2b4014651960135598875f0b23f4",
+    "hash": "c30f096c260c6240cf9d5e4a8e17de8ed5b1b1313f21a1745e13f22b47ca36ee",
     "hands": 3,
     "results": [
       "drawn (goulash)",
@@ -36,7 +36,7 @@
     ]
   },
   "standard-4": {
-    "hash": "4726bddc44b054f1d5bd2373e99237b8e132311b0507e532bb6f679b821d4fe7",
+    "hash": "cc8041fe922a99d4fbcbc2338f38909fd2f03a8727c313a6eedb62f3e20e0ef2",
     "hands": 3,
     "results": [
       "drawn (goulash)",
@@ -45,7 +45,7 @@
     ]
   },
   "standard-5": {
-    "hash": "83b983371471d225e773247b1dd8a3508cc37f010492f5a390488a36b87ce2b4",
+    "hash": "f0955d9bf270ea63f69f9ff360598f0549a8a31d0a1f43e554955dc578f16008",
     "hands": 3,
     "results": [
       "S crazy-chows off N 500",
@@ -54,7 +54,7 @@
     ]
   },
   "beginner-0": {
-    "hash": "89be77a390aebb191393f3e3d597df18849111646a4b26fd859c29864967a46a",
+    "hash": "e8cb9b79dadec73041436d2d1924108cf5cd4a1e3a7a1a3378789e46e60b3ad3",
     "hands": 3,
     "results": [
       "drawn (goulash)",
@@ -72,7 +72,7 @@
     ]
   },
   "advanced-0": {
-    "hash": "9d5394a9a01334ed86a0ff7482f1b95fcbc44dde8a7ade7d3e6e735f66caf5e5",
+    "hash": "f6ccc8893a7d3269b66b736e3b3f331c32eaedf527aa2fb036b308187d0aaecf",
     "hands": 3,
     "results": [
       "W big-robert off E 1000",
@@ -90,16 +90,16 @@
     ]
   },
   "tournament-0": {
-    "hash": "c2c447da22a7e042014af0e4286d872dc841b3b46f67f74299227b3949090410",
+    "hash": "14b2794da44741494c78c56d3ddcb31b423e730e53dbf146bded8286b08be4ae",
     "hands": 3,
     "results": [
       "W windy-chow off N 500",
-      "E crazy-chows off N 500",
+      "E crazy-chows off W 500",
       "N three-philosophers off S 1000"
     ]
   },
   "tournament-1": {
-    "hash": "0af6a18648c898819e6e8f3496bc8b9ba96cdfead43bf1f216956c0a7116d63d",
+    "hash": "2a7fcc06af9552a2d64070ff12230c679687d74de0d492dce22b1b0c36a74f07",
     "hands": 3,
     "results": [
       "drawn",
@@ -108,7 +108,7 @@
     ]
   },
   "goulash-0": {
-    "hash": "d2287191520541188cf2180d92105c689587c2b42e83bb7ff82c55e7ed0ce854",
+    "hash": "7851819e96ef2717a3776e4db50525c7df66411210005bef04fe6de87e31d3a3",
     "hands": 3,
     "results": [
       "S crazy-chows off N 500",
@@ -117,21 +117,21 @@
     ]
   },
   "goulash-1": {
-    "hash": "cc1f3f6cb326914b0a8b0f3a371882d831e7779b2d0decc95555cd36e1a99954",
+    "hash": "074f5ab1e1f5d27aaf360db1198ccfb6f98596b58c844e6de10eda70c3617353",
     "hands": 3,
     "results": [
       "S five-odd-honours off W 500",
-      "drawn (goulash)",
+      "E robin off W 500",
       "E three-philosophers off N 1000"
     ]
   },
   "goulash-2": {
-    "hash": "07577df8c60c33d4a5fbf1807724ec2cf70551b3a95901e2043f06dfd7059adc",
+    "hash": "4d8d56b9ba6e7a30e4e520e4718e0daf59d051ed80852226c1c5a0805e6275df",
     "hands": 3,
     "results": [
+      "W windy-chow off S 500",
       "drawn (goulash)",
-      "N professors off W 500",
-      "drawn (goulash)"
+      "E big-robert-mixed off N 500"
     ]
   },
   "singapore-0": {

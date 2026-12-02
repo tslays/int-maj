@@ -66,10 +66,10 @@ connection it offers to share the report as a message instead.
 
 - You play against three bots, or with friends in a room (Play with friends).
   No accounts. Empty seats in a room are filled by bots.
-- House rules, in Options › Rules: which hands are in play (all hands, the
-  Companion's only, the Companion's with a picture, or the rare ones only),
-  *No half-limit hands in a Goulash* (on), and *Announce fishing to win*
-  (off). A change applies from the next hand. Everything else follows the
+- Rules, in Options › Rules: which hands are in play (the Companion's, the
+  Companion's with a picture, or the rare ones only) and the optional rules,
+  all off: today *No half-limit hands in a Goulash*. A change applies from the
+  next hand. Everything else follows the
   rulebook.
 - Where both books print a hand, its tier and score follow the Companion.
 - Scores are settled at the book's intermediate level: the winner is paid by

@@ -480,9 +480,8 @@ applies. The rail on the left filters by:
   All Honours, Winds &/or Dragons with Suits, One/Two/Three Suits and the
   Bamboo, Circle and Character suits - with the hands in the book's order. A
   hand the book files under several headings is under each. The transcription
-  is `src/core/styles/western/patterns/reference.ts`. All Kong and Mixed Pung (Illustrated
-  p. 30, not in the synopsis) are filed under Pungs & Kongs by composition;
-  Buried Treasure has no heading and sits under "Other". A hand with two scorings (Big Robert: limit or half limit by its
+  is `src/core/styles/western/patterns/reference.ts`. Every hand has a heading
+  (the three hands only the Illustrated prints are not played). A hand with two scorings (Big Robert: limit or half limit by its
   numbers) is one card, whose corner gives both values; its sheet has a line
   per scoring. The closest-hands panel reports it once, at the scoring it is
   nearest to.
@@ -598,7 +597,7 @@ it per style (`Style.readyOf`, docs/ENGINE.md), and the table sends it as
 too. Review boards `/?state=fishthrow` and `sgthrow` (lift a marked tile).
 
 The **Fishing** button shows the tiles you wait on. A tile that wins only when
-you draw it yourself (a wait on a self-drawn-only hand such as Buried Treasure,
+you draw it yourself (a wait on a self-drawn-only hand such as Chow Chow,
 whose every tile must come from the wall) is faded, with "self-draw only" after
 the tiles, because the same tile thrown by another player is no win
 (`GameView.fishingDrawOnly`, from `drawOnlyWaits` in `src/core/styles/western/game/hands.ts`;
@@ -837,7 +836,7 @@ beside them.
 - **Settings and house rules.** The menu's Settings button opens a sheet with
   five tabs. Game, Table, Style and Rules hold only settings, and each ends the
   same way: a quiet reset for that tab alone (Reset game settings, Reset table
-  settings, Reset style, Reset house rules), disabled while the tab already
+  settings, Reset style, Reset rules), disabled while the tab already
   shows its defaults; it does not ask, as it loses little. More lists, as
   rows, everything that is not a setting: How to play, Report a problem,
   Support int-maj, Install app (when the device can) and Licence and notices
@@ -856,7 +855,7 @@ beside them.
   the style of the game on the table, or over the start screen the style
   picked there. A line above each setting tab says whose it is
   (`scopeLine()`): Rules is that style's only ("Only for Western mahjong.
-  Each mahjong has its own house rules."), the others are "The same for every
+  Each mahjong has its own rules and options."), the others are "The same for every
   mahjong you play."; neither lists the other styles, so it scales as styles
   are added, and neither says "style", which the Style tab uses for the look.
   More has none. Singapore's are the minimum tai (H-1: 1 or 2), the tai limit
@@ -875,14 +874,17 @@ beside them.
   Every payload carries the rules in force (`houseRules`), `/api/house-rules`
   names the hands each hand set leaves out and counts the hands it keeps (as
   the hand index counts them), and a problem report carries the rules so it
-  replays. There are three rules: which hands are in play, a filter of four
-  steps that each leave out more (All, Companion, Pictured, and our own Rare,
-  which drops the easy mixed-suit hands, `docs/BALANCE.md`); the note under it
-  names only what the chosen step adds; and the
-  switch "No half-limit hands in a Goulash" (C p. 55, on by default; it rides
-  in `excludedHands` as the token `rule:goulash-no-half-limit`, read by
-  `exclusionsOf` in `src/core/styles/western/game/hands.ts`), and "Announce fishing to win"
-  (off by default; token `rule:win-needs-fish`, read by `mayGoOut`, #118). A
+    replays. The app plays the Companion over the Illustrated (owner ruling
+  2026-12-02), so there is no switch between the books. The Rules tab has our
+  one house rule, which hands are in play: a filter of three steps that each
+  leave out more (Companion, Pictured, and our own Rare, which drops the easy
+  mixed-suit hands, `docs/BALANCE.md`); the note under it names only what the
+  chosen step adds. Under "Optional rules" are the rules the books print as
+  options, each a switch, off by default: today "No half-limit hands in a
+  Goulash" (C p. 55; it rides in `excludedHands` as the token
+  `rule:goulash-no-half-limit`, read by `exclusionsOf` in
+  `src/core/styles/western/game/hands.ts`). The three hands only the Illustrated
+  prints (Buried Treasure, All Kong, Mixed Pung) are not played. A
   seat that has shown the fish carries a small fish beside its wind on the
   middle console (`drawFish` in `stage.ts`). A Goulash hand carries GOULASH on an amber
   ribbon on the console, dark letters unlike any score; under the half-limit bar the round badge also
@@ -891,11 +893,11 @@ beside them.
   (`goulash-flash.ts`). When your own tiles make a hand only the bar keeps
   from winning, the view says so (`barredWin`, `barredWinOf` in `hands.ts`):
   a struck "Mah Jong" button explains instead of winning, and the result
-  names the hand if the deal ends while you held it. For the hand set, see
-  `rules/RULES.md` Part III §5. Hand values are the Companion's in every set;
-  in the three Companion sets (Companion, Pictured, Rare) the hand sheet and result card name only Companion
-  pages (`pages.ts`) and the payment explanations drop their Illustrated page
-  citations (`explainSettlement({ cite: false })`).
+  names the hand if the deal ends while you held it. For the hand set and the optional
+  rules, see `rules/RULES.md` Part III §5. Hand values are the Companion's in every set. The hand
+  sheet, the hints and the result card name both books' pages
+  (`pages.ts`), and the payment explanations keep their Illustrated page
+  citations (owner ruling 2026-12-02).
 - **Style.** Settings › Style changes only the look, never the game. Six
   curated swatch rows each make a device preference (`app/src/appearance.ts`):
   the felt (`int-maj.felt`), the tile backs (`int-maj.tile-back`), the tile
@@ -970,13 +972,13 @@ beside them.
   Scores: E <+n> (you), S <n>, W <n>, N <n> (<points | units; every stack started at 200>, since the start of the game)
   Hands: <none finished yet | <hand> dealer <S>: <seat won self-drawn|on <S>, <pattern> (<score>) | drawn>; ... the latest eight>
   Goulash: <no (this hand is not a Goulash) | yes, half-limit hands barred|allowed in this hand>
-  House rules: hand set <set>, half-limit hands in a Goulash <barred|allowed>, a win <needs the fish shown|needs no announcement>
+  House rules: hand set <set>, half-limit hands in a Goulash <barred|allowed>
   Decisions: <all steps> (yours: <human steps>)
   Integrity: dealt on build <id> (<this build|an earlier build>) | unknown, hands restarted after an update <n>, undos <n>, retries <n>
   Settings: bot level <easy|medium|hard>, pace <slower|normal|faster>, hint style <likeliest|mixed|discovery> (Western) or hand names <english|pinyin|characters> (Singapore), animations <on|off>, sound <on|off>, large discards <on|off>, tile numbers <on|off>, discards <rows|pile>, hints <on|off>, tips <on|off>, sort <on|off>, look <theme | felt <id>, backs <id>, fronts <id>, room <id>, buttons <id>>
   Pinned hands: <none | the pinned hands, at most three>      (Western; Singapore prints the Hints line below instead)
   Hints: <off | on, showing nothing | on, showing <target> (<n> tai, <n> away), ...>      (Singapore)
-  Rules chosen: hand set <set>, half-limit hands in a Goulash <barred|allowed>, a win <needs the fish shown|needs no announcement> (<in force in this hand|change starts next hand>)
+  Rules chosen: hand set <set>, half-limit hands in a Goulash <barred|allowed> (<in force in this hand|change starts next hand>)
   Device: screen <w>x<h> at <ratio>x, <portrait|landscape>, <installed app|browser tab>, language <tag>
   Errors: <none | the latest five the page caught, " | " between them>
   Note: <one line, 280 characters at most, or (none)>

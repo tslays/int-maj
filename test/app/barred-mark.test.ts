@@ -33,7 +33,7 @@ describe("the struck-out 500 mark", () => {
     assert.match(text, /half limit \(500\)/);
     assert.match(text, /Companion p\. 55/);
     assert.match(text, /limit version still counts/);
-    assert.match(text, /Settings, House rules/);
+    assert.match(text, /Settings, Rules/);
   });
 
   it("the reminder says it plainly", () => {

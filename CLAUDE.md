@@ -2,7 +2,7 @@
 
 International Mahjong: all your favourite mahjong styles in one place, on a 3D
 table in the browser against three bots or friends. Today it plays one style,
-**Western** mahjong, by the rules of *The Game of Mah Jong Illustrated*; that
+**Western** mahjong, by the rules of *The Game of Mah Jong Illustrated* as the Companion overrules it; that
 is what "the rules" and "the books" mean below. Other styles (Singapore, Hong
 Kong, ...) will come later, each with its own dedicated source material. Say
 *style* for these, never *variant*; `src/core/kernel/style.ts` and `docs/ENGINE.md`
@@ -10,19 +10,24 @@ Kong, ...) will come later, each with its own dedicated source material. Say
 
 ## Rule authority — the owner-designated primary scan
 
-Two printed sources form the rules framework, in this order:
+Two printed sources form the rules framework. The rule documents record both
+exactly as printed, with page tags, so every rule can be quoted from its source.
+**What the app plays** (owner ruling, 2026-12-02) is the Illustrated as the
+baseline, overruled by the Companion wherever the Companion states a rule: most
+players own only the Companion, so there is no Illustrated mode, no switch
+between the books and no Illustrated level of hands.
 
-1. ***The Game of Mah Jong Illustrated*** (primary, normative). It governs
-   every rule, tile, deal, wall, replacement, turn, call, win, ground score,
-   payment and exception, and it overrides every conflicting prior decision,
-   transcription, test or document.
-2. ***The Mah Jong Player's Companion*** (supplement). It extends the primary
-   source with its larger special-hand catalogue and its tiers. **Owner ruling,
-   2026-11-11:** for the special-hand catalogue (which hands exist, their
-   composition, tier and fishing figure) the Companion governs wherever both
-   books print a hand; everywhere else it applies only where the primary book
-   is silent. A table can also play with the Companion's hands only
-   (`rules/RULES.md` Part III §5), and then shows nothing from the Illustrated.
+1. ***The Game of Mah Jong Illustrated*** (baseline). It states the game: every
+   rule, tile, deal, wall, replacement, turn, call, win, ground score, payment
+   and exception, wherever the Companion is silent.
+2. ***The Mah Jong Player's Companion*** (overrules). Its special-hand
+   catalogue, tiers and fishing figures (owner ruling, 2026-11-11), and the
+   rules of play it states where it differs from the Illustrated (the Bouquet
+   choice, no cleared-suit double: `rules/RULES.md` Part III §4). What the
+   Companion only suggests (its tournament list, its "interesting ideas") is
+   an **optional rule**, off by default; we invent none. The only rule of our
+   own is the hand filter "Rare". The three hands only the Illustrated prints
+   are not played (Part III §5).
 
 **The rule documents and book pages are not in this repository.** This
 repository is public; everything that quotes or reproduces the books lives in

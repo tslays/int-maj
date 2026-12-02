@@ -38,12 +38,14 @@ describe("A7 fishing payer", () => {
   // paying or receiving double.
   const FISH_WINNER_HAND = "dG dG dG dR dR dR dW dW dW b2 b2 b2 b5 b5";
   // Hands that really wait when the hand ends: a fish is paid only then, as
-  // the hand held (I p. 21 #24, p. 32). FILLER.W and FILLER.N wait on Mixed
-  // Pung (limit, 400); these two on All Pair (half limit, 200) and on a
-  // calculated Buried Treasure.
+  // the hand held (I p. 21 #24, p. 32). GUARDIAN_W and GUARDIAN_N wait on
+  // Guardian Winds (limit, 400); ALL_PAIR on All Pair (half limit, 200); the
+  // CALCULATED hands on an ordinary hand, scored by ground and doubles.
+  const GUARDIAN_W = "c1 c2 c3 c4 c5 c6 c7 c8 c9 wW wW wW wN";
+  const GUARDIAN_N = "o1 o2 o3 o4 o5 o6 o7 o8 o9 wE wE wE wS";
   const ALL_PAIR = "wE wE wS wS wN wN o6 o6 o7 o7 o8 o8 o9";
-  const CALCULATED_W = "c6 c7 c8 c7 c8 c9 c7 c8 c9 wN wN wS wS";
-  const CALCULATED_N = "o6 o7 o8 o7 o8 o9 o7 o8 o9 wN wN wS wS";
+  const CALCULATED_W = "c6 c6 c6 c7 c8 c9 c1 c1 c1 wN wN wS wS";
+  const CALCULATED_N = "o6 o6 o6 o7 o8 o9 o1 o1 o1 wN wN wS wS";
   const winBy = (seat: "E" | "S", fishing: GameState["fishing"], hands: Record<string, string>) => {
     const state = fixture({
       hands: { [seat]: FISH_WINNER_HAND, ...hands } as Record<"E" | "S" | "W" | "N", string>,
@@ -63,8 +65,8 @@ describe("A7 fishing payer", () => {
   it("settles a fishing hand against the other two losers, the winner paying nothing, East double", () => {
     const won = winBy("S", [{ seat: "E", wait: ["b7"], tier: "half" }], {
       E: "wE wE wS wS wN wN o6 o6 o7 o7 o8 o8 o9",
-      W: FILLER.W,
-      N: FILLER.N,
+      W: GUARDIAN_W,
+      N: GUARDIAN_N,
     });
     assert.deepEqual(fishingOf(won.state), [
       ["W", "E", 400],
@@ -76,8 +78,8 @@ describe("A7 fishing payer", () => {
   it("does not double a fishing hand when East is not involved", () => {
     const won = winBy("E", [{ seat: "W", wait: ["b7"], tier: "limit" }], {
       S: FILLER.S,
-      W: FILLER.W,
-      N: FILLER.N,
+      W: GUARDIAN_W,
+      N: GUARDIAN_N,
     });
     assert.deepEqual(fishingOf(won.state), [
       ["S", "W", 400],
@@ -93,7 +95,7 @@ describe("A7 fishing payer", () => {
         { seat: "W", wait: ["c5"], tier: "limit" },
         { seat: "N", wait: ["o9"], tier: "half" },
       ],
-      { S: FILLER.S, W: FILLER.W, N: ALL_PAIR },
+      { S: FILLER.S, W: GUARDIAN_W, N: ALL_PAIR },
     );
     assert.deepEqual(fishingOf(won.state), [
       ["S", "W", 400],
@@ -124,11 +126,11 @@ describe("A7 fishing payer", () => {
   });
 
   it("pays the figure of the hand held at the end, not the one announced", () => {
-    // Announced as a double limit; at the end West waits on Mixed Pung (limit).
+    // Announced as a double limit; at the end West waits on Guardian Winds (limit).
     const won = winBy("E", [{ seat: "W", wait: ["b7"], tier: "double", value: 800 }], {
       S: FILLER.S,
-      W: FILLER.W,
-      N: FILLER.N,
+      W: GUARDIAN_W,
+      N: GUARDIAN_N,
     });
     assert.deepEqual(fishingOf(won.state), [
       ["S", "W", 400],
@@ -156,7 +158,7 @@ describe("A7 fishing payer", () => {
   });
 
   it("pays no fishing figure to a waiting hand that never showed the fish", () => {
-    const won = winBy("E", [], { S: FILLER.S, W: FILLER.W, N: FILLER.N });
+    const won = winBy("E", [], { S: FILLER.S, W: GUARDIAN_W, N: GUARDIAN_N });
     assert.equal(fishingAtEnd(won.state, "W"), null);
     assert.deepEqual(fishingOf(won.state), []);
   });

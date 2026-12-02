@@ -75,7 +75,7 @@ const TABLE = {
 
   wait: {
     title: "Thirteen tiles with a live wait",
-    seed: "wait-v14-1366",
+    seed: "wait-v15-271",
     at: (view) => {
       if (view.phase !== "discard" || view.turn === view.seat) return false;
       // Your own plain wait: you have not shown the fish. Another seat's fish
@@ -162,7 +162,7 @@ const TABLE = {
 
   result: {
     title: "The result panel with payments and fishing",
-    seed: "result-v12-31",
+    seed: "result-v13-2",
     at: (_view, state) =>
       state.result !== null &&
       state.result.kind === "win" &&

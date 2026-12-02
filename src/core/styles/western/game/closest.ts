@@ -22,7 +22,7 @@
 import { BOOK_TITLE, samplesFor, type SampleTile } from "../patterns/samples.ts";
 import { nearest, reachCache, type ReachCache } from "../patterns/reach.ts";
 import { PATTERNS } from "../patterns/table.ts";
-import { EDITORIAL_ROWS, EXAMPLES, SYNOPSIS } from "../patterns/reference.ts";
+import { EXAMPLES, SYNOPSIS } from "../patterns/reference.ts";
 import { TIER_POINTS, type HandPattern, type PageRefs, type Tier } from "../patterns/types.ts";
 import { isExcluded } from "../match.ts";
 import { situationFor } from "./bot.ts";
@@ -908,7 +908,7 @@ function buildGroups(): HandGroup[] {
   const groups: HandGroup[] = SYNOPSIS.map((heading) => ({
     id: heading.id,
     name: heading.name,
-    hands: [...new Set([...heading.rows.map(([, id]) => id), ...(EDITORIAL_ROWS[heading.id] ?? [])])],
+    hands: [...new Set(heading.rows.map(([, id]) => id))],
   }));
   const filed = new Set(groups.flatMap((group) => group.hands));
   const rest = PATTERNS.filter((pattern) => !filed.has(pattern.id)).map((pattern) => pattern.id);

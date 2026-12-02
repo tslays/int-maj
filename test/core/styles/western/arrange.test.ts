@@ -73,15 +73,4 @@ describe("arrangeConcealed, mixed-suit hands", () => {
     const groups = arrangeConcealed(hand, pattern("knitting"))!;
     assert.deepEqual(groups.map((group) => group.map((key) => key[1]).join("")), ["11", "22", "22", "44", "55", "77", "88"]);
   });
-
-  it("orders the pungs of Mixed Pung whatever order the tiles came in", () => {
-    const hand = createHand({ concealed: "o9 o9 o9 c2 c2 c2 b5 b5 b5 wE wE wE dR dR", selfDrawn: true });
-    assert.deepEqual(arrangeConcealed(hand, pattern("mixed-pung")), [
-      ["b5", "b5", "b5"],
-      ["c2", "c2", "c2"],
-      ["o9", "o9", "o9"],
-      ["wE", "wE", "wE"],
-      ["dR", "dR"],
-    ]);
-  });
 });

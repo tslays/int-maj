@@ -357,9 +357,6 @@ export const SAMPLES: Readonly<Record<string, readonly BookSample[]>> = Object.f
     C(49, "c1 c1 c1 | c3 c3 c3 | c5 c5 c5 | c7 c7 c7 | c9 c9"),
   ],
   "dragons-run": [],
-  "buried-treasure": [I(38, "c2 c3 c4 | c3 c4 c5 | c6 c7 c8 | c6 c7 c8 | c9 c9")],
-  "all-kong": [],
-  "mixed-pung": [],
 });
 
 /** The pictures of one hand, primary book first; empty when neither book pictures it. */

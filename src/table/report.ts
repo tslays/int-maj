@@ -165,12 +165,11 @@ function oneLine(text: string, limit: number): string {
   return text.replace(/[\u0000-\u001f\u007f\s]+/g, " ").trim().slice(0, limit);
 }
 
-/** The three house rules in words; the same wording serves the hand in force and the choice. */
+/** The house rules in words; the same wording serves the hand in force and the choice. */
 function rulesText(rules: HouseRules): string {
   return [
     `hand set ${oneLine(rules.handSet, 30)}`,
     `half-limit hands in a Goulash ${rules.goulashNoHalfLimit ? "barred" : "allowed"}`,
-    `a win ${rules.winNeedsFish ? "needs the fish shown" : "needs no announcement"}`,
   ].join(", ");
 }
 
@@ -212,8 +211,7 @@ function settingsLines(settings: ReportSettings, inForce: HouseRules, state: Gam
   const chosen = settings.rules;
   const same =
     chosen.handSet === inForce.handSet &&
-    chosen.goulashNoHalfLimit === inForce.goulashNoHalfLimit &&
-    chosen.winNeedsFish === inForce.winNeedsFish;
+    chosen.goulashNoHalfLimit === inForce.goulashNoHalfLimit;
   // Hint style and pins choose among the Western catalogue's hands; Singapore's panel is its scoring targets.
   const wallEnd = western || settings.wallReserve === undefined ? "" : `wall end ${word(settings.wallReserve)}, `;
   const hintStyle = western ? `hint style ${word(settings.hintStyle)}, ` : settings.handNames === undefined ? "" : `hand names ${word(settings.handNames)}, `;

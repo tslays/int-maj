@@ -52,10 +52,4 @@ describe("discards that leave you fishing", () => {
     const state = discardTurn(NEAR, { fishing: [{ seat: "E", wait: ["wN"], tier: "limit", value: 400 }] });
     assert.deepEqual(fishingDiscards(state, "E"), []);
   });
-
-  it("does not count as the offer under 'a win needs the fish shown'", () => {
-    const state = discardTurn(NEAR);
-    fishingDiscards(state, "E");
-    assert.equal(state.fishOffered?.includes("E") ?? false, false);
-  });
 });

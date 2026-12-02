@@ -15,10 +15,10 @@ import { nearerNote, versionNote } from "./nearer.ts";
 import { barredIcon, barredPill, openBarredNote, type BarredContext } from "./barred-mark.ts";
 import { hintStyle } from "./hint-style.ts";
 import { refreshSingaporeHints } from "./hints-singapore.ts";
-import { bookPages, visibleSamples } from "./pages.ts";
+import { bookPages } from "./pages.ts";
 import { createPins, MAX_PINS } from "./pins.ts";
 import type { ClosestHand, ClosestPayload, HandDetail, HandReading, HandSample, PageRefs, PinnedHand, Tier } from "engine";
-import { $, companionRules, faceChip, onTable, request, showToggle, state, storage } from "./shared.ts";
+import { $, faceChip, onTable, request, showToggle, state, storage } from "./shared.ts";
 
 /* --------------------------------------------------------- closest hands */
 
@@ -351,7 +351,6 @@ function sampleFigure(sample: HandSample): HTMLElement {
 }
 
 function sampleSection(samples: readonly HandSample[], pages: PageRefs, example: readonly string[]): HTMLElement {
-  const companionOnly = companionRules();
   const wrap = document.createElement("section");
   wrap.className = "detail-book";
   const heading = document.createElement("h3");
@@ -364,9 +363,7 @@ function sampleSection(samples: readonly HandSample[], pages: PageRefs, example:
     for (const key of example) tiles.append(faceChip(key));
     const none = document.createElement("p");
     none.className = "detail-muted";
-    none.textContent = companionOnly
-      ? `The Companion lists this hand (${bookPages(pages, true)}) without a picture.`
-      : `The books list this hand (${bookPages(pages)}) without a picture.`;
+    none.textContent = `The books list this hand (${bookPages(pages)}) without a picture.`;
     wrap.append(tiles, none);
     return wrap;
   }
@@ -697,10 +694,8 @@ export async function openHandDetail(
   if (pin !== null) card.append(pin.note);
   card.append(facts, ...[newNote, selfNote, chanceNote, paysNote].filter((note) => note !== null), ruleNote);
 
-  // First the book's sample hand, then what the hand is, below it. A
-  // Companion-only table sees the Companion's pictures and pages alone.
-  const samples = visibleSamples(detail.samples, companionRules());
-  card.append(sampleSection(samples, detail.pages, detail.example), lede);
+  // First the book's sample hand, then what the hand is, below it.
+  card.append(sampleSection(detail.samples, detail.pages, detail.example), lede);
   // One short line under the description, the mark first; the full reason waits behind "Why?".
   const barLine = (text: string, context: BarredContext) => {
     const line = document.createElement("p");

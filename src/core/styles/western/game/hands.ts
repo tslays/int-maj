@@ -79,29 +79,9 @@ export function buildHand(
  */
 export const GOULASH_NO_HALF_LIMIT = "rule:goulash-no-half-limit";
 
-/**
- * `WIN_NEEDS_FISH`: a player must have shown the fish to go out (tester
- * report #118; owner ruling 2026-11-13). Neither book prints it: the
- * Illustrated (p. 21) only names the fishing state, and the Companion (p. 55)
- * asks for the fish only to claim a fishing score. Off by default.
- */
-export const WIN_NEEDS_FISH = "rule:win-needs-fish";
-
 /** True when the table plays with the house rule `rule`. */
 export function hasRule(state: GameState, rule: string): boolean {
   return state.excludedHands?.includes(rule) === true;
-}
-
-/**
- * Whether the rules let this seat go out now. Under `WIN_NEEDS_FISH` a seat
- * that was offered the announcement must have shown the fish; a seat never
- * offered it (a hand complete or waiting straight from the deal or a Goulash)
- * had no chance to, and may go out.
- */
-export function mayGoOut(state: GameState, seat: Seat): boolean {
-  if (!hasRule(state, WIN_NEEDS_FISH)) return true;
-  if (state.fishing.some((entry) => entry.seat === seat)) return true;
-  return state.fishOffered?.includes(seat) !== true;
 }
 
 /** True for an `excludedHands` entry that is a house rule rather than a hand. */
@@ -168,7 +148,7 @@ function completesFromDiscard(state: GameState, seat: Seat, tile: string): boole
 
 /** True when the seat's current hand plus `tile` matches a catalogue hand. */
 export function winsOnDiscard(state: GameState, seat: Seat, tile: string): boolean {
-  return mayGoOut(state, seat) && completesFromDiscard(state, seat, tile);
+  return completesFromDiscard(state, seat, tile);
 }
 
 /**
@@ -185,7 +165,6 @@ export function drawOnlyWaits(state: GameState, seat: Seat, wait: readonly strin
 export function handIsComplete(state: GameState, seat: Seat, winningTile: string): ScoreResult | null {
   const player = playerOf(state, seat);
   if (effectiveCount(player) !== 14) return null;
-  if (!mayGoOut(state, seat)) return null;
   const hand = buildHand(state, seat, { winningTile, selfDrawn: true });
   if (hand === null) return null;
   const score = scoreHand(hand, {
@@ -215,7 +194,6 @@ export interface BarredWin {
 
 export function barredWinOf(state: GameState, seat: Seat): BarredWin | null {
   if (state.goulash !== true || !(state.excludedHands ?? []).includes(GOULASH_NO_HALF_LIMIT)) return null;
-  if (!mayGoOut(state, seat)) return null;
   const open: GameState = { ...state, excludedHands: (state.excludedHands ?? []).filter((entry) => entry !== GOULASH_NO_HALF_LIMIT) };
   const player = playerOf(state, seat);
   if (state.phase === "discard" && state.turn === seat && state.lastDraw !== null && state.lastDraw.seat === seat) {
@@ -420,11 +398,10 @@ export function completesAsChow(
     { kind: "chow", tiles: toPlayTiles(chow), exposed: true },
   ];
   const hand = buildHand(state, seat, { concealedOverride: concealed, meldOverride: melds });
-  // A chow claimed to win is a win like any other: the table's hand set and a
-  // house rule that bars going out (the fish not yet shown) apply to it too.
+  // A chow claimed to win is a win like any other: the table's hand set
+  // applies to it too.
   return (
     hand !== null &&
-    mayGoOut(state, seat) &&
     matchesAny(hand, (pattern, tier) => allowedPattern(state, pattern.id, tier), undefined, exclusionsOf(state))
   );
 }

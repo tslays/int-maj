@@ -45,7 +45,7 @@ import type { Wind } from "../core/kernel/tiles.ts";
 import type { PageRefs, Tier } from "../core/styles/western/patterns/types.ts";
 import type { ScoreItem } from "../core/styles/western/score.ts";
 import { HAND_SET_EXCLUDED, HAND_SETS, PATTERNS, type HandSet } from "../core/styles/western/patterns/table.ts";
-import { GOULASH_NO_HALF_LIMIT, WIN_NEEDS_FISH, buildHand, fishingDiscards, type FishingDiscard } from "../core/styles/western/game/hands.ts";
+import { GOULASH_NO_HALF_LIMIT, buildHand, fishingDiscards, type FishingDiscard } from "../core/styles/western/game/hands.ts";
 import { arrangeConcealed } from "../core/styles/western/arrange.ts";
 
 /**
@@ -66,35 +66,37 @@ const PATTERN_BY_ID: ReadonlyMap<string, (typeof PATTERNS)[number]> = new Map(
  * deal: a change asked for mid-hand takes effect with the next deal.
  */
 export interface HouseRules {
-  /** Which hands are in play: every hand, the Companion's, or its pictured hands. */
+  /** Which hands are in play: the Companion's, those it pictures, or the rare ones (our house rule). */
   readonly handSet: HandSet;
   /**
-   * "No half-limit hands are permitted during a Goulash" (C p. 55), on unless
-   * a table turns it off. A hand dealt before this rule existed plays without it.
+   * An optional rule: "No half-limit hands are permitted during a Goulash"
+   * (C p. 55), off unless a table turns it on. A hand dealt before this
+   * rule existed plays with the rule it was dealt under.
    */
   readonly goulashNoHalfLimit: boolean;
-  /**
-   * A player must show the fish before going out (#118). Neither book asks
-   * for it, so it is off unless a table turns it on.
-   */
-  readonly winNeedsFish: boolean;
 }
 
 export const DEFAULT_HOUSE_RULES: HouseRules = Object.freeze({
-  handSet: "all",
-  goulashNoHalfLimit: true,
-  winNeedsFish: false,
+  handSet: "companion",
+  goulashNoHalfLimit: false,
 });
 
 export function isHandSet(value: unknown): value is HandSet {
   return typeof value === "string" && (HAND_SETS as readonly string[]).includes(value);
 }
 
+/**
+ * A hand set as a client names it. "all" was the first set (every hand either
+ * book prints); the app now plays the Companion's hands, so it reads as that.
+ */
+export function readHandSet(value: unknown): HandSet | null {
+  return value === "all" ? "companion" : isHandSet(value) ? value : null;
+}
+
 /** The engine's exclusion list for a set of house rules. */
 export function excludedHandsFor(rules: HouseRules): readonly string[] {
   const tokens = [
     ...(rules.goulashNoHalfLimit ? [GOULASH_NO_HALF_LIMIT] : []),
-    ...(rules.winNeedsFish ? [WIN_NEEDS_FISH] : []),
   ];
   const hands = HAND_SET_EXCLUDED[rules.handSet];
   return tokens.length === 0 ? hands : [...hands, ...tokens];
@@ -105,9 +107,8 @@ export function houseRulesOf(state: GameState): HouseRules {
   const excluded = state.excludedHands ?? [];
   const has = (set: HandSet) => HAND_SET_EXCLUDED[set].every((id) => excluded.includes(id));
   return {
-    handSet: has("rare") ? "rare" : has("companion-pictured") ? "companion-pictured" : has("companion") ? "companion" : "all",
+    handSet: has("rare") ? "rare" : has("companion-pictured") ? "companion-pictured" : "companion",
     goulashNoHalfLimit: excluded.includes(GOULASH_NO_HALF_LIMIT),
-    winNeedsFish: excluded.includes(WIN_NEEDS_FISH),
   };
 }
 

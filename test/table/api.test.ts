@@ -184,8 +184,8 @@ describe("table API", () => {
       "/api/hands",
     );
     assert.equal(index.status, 200);
-    // 88 catalogue entries; Big Robert's two scorings share one card.
-    assert.equal(index.body.hands.length, 87);
+    // 85 catalogue entries; Big Robert's two scorings share one card.
+    assert.equal(index.body.hands.length, 84);
     assert.ok(index.body.groups.some((group) => group.id === "pairs" && group.hands.includes("knitting")));
     assert.ok(index.body.hands.every((hand) => hand.example.every((key) => TILE_KEY.test(key))));
   });
@@ -764,15 +764,16 @@ describe("the hand index under a hand set", () => {
     const all = call<{ hands: { pattern: string }[]; groups: { hands: string[] }[] }>("GET", "/api/hands");
     assert.equal(all.status, 200);
     const ids = (answer: typeof all.body) => answer.hands.map((hand) => hand.pattern);
-    assert.ok(ids(all.body).includes("mixed-pung"));
+    assert.ok(!ids(all.body).includes("mixed-pung"), "not played");
 
     const companion = call<typeof all.body>("GET", "/api/hands?set=companion").body;
-    assert.equal(ids(companion).length, ids(all.body).length - 3);
-    assert.ok(!ids(companion).includes("mixed-pung") && ids(companion).includes("robin"));
-    assert.ok(companion.groups.every((group) => !group.hands.includes("mixed-pung")));
+    assert.deepEqual(ids(companion), ids(all.body), "the Companion's hands are the default");
+    assert.ok(ids(companion).includes("robin"));
+    // "all", the first set, reads as the Companion's.
+    assert.deepEqual(ids(call<typeof all.body>("GET", "/api/hands?set=all").body), ids(all.body));
 
     const pictured = call<typeof all.body>("GET", "/api/hands?set=companion-pictured").body;
-    assert.equal(ids(pictured).length, ids(all.body).length - 12);
+    assert.equal(ids(pictured).length, ids(all.body).length - 9);
     assert.ok(!ids(pictured).includes("robin"));
 
     // Rare also drops the easy mixed-suit hands; the Big Robert card stays for its limit reading.

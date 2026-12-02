@@ -23,7 +23,7 @@ import { tileOrder } from "./tiles.ts";
 import { askNextHand, isOnline } from "./online.ts";
 import type { OutcomePayload, Seat, Wind } from "engine";
 import type { ScoreRow } from "./exchange.ts";
-import { $, type ApplyAnswer, board, companionRules, faceChip, onTable, request, scores, seatName, state, storage, toast, WIND_NAME } from "./shared.ts";
+import { $, type ApplyAnswer, board, faceChip, onTable, request, scores, seatName, state, storage, toast, WIND_NAME } from "./shared.ts";
 
 /** What the result card asks of the table (`main.ts`). */
 export interface ResultHooks {
@@ -178,7 +178,7 @@ function renderOutcome(outcome: OutcomePayload): void {
     dealer: onTable().view.dealer,
     name: seatName,
     fishing: onTable().view.fishing.map((entry) => entry.seat),
-    cite: !companionRules(),
+    cite: true,
     style: onTable().style,
   });
   if (face.payLine !== null) {
@@ -333,8 +333,8 @@ function faceOf(outcome: OutcomePayload): ResultFace {
     outcome,
     dealer: onTable().view.dealer,
     name: seatName,
-    cite: !companionRules(),
-    pages: bookPages(outcome.patternPages, companionRules()),
+    cite: true,
+    pages: bookPages(outcome.patternPages),
   };
   return onTable().style === "singapore" ? singaporeFace(input) : westernFace(input);
 }

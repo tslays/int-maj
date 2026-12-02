@@ -45,8 +45,10 @@ describe("ground score and doubles", () => {
     const result = scoreHand(hand);
     assert.equal(result.winning?.pattern.id, "ordinary-mahjong");
     assert.equal(result.ground, 84);
-    assert.equal(result.doubles, 5);
-    assert.equal(result.raw, 2688);
+    // The Illustrated's worked example counts five doubles, one of them (f) one
+    // suit with Winds or Dragons; the Companion (p. 63) gives no such double.
+    assert.equal(result.doubles, 4);
+    assert.equal(result.raw, 1344);
     assert.equal(result.points, 1000);
     assert.equal(result.limit, DEFAULT_LIMIT);
   });
@@ -93,19 +95,6 @@ describe("ground score and doubles", () => {
       prevailingWind: "E",
     });
     assert.equal(scoreHand(withBonus).ground! - scoreHand(bare).ground!, 8);
-  });
-
-  it("scores a non-scoring Buried Treasure at the printed 10 points", () => {
-    // Four chows and a worthless pair, every tile from the wall. Played
-    // without the Companion's Chow Chow (which also makes this hand) the
-    // Illustrated book's 10 points is what it pays.
-    const hand = createHand({
-      concealed: "b2 b3 b4 b3 b4 b5 b6 b7 b8 b6 b7 b8 b9 b9",
-      selfDrawn: true,
-    });
-    const result = scoreHand(hand, { excluded: ["chow-chow"] });
-    assert.equal(result.winning?.pattern.id, "buried-treasure");
-    assert.equal(result.points, 10);
   });
 
   it("pays the same hand Chow Chow's half limit when the Companion's hand is in play", () => {

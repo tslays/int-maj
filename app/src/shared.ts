@@ -142,14 +142,9 @@ export function faceChip(key: string | null): HTMLSpanElement {
   return chip;
 }
 
-/** The hand set the hand on the table was dealt under (every hand before a game). */
+/** The hand set the hand on the table was dealt under (the Companion's hands before a game). */
 export function handSetInForce(): string {
-  return state.payload?.houseRules?.handSet ?? "all";
-}
-
-/** True when the hand on the table is played with the Companion's hands only. */
-export function companionRules(): boolean {
-  return handSetInForce() !== "all";
+  return state.payload?.houseRules?.handSet ?? "companion";
 }
 
 /** `{ byHand: true }` puts it right above your hand, where a drag has your eyes (#269). */
