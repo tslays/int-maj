@@ -308,14 +308,6 @@ export const SYNOPSIS: readonly SynopsisHeading[] = [
   },
 ];
 
-/**
- * Hands the synopsis does not print, filed under a heading by composition
- * alone: four kongs and a pair, four pungs and a pair [I p. 30].
- */
-export const EDITORIAL_ROWS: Readonly<Record<string, readonly string[]>> = {
-  pungs: ["all-kong", "mixed-pung"],
-};
-
 /** One complete example of each hand, as tile keys in reading order. */
 export const EXAMPLES: Readonly<Record<string, string>> = {
   "ordinary-mahjong": "b2 b2 b2 b5 b5 b5 b7 b8 b9 wE wE wE b1 b1",
@@ -403,7 +395,4 @@ export const EXAMPLES: Readonly<Record<string, string>> = {
   "numbers-doubled": "b2 b2 b2 b5 b5 b5 c2 c2 c2 c5 c5 c5 dR dR",
   "chinese-odds": "b1 b1 b1 b3 b3 b3 b5 b5 b5 b7 b7 b7 b9 b9",
   "dragons-run": "b1 b2 b3 b4 b5 b6 b7 b8 b9 dR dG dW wE wE",
-  "buried-treasure": "b1 b2 b3 b2 b3 b4 b4 b5 b6 b7 b8 b9 b5 b5",
-  "all-kong": "b1 b1 b1 b1 b2 b2 b2 b2 b3 b3 b3 b3 b4 b4 b4 b4 wE wE",
-  "mixed-pung": "b1 b1 b1 c2 c2 c2 o3 o3 o3 wE wE wE dR dR",
 };

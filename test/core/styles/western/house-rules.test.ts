@@ -1,11 +1,9 @@
 /**
- * The hand sets (all, Companion, Companion with pictures, Rare): the hands a set leaves
+ * The hand sets (Companion, Companion with pictures, Rare): the hands a set leaves
  * out are no hand for the scorer, the waits, the bots' plans or the closest-hands
  * helper alike.
  *
- * A left-out hand is no hand at all unless the tiles also make another one:
- * four pungs in three suits are a Mixed Pung and nothing else, so under the
- * house rule they are neither a win nor a wait.
+ * A left-out hand is no hand at all unless the tiles also make another one.
  */
 
 import assert from "node:assert/strict";
@@ -33,7 +31,6 @@ import {
   EASY_MIXED_HANDS,
   HAND_SET_EXCLUDED,
   HAND_SETS,
-  ILLUSTRATED_ONLY_HANDS,
   PATTERNS,
 } from "../../../../src/core/styles/western/patterns/table.ts";
 import { scoreHand } from "../../../../src/core/styles/western/score.ts";
@@ -49,18 +46,23 @@ const LONG_WALL: readonly string[] = Array.from(
   (_, index) => ["c6", "o7", "dW", "c3", "o5", "wN"][index % 6]!,
 );
 
-// Mixed Pung (I p. 30): four pungs and a pair, every tile from the wall.
+// Four pungs in three suits and a pair: Mixed Pung (I p. 30), which is not played.
 const MIXED_PUNG = "b1 b1 b1 c5 c5 c5 o9 o9 o9 wE wE wE b4 b4";
-const MIXED_PUNG_WAITING = "b1 b1 b1 c5 c5 c5 o9 o9 o9 wE wE b4 b4";
-// Buried Treasure (I p. 38): one suit, chows and a pair, every tile from the wall.
-const BURIED_TREASURE = "o2 o3 o4 o3 o4 o5 o6 o7 o8 o6 o7 o8 o9 o9";
+// One suit, chows and a pair: Buried Treasure (I p. 38), which is not played; Chow Chow is.
+const FOUR_CHOWS = "o2 o3 o4 o3 o4 o5 o6 o7 o8 o6 o7 o8 o9 o9";
+// Dragon's Run (C p. 59, N/I): run 1-9, one of each Dragon, a pair of Winds, one tile short.
+const DRAGONS_RUN_WAITING = "b1 b2 b3 b4 b5 b6 b7 b8 b9 dG dR dW wE";
+const PICTURED = HAND_SET_EXCLUDED["companion-pictured"];
 
 describe("hand sets", () => {
-  it("leaves out exactly the hands the Companion does not print", () => {
-    // rules/AUDIT.md "Missing from the table": I p. 38 hand 11, and the two on I p. 30.
-    assert.deepEqual([...ILLUSTRATED_ONLY_HANDS].sort(), ["all-kong", "buried-treasure", "mixed-pung"]);
-    for (const id of ILLUSTRATED_ONLY_HANDS) {
-      assert.ok(PATTERNS.some((pattern) => pattern.id === id));
+  it("plays the Companion's hands: the first set leaves nothing out", () => {
+    assert.deepEqual([...HAND_SETS], ["companion", "companion-pictured", "rare"]);
+    assert.deepEqual(HAND_SET_EXCLUDED.companion, []);
+  });
+
+  it("does not have the three hands only the Illustrated prints (owner ruling 2026-12-02)", () => {
+    for (const id of ["buried-treasure", "all-kong", "mixed-pung"]) {
+      assert.ok(!PATTERNS.some((pattern) => pattern.id === id), `${id} is not played`);
     }
   });
 
@@ -70,18 +72,14 @@ describe("hand sets", () => {
       "blue-mountains", "down-you-go", "dragons-run", "dragons-scales", "driven-snow",
       "ods-evens", "robin", "up-you-go", "white-elephant",
     ]);
-    assert.deepEqual(HAND_SET_EXCLUDED.all, []);
-    assert.deepEqual(HAND_SET_EXCLUDED.companion, ILLUSTRATED_ONLY_HANDS);
-    for (const id of ILLUSTRATED_ONLY_HANDS) {
-      assert.ok(!COMPANION_UNILLUSTRATED_HANDS.includes(id), "no hand is in both lists");
-    }
-    assert.equal(HAND_SET_EXCLUDED["companion-pictured"].length, 12);
+    assert.deepEqual(PICTURED, COMPANION_UNILLUSTRATED_HANDS);
+    assert.equal(PICTURED.length, 9);
   });
 
   it("does not offer Dragon's Run as a wait once pictures are required", () => {
     // Run 1-9 + one of each Dragon + a pair of Winds (C p. 59, N/I).
     const waiting = {
-      hands: { E: "b1 b2 b3 b4 b5 b6 b7 b8 b9 dG dR dW wE", ...OTHERS },
+      hands: { E: DRAGONS_RUN_WAITING, ...OTHERS },
       wall: LONG_WALL,
       phase: "draw",
       turn: "E",
@@ -91,81 +89,55 @@ describe("hand sets", () => {
     const everyWind = ["wE", "wS", "wW", "wN"];
     assert.deepEqual(waitsOf(fixture(waiting), "E"), everyWind);
     assert.deepEqual(waitsOf(fixture({ ...waiting, excludedHands: HAND_SET_EXCLUDED.companion }), "E"), everyWind);
-    assert.deepEqual(
-      waitsOf(fixture({ ...waiting, excludedHands: HAND_SET_EXCLUDED["companion-pictured"] }), "E"),
-      ["wS", "wW", "wN"],
-    );
-    const view = viewFor(fixture({ ...waiting, excludedHands: HAND_SET_EXCLUDED["companion-pictured"] }), "E");
+    assert.deepEqual(waitsOf(fixture({ ...waiting, excludedHands: PICTURED }), "E"), ["wS", "wW", "wN"]);
+    const view = viewFor(fixture({ ...waiting, excludedHands: PICTURED }), "E");
     assert.ok(closestHands(view, 50).every((hand) => hand.pattern !== "dragons-run"));
   });
 
-  it("does not accept a Mixed Pung when the hand is left out", () => {
-    const hand = createHand({ concealed: MIXED_PUNG, selfDrawn: true });
-    const printed = scoreHand(hand);
-    assert.equal(printed.winning?.pattern.id, "mixed-pung");
-    assert.equal(printed.points, 1000);
-
-    const house = scoreHand(hand, { excluded: ILLUSTRATED_ONLY_HANDS });
-    assert.equal(house.winning, null, "three suits: no ordinary hand either (I p. 34)");
-    assert.deepEqual(house.matches, []);
-  });
-
-  it("scores the tiles as the other hand they make, never as Buried Treasure", () => {
-    const hand = createHand({ concealed: BURIED_TREASURE, selfDrawn: true });
-    assert.ok(scoreHand(hand).matches.some((match) => match.pattern.id === "buried-treasure"));
-    const house = scoreHand(hand, { excluded: ILLUSTRATED_ONLY_HANDS });
-    assert.equal(house.winning?.pattern.id, "chow-chow", "the Companion's own four-chow hand (C p. 15)");
-    assert.ok(house.matches.every((match) => match.pattern.id !== "buried-treasure"));
-  });
-
-  it("is neither a win nor a wait in a game", () => {
-    const base = { hands: { E: MIXED_PUNG, ...OTHERS }, wall: LONG_WALL, phase: "discard", turn: "E" } as const;
-    const printed = handIsComplete(fixture(base), "E", "wE");
-    assert.equal(printed?.winning?.pattern.id, "mixed-pung");
-    const house = handIsComplete(fixture({ ...base, excludedHands: ILLUSTRATED_ONLY_HANDS }), "E", "wE");
-    assert.equal(house, null);
-
-    const waiting = { ...base, hands: { E: MIXED_PUNG_WAITING, ...OTHERS }, phase: "draw" } as const;
-    assert.deepEqual(waitsOf(fixture(waiting), "E"), ["b4", "wE"]);
-    assert.deepEqual(waitsOf(fixture({ ...waiting, excludedHands: ILLUSTRATED_ONLY_HANDS }), "E"), []);
+  it("scores four pungs in three suits as nothing, and four chows in one suit as Chow Chow", () => {
+    const pungs = scoreHand(createHand({ concealed: MIXED_PUNG, selfDrawn: true }));
+    assert.equal(pungs.winning, null, "three suits: no ordinary hand either (I p. 34)");
+    assert.deepEqual(pungs.matches, []);
+    const chows = scoreHand(createHand({ concealed: FOUR_CHOWS, selfDrawn: true }));
+    assert.equal(chows.winning?.pattern.id, "chow-chow", "the Companion's own four-chow hand (C p. 15)");
   });
 
   it("drops the hands from the closest-hands helper and from the bots' plans", () => {
-    const base = { hands: { E: MIXED_PUNG_WAITING, ...OTHERS }, wall: LONG_WALL, phase: "draw", turn: "E" } as const;
+    const base = { hands: { E: DRAGONS_RUN_WAITING, ...OTHERS }, wall: LONG_WALL, phase: "draw", turn: "E" } as const;
     const printed = closestHands(viewFor(fixture(base), "E"), 50);
-    assert.ok(printed.some((hand) => hand.pattern === "mixed-pung"), "listed by the book's own rules");
+    assert.ok(printed.some((hand) => hand.pattern === "dragons-run"), "listed while it is in play");
 
-    const view = viewFor(fixture({ ...base, excludedHands: ILLUSTRATED_ONLY_HANDS }), "E");
-    assert.deepEqual(view.excludedHands, ILLUSTRATED_ONLY_HANDS);
+    const view = viewFor(fixture({ ...base, excludedHands: PICTURED }), "E");
+    assert.deepEqual(view.excludedHands, PICTURED);
     const house = closestHands(view, 50);
     assert.ok(house.length > 0);
-    assert.ok(house.every((hand) => !ILLUSTRATED_ONLY_HANDS.includes(hand.pattern)));
+    assert.ok(house.every((hand) => !PICTURED.includes(hand.pattern)));
     for (const seat of ["E", "S", "W", "N"] as const) {
-      const seatView = viewFor(fixture({ ...base, excludedHands: ILLUSTRATED_ONLY_HANDS }), seat);
+      const seatView = viewFor(fixture({ ...base, excludedHands: PICTURED }), seat);
       const goals = planGoals(situationFor(seatView, seat));
-      assert.ok(goals.every((goal) => !ILLUSTRATED_ONLY_HANDS.includes(goal.pattern)));
+      assert.ok(goals.every((goal) => !PICTURED.includes(goal.pattern)));
     }
   });
 
   it("is dealt with the game, changes only at a deal, and replays", () => {
-    const dealt = newGame("house-rules", { dealer: "E", excludedHands: ILLUSTRATED_ONLY_HANDS });
-    assert.deepEqual(dealt.state.excludedHands, ILLUSTRATED_ONLY_HANDS);
+    const dealt = newGame("house-rules", { dealer: "E", excludedHands: PICTURED });
+    assert.deepEqual(dealt.state.excludedHands, PICTURED);
     assert.equal(newGame("house-rules", { dealer: "E" }).state.excludedHands, undefined);
 
     const finished = fixture({
-      excludedHands: ILLUSTRATED_ONLY_HANDS,
+      excludedHands: PICTURED,
       phase: "finished",
       result: { ...drawnResult(), nextDealer: "S" },
     });
     const kept = nextHand(finished);
-    assert.deepEqual(kept.state.excludedHands, ILLUSTRATED_ONLY_HANDS);
+    assert.deepEqual(kept.state.excludedHands, PICTURED);
     assert.deepEqual(stepsFromEvents(kept.events), [{ type: "NextHand" }]);
 
     const lifted = nextHand(finished, { excludedHands: [] });
     assert.equal(lifted.state.excludedHands, undefined);
     assert.deepEqual(stepsFromEvents(lifted.events), [{ type: "NextHand", excludedHands: [] }]);
 
-    const replayed = replaySteps("house-rules", [], { dealer: "E", excludedHands: ILLUSTRATED_ONLY_HANDS });
+    const replayed = replaySteps("house-rules", [], { dealer: "E", excludedHands: PICTURED });
     assert.equal(serialize(replayed.state), serialize(dealt.state));
   });
 });
@@ -206,7 +178,7 @@ describe("the Rare hand set (docs/BALANCE.md)", () => {
       [...RARE].sort(),
       [...new Set([...HAND_SET_EXCLUDED["companion-pictured"], ...EASY_MIXED_HANDS])].sort(),
     );
-    assert.equal(RARE.length, 16, "Robin is already out of the pictured set");
+    assert.equal(RARE.length, 13, "Robin is already out of the pictured set");
     for (let index = 1; index < HAND_SETS.length; index++) {
       const wider = HAND_SET_EXCLUDED[HAND_SETS[index - 1]!];
       assert.ok(wider.every((id) => HAND_SET_EXCLUDED[HAND_SETS[index]!].includes(id)), "each set narrows the one before");

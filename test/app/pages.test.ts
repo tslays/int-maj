@@ -6,9 +6,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { bookPages, citePages, visibleSamples } from "../../app/src/pages.ts";
-import { COMPANION_UNILLUSTRATED_HANDS, ILLUSTRATED_ONLY_HANDS, PATTERNS } from "../../src/core/styles/western/patterns/table.ts";
-import { BOOK_TITLE, SAMPLES } from "../../src/core/styles/western/patterns/samples.ts";
+import { bookPages, citePages } from "../../app/src/pages.ts";
+import { COMPANION_UNILLUSTRATED_HANDS, PATTERNS } from "../../src/core/styles/western/patterns/table.ts";
+import { SAMPLES } from "../../src/core/styles/western/patterns/samples.ts";
 
 describe("page citations", () => {
   it("names the book and counts the pages", () => {
@@ -32,37 +32,20 @@ describe("page citations", () => {
     }
   });
 
-  it("keeps the two catalogues apart: 53 Illustrated hands, 35 Companion-only", () => {
+  it("keeps the two catalogues apart: 50 Illustrated hands, 35 Companion-only", () => {
     const illustrated = PATTERNS.filter((pattern) => pattern.pages.illustrated.length > 0);
-    assert.equal(illustrated.length, 53);
+    assert.equal(illustrated.length, 50);
     assert.equal(PATTERNS.length - illustrated.length, 35);
   });
 });
 
-// The Companion sets: a table that chose the Companion sees nothing of the other book.
-describe("a Companion-only table's page references and pictures", () => {
-  it("names only the Companion's pages", () => {
-    const pages = { illustrated: [40], companion: [49] };
-    assert.equal(bookPages(pages), "Illustrated p. 40 · Companion p. 49");
-    assert.equal(bookPages(pages, true), "Companion p. 49");
-    assert.equal(bookPages({ illustrated: [30], companion: [] }, true), "");
-  });
-
-  it("drops the Illustrated pictures and the Illustrated source of a shared one", () => {
-    const both = { sources: [{ book: BOOK_TITLE.illustrated, page: 38 }, { book: BOOK_TITLE.companion, page: 10 }], groups: [] };
-    const only = { sources: [{ book: BOOK_TITLE.illustrated, page: 42 }], groups: [] };
-    assert.equal(visibleSamples([both, only], false).length, 2);
-    const seen = visibleSamples([both, only], true);
-    assert.equal(seen.length, 1);
-    assert.deepEqual(seen[0]!.sources, [{ book: BOOK_TITLE.companion, page: 10 }]);
-  });
-
+describe("the sample pictures", () => {
   it("agrees with the books: the unpictured Companion hands are the ones with no Companion picture", () => {
     // The pictured hand set is built from the Companion's "N/I" marks; the sample data is
     // read tile by tile from the pages. The two must name the same hands.
     const noCompanionPicture = PATTERNS.filter(
       (pattern) => !(SAMPLES[pattern.id] ?? []).some((sample) => sample.book === "companion"),
     ).map((pattern) => pattern.id);
-    assert.deepEqual(noCompanionPicture.sort(), [...ILLUSTRATED_ONLY_HANDS, ...COMPANION_UNILLUSTRATED_HANDS].sort());
+    assert.deepEqual(noCompanionPicture.sort(), [...COMPANION_UNILLUSTRATED_HANDS].sort());
   });
 });

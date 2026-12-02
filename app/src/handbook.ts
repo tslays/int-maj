@@ -14,7 +14,7 @@ import { bookPages } from "./pages.ts";
 import { barredInGoulash, exposedBarred, readingBarred } from "./goulash-bar.ts";
 import { gameStyle } from "./game-style.ts";
 import type { ClosestHand, ClosestPayload, HandDetail, HandGroup, HandIndexPayload, Tier } from "engine";
-import { $, companionRules, faceChip, handSetInForce, request, state } from "./shared.ts";
+import { $, faceChip, handSetInForce, request, state } from "./shared.ts";
 import { focusSingaporeHand, searchSingapore, showSingaporeIndex, warmSingaporeIndex } from "./handbook-singapore.ts";
 import { onSingaporeEntry } from "./hints-singapore.ts";
 
@@ -30,9 +30,9 @@ function excludedNow(): readonly string[] {
   return fromGame ? (state.payload?.view?.excludedHands ?? []) : [];
 }
 
-/** The hand set the index lists: the game's, or every hand outside it. */
+/** The hand set the index lists: the game's, or the Companion's hands outside it. */
 function setNow(): string {
-  return fromGame ? handSetInForce() : "all";
+  return fromGame ? handSetInForce() : "companion";
 }
 
 /** A hand of the index, with the words a search looks through. */
@@ -68,7 +68,7 @@ function haystack(hand: HandDetail, groupsIn: readonly HandGroup[]): string {
       hand.concealedPoints ?? "",
       hand.concealedOnly ? "concealed only" : "exposed or concealed",
       hand.requiresSelfDrawn ? "self-drawn wall" : "",
-      bookPages(hand.pages, companionRules()),
+      bookPages(hand.pages),
     ].join(" "),
   );
 }
@@ -323,16 +323,11 @@ function renderFilters(): void {
       ["concealed", "Concealed", count((hand) => playsConcealed(hand))],
       ["exposed", "Exposed", count((hand) => !playsConcealed(hand))],
     ]),
-    // The Companion sets know only one book, so there is nothing to filter by.
-    ...(companionRules()
-      ? []
-      : [
-          choices("Book", "book", [
-            ["all", "Both books"],
-            ["illustrated", "Illustrated", count((hand) => hand.pages.illustrated.length > 0)],
-            ["companion", "Companion only", count((hand) => hand.pages.illustrated.length === 0)],
-          ]),
-        ]),
+    choices("Book", "book", [
+      ["all", "Both books"],
+      ["illustrated", "Illustrated", count((hand) => hand.pages.illustrated.length > 0)],
+      ["companion", "Companion only", count((hand) => hand.pages.illustrated.length === 0)],
+    ]),
   );
   const rail = $("#index-filters");
   const scroll = rail.scrollTop;

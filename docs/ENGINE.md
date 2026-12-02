@@ -201,7 +201,10 @@ and run the soak test against it.
 
 The Illustrated catalogue is Part II of `rules/RULES.md`: 53 printed entries
 (hands 1-51 plus All Kong and Mixed Pung). Part III adds the 35
-Companion-only entries. Every table entry is classified in `rules/AUDIT.md`;
+Companion-only entries. The app plays the Companion over the Illustrated (owner
+ruling 2026-12-02): the three hands only the Illustrated prints (Buried
+Treasure, All Kong, Mixed Pung) are not in the table, and the Companion's
+rules govern where it differs (`rules/RULES.md` Part III §4). Every table entry is classified in `rules/AUDIT.md`;
 the historical 85-pattern count is no longer the catalogue authority.
 
 ## Chow claims
@@ -288,7 +291,7 @@ npm run check -- "dR dR dR dG dG dG dW dW dW b1 b2 b3 b5"
 
 ```
 13 tiles: dR dR dR dG dG dG dW dW dW b1 b2 b3 b5
-b5  x3 left  1000 limit  Three Great Scholars (concealed) / calculate  Ordinary Mah Jong (concealed) / calculate  Buried Treasure (concealed)
+b5  x3 left  1000 limit  Three Great Scholars (concealed) / calculate  Ordinary Mah Jong (concealed)
 ```
 
 A kong adds one physical tile but still counts as one set, so a hand with a

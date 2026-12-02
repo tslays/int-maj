@@ -55,7 +55,7 @@ describe("Settings sheet", () => {
     assert.match(body, /<p class="options-scope" id="options-scope"><\/p>/);
     // Neither line lists the other styles, so it scales to any number of them.
     assert.match(code, /return "The same for every mahjong you play\.";/);
-    assert.match(code, /`Only for \$\{rulesEntry\(style\)\.label\} mahjong\. Each mahjong has its own house rules\.`/);
+    assert.match(code, /`Only for \$\{rulesEntry\(style\)\.label\} mahjong\. Each mahjong has its own rules and options\.`/);
     assert.match(code, /if \(name === "more"\) return "";/);
     assert.match(code, /if \(style === null\) return "";/);
   });
@@ -64,7 +64,7 @@ describe("Settings sheet", () => {
     ["game", "Reset game settings"],
     ["table", "Reset table settings"],
     ["style", "Reset style"],
-    ["rules", "Reset house rules"],
+    ["rules", "Reset rules"],
   ]) {
     it(`ends the ${tab} tab with its own reset`, () => {
       const panel = section(`id="panel-${tab}"`, "</section>");

@@ -29,7 +29,6 @@ import type { StyleViewExtras } from "../../../kernel/style.ts";
 import { DEFAULT_LIMIT } from "../score.ts";
 import { declareFishing } from "../fishing.ts";
 import {
-  WIN_NEEDS_FISH,
   barredWinOf,
   drawOnlyWaits,
   exclusionsOf,
@@ -68,8 +67,6 @@ export function afterDiscard(draft: Draft, seat: Seat, _events: Event[], emit: E
   if (declaration !== null) {
     draft.phase = "announce";
     draft.turn = seat;
-    const offered = draft.fishOffered ?? [];
-    if (!offered.includes(seat)) draft.fishOffered = [...offered, seat];
     return true;
   }
   return false;
@@ -349,7 +346,6 @@ export function viewExtras(state: GameState, seat: Seat): StyleViewExtras {
         ? { stage: state.goulashStage ?? 0, partner: goulashPartner(state.goulashStage ?? 0, seat) }
         : null,
     excludedHands: [...exclusionsOf(state)],
-    winNeedsFish: hasRule(state, WIN_NEEDS_FISH),
     barredWin: barredWinOf(state, seat),
   };
 }

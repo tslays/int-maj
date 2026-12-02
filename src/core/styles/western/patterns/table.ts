@@ -2490,71 +2490,6 @@ const BASE_PATTERNS: readonly HandPattern[] = Object.freeze([
         ]),
       ),
   },
-  {
-    id: "buried-treasure",
-    name: "Buried Treasure",
-    pages: { illustrated: [38], companion: [] },
-    category: "plain",
-    tier: "calculate",
-    exposedTier: null,
-    requiresSelfDrawn: true,
-    description:
-      "Any one suit, as many chows or pungs as desired, winds/dragons may be included, plus a pair; every tile from the wall including the last; no kongs.",
-    source: "Illustrated hand 11, p. 38.",
-    illustratedOnly: true,
-    match: ({ hand, shape }) =>
-      hand.selfDrawn &&
-      shape.total === 14 &&
-      shape.kongCount === 0 &&
-      usedSuits(shape).length === 1 &&
-      shape.suitedTotal > 0 &&
-      decomposeStandard(shape).some((decomposition) =>
-        decomposition.sets.every((set) => set.kind !== "kong"),
-      ),
-  },
-  {
-    id: "all-kong",
-    name: "All Kong",
-    pages: { illustrated: [30], companion: [] },
-    category: "plain",
-    tier: "limit",
-    exposedTier: "limit",
-    requiresSelfDrawn: false,
-    description:
-      "Four kongs and a pair, all in one suit; winds, dragons or both may be included.",
-    source: "Illustrated special-hand list, p. 30.",
-    illustratedOnly: true,
-    match: ({ shape }) =>
-      usedSuits(shape).length <= 1 &&
-      decomposeStandard(shape).some(
-        (decomposition) =>
-          decomposition.sets.length === 4 &&
-          decomposition.sets.every((set) => set.kind === "kong"),
-      ),
-  },
-  {
-    id: "mixed-pung",
-    name: "Mixed Pung",
-    pages: { illustrated: [30], companion: [] },
-    category: "plain",
-    tier: "limit",
-    exposedTier: null,
-    requiresSelfDrawn: true,
-    description:
-      "Four pungs and a pair in any of the three suits; winds, dragons or both may be included; every tile including the last from the wall.",
-    source: "Illustrated special-hand list, p. 30.",
-    illustratedOnly: true,
-    groups: groupReadings(() => [[...repeat(pungOnlyGroup(everyTile), 4), pairGroup(everyTile)]]),
-    match: ({ hand, shape }) =>
-      hand.selfDrawn &&
-      shape.kongCount === 0 &&
-      decomposeStandard(shape).some(
-        (decomposition) =>
-          decomposition.sets.length === 4 &&
-          decomposition.sets.every((set) => set.kind === "pung"),
-      ),
-  },
-
 ]);
 
 /** The catalogue, each hand with the way its winning tiles are laid out when shown (display only). */
@@ -2563,14 +2498,6 @@ export const PATTERNS: readonly HandPattern[] = Object.freeze(
     const arrangement = ARRANGEMENTS[pattern.id];
     return arrangement === undefined ? pattern : Object.freeze({ ...pattern, arrangement });
   }),
-);
-
-/**
- * The hands only the Illustrated book prints: the Companion's catalogue does
- * not have them.
- */
-export const ILLUSTRATED_ONLY_HANDS: readonly string[] = Object.freeze(
-  PATTERNS.filter((pattern) => pattern.illustratedOnly === true).map((pattern) => pattern.id),
 );
 
 /** The hands the Companion prints without a sample picture (its "N/I" hands). */
@@ -2592,14 +2519,11 @@ export const EASY_MIXED_HANDS: readonly string[] = Object.freeze(
  *   rare                those, less the easy mixed-suit hands (a house rule
  *                       neither book prints: docs/BALANCE.md)
  */
-export const HAND_SETS = ["all", "companion", "companion-pictured", "rare"] as const;
+export const HAND_SETS = ["companion", "companion-pictured", "rare"] as const;
 export type HandSet = (typeof HAND_SETS)[number];
 
 export const HAND_SET_EXCLUDED: Readonly<Record<HandSet, readonly string[]>> = Object.freeze({
-  all: Object.freeze([] as string[]),
-  companion: ILLUSTRATED_ONLY_HANDS,
-  "companion-pictured": Object.freeze([...ILLUSTRATED_ONLY_HANDS, ...COMPANION_UNILLUSTRATED_HANDS]),
-  rare: Object.freeze([
-    ...new Set([...ILLUSTRATED_ONLY_HANDS, ...COMPANION_UNILLUSTRATED_HANDS, ...EASY_MIXED_HANDS]),
-  ]),
+  companion: Object.freeze([] as string[]),
+  "companion-pictured": COMPANION_UNILLUSTRATED_HANDS,
+  rare: Object.freeze([...new Set([...COMPANION_UNILLUSTRATED_HANDS, ...EASY_MIXED_HANDS])]),
 });

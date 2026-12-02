@@ -290,9 +290,6 @@
       54,
       55
     ],
-    "excludedHands": [
-      "rule:goulash-no-half-limit"
-    ],
     "firstDealer": "E",
     "dealtByDice": true,
     "handStart": {
@@ -313,8 +310,6 @@
         "goulash": false,
         "goulashPool": 0,
         "drawRepeatUsed": false,
-        "variant": "western",
-        "kitty": 0,
         "players": [
           {
             "seat": "E",
@@ -602,10 +597,7 @@
               ]
             }
           ]
-        },
-        "excludedHands": [
-          "rule:goulash-no-half-limit"
-        ]
+        }
       },
       "scoresBefore": {
         "E": 0,
@@ -615,5 +607,5 @@
       }
     }
   },
-  "payload": "29fad98d2bf4b21de7e79468c514de9ac24bcb1337fac9ae99ff0677bb84ca75"
+  "payload": "2fa560c3948eb3d7657c286f621fc4b51b151ebfb9f68fdbb07d04c166c47907"
 }

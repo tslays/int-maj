@@ -62,7 +62,6 @@ export const westernStyle: Style = {
 
   resetHand(draft) {
     draft.fishing = [];
-    delete draft.fishOffered;
     delete draft.goulashLast;
   },
 

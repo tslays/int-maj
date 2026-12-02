@@ -117,7 +117,7 @@ describe("room seats", () => {
     ok(room.join("Ann", "a"));
     ok(room.start("x"));
     assert.deepEqual(room.start("x"), { error: "the game has started" });
-    assert.deepEqual(room.configure({ houseRules: { handSet: "all", goulashNoHalfLimit: true, winNeedsFish: false } }), {
+    assert.deepEqual(room.configure({ houseRules: { handSet: "companion", goulashNoHalfLimit: false } }), {
       error: "house rules are set before the deal",
     });
     assert.ok(isRoomError(room.configure({ turnSeconds: 2 })));

@@ -75,10 +75,11 @@ describe("ground score: groups (I p. 24)", () => {
   });
 
   it("honours score as 1s and 9s do: a Dragon or Wind pung is 4 exposed, 8 concealed", () => {
-    // Exposed Dragon pung 4 + 6s 4 + 8s 4 + 20; (a) one double, (f) one double.
-    check({ concealed: REST, melds: [exposed("pung", "dR dR dR")] }, { ground: 4 + 4 + 4 + 20, doubles: 2 });
-    // Concealed Wind pung (a wind that is neither own nor round) 8; (f) only.
-    check({ concealed: `${REST} wW wW wW` }, { ground: 8 + 4 + 4 + 20, doubles: 1 });
+    // Exposed Dragon pung 4 + 6s 4 + 8s 4 + 20; (a) one double. No (f): the
+    // Companion (p. 63) allows no double for a one-suit hand with honours.
+    check({ concealed: REST, melds: [exposed("pung", "dR dR dR")] }, { ground: 4 + 4 + 4 + 20, doubles: 1 });
+    // Concealed Wind pung (a wind that is neither own nor round) 8; no double.
+    check({ concealed: `${REST} wW wW wW` }, { ground: 8 + 4 + 4 + 20, doubles: 0 });
   });
 });
 
@@ -97,17 +98,17 @@ describe("ground score: flowers, seasons and pairs (I p. 24)", () => {
       concealed: "b2 b3 b4 b6 b6 b6 b8 b8 b8 " + pair,
       melds: [exposed("pung", "b7 b7 b7")],
     });
-    // Honours join the suit, so (f) one suit with Winds or Dragons: one double.
-    check(withPair("dR dR"), { ground: 10 + 2 + 20, doubles: 1 });
-    check(withPair("wS wS"), { ground: 10 + 2 + 20, doubles: 1 });
-    check(withPair("wE wE"), { ground: 10 + 2 + 20, doubles: 1 });
-    check(withPair("wW wW"), { ground: 10 + 20, doubles: 1 });
+    // Honours join the suit; the Companion (p. 63) gives no double for that.
+    check(withPair("dR dR"), { ground: 10 + 2 + 20, doubles: 0 });
+    check(withPair("wS wS"), { ground: 10 + 2 + 20, doubles: 0 });
+    check(withPair("wE wE"), { ground: 10 + 2 + 20, doubles: 0 });
+    check(withPair("wW wW"), { ground: 10 + 20, doubles: 0 });
   });
 
   it("a pair of the Wind that is both own and round gets both bonuses: 4", () => {
     check(
       { concealed: "b2 b3 b4 b6 b6 b6 b8 b8 b8 wE wE", melds: [exposed("pung", "b7 b7 b7")] },
-      { ground: 10 + 4 + 20, doubles: 1 },
+      { ground: 10 + 4 + 20, doubles: 0 },
       {},
       { seatWind: "E", prevailingWind: "E" },
     );
@@ -200,24 +201,24 @@ describe("doubles (I p. 25)", () => {
   it("(a) one double for each pung or kong of Dragons", () => {
     check(
       { concealed: CHOW_HAND, melds: [exposed("pung", "dR dR dR"), exposed("pung", "dG dG dG")] },
-      { ground: 4 + 4 + 4 + 20, doubles: 2 + 1 }, // two dragons, (f)
+      { ground: 4 + 4 + 4 + 20, doubles: 2 }, // two dragons
     );
   });
 
   it("(b) own Wind and (c) Wind of the Round, one double each", () => {
     check(
       { concealed: CHOW_HAND, melds: [exposed("pung", "wS wS wS"), exposed("pung", "wE wE wE")] },
-      { ground: 4 + 4 + 4 + 20, doubles: 1 + 1 + 1 },
+      { ground: 4 + 4 + 4 + 20, doubles: 1 + 1 },
     );
     // Another player's Wind scores the ground but no double.
     check(
       { concealed: CHOW_HAND, melds: [exposed("pung", "wW wW wW"), exposed("pung", "wN wN wN")] },
-      { ground: 4 + 4 + 4 + 20, doubles: 1 },
+      { ground: 4 + 4 + 4 + 20, doubles: 0 },
     );
     // Seat East in an East round: the one Wind is both, two doubles.
     check(
       { concealed: CHOW_HAND, melds: [exposed("pung", "wE wE wE"), exposed("pung", "dR dR dR")] },
-      { ground: 4 + 4 + 4 + 20, doubles: 1 + 1 + 1 + 1 },
+      { ground: 4 + 4 + 4 + 20, doubles: 1 + 1 + 1 },
       {},
       { seatWind: "E", prevailingWind: "E" },
     );
@@ -257,8 +258,8 @@ describe("doubles (I p. 25)", () => {
     );
   });
 
-  it("(f) one suit with Winds or Dragons is one double; (j) one suit and no honours is three", () => {
-    check({ concealed: `${REST} wW wW wW` }, { ground: 8 + 4 + 4 + 20, doubles: 1 });
+  it("(f) one suit with Winds or Dragons is no double (Companion p. 63); (j) one suit and no honours is three", () => {
+    check({ concealed: `${REST} wW wW wW` }, { ground: 8 + 4 + 4 + 20, doubles: 0 });
     check({ concealed: `${REST} b7 b7 b7` }, { ground: 12 + 20, doubles: 3 });
   });
 
@@ -280,13 +281,13 @@ describe("doubles (I p. 25)", () => {
 describe("(k) honour tiles only (I p. 25)", () => {
   // 1s, 9s, Winds and Dragons. Three doubles, which "includes one double for
   // all Pungs", so the no-chows double is not added again.
-  it("three doubles, plus a, b, c, d, e once each, plus the cleared suit", () => {
+  it("three doubles, plus a, b, c, d, e once each, and no cleared-suit double (Companion p. 63)", () => {
     // Characters 1s and 9s, East pung, Red pung, pair of own Wind South.
     // Ground: 8 + 8 + 8 + 8 concealed + 2 (own Wind pair) + 20.
-    // Doubles: Dragon 1 + round Wind 1 + cleared suit 1 + three = 6.
+    // Doubles: Dragon 1 + round Wind 1 + three = 5 (the cleared suit adds none).
     check(
       { concealed: "c1 c1 c1 c9 c9 c9 wE wE wE dR dR dR wS wS" },
-      { ground: 32 + 2 + 20, doubles: 6 },
+      { ground: 32 + 2 + 20, doubles: 5 },
     );
   });
 

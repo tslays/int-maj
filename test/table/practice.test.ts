@@ -113,7 +113,7 @@ describe("practice questions", () => {
   });
 
   it("aim: the answer is the hint panel's first hand; every other choice is rated at most half as likely", () => {
-    for (const set of ["all", "rare"] as const) {
+    for (const set of ["companion", "rare"] as const) {
       const excluded = HAND_SET_EXCLUDED[set];
       for (const seed of SEEDS.slice(0, 6)) {
         const question = practiceQuestion(seed, "aim", excluded);

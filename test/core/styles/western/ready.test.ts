@@ -20,7 +20,7 @@ const OTHERS = {
   N: "c1 c2 c3 c4 c5 c6 o4 o5 o6 o7 o8 o9 dW",
 };
 const WALL = Array.from({ length: 40 }, (_, index) => ["c6", "o9", "dW", "c3", "o5", "wN"][index % 6]!);
-const TESTER = "c1 c1 c2 c3 c4 c4 c5 c6 c7 c8 c9 dW dW";
+const TESTER = "c4 c4 c4 c5 c5 c6 c6 c7 c7 c8 c8 c9 c9";
 const western = getStyle("western");
 
 describe("Western waits panel", () => {
@@ -28,30 +28,29 @@ describe("Western waits panel", () => {
     const state = fixture({ hands: { E: TESTER, ...OTHERS }, wall: WALL, phase: "draw", turn: "S" });
     const ready = western.readyOf(state, "E");
     assert.ok(ready !== null && isReady(ready));
-    assert.deepEqual(ready.waits.map((wait) => wait.tile), ["c1", "dW"]);
-    const [one, dragon] = ready.waits;
-    // The 1 completes only Buried Treasure: no win off a discard.
-    assert.equal(one!.onDiscard, null);
-    assert.equal(one!.selfDrawn?.id, "buried-treasure");
-    assert.equal(one!.selfDrawn?.value.kind, "points");
-    // The White Dragon wins off a discard as well.
-    assert.notEqual(dragon!.onDiscard, null);
-    assert.notEqual(dragon!.selfDrawn, null);
-    assert.equal(one!.note, null);
+    assert.deepEqual(ready.waits.map((wait) => wait.tile), ["c4", "c7"]);
+    const [four, seven] = ready.waits;
+    // The 4 completes an ordinary hand, off a discard as well.
+    assert.notEqual(four!.onDiscard, null);
+    assert.notEqual(four!.selfDrawn, null);
+    // The 7 completes only Chow Chow, every tile from the wall: no win off a discard.
+    assert.equal(seven!.onDiscard, null);
+    assert.equal(seven!.selfDrawn?.id, "chow-chow");
+    assert.equal(seven!.note, null);
   });
 
   it("counts only the copies the seat can see, never another seat's concealed tiles", () => {
     const state = fixture({ hands: { E: TESTER, ...OTHERS }, wall: WALL, phase: "draw", turn: "S" });
     const ready = western.readyOf(state, "E")!;
-    // E holds two of each; W and N hold a 1 and a White Dragon out of sight.
-    assert.deepEqual(ready.waits.map((wait) => wait.unseen), [2, 2]);
+    // E holds three 4s and two 7s; the 4s and 7s the others hold are out of sight.
+    assert.deepEqual(ready.waits.map((wait) => wait.unseen), [1, 2]);
   });
 
   it("previews the waits a throw would leave on the seat's own turn", () => {
     const state = fixture({ hands: { E: `${TESTER} o5`, ...OTHERS }, wall: WALL, phase: "discard", turn: "E" });
     assert.equal(western.readyOf(state, "E"), null, "fourteen tiles wait on nothing");
     const after = western.readyOf(state, "E", "o5");
-    assert.deepEqual(after?.waits.map((wait) => wait.tile), ["c1", "dW"]);
+    assert.deepEqual(after?.waits.map((wait) => wait.tile), ["c4", "c7"]);
     // The thrown tile is in sight once it lies on the discards.
     assert.equal(western.readyOf(state, "E", "c9"), null, "throwing the 9 breaks the wait");
   });

@@ -122,7 +122,7 @@ function focus(): string[] {
 
 function load(of: Kind): Asked {
   const seed = `p-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`;
-  const set = encodeURIComponent(houseRules().handSet ?? "all");
+  const set = encodeURIComponent(houseRules().handSet ?? "companion");
   const path =
     style === "singapore"
       ? sgPath(of as SgPracticeKind, seed, focus())

@@ -180,12 +180,12 @@ describe("the hand the player would claim", () => {
     assert.ok((scoreHand(hand, { excluded: ["chow-chow"] }).ground ?? 0) > 0);
   });
 
-  it("still pays 10 for four chows and a worthless pair that read no other way", () => {
+  it("is no hand: four chows and a worthless pair were Buried Treasure, which is not played", () => {
     const hand = createHand({
       concealed: "b2 b3 b4 b3 b4 b5 b6 b7 b8 b6 b7 b8 b9 b9",
       selfDrawn: true,
     });
-    assert.equal(scoreHand(hand, { excluded: ["chow-chow"] }).points, 10);
+    assert.equal(scoreHand(hand, { excluded: ["chow-chow"] }).points, null);
   });
 });
 
@@ -194,7 +194,7 @@ describe("a suited pair with honour sets is a hand (I p. 34)", () => {
     // One suit with Winds and Dragons: the suit may be held in the pair.
     // Pungs of Dragons and Winds concealed 8 each: 32, the pair nothing,
     // Mah Jong 20: ground 52. Doubles: two Dragon pungs 2, own Wind (South)
-    // 1, one suit with honours 1, no chows 1: 5. 52 × 32 = 1664, the limit.
+    // 1, no chows 1: 4 (no one-suit double, Companion p. 63). 52 × 16 = 832.
     const hand = createHand({
       concealed: "dW dW dW wN wN wN dR dR dR wS wS wS b2 b2",
       seatWind: "S",
@@ -203,9 +203,9 @@ describe("a suited pair with honour sets is a hand (I p. 34)", () => {
     const result = scoreHand(hand);
     assert.equal(result.tier, "calculate");
     assert.equal(result.ground, 52);
-    assert.equal(result.doubles, 5);
-    assert.equal(result.raw, 1664);
-    assert.equal(result.points, 1000);
+    assert.equal(result.doubles, 4);
+    assert.equal(result.raw, 832);
+    assert.equal(result.points, 832);
   });
 
   it("still needs a suited tile somewhere: honour sets and an honour pair are another hand", () => {

@@ -1,10 +1,9 @@
 /**
  * A fishing wait that can only be won from the wall (tester report #147).
  *
- * 1-9 in characters, a spare 1 and 4 and two White Dragons wait on a 1
- * (Buried Treasure, every tile of which must come from the wall, I p. 38) and on a
- * White Dragon (Buried Treasure, or Grand Sequence, which a discard completes too).
- * Only the 1 wins from the wall alone.
+ * Three pungs-and-chows in characters wait on a 4 (an ordinary hand, which a
+ * discard completes) and on a 7 (Chow Chow, every tile of which must come from
+ * the wall, C p. 15). Only the 7 wins from the wall alone.
  */
 
 import assert from "node:assert/strict";
@@ -19,9 +18,9 @@ const OTHERS = {
   N: "c1 c2 c3 c4 c5 c6 o4 o5 o6 o7 o8 o9 dW",
 };
 const WALL = Array.from({ length: 40 }, (_, index) => ["c6", "o9", "dW", "c3", "o5", "wN"][index % 6]!);
-const TESTER = "c1 c1 c2 c3 c4 c4 c5 c6 c7 c8 c9 dW dW";
-// One suit with chows and a dragon pair: only Buried Treasure, so a discard wins nothing.
-const BURIED_ONLY = "c2 c3 c4 c3 c4 c5 c6 c7 c8 c9 c9 dW dW";
+const TESTER = "c4 c4 c4 c5 c5 c6 c6 c7 c7 c8 c8 c9 c9";
+// Four chows in one suit: only Chow Chow, so a discard wins nothing.
+const CHOW_ONLY = "c2 c3 c4 c3 c4 c5 c6 c7 c8 c6 c7 c8 c9";
 // Wriggly Snake, one wind short: a concealed hand that wins from a discard too.
 const SNAKE = "b1 b2 b3 b4 b5 b6 b7 b8 b9 wE wS wW b5";
 
@@ -33,12 +32,12 @@ describe("a wait that wins only from the wall", () => {
     const view = announce(TESTER);
     const offer = view.legalActions.find((action) => action.type === "DeclareFishing");
     assert.ok(offer && offer.type === "DeclareFishing");
-    assert.deepEqual([...offer.wait].sort(), ["c1", "dW"]);
-    assert.deepEqual(view.fishingDrawOnly, ["c1"], "the White Dragon completes Grand Sequence from a discard");
+    assert.deepEqual([...offer.wait].sort(), ["c4", "c7"]);
+    assert.deepEqual(view.fishingDrawOnly, ["c7"], "the 4 completes an ordinary hand from a discard");
   });
 
-  it("marks every tile when only Buried Treasure completes the hand", () => {
-    const view = announce(BURIED_ONLY);
+  it("marks every tile when only Chow Chow completes the hand", () => {
+    const view = announce(CHOW_ONLY);
     const offer = view.legalActions.find((action) => action.type === "DeclareFishing");
     assert.ok(offer && offer.type === "DeclareFishing");
     assert.deepEqual([...view.fishingDrawOnly].sort(), [...offer.wait].sort());
@@ -56,9 +55,9 @@ describe("a wait that wins only from the wall", () => {
     assert.deepEqual(viewFor(state, "E").fishingDrawOnly, []);
   });
 
-  it("offers no Mah Jong on a discard that only Buried Treasure would take", () => {
+  it("offers no Mah Jong on a discard that only Chow Chow would take", () => {
     const state = fixture({
-      hands: { E: BURIED_ONLY, ...OTHERS },
+      hands: { E: CHOW_ONLY, ...OTHERS },
       wall: WALL,
       phase: "claim",
       turn: "E",

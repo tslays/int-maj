@@ -133,8 +133,6 @@ export interface GameView {
    * otherwise, so a view without one is the same as before the field came.
    */
   readonly barredWin?: BarredWinView;
-  /** House rule `WIN_NEEDS_FISH`: a player offered the fishing announcement goes out only after showing the fish. */
-  readonly winNeedsFish: boolean;
   /**
    * The style's house rules for this table (public, the same for every seat),
    * e.g. Singapore's minimum tai and limit; absent when the table plays them
@@ -223,7 +221,6 @@ export function viewFor(state: GameState, seat: Seat): GameView {
         : { stage: state.goulashLast.stage, tiles: [...(state.goulashLast.received[seat] ?? [])] },
     excludedHands: [...extras.excludedHands],
     ...(extras.barredWin === null ? {} : { barredWin: { ...extras.barredWin } }),
-    winNeedsFish: extras.winNeedsFish,
     ...(state.styleOptions === undefined ? {} : { styleOptions: { ...state.styleOptions } }),
   };
 }

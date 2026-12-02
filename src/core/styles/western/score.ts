@@ -129,27 +129,18 @@ export function scoreHand(hand: Hand, options: ScoreOptions = {}): ScoreResult {
     }
   }
 
-  const calculated = matches.filter((match) => match.tier === "calculate");
-  const buried = calculated.find((match) => match.pattern.id === "buried-treasure");
-  const nonScoring = isNonScoringFourChows(hand);
-  if (buried !== undefined && nonScoring) {
-    candidates.push({ winning: buried, ...miss, points: 10 });
-  } else {
-    // Buried Treasure with a pung is scored on the ground and doubles like any
-    // calculated hand (I p. 32); only its all-chow form is the 10-point hand.
-    const route = calculated.find((match) => match.pattern.id !== "buried-treasure") ?? buried;
-    if (route !== undefined) {
-      const score = calculateHand(hand, options);
-      if (score !== null) {
-        candidates.push({
-          winning: route,
-          points: Math.min(score.raw, limit),
-          ground: score.ground,
-          doubles: score.doubles,
-          raw: score.raw,
-          items: score.items,
-        });
-      }
+  const route = matches.find((match) => match.tier === "calculate");
+  if (route !== undefined) {
+    const score = calculateHand(hand, options);
+    if (score !== null) {
+      candidates.push({
+        winning: route,
+        points: Math.min(score.raw, limit),
+        ground: score.ground,
+        doubles: score.doubles,
+        raw: score.raw,
+        items: score.items,
+      });
     }
   }
 
@@ -404,7 +395,6 @@ function calculateReading(
   if (prevailingPung) addDouble("round-wind", "Pung of the round's wind", 1, "(c)");
   if (ownSeason && !bouquetSeasons) addDouble("own-season", "Own Season", 1, "(d)");
   if (ownFlower && !bouquetFlowers) addDouble("own-flower", "Own Flower", 1, "(e)");
-  if (suits.length === 1 && hasHonour) addDouble("one-suit-honours", "One suit with Winds or Dragons", 1, "(f)");
   if (noChows && !allHonours) addDouble("no-chows", "No chows", 1, "(g)");
   if (options.wonOnLooseTile || options.wonOnLastWallTile || options.robbedKong) {
     // one double, not one per manner
@@ -442,25 +432,6 @@ function calculateHand(hand: Hand, options: ScoreOptions): CalculatedScore | nul
     }
   }
   return best;
-}
-
-/**
- * A hand that scores nothing but its bonuses: every reading of it is four
- * chows and a pair of no value. A hand that can also be read with a pung (or
- * a pair of Dragons or Winds) scores by that reading, as the player would
- * claim it, so it is not the 10-point hand (I p. 29, p. 38).
- */
-function isNonScoringFourChows(hand: Hand): boolean {
-  const decompositions = decomposeStandard(normalizeHand(hand));
-  return (
-    decompositions.length > 0 &&
-    decompositions.every(
-      (decomposition) =>
-        decomposition.sets.every((set) => set.kind === "chow") &&
-        !decomposition.pair.startsWith("d") &&
-        !decomposition.pair.startsWith("w"),
-    )
-  );
 }
 
 export { bestMatch };

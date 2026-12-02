@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { handDetail, handIndex } from "../../../../src/core/game/index.ts";
-import { EDITORIAL_ROWS, EXAMPLES, SYNOPSIS } from "../../../../src/core/styles/western/patterns/reference.ts";
+import { EXAMPLES, SYNOPSIS } from "../../../../src/core/styles/western/patterns/reference.ts";
 import { PATTERNS } from "../../../../src/core/styles/western/patterns/table.ts";
 import { FIXTURES } from "./catalogue.test.ts";
 
@@ -16,19 +16,18 @@ const IDS = new Set(PATTERNS.map((pattern) => pattern.id));
 describe("hand index", () => {
   it("files only catalogue hands, each once per heading", () => {
     for (const heading of SYNOPSIS) {
-      const ids = [...heading.rows.map(([, id]) => id), ...(EDITORIAL_ROWS[heading.id] ?? [])];
+      const ids = heading.rows.map(([, id]) => id);
       for (const id of ids) assert.ok(IDS.has(id), `${heading.name}: unknown hand ${id}`);
       assert.equal(new Set(ids).size, ids.length, `${heading.name} repeats a hand`);
     }
-    for (const key of Object.keys(EDITORIAL_ROWS)) assert.ok(SYNOPSIS.some((heading) => heading.id === key));
   });
 
-  it("gives every hand a heading; only the two unfiled ordinary hands fall under Other", () => {
+  it("gives every hand a heading, so nothing falls under Other", () => {
     const { groups, hands } = handIndex();
     const variants = PATTERNS.filter((pattern) => pattern.variantOf !== undefined).length;
     assert.equal(hands.length, PATTERNS.length - variants, "a scoring variant shares its hand's card");
     for (const hand of hands) assert.ok(hand.groups.length > 0, `${hand.pattern} has no heading`);
-    assert.deepEqual(groups.at(-1), { id: "other", name: "Other", hands: ["buried-treasure"] });
+    assert.ok(groups.every((group) => group.id !== "other"), "every hand is on a heading");
     assert.deepEqual(
       groups.map((group) => group.name).slice(0, 4),
       ["Runs", "Chows", "Pairs", "Pungs & Kongs"],
@@ -37,12 +36,13 @@ describe("hand index", () => {
     assert.equal(bamboo.hands[0], "sparrows-sanctuary", "book order within a heading");
   });
 
-  it("splits the catalogue between the books as the framework counts it: 53 and 34 cards", () => {
+  it("splits the catalogue between the books as the framework counts it: 50 and 34 cards", () => {
     // The framework's 54 Illustrated entries less the Chinese Ordinary Hand, which belongs to the
-    // book's Chinese game, not the Western game this table plays (owner ruling, 2026-11-23).
+    // book's Chinese game, not the Western game this table plays (owner ruling, 2026-11-23), and
+    // less the three hands only the Illustrated prints, which are not played (owner ruling, 2026-12-02).
     // The framework's 35 Companion-only entries are 34 printed hands: Big Robert's two scorings share a card.
     const { hands } = handIndex();
-    assert.equal(hands.filter((hand) => hand.pages.illustrated.length > 0).length, 53);
+    assert.equal(hands.filter((hand) => hand.pages.illustrated.length > 0).length, 50);
     assert.equal(hands.filter((hand) => hand.pages.illustrated.length === 0).length, 34);
     for (const hand of hands) {
       const printed = hand.pages.illustrated.length > 0 || hand.pages.companion.length > 0;
@@ -58,7 +58,6 @@ describe("hand index", () => {
     const robin = handDetail("robin")!;
     assert.deepEqual(robin.pages.illustrated, []);
     assert.deepEqual(robin.pages.companion, [60], "not illustrated, but the synopsis page is cited");
-    assert.deepEqual(handDetail("all-kong")!.groups, ["pungs"]);
   });
 
   it("shows each hand with the example the catalogue test proves", () => {

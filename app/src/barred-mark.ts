@@ -1,6 +1,6 @@
 /**
- * The one mark for what a Goulash's half-limit bar leaves out (C p. 55, a
- * house rule on by default): a muted red pill with its value struck through.
+ * The one mark for what a Goulash's half-limit bar leaves out (C p. 55, an
+ * optional rule, off by default): a muted red pill with its value struck through.
  * Nothing is hidden for the bar; the mark lies on top of what the game would
  * otherwise show, and tapping it opens `#barred-sheet`, which says why (#393).
  */
@@ -41,7 +41,7 @@ export function barredHandLine(context: BarredContext): string | null {
 export const BARRED_RULE: readonly string[] = [
   "At this table no hand that pays half limit (500) may win or be fished for in a Goulash (Companion p. 55).",
   "A hand that also has a limit version still counts at that version: Big Robert with the same numbers in all three runs pays limit as usual.",
-  "Ordinary Mah Jong and every hand worth more are untouched. The rule is a house rule, on by default; you can switch it off in Settings, House rules.",
+  "Ordinary Mah Jong and every hand worth more are untouched. The rule is an optional rule, off by default; you can switch it on in Settings, Rules.",
 ];
 
 /**

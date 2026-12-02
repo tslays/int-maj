@@ -14,7 +14,7 @@ import {
   waitsOf,
   type MeldState,
 } from "../../../../src/core/game/index.ts";
-import { completesAsChow, winsOnDiscard, WIN_NEEDS_FISH } from "../../../../src/core/styles/western/game/hands.ts";
+import { completesAsChow, winsOnDiscard } from "../../../../src/core/styles/western/game/hands.ts";
 import { NO_CHOWS } from "../../../../src/core/styles/western/match.ts";
 import { fixture, handOf } from "../../../helpers/game-fixture.ts";
 
@@ -99,10 +99,5 @@ describe("a chow claimed to win obeys the same rules as any win", () => {
   it("wins when nothing bars it", () => {
     const state = fixture({ hands, phase: "claim" });
     assert.equal(completesAsChow(state, "S", handOf(state, "S"), chow, needed), true);
-  });
-
-  it("does not win while the fish rule says the fish must be shown first", () => {
-    const state = fixture({ hands, phase: "claim", excludedHands: [WIN_NEEDS_FISH], fishOffered: ["S"] });
-    assert.equal(completesAsChow(state, "S", handOf(state, "S"), chow, needed), false);
   });
 });

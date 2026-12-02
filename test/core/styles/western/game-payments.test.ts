@@ -217,13 +217,14 @@ describe("payments", () => {
     const won = play(state, { type: "Win", seat: "W", kind: "self-drawn" });
     assert.equal(won.state.result?.points, 1000);
     assert.equal(won.state.result?.ground, 84);
-    assert.equal(won.state.result?.doubles, 5);
-    assert.equal(won.state.result?.raw, 2688);
+    // The book counts five doubles; the Companion (p. 63) gives no one-suit-with-honours double: four.
+    assert.equal(won.state.result?.doubles, 4);
+    assert.equal(won.state.result?.raw, 1344);
     assert.equal(won.state.result?.limit, 1000);
     const view = viewFor(won.state, "W");
     assert.equal(view.result?.ground, 84);
-    assert.equal(view.result?.doubles, 5);
-    assert.equal(view.result?.raw, 2688);
+    assert.equal(view.result?.doubles, 4);
+    assert.equal(view.result?.raw, 1344);
     assert.equal(view.result?.points, 1000);
     assert.equal(view.result?.limit, 1000);
     assert.deepEqual(
@@ -533,7 +534,8 @@ describe("fishing restrictions", () => {
       turn: "E",
     });
     const value = fishingValueFor(state, "E", ["wE"]);
-    assert.deepEqual(value, { tier: "calculate", value: 224, hand: "Ordinary Mah Jong" });
+    // One double fewer than the Illustrated counts: no one-suit-with-honours double (Companion p. 63).
+    assert.deepEqual(value, { tier: "calculate", value: 112, hand: "Ordinary Mah Jong" });
   });
 
   it("allows fishing when every copy of the wait is already dead", () => {

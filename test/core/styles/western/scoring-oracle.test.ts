@@ -226,7 +226,6 @@ function oracle(spec: Spec): { ground: number; doubles: number } {
   const hasSuited = allKeys.some((key) => !isHonour(key));
   const allHigh = allKeys.every(isHigh);
   const noChows = spec.groups.every((group) => group.kind !== "chow");
-  if (hasHonour && hasSuited) add("one suit with honours", 1); // (f) / (k)'s cleared suit
   if (noChows && !allHigh) add("no chows", 1); // (g); (k) already includes it
   if (spec.options.wonOnLooseTile || spec.options.wonOnLastWallTile || spec.options.robbedKong) {
     add("going mah jong", 1); // (h)

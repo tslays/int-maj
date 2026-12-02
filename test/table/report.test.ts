@@ -71,9 +71,9 @@ describe("problem report", () => {
     const text = buildReport(store.get(session.id)!, INFO);
     const parsed = parseReport(text);
     assert.ok(!("error" in parsed));
-    assert.deepEqual(Object.keys(parsed).sort(), ["dealer", "dice", "excludedHands", "format", "humanSteps", "seed", "steps"]);
-    // A default table leaves no hand out; it carries only the Goulash house rule.
-    assert.deepEqual(parsed.excludedHands, [GOULASH_NO_HALF_LIMIT]);
+    assert.deepEqual(Object.keys(parsed).sort(), ["dealer", "dice", "format", "humanSteps", "seed", "steps"]);
+    // A default table leaves no hand out and plays no optional rule.
+    assert.equal(parsed.excludedHands, undefined);
     for (const step of parsed.steps) assert.ok(!("hand" in step) && !("wall" in step) && !("state" in step));
     assert.ok(!text.includes('"wall"') && !text.includes('"players"') && !text.includes('"concealed"'));
   });
@@ -96,9 +96,8 @@ describe("problem report", () => {
 describe("house rules at the table", () => {
   // These cases are about the hand set; the Goulash rule is off so the
   // exclusion lists hold hands only.
-  const COMPANION = { handSet: "companion", goulashNoHalfLimit: false, winNeedsFish: false } as const;
-  const PICTURED = { handSet: "companion-pictured", goulashNoHalfLimit: false, winNeedsFish: false } as const;
-  const ILLUSTRATED = ["all-kong", "buried-treasure", "mixed-pung"];
+  const COMPANION = { handSet: "companion", goulashNoHalfLimit: false } as const;
+  const PICTURED = { handSet: "companion-pictured", goulashNoHalfLimit: false } as const;
   const UNPICTURED = [
     "blue-mountains", "down-you-go", "dragons-run", "dragons-scales", "driven-snow",
     "ods-evens", "robin", "up-you-go", "white-elephant",
@@ -111,32 +110,35 @@ describe("house rules at the table", () => {
       view: { excludedHands: string[] };
     };
     assert.equal(dealt.houseRules.handSet, "companion");
-    assert.deepEqual([...dealt.view.excludedHands].sort(), ILLUSTRATED);
+    assert.deepEqual(dealt.view.excludedHands, []);
 
     const pictured = (await api.request("/api/new", { seed: "house-1", houseRules: PICTURED })) as typeof dealt;
     assert.equal(pictured.houseRules.handSet, "companion-pictured");
-    assert.deepEqual([...pictured.view.excludedHands].sort(), [...ILLUSTRATED, ...UNPICTURED].sort());
+    assert.deepEqual([...pictured.view.excludedHands].sort(), [...UNPICTURED].sort());
 
     const plain = (await api.request("/api/new", { seed: "house-1" })) as typeof dealt;
-    assert.equal(plain.houseRules.handSet, "all");
+    assert.equal(plain.houseRules.handSet, "companion");
     assert.deepEqual(plain.view.excludedHands, []);
 
     await assert.rejects(api.request("/api/new", { seed: "x", houseRules: { handSet: "most" } }));
+    // "all", the first set, reads as the Companion's hands; a stale winNeedsFish is ignored.
+    const old = (await api.request("/api/new", { seed: "house-1", houseRules: { handSet: "all", winNeedsFish: true } })) as typeof dealt;
+    assert.equal(old.houseRules.handSet, "companion");
+    assert.equal("winNeedsFish" in old.houseRules, false);
     const offered = (await api.request("/api/house-rules")) as {
       total: number;
       handSets: { id: string; leftOut: string[]; inPlay: number }[];
     };
     const index = async (set: string) => ((await api.request(`/api/hands?set=${set}`)) as { hands: unknown[] }).hands.length;
-    assert.equal(offered.total, await index("all"));
+    assert.equal(offered.total, await index("companion"));
     for (const set of offered.handSets) assert.equal(set.inPlay, await index(set.id), `${set.id}: as the hand index counts`);
-    assert.deepEqual(offered.handSets.map((set) => set.inPlay), [87, 84, 75, 72]);
-    assert.deepEqual(offered.handSets.map((set) => set.id), ["all", "companion", "companion-pictured", "rare"]);
-    assert.deepEqual(offered.handSets.map((set) => set.leftOut.length), [0, 3, 12, 16]);
-    assert.ok(offered.handSets[1]!.leftOut.includes("Mixed Pung"));
-    assert.ok(offered.handSets[2]!.leftOut.includes("Robin"));
-    assert.ok(offered.handSets[3]!.leftOut.includes("Crazy Chows"));
-    assert.ok(offered.handSets[3]!.leftOut.includes("Big Robert (half limit)"), "only the mixed-numbers reading");
-    assert.ok(!offered.handSets[3]!.leftOut.includes("Big Robert"));
+    assert.deepEqual(offered.handSets.map((set) => set.inPlay), [84, 75, 72]);
+    assert.deepEqual(offered.handSets.map((set) => set.id), ["companion", "companion-pictured", "rare"]);
+    assert.deepEqual(offered.handSets.map((set) => set.leftOut.length), [0, 9, 13]);
+    assert.ok(offered.handSets[1]!.leftOut.includes("Robin"));
+    assert.ok(offered.handSets[2]!.leftOut.includes("Crazy Chows"));
+    assert.ok(offered.handSets[2]!.leftOut.includes("Big Robert (half limit)"), "only the mixed-numbers reading");
+    assert.ok(!offered.handSets[2]!.leftOut.includes("Big Robert"));
 
     const rare = (await api.request("/api/new", {
       seed: "house-1",
@@ -145,28 +147,28 @@ describe("house rules at the table", () => {
     assert.equal(rare.houseRules.handSet, "rare", "read back from the dealt state");
     assert.deepEqual(
       [...rare.view.excludedHands].sort(),
-      [...ILLUSTRATED, ...UNPICTURED, "big-robert-mixed", "crazy-chows", "little-robert", "three-philosophers"].sort(),
+      [...UNPICTURED, "big-robert-mixed", "crazy-chows", "little-robert", "three-philosophers"].sort(),
     );
   });
 
-  it("bars half-limit hands in a Goulash unless the table turns it off (C p. 55)", async () => {
+  it("bars half-limit hands in a Goulash only when the table turns it on (C p. 55)", async () => {
     const api = createLocalApi(null);
     type Dealt = { houseRules: { goulashNoHalfLimit: boolean } };
     const plain = (await api.request("/api/new", { seed: "goulash-rule" })) as Dealt;
-    assert.equal(plain.houseRules.goulashNoHalfLimit, true, "on by default");
-    const off = (await api.request("/api/new", {
+    assert.equal(plain.houseRules.goulashNoHalfLimit, false, "off by default");
+    const on = (await api.request("/api/new", {
       seed: "goulash-rule",
-      houseRules: { goulashNoHalfLimit: false, winNeedsFish: false },
+      houseRules: { goulashNoHalfLimit: true },
     })) as Dealt;
-    assert.equal(off.houseRules.goulashNoHalfLimit, false);
+    assert.equal(on.houseRules.goulashNoHalfLimit, true);
     await assert.rejects(api.request("/api/new", { seed: "x", houseRules: { goulashNoHalfLimit: "yes" } }));
 
     // A hand dealt before the rule existed reads back as played without it.
     const store = new GameStore();
-    const { session } = store.create("goulash-rule-old", { handSet: "all", goulashNoHalfLimit: false, winNeedsFish: false });
+    const { session } = store.create("goulash-rule-old", { handSet: "companion", goulashNoHalfLimit: false });
     assert.equal(store.state(session.id)!.excludedHands, undefined);
     assert.equal(houseRulesOf(store.state(session.id)!).goulashNoHalfLimit, false);
-    assert.match(buildReport(store.get(session.id)!, INFO), /^House rules: hand set all, half-limit hands in a Goulash allowed, a win needs no announcement$/m);
+    assert.match(buildReport(store.get(session.id)!, INFO), /^House rules: hand set companion, half-limit hands in a Goulash allowed$/m);
   });
 
   it("logs whether the hand in play is a Goulash, and whether half-limit hands are barred in it", () => {
@@ -198,7 +200,7 @@ describe("house rules at the table", () => {
     assert.equal(houseRulesOf(store.state(session.id)!).handSet, "companion-pictured");
 
     // Same rules: an ordinary step. Changed rules: the step carries the new list.
-    const next = store.next(session.id, { handSet: "all", goulashNoHalfLimit: false, winNeedsFish: false });
+    const next = store.next(session.id, { handSet: "companion", goulashNoHalfLimit: false });
     assert.ok(!("error" in next));
     assert.deepEqual(next.session.steps.at(-1), { type: "NextHand", excludedHands: [] });
     assert.equal(store.state(session.id)!.excludedHands, undefined);
@@ -206,10 +208,10 @@ describe("house rules at the table", () => {
 
     const live = store.get(session.id)!;
     const text = buildReport(live, INFO);
-    assert.match(text, /^House rules: hand set all, half-limit hands in a Goulash allowed, a win needs no announcement$/m);
+    assert.match(text, /^House rules: hand set companion, half-limit hands in a Goulash allowed$/m);
     const parsed = parseReport(text);
     assert.ok(!("error" in parsed));
-    assert.equal(parsed.excludedHands?.length, ILLUSTRATED.length + UNPICTURED.length);
+    assert.equal(parsed.excludedHands?.length, UNPICTURED.length);
     assert.equal(JSON.stringify(replayReport(parsed).state), JSON.stringify(live.state));
 
     // A saved game keeps its rules through a restore.
@@ -231,7 +233,7 @@ describe("house rules at the table", () => {
 });
 
 describe("the player's settings in a report", () => {
-  const RULES = { handSet: "all", goulashNoHalfLimit: true, winNeedsFish: false } as const;
+  const RULES = { handSet: "companion", goulashNoHalfLimit: true } as const;
   const SETTINGS: ReportSettings = {
     botLevel: "medium",
     pace: "normal",
@@ -264,7 +266,7 @@ describe("the player's settings in a report", () => {
     calls: false,
     look: "felt navy, backs crimson, fronts bone, room walnut, buttons rose, faces chinese",
     pinned: ["a-hand", "b-hand"],
-    rules: { handSet: "companion", goulashNoHalfLimit: false, winNeedsFish: true },
+    rules: { handSet: "companion", goulashNoHalfLimit: false },
   };
 
   it("lists every stored choice, and the rules chosen against the rules in force", () => {
@@ -278,9 +280,9 @@ describe("the player's settings in a report", () => {
     assert.match(text, /^Pinned hands: a-hand, b-hand$/m);
     assert.match(
       text,
-      /^Rules chosen: hand set companion, half-limit hands in a Goulash allowed, a win needs the fish shown \(change starts next hand\)$/m,
+      /^Rules chosen: hand set companion, half-limit hands in a Goulash allowed \(change starts next hand\)$/m,
     );
-    assert.match(text, /^House rules: hand set all, half-limit hands in a Goulash barred, a win needs no announcement$/m);
+    assert.match(text, /^House rules: hand set companion, half-limit hands in a Goulash barred$/m);
   });
 
   it("names the hand-names choice in a Singapore report, in place of the Western hint style", () => {
@@ -297,7 +299,7 @@ describe("the player's settings in a report", () => {
     const store = new GameStore();
     const { session } = store.create("settings-2", RULES);
     const text = buildReport(session, { ...INFO, settings: SETTINGS });
-    assert.match(text, /^Rules chosen: hand set all, half-limit hands in a Goulash barred, a win needs no announcement \(in force in this hand\)$/m);
+    assert.match(text, /^Rules chosen: hand set companion, half-limit hands in a Goulash barred \(in force in this hand\)$/m);
     assert.match(text, /^Pinned hands: none$/m);
   });
 

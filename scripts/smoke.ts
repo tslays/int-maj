@@ -78,8 +78,9 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     assert.deepEqual(taken, Array(runs).fill([payload.view.lastDiscard!.tile]), "each Chow marks the discard it takes");
   },
   wait: async (payload, page) => {
-    assert.equal(payload.view.phase, "claim");
-    assert.ok((await buttons(page)).includes("Pass"));
+    // The bots play on to your next decision: a claim of a discard, or your own draw.
+    assert.ok(["claim", "discard"].includes(payload.view.phase), `the wait board stops at your decision, not ${payload.view.phase}`);
+    if (payload.view.phase === "claim") assert.ok((await buttons(page)).includes("Pass"));
     // Between turns nothing shows on its own: the waits are a hint at your throw only.
     assert.ok(await page.locator("#waits").isHidden(), "no waits panel between turns");
   },
@@ -751,13 +752,9 @@ async function playThrough(browser: Browser, origin: string, shots: string | nul
   await page.click("#tab-rules");
   await page.waitForSelector("#panel-rules:not([hidden])", { timeout: 5000 });
   await page.waitForSelector("#panel-game", { state: "hidden", timeout: 5000 });
-  await page.click('#hand-set [data-set="companion"]');
   await page.waitForSelector('#hand-set [data-set="companion"][aria-checked=true]', { timeout: 5000 });
-  await page.waitForSelector("#hand-set-pending:not([hidden])", { timeout: 5000 });
-  if ((await page.textContent("#hand-set-note"))!.includes("Mixed Pung") === false) {
-    throw new Error("the options sheet does not name the hands the hand set leaves out");
-  }
   await page.click('#hand-set [data-set="companion-pictured"]');
+  await page.waitForSelector("#hand-set-pending:not([hidden])", { timeout: 5000 });
   if ((await page.textContent("#hand-set-note"))!.includes("Robin") === false) {
     throw new Error("the pictured hand set does not name the hands without a picture");
   }
@@ -768,24 +765,16 @@ async function playThrough(browser: Browser, origin: string, shots: string | nul
     throw new Error("the Rare hand set does not name the easy hands it leaves out");
   }
   await page.waitForSelector("#rules-dot:not([hidden])", { timeout: 5000 });
-  await page.click('#hand-set [data-set="all"]');
+  await page.click('#hand-set [data-set="companion"]');
   await page.waitForSelector("#hand-set-pending", { state: "hidden", timeout: 5000 });
-  // The Goulash house rule is on by default; the switch turns it off for the next deal.
+  // The Goulash bar is an optional rule, off by default; the switch turns it on for the next deal.
+  await page.waitForSelector("#goulash-rule[aria-checked=false]", { timeout: 5000 });
+  await page.click("#goulash-rule");
   await page.waitForSelector("#goulash-rule[aria-checked=true]", { timeout: 5000 });
+  const savedRule = await page.evaluate(() => JSON.parse(localStorage.getItem("int-maj:house-rules") ?? "{}"));
+  assert.equal(savedRule.goulashNoHalfLimit, true, "the switch is kept on the device");
   await page.click("#goulash-rule");
   await page.waitForSelector("#goulash-rule[aria-checked=false]", { timeout: 5000 });
-  const savedRule = await page.evaluate(() => JSON.parse(localStorage.getItem("int-maj:house-rules") ?? "{}"));
-  assert.equal(savedRule.goulashNoHalfLimit, false, "the switch is kept on the device");
-  await page.click("#goulash-rule");
-  await page.waitForSelector("#goulash-rule[aria-checked=true]", { timeout: 5000 });
-  // "Announce fishing to win" is off by default and kept on the device when turned on (#118).
-  await page.waitForSelector("#fish-rule[aria-checked=false]", { timeout: 5000 });
-  await page.click("#fish-rule");
-  await page.waitForSelector("#fish-rule[aria-checked=true]", { timeout: 5000 });
-  const fishRule = await page.evaluate(() => JSON.parse(localStorage.getItem("int-maj:house-rules") ?? "{}"));
-  assert.equal(fishRule.winNeedsFish, true, "the fishing rule is kept on the device");
-  await page.click("#fish-rule");
-  await page.waitForSelector("#fish-rule[aria-checked=false]", { timeout: 5000 });
   // Discards: the centre pile re-lays the table at once, and back to rows (#122).
   await page.click("#tab-table");
   await page.click('#discard-layout [data-layout="pile"]');
@@ -825,12 +814,12 @@ async function playThrough(browser: Browser, origin: string, shots: string | nul
   await page.waitForSelector("#reset-confirm", { state: "hidden", timeout: 5000 });
   assert.equal(await page.getAttribute('#pace [data-pace="faster"]', "aria-checked"), "true", "keeping the settings changes nothing");
   await page.click("#tab-rules");
-  await page.click('#hand-set [data-set="companion"]');
+  await page.click('#hand-set [data-set="companion-pictured"]');
   await page.click("#tab-more");
   await page.click("#reset-settings");
   await page.click("#reset-go");
   await page.waitForSelector("#reset-confirm", { state: "hidden", timeout: 5000 });
-  assert.equal(await page.getAttribute('#hand-set [data-set="all"]', "aria-checked"), "true", "reset: the hand set is All again");
+  assert.equal(await page.getAttribute('#hand-set [data-set="companion"]', "aria-checked"), "true", "reset: the hand set is the Companion's again");
   await page.waitForSelector("#hand-set-pending", { state: "hidden", timeout: 5000 });
   await page.click("#tab-game");
   assert.equal(await page.getAttribute('#pace [data-pace="normal"]', "aria-checked"), "true", "reset: the pace is Normal again");
@@ -847,14 +836,14 @@ async function playThrough(browser: Browser, origin: string, shots: string | nul
   assert.equal(await page.getAttribute('#style-bundle [data-bundle="modern"]', "aria-checked"), "true", "reset: the theme is Modern again");
   await page.click("#options-close");
   await page.waitForSelector("#options-sheet", { state: "hidden", timeout: 5000 });
-  console.log("  ok  hints toggle, settings sheet and its tabs, More tab, help sheet, per-tab reset, hand set choice with Rare, Goulash and fishing rule switches, discard layout, reset settings asks first");
+  console.log("  ok  hints toggle, settings sheet and its tabs, More tab, help sheet, per-tab reset, hand set choice with Rare, Goulash switch, discard layout, reset settings asks first");
 
 
   // The index of all hands: opens, filters by a book heading, searches, opens a hand's sheet.
   await page.click("#index-open");
   await page.waitForSelector("#hand-index:not([hidden]) .index-card", { timeout: READY_MS });
-  // 88 catalogue entries; Big Robert's two scorings share one card.
-  assert.equal(await page.locator(".index-card").count(), 87, "every catalogue hand is listed");
+  // 85 catalogue entries; Big Robert's two scorings share one card.
+  assert.equal(await page.locator(".index-card").count(), 84, "every catalogue hand is listed");
   // Big Robert's card has the same rows as the others: its corner gives both scorings, its sheet says when each applies.
   const robert = page.locator('.index-card[data-pattern="big-robert"]');
   assert.equal(await robert.locator(".index-value").textContent(), "500/1,000", "the corner gives both scorings, lowest first");
@@ -886,7 +875,7 @@ async function playThrough(browser: Browser, origin: string, shots: string | nul
   assert.equal(await page.isEnabled(".index-reset"), true, "the reset is on while a heading and a search are set");
   await page.click(".index-reset");
   assert.equal(await page.inputValue("#index-search"), "", "reset clears the search");
-  assert.equal(await page.locator(".index-card").count(), 87, "reset lists every hand again");
+  assert.equal(await page.locator(".index-card").count(), 84, "reset lists every hand again");
   assert.equal(await page.getAttribute('.index-chip:has-text("All hands")', "aria-pressed"), "true", "reset chooses All hands");
   assert.equal(await page.isDisabled(".index-reset"), true, "the reset is off at the start");
   await page.fill("#index-search", "wriggly");
