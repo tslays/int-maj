@@ -775,6 +775,21 @@ async function playThrough(browser: Browser, origin: string, shots: string | nul
   assert.equal(savedRule.goulashNoHalfLimit, true, "the switch is kept on the device");
   await page.click("#goulash-rule");
   await page.waitForSelector("#goulash-rule[aria-checked=false]", { timeout: 5000 });
+  // The other four optional rules: off by default, each switch is kept on the device and turns back off.
+  for (const [id, key] of [
+    ["no-goulash-draw-rule", "noGoulashAfterDraw"],
+    ["no-repeat-special-rule", "noSameSpecialTwice"],
+    ["east-once-rule", "eastOncePerPlayer"],
+    ["fishing-no-suit-rule", "fishingNoOneSuitDouble"],
+  ] as const) {
+    await page.waitForSelector(`#${id}[aria-checked=false]`, { timeout: 5000 });
+    await page.click(`#${id}`);
+    await page.waitForSelector(`#${id}[aria-checked=true]`, { timeout: 5000 });
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("int-maj:house-rules") ?? "{}"));
+    assert.equal(saved[key], true, `${key} is kept on the device`);
+    await page.click(`#${id}`);
+    await page.waitForSelector(`#${id}[aria-checked=false]`, { timeout: 5000 });
+  }
   // Discards: the centre pile re-lays the table at once, and back to rows (#122).
   await page.click("#tab-table");
   await page.click('#discard-layout [data-layout="pile"]');

@@ -79,6 +79,36 @@ export function buildHand(
  */
 export const GOULASH_NO_HALF_LIMIT = "rule:goulash-no-half-limit";
 
+/**
+ * "No Goulash after a hand in which no player wins" (C p. 62, C1): a drawn
+ * hand is followed by an ordinary hand, and East keeps the deal as after any
+ * drawn hand (I p. 22).
+ */
+export const NO_GOULASH_AFTER_DRAW = "rule:no-goulash-after-draw";
+
+/**
+ * "Players may not win with the same hand in consecutive games" (C p. 62,
+ * C2), read as the special hands only: the player who won the last hand with
+ * special hand X may not win the next one with X (`state.lastSpecialWin`).
+ * Ordinary hands are never barred and another seat may still win with X.
+ */
+export const NO_SAME_SPECIAL_TWICE = "rule:no-same-special-twice";
+
+/**
+ * "East Wind is played only once by each player" (C p. 55, C5): the deal
+ * passes after a win and after a drawn hand, so a round is four hands. A
+ * Goulash that follows a draw is still played by the same East (R-101) and
+ * then the deal passes.
+ */
+export const EAST_ONCE_PER_PLAYER = "rule:east-once-per-player";
+
+/**
+ * "No double is awarded for all one suit when fishing" (C p. 55, C6): a
+ * fishing hand's score leaves out the (j) three doubles for one suit with no
+ * Winds or Dragons. A winning hand keeps it.
+ */
+export const FISHING_NO_ONE_SUIT_DOUBLE = "rule:fishing-no-one-suit-double";
+
 /** True when the table plays with the house rule `rule`. */
 export function hasRule(state: GameState, rule: string): boolean {
   return state.excludedHands?.includes(rule) === true;
@@ -92,13 +122,19 @@ export function isRuleToken(entry: string): boolean {
 /**
  * What the engine leaves out of this hand: the hands the table plays without
  * by id, and by tier what a house rule bars from it. Pass this, never
- * `state.excludedHands` itself, to the matcher and the scorer.
+ * `state.excludedHands` itself, to the matcher and the scorer. Give the seat
+ * whose hand is asked about: a rule can bar a hand for one player only (C2).
  */
-export function exclusionsOf(state: GameState): readonly string[] {
+export function exclusionsOf(state: GameState, seat?: Seat): readonly string[] {
   const listed = state.excludedHands ?? [];
   const goulash = state.goulash === true;
   if (!goulash && !listed.some(isRuleToken)) return listed;
   const hands = listed.filter((entry) => !isRuleToken(entry));
+  // C2: the special hand this seat won the last hand with is barred for it.
+  const last = state.lastSpecialWin;
+  if (seat !== undefined && last !== undefined && last.seat === seat && listed.includes(NO_SAME_SPECIAL_TWICE)) {
+    hands.push(last.patternId);
+  }
   // A Goulash allows no chow outside a specialty hand (I p. 21, no. 27).
   if (goulash) hands.push(NO_CHOWS);
   if (goulash && listed.includes(GOULASH_NO_HALF_LIMIT)) hands.push(tierExclusion("half"));
@@ -108,8 +144,8 @@ export function exclusionsOf(state: GameState): readonly string[] {
 /** Tournament/agreed special-hand filter (R105(7)-(8), R106). */
 export const ORDINARY_PATTERNS = new Set(["ordinary-mahjong"]);
 
-export function allowedPattern(state: GameState, patternId: string, tier: Tier): boolean {
-  if (isExcluded(exclusionsOf(state), patternId, tier)) return false;
+export function allowedPattern(state: GameState, patternId: string, tier: Tier, seat?: Seat): boolean {
+  if (isExcluded(exclusionsOf(state, seat), patternId, tier)) return false;
   if (
     state.specialHands !== undefined &&
     !ORDINARY_PATTERNS.has(patternId) &&
@@ -142,7 +178,7 @@ function completesFromDiscard(state: GameState, seat: Seat, tile: string): boole
   const hand = buildHand(state, seat, { extra: tile, winningTile: tile, selfDrawn: false });
   return (
     hand !== null &&
-    matchesAny(hand, (pattern, tier) => allowedPattern(state, pattern.id, tier), undefined, exclusionsOf(state))
+    matchesAny(hand, (pattern, tier) => allowedPattern(state, pattern.id, tier, seat), undefined, exclusionsOf(state, seat))
   );
 }
 
@@ -170,9 +206,9 @@ export function handIsComplete(state: GameState, seat: Seat, winningTile: string
   const score = scoreHand(hand, {
     limit: state.limit ?? DEFAULT_LIMIT,
     goulash: state.goulash === true,
-    excluded: exclusionsOf(state),
+    excluded: exclusionsOf(state, seat),
   });
-  if (score.winning === null || !allowedPattern(state, score.winning.pattern.id, score.winning.tier)) return null;
+  if (score.winning === null || !allowedPattern(state, score.winning.pattern.id, score.winning.tier, seat)) return null;
   return score;
 }
 
@@ -207,7 +243,7 @@ export function barredWinOf(state: GameState, seat: Seat): BarredWin | null {
     if (!completesFromDiscard(open, seat, window.tile)) return null;
     const hand = buildHand(open, seat, { extra: window.tile, winningTile: window.tile, selfDrawn: false });
     if (hand === null) return null;
-    const score = scoreHand(hand, { limit: state.limit ?? DEFAULT_LIMIT, goulash: true, excluded: exclusionsOf(open) });
+    const score = scoreHand(hand, { limit: state.limit ?? DEFAULT_LIMIT, goulash: true, excluded: exclusionsOf(open, seat) });
     return score.winning === null ? null : barred(score, "discard");
   }
   return null;
@@ -245,7 +281,7 @@ export function waitsOf(state: GameState, seat: Seat): string[] {
     const hand = buildHand(state, seat, { extra: key, selfDrawn: true });
     if (
       hand !== null &&
-      matchesAny(hand, (pattern, tier) => allowedPattern(state, pattern.id, tier), undefined, exclusionsOf(state))
+      matchesAny(hand, (pattern, tier) => allowedPattern(state, pattern.id, tier, seat), undefined, exclusionsOf(state, seat))
     ) {
       waits.push(key);
     }
@@ -287,7 +323,8 @@ export function fishingValueFor(
       withoutMahJongBonus: true,
       firstDiscardByEast: state.firstDiscardClaimedBy === seat,
       goulash: state.goulash === true,
-      excluded: exclusionsOf(state),
+      excluded: exclusionsOf(state, seat),
+      noOneSuitDouble: hasRule(state, FISHING_NO_ONE_SUIT_DOUBLE),
     });
     const winning = score.winning;
     if (winning === null) continue;
@@ -402,7 +439,7 @@ export function completesAsChow(
   // applies to it too.
   return (
     hand !== null &&
-    matchesAny(hand, (pattern, tier) => allowedPattern(state, pattern.id, tier), undefined, exclusionsOf(state))
+    matchesAny(hand, (pattern, tier) => allowedPattern(state, pattern.id, tier, seat), undefined, exclusionsOf(state, seat))
   );
 }
 

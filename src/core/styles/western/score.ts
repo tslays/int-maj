@@ -45,6 +45,8 @@ export interface ScoreOptions {
   readonly robbedKong?: boolean;
   /** Fishing for an ordinary hand scores ground without the 20 for Mah Jong. */
   readonly withoutMahJongBonus?: boolean;
+  /** Optional rule (C6): the (j) one-suit doubles are not scored (a fishing hand). */
+  readonly noOneSuitDouble?: boolean;
   /** A Goulash hand never scores the no-chows double. */
   readonly goulash?: boolean;
   /** Hands the table plays without (a house rule); they never match. */
@@ -406,7 +408,7 @@ function calculateReading(
     addDouble("winning-manner", what, 1, "(h)");
   }
   if (isConcealed(hand) && hand.selfDrawn) addDouble("concealed-mah-jong", "Concealed Mah Jong", 2, "I p. 25");
-  if (allOneSuitNoHonours) addDouble("pure", "All one suit, no Winds or Dragons", 3, "(j)");
+  if (allOneSuitNoHonours && !options.noOneSuitDouble) addDouble("pure", "All one suit, no Winds or Dragons", 3, "(j)");
   if (allHonours) addDouble("all-honours", "Honour tiles only", 3, "(k)");
   if (bouquetSeasons) addDouble("bouquet-seasons", "Bouquet of Seasons", 3, "I p. 25");
   if (bouquetFlowers) addDouble("bouquet-flowers", "Bouquet of Flowers", 3, "I p. 25");

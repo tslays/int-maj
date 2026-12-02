@@ -880,10 +880,17 @@ beside them.
   leave out more (Companion, Pictured, and our own Rare, which drops the easy
   mixed-suit hands, `docs/BALANCE.md`); the note under it names only what the
   chosen step adds. Under "Optional rules" are the rules the books print as
-  options, each a switch, off by default: today "No half-limit hands in a
-  Goulash" (C p. 55; it rides in `excludedHands` as the token
-  `rule:goulash-no-half-limit`, read by `exclusionsOf` in
-  `src/core/styles/western/game/hands.ts`). The three hands only the Illustrated
+  options, each a switch, off by default, each with its book page in the small
+  text: "No half-limit hands in a Goulash" (C p. 55), "No Goulash after a drawn
+  hand" (C p. 62), "No same special hand twice in a row" (C p. 62), "East once
+  per player" (C p. 55) and "No one-suit double when fishing" (C p. 55). Each
+  rides in `excludedHands` as a `rule:` token (`hands.ts`: `GOULASH_NO_HALF_LIMIT`
+  and its four siblings), is a boolean of `HouseRules` (`src/table/session.ts`)
+  and is saved on the device with the other rules (`RULES_VERSION`; a save
+  that lacks a switch leaves it off). The special-hand bar is per seat:
+  `exclusionsOf(state, seat)` adds the pattern in `state.lastSpecialWin`
+  for the seat that won with it, so the view, the hints and the bots see it
+  and no other seat does. The three hands only the Illustrated
   prints (Buried Treasure, All Kong, Mixed Pung) are not played. A
   seat that has shown the fish carries a small fish beside its wind on the
   middle console (`drawFish` in `stage.ts`). A Goulash hand carries GOULASH on an amber
@@ -972,13 +979,13 @@ beside them.
   Scores: E <+n> (you), S <n>, W <n>, N <n> (<points | units; every stack started at 200>, since the start of the game)
   Hands: <none finished yet | <hand> dealer <S>: <seat won self-drawn|on <S>, <pattern> (<score>) | drawn>; ... the latest eight>
   Goulash: <no (this hand is not a Goulash) | yes, half-limit hands barred|allowed in this hand>
-  House rules: hand set <set>, half-limit hands in a Goulash <barred|allowed>
+  House rules: hand set <set>, half-limit hands in a Goulash <barred|allowed>, Goulash after a drawn hand <barred|allowed>, same special hand twice in a row <barred|allowed>, East once per player <on|off>, one-suit double when fishing <barred|allowed>
   Decisions: <all steps> (yours: <human steps>)
   Integrity: dealt on build <id> (<this build|an earlier build>) | unknown, hands restarted after an update <n>, undos <n>, retries <n>
   Settings: bot level <easy|medium|hard>, pace <slower|normal|faster>, hint style <likeliest|mixed|discovery> (Western) or hand names <english|pinyin|characters> (Singapore), animations <on|off>, sound <on|off>, large discards <on|off>, tile numbers <on|off>, discards <rows|pile>, hints <on|off>, tips <on|off>, sort <on|off>, look <theme | felt <id>, backs <id>, fronts <id>, room <id>, buttons <id>>
   Pinned hands: <none | the pinned hands, at most three>      (Western; Singapore prints the Hints line below instead)
   Hints: <off | on, showing nothing | on, showing <target> (<n> tai, <n> away), ...>      (Singapore)
-  Rules chosen: hand set <set>, half-limit hands in a Goulash <barred|allowed> (<in force in this hand|change starts next hand>)
+  Rules chosen: hand set <set>, half-limit hands in a Goulash <barred|allowed>, Goulash after a drawn hand <barred|allowed>, same special hand twice in a row <barred|allowed>, East once per player <on|off>, one-suit double when fishing <barred|allowed> (<in force in this hand|change starts next hand>)
   Device: screen <w>x<h> at <ratio>x, <portrait|landscape>, <installed app|browser tab>, language <tag>
   Errors: <none | the latest five the page caught, " | " between them>
   Note: <one line, 280 characters at most, or (none)>

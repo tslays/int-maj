@@ -345,7 +345,7 @@ export function viewExtras(state: GameState, seat: Seat): StyleViewExtras {
       state.phase === "exchange"
         ? { stage: state.goulashStage ?? 0, partner: goulashPartner(state.goulashStage ?? 0, seat) }
         : null,
-    excludedHands: [...exclusionsOf(state)],
+    excludedHands: [...exclusionsOf(state, seat)],
     barredWin: barredWinOf(state, seat),
   };
 }

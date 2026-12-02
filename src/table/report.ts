@@ -170,6 +170,10 @@ function rulesText(rules: HouseRules): string {
   return [
     `hand set ${oneLine(rules.handSet, 30)}`,
     `half-limit hands in a Goulash ${rules.goulashNoHalfLimit ? "barred" : "allowed"}`,
+    `Goulash after a drawn hand ${rules.noGoulashAfterDraw ? "barred" : "allowed"}`,
+    `same special hand twice in a row ${rules.noSameSpecialTwice ? "barred" : "allowed"}`,
+    `East once per player ${rules.eastOncePerPlayer ? "on" : "off"}`,
+    `one-suit double when fishing ${rules.fishingNoOneSuitDouble ? "barred" : "allowed"}`,
   ].join(", ");
 }
 
@@ -209,9 +213,7 @@ function settingsLines(settings: ReportSettings, inForce: HouseRules, state: Gam
   const onOff = (on: boolean) => (on ? "on" : "off");
   const pinned = settings.pinned.slice(0, MAX_PINNED).map((id) => oneLine(id, 60));
   const chosen = settings.rules;
-  const same =
-    chosen.handSet === inForce.handSet &&
-    chosen.goulashNoHalfLimit === inForce.goulashNoHalfLimit;
+  const same = rulesText(chosen) === rulesText(inForce);
   // Hint style and pins choose among the Western catalogue's hands; Singapore's panel is its scoring targets.
   const wallEnd = western || settings.wallReserve === undefined ? "" : `wall end ${word(settings.wallReserve)}, `;
   const hintStyle = western ? `hint style ${word(settings.hintStyle)}, ` : settings.handNames === undefined ? "" : `hand names ${word(settings.handNames)}, `;

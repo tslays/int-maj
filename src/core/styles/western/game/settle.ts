@@ -25,7 +25,19 @@ import {
   type Seat,
 } from "../../../kernel/game/state.ts";
 import type { ApplyError, Draft, Emit } from "../../../kernel/game/draft.ts";
-import { ORDINARY_PATTERNS, allowedPattern, buildHand, exclusionsOf, fishingAtEnd, waitsOf } from "./hands.ts";
+import {
+  EAST_ONCE_PER_PLAYER,
+  FISHING_NO_ONE_SUIT_DOUBLE,
+  NO_GOULASH_AFTER_DRAW,
+  NO_SAME_SPECIAL_TWICE,
+  ORDINARY_PATTERNS,
+  allowedPattern,
+  buildHand,
+  exclusionsOf,
+  fishingAtEnd,
+  hasRule,
+  waitsOf,
+} from "./hands.ts";
 
 /** Payments are made to the nearest 100; over 50 rounds up, 50 or less down. */
 export function roundTo100(points: number): number {
@@ -50,9 +62,10 @@ function losingHandPoints(draft: Draft, seat: Seat): number {
     const score = scoreHand(hand, {
       limit,
       withoutMahJongBonus: true,
+      noOneSuitDouble: hasRule(draft as GameState, FISHING_NO_ONE_SUIT_DOUBLE),
       firstDiscardByEast: draft.firstDiscardClaimedBy === seat,
       goulash: draft.goulash === true,
-      excluded: exclusionsOf(draft as GameState),
+      excluded: exclusionsOf(draft as GameState, seat),
     });
     if (score.ground !== null) best = Math.max(best, score.ground);
   }
@@ -72,7 +85,7 @@ function heldDoubles(draft: Draft, seat: Seat): number {
       limit: draft.limit ?? DEFAULT_LIMIT,
       firstDiscardByEast: draft.firstDiscardClaimedBy === seat,
       goulash: draft.goulash === true,
-      excluded: exclusionsOf(draft as GameState),
+      excluded: exclusionsOf(draft as GameState, seat),
     });
     return score.doubles ?? 0;
   }
@@ -268,10 +281,16 @@ export function finishDrawn(draft: Draft, reason: string, emit: Emit): void {
         ? nextSeat(draft.dealer)
         : draft.drawRepeatUsed === true
           ? nextSeat(draft.dealer)
-          : draft.dealer,
+          : // C5 with C1: no Goulash follows, so the deal passes straight away.
+            hasRule(draft as GameState, EAST_ONCE_PER_PLAYER) && hasRule(draft as GameState, NO_GOULASH_AFTER_DRAW)
+            ? nextSeat(draft.dealer)
+            : draft.dealer,
     reason,
-    goulash: draft.tournament !== true,
+    // C1: an ordinary hand follows a draw instead of a Goulash.
+    goulash: draft.tournament !== true && !hasRule(draft as GameState, NO_GOULASH_AFTER_DRAW),
   };
+  // C2: with no win there is no special hand to bar in the next hand.
+  delete draft.lastSpecialWin;
   if (draft.goulash === true && (draft.goulashPool ?? 0) > 0) {
     draft.goulashPool = (draft.goulashPool ?? 0) * 2;
   }
@@ -300,7 +319,7 @@ export function finishWin(
   const score = scoreHand(hand, {
     limit: draft.limit ?? DEFAULT_LIMIT,
     goulash: draft.goulash === true,
-    excluded: exclusionsOf(draft as GameState),
+    excluded: exclusionsOf(draft as GameState, seat),
     firstDiscardByEast: draft.firstDiscardClaimedBy === seat,
     robbedKong,
     wonOnLooseTile: selfDrawn && draft.lastDraw?.end === "loose",
@@ -313,7 +332,7 @@ export function finishWin(
   if (winning === null) {
     return { error: "hand does not match any catalogue pattern", state: draft as GameState };
   }
-  if (!allowedPattern(draft as GameState, winning.pattern.id, winning.tier)) {
+  if (!allowedPattern(draft as GameState, winning.pattern.id, winning.tier, seat)) {
     return {
       error: `pattern not allowed at this table: ${winning.pattern.id}`,
       state: draft as GameState,
@@ -324,6 +343,13 @@ export function finishWin(
       ...(draft.recentSpecialHands ?? []),
       winning.pattern.id,
     ].slice(-2);
+  }
+
+  if (hasRule(draft as GameState, NO_SAME_SPECIAL_TWICE)) {
+    // C2: remember a special hand and its winner for the next hand; an
+    // ordinary win forgets it.
+    if (ORDINARY_PATTERNS.has(winning.pattern.id)) delete draft.lastSpecialWin;
+    else draft.lastSpecialWin = { seat, patternId: winning.pattern.id };
   }
 
   emit({
@@ -384,7 +410,7 @@ export function finishWin(
     items: score.items === null ? null : [...score.items],
     limit: score.limit,
     nextDealer:
-      draft.tournament === true
+      draft.tournament === true || hasRule(draft as GameState, EAST_ONCE_PER_PLAYER)
         ? nextSeat(draft.dealer)
         : seat === draft.dealer
           ? draft.dealer

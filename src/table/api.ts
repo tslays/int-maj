@@ -34,8 +34,9 @@
  *                             `{ houseRules }` when they are given
  *
  * `houseRules` is `{ handSet: "companion" | "companion-pictured" | "rare",
- * goulashNoHalfLimit: boolean }` (each optional, defaulting to companion and
- * false; "all", the first set, reads as companion, and a stale `winNeedsFish`
+ * goulashNoHalfLimit, noGoulashAfterDraw, noSameSpecialTwice, eastOncePerPlayer,
+ * fishingNoOneSuitDouble: boolean }` (each optional, defaulting to companion and
+ * false, so an older client that sends none of the rules gets them all off; "all", the first set, reads as companion, and a stale `winNeedsFish`
  * is ignored); a hand keeps the rules
  * it was dealt with, so a change shows from the next deal.
  */
@@ -143,6 +144,9 @@ function requireAction(record: Record<string, unknown>): Action {
   return value as Action;
 }
 
+/** The on/off switches of `HouseRules`: every field but the hand set. */
+type OptionalRule = Exclude<keyof HouseRules, "handSet">;
+
 /** The body's `houseRules`, or undefined when the request does not set them. */
 function optionalHouseRules(record: Record<string, unknown>): HouseRules | undefined {
   const value = record.houseRules;
@@ -155,11 +159,19 @@ function optionalHouseRules(record: Record<string, unknown>): HouseRules | undef
   if (handSet === null) {
     throw new ApiError(400, `houseRules.handSet must be one of ${HAND_SETS.join(", ")}`);
   }
-  const goulashNoHalfLimit = rules.goulashNoHalfLimit ?? DEFAULT_HOUSE_RULES.goulashNoHalfLimit;
-  if (typeof goulashNoHalfLimit !== "boolean") {
-    throw new ApiError(400, "houseRules.goulashNoHalfLimit must be true or false");
-  }
-  return { handSet, goulashNoHalfLimit };
+  const optional = (name: OptionalRule): boolean => {
+    const value = rules[name] ?? DEFAULT_HOUSE_RULES[name];
+    if (typeof value !== "boolean") throw new ApiError(400, `houseRules.${name} must be true or false`);
+    return value;
+  };
+  return {
+    handSet,
+    goulashNoHalfLimit: optional("goulashNoHalfLimit"),
+    noGoulashAfterDraw: optional("noGoulashAfterDraw"),
+    noSameSpecialTwice: optional("noSameSpecialTwice"),
+    eastOncePerPlayer: optional("eastOncePerPlayer"),
+    fishingNoOneSuitDouble: optional("fishingNoOneSuitDouble"),
+  };
 }
 
 /** `/api/new`'s `styleOptions`: the style's own house rules (Singapore's minimum tai, cap and payment scale), checked by the style. */

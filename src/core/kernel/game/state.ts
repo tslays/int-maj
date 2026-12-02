@@ -194,6 +194,12 @@ export interface GameState {
   readonly excludedHands?: readonly string[];
   /** R105(8): recent winning pattern ids, newest last. */
   readonly recentSpecialHands?: readonly string[];
+  /**
+   * The special hand the last hand was won with and by whom (kept only while
+   * the optional rule "no same special hand twice in a row" is on, C2). A
+   * drawn hand or an ordinary win clears it.
+   */
+  readonly lastSpecialWin?: { readonly seat: Seat; readonly patternId: string };
   /** R103: four blank jokers or four 2 Bamboos. */
   readonly goulashJokers?: "blank" | "two-bamboo";
   /** R104: each player's pool counter for the Goulash. */

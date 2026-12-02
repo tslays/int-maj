@@ -16,7 +16,8 @@ import { describe, it } from "node:test";
 import { chooseAction } from "../../src/core/styles/western/game/bot.ts";
 import { SEATS, type Seat } from "../../src/core/kernel/game/state.ts";
 import { styleFor } from "../../src/core/kernel/style.ts";
-import { isRoomError, Room, type RoomPayload, type RoomResult } from "../../src/table/room.ts";
+import { isRoomError, Room, type RoomPayload, type RoomResult, type RoomSettings } from "../../src/table/room.ts";
+import { DEFAULT_HOUSE_RULES } from "../../src/table/session.ts";
 
 function ok<T>(result: RoomResult<T> | null): T {
   assert.ok(result !== null, "expected a change");
@@ -117,12 +118,22 @@ describe("room seats", () => {
     ok(room.join("Ann", "a"));
     ok(room.start("x"));
     assert.deepEqual(room.start("x"), { error: "the game has started" });
-    assert.deepEqual(room.configure({ houseRules: { handSet: "companion", goulashNoHalfLimit: false } }), {
+    assert.deepEqual(room.configure({ houseRules: { ...DEFAULT_HOUSE_RULES, handSet: "companion", goulashNoHalfLimit: false } }), {
       error: "house rules are set before the deal",
     });
     assert.ok(isRoomError(room.configure({ turnSeconds: 2 })));
     assert.equal(ok(room.configure({ turnSeconds: null })).turnSeconds, null);
     assert.deepEqual(room.configure({ style: "western" }), { error: "the style is set before the deal" });
+  });
+
+  it("gives every house rule an old client or saved room leaves out its default, off", () => {
+    const old = { houseRules: { handSet: "companion", goulashNoHalfLimit: true } } as unknown as Partial<RoomSettings>;
+    const room = new Room("ABCD", old);
+    assert.deepEqual(room.settings.houseRules, { ...DEFAULT_HOUSE_RULES, goulashNoHalfLimit: true });
+    const configured = ok(room.configure({ houseRules: { handSet: "rare" } } as unknown as Partial<RoomSettings>));
+    assert.deepEqual(configured.houseRules, { ...DEFAULT_HOUSE_RULES, handSet: "rare" });
+    const chosen = ok(room.configure({ houseRules: { ...DEFAULT_HOUSE_RULES, eastOncePerPlayer: true } }));
+    assert.equal(chosen.houseRules.eastOncePerPlayer, true);
   });
 
   it("plays Western unless told otherwise, and refuses an unknown style", () => {
