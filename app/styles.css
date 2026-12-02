@@ -1002,17 +1002,37 @@ html.pond-zoom .act-claim {
   opacity: 0;
   will-change: transform, opacity;
 }
+/* The stick's value along it (`counterLabel`), dark on the light sticks and
+   white on the dark ones; the mini sticks under a payment stay plain. */
+.stick::after {
+  content: attr(data-value);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 800 7.5px/1 var(--font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: var(--stick-ink, rgba(60, 40, 0, 0.85));
+  text-shadow: 0 0.5px 0 var(--stick-glow, rgba(255, 255, 255, 0.45));
+}
 .stick-green {
+  --stick-ink: rgba(8, 40, 20, 0.88);
   --stick: #3fa66b;
   --stick-hi: #9de4b6;
   --stick-lo: #1f6a40;
 }
 .stick-blue {
+  --stick-ink: #fff;
+  --stick-glow: rgba(0, 0, 0, 0.45);
   --stick: #3a73c9;
   --stick-hi: #9cc3ff;
   --stick-lo: #1e4485;
 }
 .stick-red {
+  --stick-ink: #fff;
+  --stick-glow: rgba(0, 0, 0, 0.45);
   --stick: #c9433a;
   --stick-hi: #ff9f92;
   --stick-lo: #82221c;
@@ -1060,6 +1080,22 @@ html.pond-zoom .act-claim {
     0 -1px 0 rgba(255, 255, 255, 0.35) inset,
     var(--lift-x, 2px) var(--lift-y, 3px) var(--lift-blur, 4px) rgba(0, 0, 0, var(--lift-shade, 0.45));
 }
+/* The chip's value in its centre (`counterLabel`); the font size is set
+   with the chip's own size, and the mini chips set theirs below. */
+.pchip::after,
+.pchip-mini::after {
+  content: attr(data-value);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  color: var(--chip-num, #fff);
+}
 .pchip {
   position: absolute;
   left: 0;
@@ -1068,6 +1104,7 @@ html.pond-zoom .act-claim {
   will-change: transform, opacity;
 }
 .pchip-white {
+  --chip-num: #1f2a3c;
   --chip: #f4f0e6;
   --chip-edge: #bdb5a2;
   --chip-spot: #3a73c9;
@@ -1092,9 +1129,15 @@ html.pond-zoom .act-claim {
   gap: 2px;
 }
 .pchip-mini {
+  position: relative;
   flex: none;
-  width: 13px;
-  height: 13px;
+  width: 16px;
+  height: 16px;
+  /* The number takes the inner ring's place: a plain face, spots round the edge. */
+  background:
+    radial-gradient(circle at 50% 50%, var(--chip) 0 66%, transparent 66%),
+    repeating-conic-gradient(from 11.25deg, var(--chip-spot) 0 22.5deg, var(--chip) 22.5deg 45deg);
+  font-size: 8px;
   box-shadow:
     0 0 0 1px var(--chip-edge) inset,
     0 1px 2px rgba(0, 0, 0, 0.45);

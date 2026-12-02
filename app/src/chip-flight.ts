@@ -12,7 +12,7 @@
  */
 
 import type { Seat } from "engine";
-import { countersFor, payable, stickColor, type Counter } from "./sticks.ts";
+import { counterLabel, countersFor, payable, stickColor, type Counter } from "./sticks.ts";
 
 /** A point on the screen. */
 export interface Point {
@@ -121,6 +121,8 @@ export function flyChips({
     element.className = `pchip pchip-${stickColor(leg.value, set)}`;
     element.style.width = `${size}px`;
     element.style.height = `${size}px`;
+    element.style.fontSize = `${Math.round(size * 0.36)}px`;
+    element.dataset.value = counterLabel(leg.value, set);
     element.style.opacity = "0";
     layer.append(element);
     const from = point(leg.from);

@@ -13,7 +13,7 @@
  */
 
 import type { LedgerEntry, Seat } from "engine";
-import { exchangePlan, isChips, STICKS, stickColor, type Counter, type Transfer } from "./sticks.ts";
+import { counterLabel, exchangePlan, isChips, STICKS, stickColor, type Counter, type Transfer } from "./sticks.ts";
 import { CHIP_SIZE, createThrow, STICK_THICKNESS, type StickThrow } from "./throw.ts";
 
 /** A seat's row on the result card: the change this hand and the running total. */
@@ -159,11 +159,13 @@ export function playExchange({
       element.className = `pchip pchip-${stickColor(stick.value, set)}`;
       element.style.width = `${CHIP_SIZE}px`;
       element.style.height = `${CHIP_SIZE}px`;
+      element.style.fontSize = `${Math.round(CHIP_SIZE * 0.36)}px`;
     } else {
       element.className = `stick stick-${stickColor(stick.value)}`;
       element.style.width = `${stick.length}px`;
       element.style.height = `${STICK_THICKNESS}px`;
     }
+    element.dataset.value = counterLabel(stick.value, set);
     sheet.append(element);
     return element;
   });
