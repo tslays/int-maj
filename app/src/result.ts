@@ -16,7 +16,7 @@ import { westernFace, type FaceSheet, type ResultFace } from "./result-face.ts";
 import { sound } from "./sound.ts";
 import { barredIcon, heldBarredLine, heldBarredWin, openBarredNote } from "./barred-mark.ts";
 import { statsHand } from "./stats.ts";
-import { counterSet, countersFor, isChips, payable, stickColor } from "./sticks.ts";
+import { counterLabel, counterSet, countersFor, isChips, payable, stickColor } from "./sticks.ts";
 import { showTip } from "./tips.ts";
 import { discardFrom, rankSeats, winnerLine } from "./standings.ts";
 import { tileOrder } from "./tiles.ts";
@@ -469,6 +469,8 @@ function stickChips(points: number): HTMLElement {
   for (const value of round ? counters.slice(0, 12) : counters) {
     const chip = document.createElement("span");
     chip.className = round ? `pchip-mini pchip-${stickColor(value, set)}` : `stick-chip stick-${stickColor(value)}`;
+    // A mini stick is too thin for a number; the payment's total stands beside it.
+    if (round) chip.dataset.value = counterLabel(value, set);
     chips.append(chip);
   }
   return chips;

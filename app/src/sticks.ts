@@ -81,6 +81,17 @@ export function stickColor(value: number, set: readonly Counter[] = STICKS): str
 }
 
 /**
+ * The number printed on a counter, so a player can read its worth and not
+ * only its colour: the value itself, as the scores show it (a chip "50", a
+ * stick "1000"). The books print no marks on the counters; this is only how
+ * the app draws them. Throws on a value the set has no counter for.
+ */
+export function counterLabel(value: number, set: readonly Counter[] = STICKS): string {
+  if (!set.some((entry) => entry.value === value)) throw new Error(`no counter is worth ${value}`);
+  return String(value);
+}
+
+/**
  * A payment in the fewest counters of a set, largest first: 1200 in sticks is
  * [1000, 100, 100], 12 in chips is [10, 1, 1]. Throws on a payment the set
  * cannot make (negative, or not a multiple of its smallest counter).
