@@ -22,11 +22,11 @@ function winWith(state: GameState, seat: Seat, tile: string, selfDrawn: boolean)
   const score = scoreHand(hand, {
     limit: state.limit ?? DEFAULT_LIMIT,
     goulash: state.goulash === true,
-    excluded: exclusionsOf(state),
+    excluded: exclusionsOf(state, seat),
     firstDiscardByEast: state.firstDiscardClaimedBy === seat,
   });
   const winning = score.winning;
-  if (winning === null || !allowedPattern(state, winning.pattern.id, winning.tier)) return null;
+  if (winning === null || !allowedPattern(state, winning.pattern.id, winning.tier, seat)) return null;
   return {
     name: winning.pattern.name,
     id: winning.pattern.id,

@@ -11,7 +11,7 @@ import { describe, it } from "node:test";
 
 import { chooseAction } from "../../src/core/styles/western/game/bot.ts";
 import { viewFor } from "../../src/core/kernel/game/view.ts";
-import { GameStore, houseRulesOf } from "../../src/table/session.ts";
+import { DEFAULT_HOUSE_RULES, GameStore, houseRulesOf } from "../../src/table/session.ts";
 import { buildReport, isReportText, parseReport, replayReport, type ReportSettings } from "../../src/table/report.ts";
 import { createLocalApi } from "../../src/table/local.ts";
 
@@ -96,8 +96,8 @@ describe("problem report", () => {
 describe("house rules at the table", () => {
   // These cases are about the hand set; the Goulash rule is off so the
   // exclusion lists hold hands only.
-  const COMPANION = { handSet: "companion", goulashNoHalfLimit: false } as const;
-  const PICTURED = { handSet: "companion-pictured", goulashNoHalfLimit: false } as const;
+  const COMPANION = { ...DEFAULT_HOUSE_RULES, handSet: "companion", goulashNoHalfLimit: false } as const;
+  const PICTURED = { ...DEFAULT_HOUSE_RULES, handSet: "companion-pictured", goulashNoHalfLimit: false } as const;
   const UNPICTURED = [
     "blue-mountains", "down-you-go", "dragons-run", "dragons-scales", "driven-snow",
     "ods-evens", "robin", "up-you-go", "white-elephant",
@@ -165,10 +165,38 @@ describe("house rules at the table", () => {
 
     // A hand dealt before the rule existed reads back as played without it.
     const store = new GameStore();
-    const { session } = store.create("goulash-rule-old", { handSet: "companion", goulashNoHalfLimit: false });
+    const { session } = store.create("goulash-rule-old", { ...DEFAULT_HOUSE_RULES, handSet: "companion", goulashNoHalfLimit: false });
     assert.equal(store.state(session.id)!.excludedHands, undefined);
     assert.equal(houseRulesOf(store.state(session.id)!).goulashNoHalfLimit, false);
-    assert.match(buildReport(store.get(session.id)!, INFO), /^House rules: hand set companion, half-limit hands in a Goulash allowed$/m);
+    assert.match(buildReport(store.get(session.id)!, INFO), /^House rules: hand set companion, half-limit hands in a Goulash allowed, Goulash after a drawn hand allowed, same special hand twice in a row allowed, East once per player off, one-suit double when fishing allowed$/m);
+  });
+
+  it("takes the four Companion optional rules from the request, off when an older client sends none", async () => {
+    const api = createLocalApi(null);
+    type Dealt = { houseRules: Record<string, unknown> };
+    const NAMES = ["noGoulashAfterDraw", "noSameSpecialTwice", "eastOncePerPlayer", "fishingNoOneSuitDouble"] as const;
+    const old = (await api.request("/api/new", { seed: "optional-rules", houseRules: { handSet: "companion", goulashNoHalfLimit: true } })) as Dealt;
+    for (const name of NAMES) assert.equal(old.houseRules[name], false, `${name} is off when the client does not send it`);
+    for (const name of NAMES) {
+      const on = (await api.request("/api/new", { seed: "optional-rules", houseRules: { [name]: true } })) as Dealt;
+      assert.equal(on.houseRules[name], true, `${name} is on when sent`);
+      for (const other of NAMES) if (other !== name) assert.equal(on.houseRules[other], false);
+      await assert.rejects(api.request("/api/new", { seed: "x", houseRules: { [name]: "yes" } }), new RegExp(name));
+    }
+  });
+
+  it("carries the four optional rules in the deal and reads them back from the hand's state", () => {
+    const store = new GameStore();
+    const all = { ...DEFAULT_HOUSE_RULES, noGoulashAfterDraw: true, noSameSpecialTwice: true, eastOncePerPlayer: true, fishingNoOneSuitDouble: true };
+    const { session } = store.create("optional-rules-on", all);
+    assert.deepEqual(houseRulesOf(store.state(session.id)!), all);
+    assert.match(
+      buildReport(store.get(session.id)!, INFO),
+      /^House rules: hand set companion, half-limit hands in a Goulash allowed, Goulash after a drawn hand barred, same special hand twice in a row barred, East once per player on, one-suit double when fishing barred$/m,
+    );
+    const { session: plain } = store.create("optional-rules-off", DEFAULT_HOUSE_RULES);
+    assert.equal(store.state(plain.id)!.excludedHands, undefined, "all off: nothing is added to the hand");
+    assert.deepEqual(houseRulesOf(store.state(plain.id)!), DEFAULT_HOUSE_RULES);
   });
 
   it("logs whether the hand in play is a Goulash, and whether half-limit hands are barred in it", () => {
@@ -200,7 +228,7 @@ describe("house rules at the table", () => {
     assert.equal(houseRulesOf(store.state(session.id)!).handSet, "companion-pictured");
 
     // Same rules: an ordinary step. Changed rules: the step carries the new list.
-    const next = store.next(session.id, { handSet: "companion", goulashNoHalfLimit: false });
+    const next = store.next(session.id, { ...DEFAULT_HOUSE_RULES, handSet: "companion", goulashNoHalfLimit: false });
     assert.ok(!("error" in next));
     assert.deepEqual(next.session.steps.at(-1), { type: "NextHand", excludedHands: [] });
     assert.equal(store.state(session.id)!.excludedHands, undefined);
@@ -208,7 +236,7 @@ describe("house rules at the table", () => {
 
     const live = store.get(session.id)!;
     const text = buildReport(live, INFO);
-    assert.match(text, /^House rules: hand set companion, half-limit hands in a Goulash allowed$/m);
+    assert.match(text, /^House rules: hand set companion, half-limit hands in a Goulash allowed, Goulash after a drawn hand allowed, same special hand twice in a row allowed, East once per player off, one-suit double when fishing allowed$/m);
     const parsed = parseReport(text);
     assert.ok(!("error" in parsed));
     assert.equal(parsed.excludedHands?.length, UNPICTURED.length);
@@ -233,7 +261,7 @@ describe("house rules at the table", () => {
 });
 
 describe("the player's settings in a report", () => {
-  const RULES = { handSet: "companion", goulashNoHalfLimit: true } as const;
+  const RULES = { ...DEFAULT_HOUSE_RULES, handSet: "companion", goulashNoHalfLimit: true } as const;
   const SETTINGS: ReportSettings = {
     botLevel: "medium",
     pace: "normal",
@@ -266,7 +294,7 @@ describe("the player's settings in a report", () => {
     calls: false,
     look: "felt navy, backs crimson, fronts bone, room walnut, buttons rose, faces chinese",
     pinned: ["a-hand", "b-hand"],
-    rules: { handSet: "companion", goulashNoHalfLimit: false },
+    rules: { ...DEFAULT_HOUSE_RULES, handSet: "companion", goulashNoHalfLimit: false },
   };
 
   it("lists every stored choice, and the rules chosen against the rules in force", () => {
@@ -280,9 +308,9 @@ describe("the player's settings in a report", () => {
     assert.match(text, /^Pinned hands: a-hand, b-hand$/m);
     assert.match(
       text,
-      /^Rules chosen: hand set companion, half-limit hands in a Goulash allowed \(change starts next hand\)$/m,
+      /^Rules chosen: hand set companion, half-limit hands in a Goulash allowed, Goulash after a drawn hand allowed, same special hand twice in a row allowed, East once per player off, one-suit double when fishing allowed \(change starts next hand\)$/m,
     );
-    assert.match(text, /^House rules: hand set companion, half-limit hands in a Goulash barred$/m);
+    assert.match(text, /^House rules: hand set companion, half-limit hands in a Goulash barred, Goulash after a drawn hand allowed, same special hand twice in a row allowed, East once per player off, one-suit double when fishing allowed$/m);
   });
 
   it("names the hand-names choice in a Singapore report, in place of the Western hint style", () => {
@@ -299,7 +327,7 @@ describe("the player's settings in a report", () => {
     const store = new GameStore();
     const { session } = store.create("settings-2", RULES);
     const text = buildReport(session, { ...INFO, settings: SETTINGS });
-    assert.match(text, /^Rules chosen: hand set companion, half-limit hands in a Goulash barred \(in force in this hand\)$/m);
+    assert.match(text, /^Rules chosen: hand set companion, half-limit hands in a Goulash barred, Goulash after a drawn hand allowed, same special hand twice in a row allowed, East once per player off, one-suit double when fishing allowed \(in force in this hand\)$/m);
     assert.match(text, /^Pinned hands: none$/m);
   });
 

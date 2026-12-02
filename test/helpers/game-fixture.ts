@@ -53,6 +53,7 @@ export interface FixtureOptions {
   readonly specialHands?: GameState["specialHands"];
   readonly excludedHands?: GameState["excludedHands"];
   readonly recentSpecialHands?: GameState["recentSpecialHands"];
+  readonly lastSpecialWin?: GameState["lastSpecialWin"];
 }
 
 export function fixture(options: FixtureOptions = {}): GameState {
@@ -87,6 +88,7 @@ export function fixture(options: FixtureOptions = {}): GameState {
   if (options.recentSpecialHands !== undefined) {
     state.recentSpecialHands = [...options.recentSpecialHands];
   }
+  if (options.lastSpecialWin !== undefined) state.lastSpecialWin = { ...options.lastSpecialWin };
   state.handNumber = 1;
 
   const keysOf = (input: string | readonly string[]): string[] =>

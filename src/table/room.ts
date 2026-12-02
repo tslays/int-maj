@@ -63,6 +63,14 @@ export const DEFAULT_ROOM_SETTINGS: RoomSettings = Object.freeze({
   turnSeconds: DEFAULT_TURN_SECONDS,
 });
 
+/**
+ * The settings with every house rule present: a client or a saved room from
+ * before an optional rule existed does not send it, and gets it off.
+ */
+function withRuleDefaults(settings: RoomSettings): RoomSettings {
+  return { ...settings, houseRules: { ...DEFAULT_HOUSE_RULES, ...settings.houseRules } };
+}
+
 /** Longest name a player may give; the rest is cut. */
 export const NAME_LIMIT = 16;
 
@@ -157,7 +165,7 @@ export class Room {
 
   constructor(code: string, settings: Partial<RoomSettings> = {}) {
     this.code = code;
-    this.settingsNow = { ...DEFAULT_ROOM_SETTINGS, ...settings };
+    this.settingsNow = withRuleDefaults({ ...DEFAULT_ROOM_SETTINGS, ...settings });
   }
 
   get settings(): RoomSettings {
@@ -241,7 +249,7 @@ export class Room {
     if (seconds !== undefined && seconds !== null && !(Number.isInteger(seconds) && seconds >= 5 && seconds <= 600)) {
       return { error: "turnSeconds must be a whole number from 5 to 600, or null" };
     }
-    this.settingsNow = { ...this.settingsNow, ...settings };
+    this.settingsNow = withRuleDefaults({ ...this.settingsNow, ...settings });
     return this.settingsNow;
   }
 

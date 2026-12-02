@@ -45,7 +45,16 @@ import type { Wind } from "../core/kernel/tiles.ts";
 import type { PageRefs, Tier } from "../core/styles/western/patterns/types.ts";
 import type { ScoreItem } from "../core/styles/western/score.ts";
 import { HAND_SET_EXCLUDED, HAND_SETS, PATTERNS, type HandSet } from "../core/styles/western/patterns/table.ts";
-import { GOULASH_NO_HALF_LIMIT, buildHand, fishingDiscards, type FishingDiscard } from "../core/styles/western/game/hands.ts";
+import {
+  EAST_ONCE_PER_PLAYER,
+  FISHING_NO_ONE_SUIT_DOUBLE,
+  GOULASH_NO_HALF_LIMIT,
+  NO_GOULASH_AFTER_DRAW,
+  NO_SAME_SPECIAL_TWICE,
+  buildHand,
+  fishingDiscards,
+  type FishingDiscard,
+} from "../core/styles/western/game/hands.ts";
 import { arrangeConcealed } from "../core/styles/western/arrange.ts";
 
 /**
@@ -74,11 +83,23 @@ export interface HouseRules {
    * rule existed plays with the rule it was dealt under.
    */
   readonly goulashNoHalfLimit: boolean;
+  /** An optional rule: a drawn hand is followed by an ordinary hand, not a Goulash (C p. 62). Off by default. */
+  readonly noGoulashAfterDraw: boolean;
+  /** An optional rule: a player may not win the next hand with the special hand they just won with (C p. 62). Off by default. */
+  readonly noSameSpecialTwice: boolean;
+  /** An optional rule: the deal passes after every hand, four hands a round (C p. 55). Off by default. */
+  readonly eastOncePerPlayer: boolean;
+  /** An optional rule: a fishing hand scores no one-suit doubles (C p. 55). Off by default. */
+  readonly fishingNoOneSuitDouble: boolean;
 }
 
 export const DEFAULT_HOUSE_RULES: HouseRules = Object.freeze({
   handSet: "companion",
   goulashNoHalfLimit: false,
+  noGoulashAfterDraw: false,
+  noSameSpecialTwice: false,
+  eastOncePerPlayer: false,
+  fishingNoOneSuitDouble: false,
 });
 
 export function isHandSet(value: unknown): value is HandSet {
@@ -97,6 +118,10 @@ export function readHandSet(value: unknown): HandSet | null {
 export function excludedHandsFor(rules: HouseRules): readonly string[] {
   const tokens = [
     ...(rules.goulashNoHalfLimit ? [GOULASH_NO_HALF_LIMIT] : []),
+    ...(rules.noGoulashAfterDraw ? [NO_GOULASH_AFTER_DRAW] : []),
+    ...(rules.noSameSpecialTwice ? [NO_SAME_SPECIAL_TWICE] : []),
+    ...(rules.eastOncePerPlayer ? [EAST_ONCE_PER_PLAYER] : []),
+    ...(rules.fishingNoOneSuitDouble ? [FISHING_NO_ONE_SUIT_DOUBLE] : []),
   ];
   const hands = HAND_SET_EXCLUDED[rules.handSet];
   return tokens.length === 0 ? hands : [...hands, ...tokens];
@@ -109,6 +134,10 @@ export function houseRulesOf(state: GameState): HouseRules {
   return {
     handSet: has("rare") ? "rare" : has("companion-pictured") ? "companion-pictured" : "companion",
     goulashNoHalfLimit: excluded.includes(GOULASH_NO_HALF_LIMIT),
+    noGoulashAfterDraw: excluded.includes(NO_GOULASH_AFTER_DRAW),
+    noSameSpecialTwice: excluded.includes(NO_SAME_SPECIAL_TWICE),
+    eastOncePerPlayer: excluded.includes(EAST_ONCE_PER_PLAYER),
+    fishingNoOneSuitDouble: excluded.includes(FISHING_NO_ONE_SUIT_DOUBLE),
   };
 }
 

@@ -231,6 +231,30 @@ A fishing hand is paid by the other two losers as a difference between losing
 hands, the winner paying nothing (I p. 21 #24, p. 24, p. 32; R-070). A drawn
 hand pays no fishing at all.
 
+### Optional rules that change the deal and the score
+
+Four more `rule:` tokens in `excludedHands`, all off by default
+(`src/core/styles/western/game/hands.ts`, `settle.ts`, `score.ts`):
+
+- `NO_GOULASH_AFTER_DRAW` (C1, C p. 62): `finishDrawn` sets `result.goulash`
+  false, so an ordinary hand is dealt, and East keeps the deal as after any
+  drawn hand (I p. 22).
+- `NO_SAME_SPECIAL_TWICE` (C2, C p. 62): `finishWin` records
+  `state.lastSpecialWin` (seat and pattern) for a special hand and clears it for
+  an ordinary win; `finishDrawn` clears it. `exclusionsOf(state, seat)` leaves
+  that pattern out for that seat only, so it is no win, no wait, no fishing
+  hand, no hint and no bot goal for it; another seat and ordinary Mah Jong are
+  unaffected. This is separate from the tournament check on
+  `recentSpecialHands` in `allowedPattern` (R-105), which counts two in a row
+  for the whole table.
+- `EAST_ONCE_PER_PLAYER` (C5, C p. 55): `result.nextDealer` is the next seat
+  after every win and every drawn hand. A Goulash that follows a draw is
+  still played by the same East (R-101) and then the deal passes; with C1 on
+  too, the deal passes straight after the drawn hand.
+- `FISHING_NO_ONE_SUIT_DOUBLE` (C6, C p. 55): the scorer's `noOneSuitDouble`
+  option drops the (j) three doubles from a fishing hand's score (the fishing
+  figure and the losing-hand settlement). A winning hand keeps (j).
+
 ### No fishing prompt in a Goulash (issue #200)
 
 In a Goulash hand with the half-limit rule on (`GOULASH_NO_HALF_LIMIT`, the

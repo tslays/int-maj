@@ -73,7 +73,23 @@ const TABS = ["game", "table", "style", "rules", "more"];
 
 type Rules = { -readonly [K in keyof HouseRules]: HouseRules[K] };
 
-const DEFAULT_RULES: HouseRules = { handSet: "companion", goulashNoHalfLimit: false };
+const DEFAULT_RULES: HouseRules = {
+  handSet: "companion",
+  goulashNoHalfLimit: false,
+  noGoulashAfterDraw: false,
+  noSameSpecialTwice: false,
+  eastOncePerPlayer: false,
+  fishingNoOneSuitDouble: false,
+};
+
+/** The optional rules: each is a switch under "Optional rules", `id` is its button in app/index.html. */
+const OPTIONAL_RULES: readonly { readonly key: Exclude<keyof HouseRules, "handSet">; readonly id: string }[] = [
+  { key: "goulashNoHalfLimit", id: "goulash-rule" },
+  { key: "noGoulashAfterDraw", id: "no-goulash-draw-rule" },
+  { key: "noSameSpecialTwice", id: "no-repeat-special-rule" },
+  { key: "eastOncePerPlayer", id: "east-once-rule" },
+  { key: "fishingNoOneSuitDouble", id: "fishing-no-suit-rule" },
+];
 
 function savedRules(): Rules {
   const rules: Rules = { ...DEFAULT_RULES };
@@ -82,7 +98,10 @@ function savedRules(): Rules {
     // "all" was the first set: every hand either book printed. It reads as the Companion's hands.
     if (isHandSet(saved?.handSet)) rules.handSet = saved.handSet;
     // The Goulash bar was on by default once; only a choice made since it became optional (v 2) is kept.
-    if (saved?.v === RULES_VERSION && typeof saved.goulashNoHalfLimit === "boolean") rules.goulashNoHalfLimit = saved.goulashNoHalfLimit;
+    // A switch an older save does not hold stays off.
+    if (saved?.v === RULES_VERSION) {
+      for (const { key } of OPTIONAL_RULES) if (typeof saved[key] === "boolean") rules[key] = saved[key];
+    }
   } catch {
     // Unreadable: start from the default.
   }
@@ -180,11 +199,10 @@ function showRules(): void {
   const inForce = state.payload?.houseRules;
   const pending =
     inForce !== undefined &&
-    (inForce.handSet !== rules.handSet ||
-      inForce.goulashNoHalfLimit !== rules.goulashNoHalfLimit);
+    (inForce.handSet !== rules.handSet || OPTIONAL_RULES.some(({ key }) => inForce[key] !== rules[key]));
   $("#hand-set-pending").hidden = !pending || !western;
   $("#rules-dot").hidden = singapore ? !sgPending : !western || !pending;
-  $("#goulash-rule").setAttribute("aria-checked", String(rules.goulashNoHalfLimit));
+  for (const { key, id } of OPTIONAL_RULES) $(`#${id}`).setAttribute("aria-checked", String(rules[key]));
   showScope();
   showResets();
 }
@@ -568,11 +586,13 @@ export function installOptions({ mainMenu }: { mainMenu: () => void }): void {
     showRules();
   });
 
-  $("#goulash-rule").addEventListener("click", () => {
-    rules.goulashNoHalfLimit = !rules.goulashNoHalfLimit;
-    saveRules();
-    showRules();
-  });
+  for (const { key, id } of OPTIONAL_RULES) {
+    $(`#${id}`).addEventListener("click", () => {
+      rules[key] = !rules[key];
+      saveRules();
+      showRules();
+    });
+  }
 
   /* Singapore: minimum tai, tai limit and payment scale, for the next new Singapore game. */
   for (const { id, key } of SG_GROUPS) {
