@@ -14,6 +14,20 @@ request, `(#330)`, or the report and its fix, `(#340 → #342)`.
 
 <!-- releases:start -->
 
+## sg-alpha.5 (2 December 2026)
+
+Commit: `c6db0f2`
+
+**New**
+- Singapore: a 3-tai minimum you can set in Settings (#398)
+
+**Changed**
+- Your own bites, sets and kongs show on your quarter of the table (#392)
+- Singapore: internal rule numbers no longer show to players (#396)
+
+**Fixed**
+- The white dragon keeps its frame on the claim buttons, and the tile faces show at once (#397)
+
 ## sg-alpha.4 (29 November 2026)
 
 Commit: `43bc6af`
