@@ -38,8 +38,22 @@ export interface Topic<Card extends string = string> {
   readonly lesson: string | null;
 }
 
+/**
+ * One difference a player who knows another style should notice (`docs/LEARNING.md`,
+ * "What's different"): a How to play card, first in Basics, whose Try it opens the
+ * existing lesson that teaches it. No lesson of its own, so each style adds cards and
+ * links only.
+ */
+export interface Difference<Card extends string = string> {
+  readonly card: Card;
+  /** The lesson that teaches it: a beginner or advanced lesson of the style. */
+  readonly lesson: string;
+}
+
 export interface StyleTopics<Card extends string = string> {
   readonly topics: readonly Topic<Card>[];
+  /** What's different in this style, first in Basics. */
+  readonly differences: readonly Difference<Card>[];
   /** The Using the app cards, in order: helpers, menu, settings, saving, phone, report, tips. */
   readonly app: readonly Card[];
 }
@@ -47,6 +61,11 @@ export interface StyleTopics<Card extends string = string> {
 /* --------------------------------------------------------- Western */
 
 export const WESTERN_TOPICS = {
+  differences: [
+    { card: "differ-scoring", lesson: "scoring" },
+    { card: "differ-payments", lesson: "payments" },
+    { card: "differ-fishing", lesson: "fishing" },
+  ],
   topics: [
     { id: "tiles", course: "beginner", name: "The tiles", cards: ["tiles"], drills: [], tips: [], lesson: "tiles" },
     { id: "aim", course: "beginner", name: "The aim", cards: ["aim", "sets"], drills: ["name", "aim"], tips: [], lesson: "aim" },
@@ -88,6 +107,11 @@ export const WESTERN_TOPICS = {
 /* --------------------------------------------------------- Singapore */
 
 export const SINGAPORE_TOPICS = {
+  differences: [
+    { card: "instant-payment", lesson: "bites" },
+    { card: "minimum-tai", lesson: "winning" },
+    { card: "doubling", lesson: "tai" },
+  ],
   topics: [
     { id: "tiles", course: "beginner", name: "The tiles", cards: ["tiles", "animals"], drills: [], tips: [], lesson: "tiles" },
     { id: "aim", course: "beginner", name: "The aim", cards: ["singapore", "sets"], drills: [], tips: ["sg-aim"], lesson: "aim" },
@@ -121,7 +145,7 @@ export const SINGAPORE_TOPICS = {
 } as const satisfies StyleTopics;
 
 /** Every card id of a style's topic list: its topics' cards and its app cards. */
-export type CardsOf<T extends StyleTopics> = T["topics"][number]["cards"][number] | T["app"][number];
+export type CardsOf<T extends StyleTopics> = T["topics"][number]["cards"][number] | T["app"][number] | T["differences"][number]["card"];
 export type WesternCard = CardsOf<typeof WESTERN_TOPICS>;
 export type SingaporeCard = CardsOf<typeof SINGAPORE_TOPICS>;
 

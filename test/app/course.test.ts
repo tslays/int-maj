@@ -109,6 +109,17 @@ describe("course progress", () => {
     assert.equal(progress.readyForMore("singapore"), false);
   });
 
+  it("knows another style once one has been played or learnt on the device, never the style itself", () => {
+    const progress = createCourseProgress({ storage: memory() });
+    assert.equal(progress.knowsAnother("singapore"), false);
+    progress.markPlayed("singapore");
+    assert.equal(progress.knowsAnother("singapore"), false);
+    assert.equal(progress.knowsAnother("western"), true);
+    const learnt = createCourseProgress({ storage: memory() });
+    learnt.finish("western", 0);
+    assert.equal(learnt.knowsAnother("singapore"), true);
+  });
+
   it("remembers the offer answered and a game played", () => {
     const progress = createCourseProgress({ storage: memory() });
     progress.markAsked("western");

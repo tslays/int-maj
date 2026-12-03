@@ -80,6 +80,11 @@ export function createCourseProgress({ storage = browserStorage }: { storage?: S
     lessons: lessonsOf,
     /** The style's advanced lessons, by id, in order. */
     advanced: (style: string) => lessonsOf(style, "advanced"),
+    /**
+     * Another style has been played or learnt on this device: its "What's
+     * different" cards (How to play) show what changes for this style.
+     */
+    knowsAnother: (style: string) => Object.keys(COURSE_LESSONS).some((other) => other !== style && (of(other).played || of(other).done.length > 0)),
     /** Every lesson of the style's beginner course is done. */
     beginnerDone: (style: string) => {
       const lessons = lessonsOf(style);

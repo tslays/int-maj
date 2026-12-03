@@ -647,6 +647,10 @@ export function offerCourse(style: string, playedBefore: boolean): boolean {
   const progress = courseProgress.of(style);
   if (progress.asked || progress.played || progress.done.length > 0 || playedBefore) return false;
   $("#start-offer-q").textContent = `New to ${GAME_STYLES.find((entry) => entry.id === style)?.name ?? `${style} mahjong`}?`;
+  // A player who knows another style is pointed at the "What's different" cards in How to play.
+  if (courseProgress.knowsAnother(style)) {
+    $("#start-offer-why").textContent = "You know another style: How to play's What's different cards show what changes here. Six short lessons, about 10 minutes.";
+  }
   $("#start-course-offer").dataset.style = style;
   $("#start-course-offer").hidden = false;
   $<HTMLButtonElement>("#start-offer-go").focus({ preventScroll: true });

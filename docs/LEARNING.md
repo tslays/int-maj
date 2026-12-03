@@ -287,12 +287,26 @@ sits in *A turn*).
 
 All five steps are done.
 
-## Next idea
+## What's different in this style
 
-- **What's different in this style:** a lesson for a player who knows one
-  style and picks up another (Western to Singapore, or back): the few rules
-  that change, shown on the table. Not built; it would be one more lesson
-  per style on the same frame, its lines within each style's rules.
+For a player who knows another style. The courses already teach every
+difference, so this adds no lesson, track or progress: each style has three to
+five **What's different** cards, first in Basics, each with **Try it** opening
+the existing lesson that teaches it (`Difference` in `app/src/topics.ts`:
+`differences`, card and lesson).
+
+- **Singapore:** paid at once (Bites and sets), at least 1 tai (Winning),
+  each tai doubles (Tai and payment).
+- **Western:** scored in points (Scoring), paid at the end (Who pays,
+  Payments), fishing (Fishing).
+- **Offer:** when the device has played or learnt another style
+  (`courseProgress.knowsAnother`), the one-time sheet adds one line pointing
+  at those cards. Nothing opens by itself.
+- **Scaling:** a style adds its cards, its texts and its links to existing
+  lessons; no course, track, progress or statistics. The cost per style is
+  its rules document in `tslays/int-maj-rules`.
+- **Checks:** `test/app/topics.test.ts` checks that each card links to a
+  lesson of its style and is in the guide.
 
 Course starts, finishes and the lesson where a player stops are counted in
 the anonymous play statistics (`docs/ANALYTICS.md`).
