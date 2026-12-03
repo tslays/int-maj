@@ -24,8 +24,7 @@
  * The run is in four parts, each a few minutes, which CI runs as four jobs
  * side by side: `boards` (1), `play` (3, with the auto zoom), `screens`
  * (2, the opening of a hand and the first visit on a phone) and `courses`
- * (every lesson of every course, played by its coach; the four courses run
- * side by side, each in its own browser context). With no `--part`,
+ * (every lesson of every course, played by its coach). With no `--part`,
  * all four run one after another.
  *
  * It needs Playwright (a dev dependency: `npm ci`) and a Chromium for it
@@ -1813,24 +1812,6 @@ function option(argv: readonly string[], name: string): string | undefined {
 type Step = readonly [title: string, run: (browser: Browser, origin: string, shots: string | null) => Promise<void>];
 
 /**
- * Several steps run side by side, each in its own browser context. Most of
- * their time is spent waiting on the bots' paced turns and the animations,
- * not on the processor, so together they take about as long as the longest.
- * A failing step does not stop the others: every failure is reported.
- */
-function together(steps: readonly Step[]): Step[1] {
-  return async (browser, origin, shots) => {
-    const results = await Promise.allSettled(steps.map(([, run]) => run(browser, origin, shots)));
-    const failed = steps.filter((_, index) => results[index]!.status === "rejected");
-    if (failed.length === 0) return;
-    results.forEach((result, index) => {
-      if (result.status === "rejected") console.error(`${steps[index]![0]}:`, result.reason);
-    });
-    throw new Error(`failed: ${failed.map(([title]) => title).join("; ")}`);
-  };
-}
-
-/**
  * A lesson of the course (`?course=western&lesson=4`, Calls) on a phone: the
  * coach leads step by step, lights the button it asks for, refuses another
  * move with a nudge, and ends on its card with the next lesson.
@@ -2060,17 +2041,12 @@ const PARTS = {
     ["The guide of every style", guideLayout],
   ],
   courses: [
+    ["A lesson of the course", courseLesson],
+    ["The advanced course", advancedLessons("western", ["Fishing", "Special hands", "Scoring", "Payments", "Goulash", "Flowers and the Bouquet", "False Mah Jong", "Reading the table"])],
+    ["The Singapore course", singaporeLessons],
     [
-      "The courses, side by side",
-      together([
-        ["A lesson of the course", courseLesson],
-        ["The advanced course", advancedLessons("western", ["Fishing", "Special hands", "Scoring", "Payments", "Goulash", "Flowers and the Bouquet", "False Mah Jong", "Reading the table"])],
-        ["The Singapore course", singaporeLessons],
-        [
-          "The Singapore advanced course",
-          advancedLessons("singapore", ["Tai and payment", "Instant payments: kongs", "Instant payments: bites and sets", "Paying for all", "Missed tiles", "The end of the wall"]),
-        ],
-      ]),
+      "The Singapore advanced course",
+      advancedLessons("singapore", ["Tai and payment", "Instant payments: kongs", "Instant payments: bites and sets", "Paying for all", "Missed tiles", "The end of the wall"]),
     ],
   ],
 } satisfies Record<string, readonly Step[]>;
