@@ -18,6 +18,16 @@ import { tilesLeft, type GameState, type Seat } from "./state.ts";
 import type { Action } from "./actions.ts";
 import { styleFor } from "../style.ts";
 
+/**
+ * True when `seat`'s turn began by claiming a discard for a chow or a pung: it
+ * drew nothing, so it may make no kong before it throws. Singapore S-024
+ * [O Q-41]; Western R-063, R-064 (the fourth tile is added on a later turn).
+ * A claimed kong's replacement is a draw, so that turn may still kong.
+ */
+export function turnBeganWithClaim(state: GameState, seat: Seat): boolean {
+  return state.claimedTurn === seat && state.phase === "discard" && state.turn === seat;
+}
+
 function distinct(keys: readonly string[]): string[] {
   return [...new Set(keys)];
 }
@@ -53,11 +63,13 @@ function sharedActions(state: GameState, seat: Seat): Action[] {
       tile,
     }));
 
-    for (const tile of distinct(player.hand)) {
+    // No kong on a turn begun by claiming a chow or a pung.
+    const mayKong = !turnBeganWithClaim(state, seat);
+    for (const tile of mayKong ? distinct(player.hand) : []) {
       const copies = player.hand.filter((key) => key === tile).length;
       if (copies === 4 && kongTileAvailable(state, seat, tile)) actions.push({ type: "ConcealedKong", seat, tile });
     }
-    for (const meld of player.melds) {
+    for (const meld of mayKong ? player.melds : []) {
       if (meld.kind !== "pung") continue;
       const tile = meld.tiles[0]!;
       if (player.hand.includes(tile) && kongTileAvailable(state, seat, tile)) actions.push({ type: "AddedKong", seat, tile });

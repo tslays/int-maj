@@ -34,7 +34,7 @@ import {
 } from "./state.ts";
 import { type ApplyError, type ApplyResult, type Draft, type Emit, addMeld, countOf, draftOf, draftPlayer, noteFirstDiscardClaim, removeKeys, sameTiles, sortKeys, takeDiscard } from "./draft.ts";
 import { drawFrom, replaceBonus } from "./draws.ts";
-import { kongTileAvailable } from "./legal.ts";
+import { kongTileAvailable, turnBeganWithClaim } from "./legal.ts";
 
 /**
  * The rank of a claim on a discard: the style's own (`claimRank`), else a win
@@ -244,6 +244,8 @@ function resolveClaims(draft: Draft, events: Event[], emit: Emit): ApplyError | 
   draft.turn = claim.seat;
   draft.phase = "discard";
   draft.lastDraw = null;
+  // A chow or a pung claimed: no kong before this seat throws (S-024, R-064).
+  if (claim.kind === "pung" || claim.kind === "chow") draft.claimedTurn = claim.seat;
 
   if (claim.kind === "kong") {
     style.onKong(draft, claim.seat, tile, "claimed", discarder, emit);
@@ -307,6 +309,7 @@ function applyDiscard(
   player.discards.push(tile);
   draft.lastDiscard = { seat, tile };
   draft.lastDraw = null;
+  delete draft.claimedTurn;
   emit({ type: "Discarded", seat, tile });
   afterDiscard(draft, seat, events, emit);
   return null;
@@ -448,6 +451,9 @@ function applyKong(
     return { error: `cannot kong in phase ${draft.phase}`, state: draft as GameState };
   }
   if (draft.turn !== seat) return { error: `not your turn: ${seat}`, state: draft as GameState };
+  if (turnBeganWithClaim(draft as GameState, seat)) {
+    return { error: "no kong on a turn begun by claiming a chow or a pung", state: draft as GameState };
+  }
   const player = draftPlayer(draft, seat);
   if (!kongTileAvailable(draft as GameState, seat, tile)) {
     return { error: "no replacement tile available for a kong", state: draft as GameState };

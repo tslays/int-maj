@@ -293,6 +293,12 @@ export interface GameState {
   readonly fishing: readonly FishingState[];
   readonly ledger: readonly LedgerEntry[];
   readonly eventSeq: number;
+  /**
+   * The seat whose turn began by claiming a discard for a chow or a pung, until
+   * it throws: it drew nothing, so it may make no kong this turn (`legal.ts`,
+   * `turnBeganWithClaim`). Absent otherwise, and in games saved before it.
+   */
+  readonly claimedTurn?: Seat;
   /** The tile most recently drawn by `seat`, for a self-drawn win. */
   readonly lastDraw: {
     readonly seat: Seat;

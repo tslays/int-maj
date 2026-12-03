@@ -61,6 +61,7 @@ export function dealHand(
   style.resetHand(draft);
   draft.ledger = [];
   draft.lastDraw = null;
+  delete draft.claimedTurn;
   draft.result = null;
 
   // Four tiles at a time for three rounds (12 each), then one each, then
