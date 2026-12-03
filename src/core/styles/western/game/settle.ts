@@ -412,8 +412,11 @@ export function finishWin(
     raw: score.raw,
     items: score.items === null ? null : [...score.items],
     limit: score.limit,
+    // East keeps the deal only by winning (R-030), except after a Goulash:
+    // East plays the Goulash, then the deal passes whoever wins it (R-101,
+    // I p. 21; C p. 64, "whatever the result of the goulash").
     nextDealer:
-      draft.tournament === true || hasRule(draft as GameState, EAST_ONCE_PER_PLAYER)
+      draft.tournament === true || draft.goulash === true || hasRule(draft as GameState, EAST_ONCE_PER_PLAYER)
         ? nextSeat(draft.dealer)
         : seat === draft.dealer
           ? draft.dealer

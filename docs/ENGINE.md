@@ -251,6 +251,9 @@ Four more `rule:` tokens in `excludedHands`, all off by default
   after every win and every drawn hand. A Goulash that follows a draw is
   still played by the same East (R-101) and then the deal passes; with C1 on
   too, the deal passes straight after the drawn hand.
+- Whatever the rules, the deal passes after a Goulash: East plays it, then
+  loses the deal even after winning it (R-101, I p. 21; C p. 64, "whatever
+  the result of the goulash"), and after a drawn Goulash too.
 - `FISHING_NO_ONE_SUIT_DOUBLE` (C6, C p. 55): the scorer's `noOneSuitDouble`
   option drops the (j) three doubles from a fishing hand's score (the fishing
   figure and the losing-hand settlement). A winning hand keeps (j).
