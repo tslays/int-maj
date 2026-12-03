@@ -1851,6 +1851,7 @@ const advancedLessons =
   const errors: string[] = [];
   const page = await openPage(browser, errors);
   const shot = style === "western" ? "advanced" : `${style}-advanced`;
+  let lockTried = false;
   for (const [index, name] of names.entries()) {
     await page.goto(`${origin}/?course=${style}-advanced&lesson=${index + 1}`);
     await page.waitForSelector("#coach", { timeout: READY_MS });
@@ -1863,6 +1864,18 @@ const advancedLessons =
       if (course === null || now.busy || !course.ready || course.expect === null) continue;
       const expect = course.expect;
       if ("next" in expect) {
+        // While the coach asks for Next, no hint marks a tile (owner, 2026-12-03).
+        assert.deepEqual(await page.evaluate(() => [...window.mahjong!.readyMarks(), ...window.mahjong!.fishing()]), [], `advanced ${name}: no arrows while the coach asks for Next`);
+        // The hand is locked: a tap on it lifts nothing and points at Next (once a run).
+        const point = lockTried ? null : await page.evaluate(() => window.mahjong!.handPoint());
+        if (point !== null) {
+          lockTried = true;
+          await page.mouse.click(point.x, point.y);
+          await page.waitForSelector("#coach .coach-next.coach-nudged", { timeout: READY_MS });
+          assert.equal(await page.evaluate(() => window.mahjong!.lifted()), null, `advanced ${name}: a tap on the locked hand lifts nothing`);
+          assert.match((await page.textContent("#coach .coach-nudge")) ?? "", /Tap Next/, `advanced ${name}: the coach points at Next`);
+          assert.equal(await page.evaluate(() => window.mahjong!.course()?.step), course.step, `advanced ${name}: the tap did not go on`);
+        }
         if ((await page.locator("#coach .coach-next").count()) > 0) await page.click("#coach .coach-next");
         continue;
       }

@@ -70,7 +70,7 @@ export const WESTERN_ADVANCED: readonly Lesson[] = [
         expect: { show: ["c4", "c5"] },
         cite: ["R-051", "R-067"],
       },
-      { say: "With Hints on, a small fish over a tile means throwing it leaves you fishing.", expect: NEXT, cite: ["R-067"] },
+      { say: "In a game with Hints on, a small fish over a tile means throwing it leaves you fishing.", expect: NEXT, cite: ["R-067"] },
       { say: "Throw the 8 bamboo: everything else is made, so you are fishing on the 3 and the 6.", expect: { act: "Discard", tile: "b8" }, cite: ["R-016", "R-067"] },
       { say: "Tap Fishing to show you are one tile away. The table sees a small fish, never your tiles.", expect: { act: "DeclareFishing" }, cite: ["III-3.4", "R-067"] },
       { say: "Showing it is your choice, and a win never needs it: Don't announce keeps it to yourself.", expect: NEXT, cite: ["III-5", "R-067"] },

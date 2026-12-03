@@ -301,7 +301,10 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   bubble at the top with the lesson, its progress dots, one sentence a step,
   Next, Skip and Leave; the tile the step asks for marked with a cyan arrow,
   the button it asks for lit and the others dimmed; a set to recognise
-  raised and ringed while the coach names it, any tap going on; every move
+  raised and ringed while the coach names it, any tap going on; the hand
+  locked unless the step asks for a move made with its tiles (a tap on it
+  says what to do instead and Next pulses), and no hint marks on it but in
+  the free hand; every move
   gated to the step, a wrong one shakes the bubble with a hint and a soft low "no" (`coachNo`), a right move gets a short rising "yes" (`coachYes`) and a finished lesson a longer fanfare (`lessonDone`); the end card has
   only Back and Next lesson, and after
   the last to "Play your first game" on Easy and Go deeper (`books.ts`:

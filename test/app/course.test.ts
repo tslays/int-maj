@@ -179,6 +179,18 @@ describe("the course's hooks", () => {
     assert.match(tips, /if \(!tipPending\(id\)\) return false;/);
   });
 
+  it("locks the hand unless the step asks for a move made with it, and keeps hints off it (owner, 2026-12-03)", () => {
+    const input = app("src/input.ts");
+    // A tap on the locked hand nudges before anything lifts; hover lifts nothing.
+    assert.ok(input.indexOf("if (entry !== null && locked())") < input.indexOf("void board.lift(entry, true);"));
+    assert.match(input, /pondZoomed\(\) \|\| locked\(\)\) return;/);
+    assert.match(app("src/keys.ts"), /if \(lessonLocked\(\) && button === null/);
+    assert.match(course, /if \("next" in expect \|\| "show" in expect\) return true;/);
+    assert.match(course, /"Tap Next to go on\."/);
+    assert.match(main, /const quiet = courseQuietsHints\(\);/);
+    assert.match(main, /locked: courseHandLocked, lockedTap: courseLockedTap/);
+  });
+
   it("keeps the end card to Back and Next lesson: no drill or card links on it", () => {
     const end = course.slice(course.indexOf("function showLessonEnd"), course.indexOf("function revealAdvanced"));
     assert.doesNotMatch(end, /openPractice\(|openGuide\(/);
@@ -198,7 +210,7 @@ describe("the course's hooks", () => {
 
   it("gates your moves to the step in hand, and takes any tap while a set is shown", () => {
     assert.match(main, /if \(!courseAllows\(action\)\) return;/);
-    assert.match(main, /installInput\(\{ act, allow: courseAllows, tap: courseTileTap, showing: courseShowing, tapAny: courseTapAny \}\)/);
+    assert.match(main, /installInput\(\{ act, allow: courseAllows, tap: courseTileTap, showing: courseShowing, tapAny: courseTapAny, locked: courseHandLocked, lockedTap: courseLockedTap \}\)/);
     // Owner, 2026-12-03: a set to recognise is shown; a tap on the table, a tile or the keys goes on and does nothing else.
     const input = app("src/input.ts");
     assert.match(input, /if \(showing\(\)\) \{\s*tapAny\(\);\s*return;\s*\}/);

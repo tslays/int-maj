@@ -65,7 +65,14 @@ About 8 to 10 minutes: 6 lessons of 60 to 90 seconds each.
   (a throw, a call, a kong, Mah Jong); a wrong one gets a gentle nudge. A set
   to recognise (a pung, a chow, the winning tiles) is shown, raised and
   ringed, and any tap goes on, throwing nothing (owner, 2026-12-03: never
-  make the learner tap things only to point them out). No fail screens,
+  make the learner tap things only to point them out). The hand is locked
+  unless the step asks for a move made with its tiles (a throw, a kong, a
+  Goulash pass) or is the free hand: while the coach asks for Next, waits
+  for a button or the others play, a tap on the hand lifts nothing, the
+  coach says "Tap Next to go on" (or what else to do) and Next pulses; the
+  hint marks (the fish, the gold arrows of the throws that leave you
+  waiting) stay off the hand but for the free hand, so the only arrow is
+  the coach's (owner, 2026-12-03). No fail screens,
   timers or quizzes.
 - Lessons can be skipped and resumed; progress dots show where you are.
 - **Western:** the tiles; the aim (four sets and a pair); a turn; calls (pung

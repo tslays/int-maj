@@ -138,6 +138,43 @@ export function courseShowing(): boolean {
 /** The set shown is being put down and the lesson moves on. */
 let moving = false;
 
+/** The moves made with the hand's own tiles: a step asking for one leaves the hand free. */
+const TILE_MOVES: ReadonlySet<string> = new Set(["Discard", "ConcealedKong", "AddedKong", "GoulashExchange"]);
+
+/**
+ * The hand is locked (owner, 2026-12-03): in a lesson, your tiles lift,
+ * drag and throw only when the step asks for a move made with them and the
+ * table has come to it, or in the free hand. While the coach talks (a Next),
+ * waits for a button (a call, a Pass, Mah Jong) or the others play, a tap on
+ * the hand only says what to do instead (`courseLockedTap`), so no tile is
+ * left hanging over a step that has moved on.
+ */
+export function courseHandLocked(): boolean {
+  const lesson = lessonOn();
+  if (lesson === null) return false;
+  const expect = lesson.expect;
+  if (lesson.done || expect === null) return true;
+  if ("play" in expect) return false;
+  if ("next" in expect || "show" in expect) return true;
+  return !(lesson.ready && TILE_MOVES.has(expect.act));
+}
+
+/**
+ * Hints stay off the hand in a lesson, but for the free hand: the fish and
+ * the gold arrows of the throws that leave you waiting would point at tiles
+ * while the coach asks for Next, or at others than the one it asks for.
+ */
+export function courseQuietsHints(): boolean {
+  const lesson = lessonOn();
+  return lesson !== null && (lesson.done || lesson.expect === null || !("play" in lesson.expect));
+}
+
+/** A tap on the locked hand: the coach says what to do now. */
+export function courseLockedTap(): void {
+  const lesson = lessonOn();
+  if (lesson !== null && !lesson.done) nudge(lesson);
+}
+
 /** Any tap while a set is shown: it goes down and the lesson moves on. The tap is taken for that alone. */
 export function courseTapAny(): void {
   if (!courseShowing()) return;
@@ -265,6 +302,8 @@ export function renderCoach(): void {
   // The coach speaks over the tips, except in the free hand once its bubble is folded.
   setTipsHeld(!(free && folded));
   raiseShown(lesson);
+  // A tile left up from before goes down while the hand is locked.
+  if (courseHandLocked() && !("show" in expect) && board.lifted !== null) void board.lift(board.lifted, false);
   board.markCoach(markedTiles(lesson));
   if (bubble === null) {
     bubble = el("div", "coach");
@@ -321,19 +360,30 @@ function nudge(lesson: CourseStatus): void {
   const hint =
     expect === null
       ? ""
-      : "next" in expect
-        ? "Tap Next when you are ready."
-        : "act" in expect && expect.act === "Discard"
+      : "next" in expect || "show" in expect
+        ? "Tap Next to go on."
+        : !lesson.ready
+          ? "The others are playing: your move comes next."
+          : "act" in expect && expect.act === "Discard"
             ? "Not that one: throw the tile with the arrow."
-            : "Not quite: tap the lit button.";
+            : "act" in expect && !TILE_MOVES.has(expect.act)
+              ? "Tap the lit button."
+              : "Not quite: tap the lit button.";
   let line = bubble.querySelector<HTMLElement>(".coach-nudge");
   if (line === null) {
     line = el("p", "coach-nudge");
     bubble.append(line);
   }
   line.textContent = hint;
-  // While the coach is still talking (a Next), a stray tap only gets the hint; a wrong answer also gets a small shake.
-  if (expect === null || "next" in expect) return;
+  // While the coach is still talking (a Next), a stray tap gets the hint and Next pulses; a wrong answer also gets a small shake.
+  if (expect === null || "next" in expect || "show" in expect) {
+    const go = bubble.querySelector<HTMLElement>(".coach-next");
+    go?.classList.remove("coach-nudged");
+    void go?.offsetWidth; // restart the pulse
+    go?.classList.add("coach-nudged");
+    return;
+  }
+  if (!lesson.ready) return;
   sound.cue("coachNo");
   bubble.classList.remove("coach-shake");
   void bubble.offsetWidth; // restart the shake
