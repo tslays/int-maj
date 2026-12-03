@@ -34,12 +34,13 @@
  */
 
 import type { StyleCourse } from "./course.ts";
+import { SINGAPORE_ADVANCED } from "./course-singapore-advanced.ts";
 
 const NEXT = { next: true } as const;
 
 export const SINGAPORE_COURSE: StyleCourse = {
   style: "singapore",
-  advanced: [],
+  advanced: SINGAPORE_ADVANCED,
   lessons: [
     {
       id: "tiles",

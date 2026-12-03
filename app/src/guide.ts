@@ -624,8 +624,13 @@ const SINGAPORE_CARDS: Readonly<Record<SingaporeCard, GuideCard>> = {
     picture: () => row(el("span", "guide-step", "1 · 2 · 4 · 8 · 16 units")),
   },
   instant: {
-    title: "Paid at once",
-    text: "Paid by each of the other three the moment it happens, win or lose: a bite (Cat and Mouse, Rooster and Centipede, or both your flowers) 2 units; all four animals, or four flowers of one colour, 4. A kong pays 2, a concealed one 4. Half at a half-scale table.",
+    title: "Kongs paid at once",
+    text: "Make a kong and each of the other three pays you at once, win or lose: 2 units for a kong from a throw or a tile added to your shown pung, 4 for a concealed kong revealed. A robbed kong is not paid. Half at a half-scale table.",
+    picture: () => tiles([["b9", "b9", "b9", "b9"]], ["kong"]),
+  },
+  bites: {
+    title: "Bites and sets",
+    text: "Paid by each of the other three the moment it happens, win or lose: a bite (Cat and Mouse, Rooster and Centipede, or both your flowers) 2 units, 4 if it was dealt to you; all four animals, or four flowers of one colour, 4. Half at a half-scale table.",
     picture: () => tiles([["a1", "a2"], ["a3", "a4"], ["f1", "f2", "f3", "f4"]], ["bite", "bite", "set"]),
   },
   "pay-all": {
@@ -645,8 +650,8 @@ const SINGAPORE_CARDS: Readonly<Record<SingaporeCard, GuideCard>> = {
   },
   "house-rules": {
     title: "House rules",
-    text: "Settings, Rules: 1 or 2 tai to win, a 5 or 10 tai limit, standard or half bite and kong payments. Changes start with the next new game; in a room, the starter's rules apply.",
-    picture: () => row(ghost("1 tai", true), ghost("2 tai")),
+    text: "Settings, Rules: 1, 2 or 3 tai to win, a 5 or 10 tai limit, standard or half bite and kong payments. Changes start with the next new game; in a room, the starter's rules apply.",
+    picture: () => row(ghost("1 tai", true), ghost("2 tai"), ghost("3 tai")),
   },
   "rule-sheet": {
     title: "The whole rule sheet",

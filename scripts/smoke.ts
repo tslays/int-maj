@@ -1475,9 +1475,10 @@ async function singaporeGame(browser: Browser, origin: string, shots: string | n
     ["tai", "wait", "pay"],
     "singapore practice: its own drills",
   );
-  // Its course comes first: six lessons, and no advanced course yet.
+  // Its course comes first: six lessons, then the advanced course's seven, open but best after the beginner one.
   assert.equal(await page.locator("#practice-course > .course-lessons .course-lesson").count(), 6, "singapore practice: the course's six lessons come first");
-  assert.equal(await page.locator("#course-advanced").count(), 0, "singapore practice: no advanced course yet");
+  assert.equal(await page.locator("#course-advanced .course-lesson").count(), 7, "singapore practice: the advanced course's seven lessons follow");
+  assert.match((await page.textContent("#course-advanced")) ?? "", /Advanced 0\/7[\s\S]*Best after the beginner course/, "singapore practice: the advanced course is open, best after the beginner one");
   assert.match((await page.textContent("#practice-rules")) ?? "", /club rules: 1-tai minimum · 5-tai limit/, "singapore practice: says which rules grade it");
   assert.equal(await page.locator("#practice-see").isVisible(), false, "singapore practice: no Western hand to open");
   for (const drill of ["tai", "wait", "pay"]) {
@@ -1838,19 +1839,22 @@ async function courseLesson(browser: Browser, origin: string, shots: string | nu
 }
 
 /**
- * Every lesson of the advanced course (`?course=western-advanced&lesson=1..8`)
- * on a phone, played by its coach: sets shown (any tap on the table goes on
- * and throws nothing), throws, calls, fishing, the three Goulash exchanges
- * and the Bouquet choice, each lit or marked as asked, to the end card.
+ * Every lesson of a style's advanced course (`?course=western-advanced&lesson=1..8`,
+ * `?course=singapore-advanced&lesson=1..7`) on a phone, played by its coach:
+ * sets shown (any tap on the table goes on and throws nothing), throws, calls,
+ * kongs, a Pass, fishing, the three Goulash exchanges and the Bouquet choice,
+ * each lit or marked as asked, to the end card.
  */
-async function advancedLessons(browser: Browser, origin: string, shots: string | null): Promise<void> {
+const advancedLessons =
+  (style: "western" | "singapore", names: readonly string[]) =>
+  async (browser: Browser, origin: string, shots: string | null): Promise<void> => {
   const errors: string[] = [];
   const page = await openPage(browser, errors);
-  const names = ["Fishing", "Special hands", "Scoring", "Payments", "Goulash", "Flowers and the Bouquet", "False Mah Jong", "Reading the table"];
+  const shot = style === "western" ? "advanced" : `${style}-advanced`;
   for (const [index, name] of names.entries()) {
-    await page.goto(`${origin}/?course=western-advanced&lesson=${index + 1}`);
+    await page.goto(`${origin}/?course=${style}-advanced&lesson=${index + 1}`);
     await page.waitForSelector("#coach", { timeout: READY_MS });
-    assert.match((await page.textContent("#coach .coach-where")) ?? "", new RegExp(`Advanced ${index + 1} of 8 · ${name}`), `advanced: the coach names ${name}`);
+    assert.match((await page.textContent("#coach .coach-where")) ?? "", new RegExp(`Advanced ${index + 1} of ${names.length} · ${name}`), `advanced: the coach names ${name}`);
     for (let guard = 0; guard < 300; guard++) {
       if ((await page.locator("#lesson-end").count()) > 0) break;
       await page.waitForTimeout(200);
@@ -1865,7 +1869,7 @@ async function advancedLessons(browser: Browser, origin: string, shots: string |
       if ("show" in expect) {
         // A set to recognise is shown, ringed (owner, 2026-12-03): no tile is asked for, and any tap goes on.
         await page.waitForFunction((keys) => [...new Set(window.mahjong!.coached())].sort().join() === [...keys].sort().join(), expect.show, { timeout: READY_MS });
-        if (shots !== null) await page.screenshot({ path: join(shots, `advanced-${index + 1}-show.png`) });
+        if (shots !== null) await page.screenshot({ path: join(shots, `${shot}-${index + 1}-${course.step}-show.png`) });
         const before = await page.evaluate(() => window.mahjong!.hand().length);
         const view = page.viewportSize()!;
         await page.mouse.click(view.width / 2, view.height / 2);
@@ -1880,9 +1884,10 @@ async function advancedLessons(browser: Browser, origin: string, shots: string |
         await page.evaluate((item) => window.mahjong!.act(item), action);
         continue;
       }
-      // A call, fishing, a Bouquet choice or the Goulash's Pass 3 tiles: its button is lit.
+      // A call, a kong, a Pass, fishing, a Bouquet choice or the Goulash's Pass 3 tiles: its button is lit.
       const lit = page.locator("#actions .act.coach-target");
       await lit.first().waitFor({ timeout: READY_MS });
+      if (shots !== null && style !== "western") await page.screenshot({ path: join(shots, `${shot}-${index + 1}-${course.step}-${expect.act}.png`) });
       if (expect.act === "GoulashExchange") {
         const exchange = now.legal.find((item) => item.type === "GoulashExchange")!;
         await page.evaluate((item) => window.mahjong!.act(item), exchange);
@@ -1893,13 +1898,15 @@ async function advancedLessons(browser: Browser, origin: string, shots: string |
     const end = (await page.textContent("#lesson-end")) ?? "";
     assert.match(end, new RegExp(`Lesson done: ${name}`), `advanced: ${name} ends on its card`);
     if (index < names.length - 1) assert.match(end, /Next lesson/, `advanced: ${name} leads on`);
-    if (shots !== null) await page.screenshot({ path: join(shots, `advanced-${index + 1}.png`) });
+    if (shots !== null) await page.screenshot({ path: join(shots, `${shot}-${index + 1}.png`) });
   }
-  await assertNoTooltips(page, "advanced");
-  assert.deepEqual(errors, [], "advanced: no errors");
+  // The last lesson's card has Back only.
+  assert.doesNotMatch((await page.textContent("#lesson-end")) ?? "", /Next lesson/, `advanced ${style}: the last card has no Next lesson`);
+  await assertNoTooltips(page, `advanced ${style}`);
+  assert.deepEqual(errors, [], `advanced ${style}: no errors`);
   await page.context().close();
-  console.log("  ok  the advanced course, every lesson played by its coach");
-}
+  console.log(`  ok  the ${style} advanced course, every lesson played by its coach`);
+};
 
 /**
  * Every lesson of the Singapore beginner course (`?course=singapore&lesson=1..6`)
@@ -1967,8 +1974,8 @@ async function singaporeLessons(browser: Browser, origin: string, shots: string 
   }
   // The last card: the first game on Easy, and Go deeper with the club rule sheet (no books).
   const end = (await page.textContent("#lesson-end")) ?? "";
-  assert.match(end, /You know the basics[\s\S]*Play your first game[\s\S]*Go deeper[\s\S]*Singapore rules \(PDF\)/, "singapore course: the last card");
-  assert.doesNotMatch(end, /ISBN|Advanced course/, "singapore course: no books and no advanced course yet");
+  assert.match(end, /You know the basics[\s\S]*Advanced course[\s\S]*Play your first game[\s\S]*Go deeper[\s\S]*Singapore rules \(PDF\)/, "singapore course: the last card, with the way on to the advanced course");
+  assert.doesNotMatch(end, /ISBN/, "singapore course: no books");
   assert.equal(await page.getAttribute("#lesson-end .go-deeper a", "href"), "https://www.mah-jong.workers.dev/singapore-rules", "singapore course: the rule sheet's link");
   await assertNoTooltips(page, "singapore course");
   assert.deepEqual(errors, [], "singapore course: no errors");
@@ -1991,8 +1998,12 @@ const PARTS = {
     ["The first visit on a phone", startScreen],
     ["The guide of every style", guideLayout],
     ["A lesson of the course", courseLesson],
-    ["The advanced course", advancedLessons],
+    ["The advanced course", advancedLessons("western", ["Fishing", "Special hands", "Scoring", "Payments", "Goulash", "Flowers and the Bouquet", "False Mah Jong", "Reading the table"])],
     ["The Singapore course", singaporeLessons],
+    [
+      "The Singapore advanced course",
+      advancedLessons("singapore", ["Tai and payment", "Kongs paid at once", "Bites and sets", "Paying for all", "Missed tiles", "The end of the wall", "House rules"]),
+    ],
   ],
 } satisfies Record<string, readonly Step[]>;
 type PartName = keyof typeof PARTS;

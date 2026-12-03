@@ -13,7 +13,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import { courseList } from "../../src/table/course.ts";
-import { ADVANCED_LESSONS, COURSE_LESSONS, TOPICS, WESTERN_TOPICS } from "../../app/src/topics.ts";
+import { ADVANCED_LESSONS, COURSE_LESSONS, TOPICS } from "../../app/src/topics.ts";
 import { BOOKS, RULE_SHEETS } from "../../app/src/books.ts";
 
 const { createCourseProgress, COURSE_KEY, READY_FOR_MORE } = await import("../../app/src/course-progress.ts");
@@ -39,12 +39,15 @@ describe("the course's lessons", () => {
   });
 
   it("give every advanced topic its lesson, in the course's order", () => {
-    const advanced = WESTERN_TOPICS.topics.filter((topic) => topic.course === "advanced");
-    assert.deepEqual(
-      advanced.map((topic) => topic.lesson),
-      ADVANCED_LESSONS.western,
-    );
-    assert.equal(advanced.length, 8);
+    for (const [style, count] of [["western", 8], ["singapore", 7]] as const) {
+      const advanced = TOPICS[style].topics.filter((topic) => topic.course === "advanced");
+      assert.deepEqual(
+        advanced.map((topic) => topic.lesson),
+        ADVANCED_LESSONS[style],
+        style,
+      );
+      assert.equal(advanced.length, count, style);
+    }
   });
 
   it("link each beginner topic to its lesson, and every lesson but the guided hand to a topic", () => {
@@ -55,8 +58,6 @@ describe("the course's lessons", () => {
       const linked: readonly (string | null)[] = TOPICS[style].topics.map((topic) => topic.lesson);
       for (const lesson of COURSE_LESSONS[style].filter((id) => id !== "first-hand")) assert.ok(linked.includes(lesson), `${style} ${lesson}`);
     }
-    // Singapore's advanced course is lesson data still to come: none of its advanced topics points at one yet.
-    for (const topic of TOPICS.singapore.topics.filter((item) => item.course === "advanced")) assert.equal(topic.lesson, null);
   });
 });
 
@@ -86,7 +87,10 @@ describe("course progress", () => {
     assert.equal(progress.of("western").at, 2);
     assert.equal(progress.advancedDone("western"), 2);
     assert.equal(progress.beginnerDone("western"), false);
-    assert.deepEqual(progress.advanced("singapore"), []);
+    assert.equal(progress.advancedDone("singapore"), 0);
+    progress.finish("singapore", 3, "advanced");
+    assert.deepEqual(progress.of("singapore").done, ["pay-all"]);
+    assert.equal(progress.of("singapore").at, 0);
   });
 
   it("suggests the advanced course after a few hands, until every advanced lesson is done", () => {
@@ -97,8 +101,11 @@ describe("course progress", () => {
     assert.equal(progress.readyForMore("western"), true);
     for (let lesson = 0; lesson < 8; lesson++) progress.finish("western", lesson, "advanced");
     assert.equal(progress.readyForMore("western"), false);
-    // A style with no advanced course never asks.
-    for (let hand = 0; hand < 5; hand++) progress.countHand("singapore");
+    // Each style counts its own hands.
+    assert.equal(progress.readyForMore("singapore"), false);
+    for (let hand = 0; hand < READY_FOR_MORE; hand++) progress.countHand("singapore");
+    assert.equal(progress.readyForMore("singapore"), true);
+    for (let lesson = 0; lesson < 7; lesson++) progress.finish("singapore", lesson, "advanced");
     assert.equal(progress.readyForMore("singapore"), false);
   });
 
@@ -125,7 +132,7 @@ describe("course progress", () => {
     assert.doesNotThrow(() => progress.finish("western", 0));
     assert.equal(progress.has("western"), true);
     assert.equal(progress.has("singapore"), true);
-    assert.equal(progress.hasAdvanced("singapore"), false);
+    assert.equal(progress.hasAdvanced("singapore"), true);
   });
 });
 
@@ -164,6 +171,10 @@ describe("the course's hooks", () => {
     assert.match(tips, /\{ lesson: "fishing" \}/);
     assert.match(tips, /lesson: "goulash"/);
     assert.match(app("src/result.ts"), /\{ lesson: "special" \}/);
+    // Singapore: the first instant payment (a kong, or a bite or set), the end of the wall and the first result.
+    assert.match(tips, /lesson: kong \? "kongs" : "bites"/);
+    assert.match(tips, /lesson: "dead-wall"/);
+    assert.match(app("src/result.ts"), /lesson: "tai"/);
     // A tip shows only while tips are on, so "No more tips" also stops the link.
     assert.match(tips, /if \(!tipPending\(id\)\) return false;/);
   });

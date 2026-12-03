@@ -296,7 +296,8 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   them while its coach speaks and marks its topic's tips seen when it ends),
   `course.ts` (the course on the real table, `docs/LEARNING.md`, the
   beginner course and the advanced one, `?course=western-advanced`; Singapore's
-  beginner course, `?course=singapore`: a coach
+  beginner and advanced courses, `?course=singapore` and
+  `?course=singapore-advanced`: a coach
   bubble at the top with the lesson, its progress dots, one sentence a step,
   Next, Skip and Leave; the tile the step asks for marked with a cyan arrow,
   the button it asks for lit and the others dimmed; a set to recognise
@@ -687,6 +688,7 @@ Two URL options help when testing:
 | `/?course=western&lesson=1..6` | that lesson of the course at its first step (`course.ts`), keeping no progress and sending no statistics |
 | `/?course=western-advanced&lesson=1..8` | that lesson of the advanced course, the same way |
 | `/?course=singapore&lesson=1..6` | that lesson of the Singapore beginner course, the same way |
+| `/?course=singapore-advanced&lesson=1..7` | that lesson of the Singapore advanced course, the same way |
 | `/?phone` | the table inside an iPhone-landscape frame, on any screen |
 | `/?install=ios\|android\|ios-webview\|android-webview` | that install guide on the turn-your-phone screen, on any phone held upright |
 
