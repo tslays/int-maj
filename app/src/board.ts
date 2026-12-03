@@ -50,6 +50,8 @@ export interface HandEntry {
   fishHand?: string | null;
   /** The mark of a tile whose throw leaves you waiting, where it carries no fish (`markReady`). */
   ready?: THREE.Mesh | null;
+  /** The coach's arrow: a lesson asks for this tile (`markCoach`, `course.ts`). */
+  coach?: THREE.Group | null;
 }
 
 /** A discard on the table, and its large face on a phone (`board-round.ts`). */

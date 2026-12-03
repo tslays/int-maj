@@ -32,6 +32,13 @@
  *   POST /api/retry           play the current hand again from its deal
  *   POST /api/next            deal the next hand after a finished one, under
  *                             `{ houseRules }` when they are given
+ *   GET  /api/course?style=   the style's course: its lessons, in order
+ *   POST /api/course/start    deal lesson `{ style, lesson }` (from 0); every
+ *                             answer about a lesson's game carries `course`,
+ *                             the step in hand (`course.ts`), and /api/move
+ *                             takes only the move the step asks for
+ *   POST /api/course/next     `{ game, tile? }`: the coach's Next, or the tile
+ *                             a "lift" step asked for
  *
  * `houseRules` is `{ handSet: "companion" | "companion-pictured" | "rare",
  * goulashNoHalfLimit, noGoulashAfterDraw, noSameSpecialTwice, eastOncePerPlayer,
@@ -68,6 +75,18 @@ import {
   type StyleOptions,
 } from "./session.ts";
 import {
+  courseAfterMove,
+  courseAllows,
+  courseHolds,
+  courseList,
+  courseNext,
+  courseStatus,
+  courseFor,
+  lessonChoice,
+  lessonSession,
+  type CourseRun,
+} from "./course.ts";
+import {
   isScenarioName,
   SCENARIOS,
   scenarioSession,
@@ -98,10 +117,20 @@ export interface ApiContext {
   readonly views: Map<string, GameView>;
   /** The style of each view in `views` (Western when absent). */
   readonly viewStyles: Map<string, StyleId>;
+  /** The lessons being played, by game id: which step each is on. */
+  readonly courses: Map<string, CourseRun>;
 }
 
 export function createApiContext(store: GameStore = new GameStore()): ApiContext {
-  return { store, scenarios: new Map(), views: new Map(), viewStyles: new Map() };
+  return { store, scenarios: new Map(), views: new Map(), viewStyles: new Map(), courses: new Map() };
+}
+
+/** A lesson's answers carry the step in hand; any other game's answer is left as it is. */
+function withCourse<T extends object>(context: ApiContext, game: string, body: T): T {
+  const run = context.courses.get(game);
+  const session = context.store.get(game);
+  if (run === undefined || session === undefined) return body;
+  return { ...body, course: courseStatus(run, session) };
 }
 
 export class ApiError extends Error {
@@ -215,7 +244,13 @@ function routeGet(context: ApiContext, request: ApiRequest): ApiResponse | null 
     if (id === null || id.length === 0) return fail(400, "game is required");
     const session = store.get(id);
     if (session === undefined) return fail(404, `unknown game: ${id}`);
-    return ok(statePayload(session), request.query.has("pretty"));
+    return ok(withCourse(context, id, statePayload(session)), request.query.has("pretty"));
+  }
+
+  if (request.path === "/api/course") {
+    const list = courseList(request.query.get("style") ?? "western");
+    if (list === null) return fail(404, "this style has no course yet");
+    return ok(list, request.query.has("pretty"));
   }
 
   if (request.path === "/api/closest") {
@@ -312,22 +347,64 @@ function routePost(context: ApiContext, request: ApiRequest): ApiResponse | null
     return ok({ ...responsePayload(update), replaceLog: true });
   }
 
+  if (request.path === "/api/course/start") {
+    const style = body.style ?? DEFAULT_STYLE;
+    if (typeof style !== "string" || courseFor(style) === null) throw new ApiError(400, "this style has no course yet");
+    const lesson = body.lesson ?? 0;
+    const lessons = courseFor(style)!.lessons.length;
+    if (!Number.isInteger(lesson) || (lesson as number) < 0 || (lesson as number) >= lessons) {
+      throw new ApiError(400, `lesson must be 0 to ${lessons - 1}`);
+    }
+    const session = store.adopt(lessonSession(style as StyleId, lesson as number));
+    // One lesson at a time: an earlier one is left behind.
+    context.courses.clear();
+    context.courses.set(session.id, { style: style as StyleId, lesson: lesson as number, step: 0 });
+    return ok(withCourse(context, session.id, { ...responsePayload({ session, events: session.events }), replaceLog: true }));
+  }
+
+  if (request.path === "/api/course/next") {
+    const game = requireString(body, "game");
+    const run = context.courses.get(game);
+    const session = store.get(game);
+    if (run === undefined || session === undefined) return fail(404, `no lesson: ${game}`);
+    const tile = typeof body.tile === "string" ? body.tile : undefined;
+    const refused = courseNext(run, tile);
+    if (refused !== null) return fail(400, refused.error);
+    return ok(withCourse(context, game, { ...statePayload(session), events: [] }));
+  }
+
   if (request.path === "/api/move") {
     const game = requireString(body, "game");
     const action = requireAction(body);
+    const run = context.courses.get(game);
+    const session = store.get(game);
+    // A lesson takes only the move its step asks for.
+    if (run !== undefined && session !== undefined && !courseAllows(run, session, action)) {
+      return fail(400, "the lesson asks for another move");
+    }
     const update = store.move(game, action);
     if ("error" in update) return fail(400, update.error);
-    return ok(responsePayload(update));
+    if (run !== undefined) courseAfterMove(run, update.session, action);
+    return ok(withCourse(context, game, responsePayload(update)));
   }
 
   if (request.path === "/api/step") {
     const game = requireString(body, "game");
     const level = body.level ?? DEFAULT_BOT_LEVEL;
     if (!isBotLevel(level)) throw new ApiError(400, `level must be one of ${BOT_LEVELS.join(", ")}`);
-    const update = store.step(game, level);
+    const run = context.courses.get(game);
+    // A lesson waits while the coach does, and its bots always play at Easy.
+    const held = store.get(game);
+    if (run !== undefined && held !== undefined && courseHolds(run, held)) return ok({ done: true });
+    const update = run === undefined ? store.step(game, level) : store.step(game, "easy", undefined, lessonChoice(run));
     if ("error" in update) return fail(400, update.error);
     if (isDone(update)) return ok({ done: true });
-    return ok(responsePayload(update));
+    if (run !== undefined) courseAfterMove(run, update.session, null);
+    return ok(withCourse(context, game, responsePayload(update)));
+  }
+
+  if ((request.path === "/api/undo" || request.path === "/api/retry" || request.path === "/api/next") && context.courses.has(requireString(body, "game"))) {
+    return fail(400, "a lesson plays one hand, once");
   }
 
   if (request.path === "/api/undo") {

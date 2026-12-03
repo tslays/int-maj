@@ -60,6 +60,10 @@ import { halfLimitBarred, isGoulashView } from "./goulash-bar.ts";
 import { barredIcon, installBarredNote, openBarredNote, rememberBarredWin } from "./barred-mark.ts";
 import { hideRoundBadge, showRoundBadge } from "./round-badge.ts";
 import { statsGame, statsVisit } from "./stats.ts";
+import { coachTurn, courseAllows, courseDecorate, courseTileTap, installCourse, leaveLesson, lessonOn, offerCourse, renderCoach, renderCourseSection, startLesson } from "./course.ts";
+import { courseProgress } from "./course-progress.ts";
+import { hidePractice } from "./practice.ts";
+import { tipSeen } from "./tips.ts";
 
 const CALL_WORD: Readonly<Record<string, string>> = { pung: "Pung", kong: "Kong", chow: "Chow", mahjong: "Mah Jong" };
 const BEAT_AFTER_THROW = 320;
@@ -324,6 +328,8 @@ async function apply(
     setPondZoom(false);
   }
   if (announcements.length > 0) await sleep(pace.scale(650));
+  // A lesson's coach follows the table (and goes when the table is an ordinary game again).
+  renderCoach();
   return before;
 }
 
@@ -373,6 +379,10 @@ async function run(): Promise<void> {
     for (;;) {
       // Asked for while the bots played; or the start screen or practice is up, and the bots wait for Continue.
       if (state.newGameWanted || state.online || startOpen() || practiceOpen()) return;
+      // In a lesson the coach may hold the table, or pass a claim window the lesson has no use for.
+      const coached = await coachTurn();
+      if (coached === "stop") return;
+      if (coached === "again") continue;
       if (onTable().outcome !== null) {
         await showOutcome();
         return;
@@ -400,7 +410,8 @@ async function run(): Promise<void> {
         await apply(await request("/api/move", { game: onTable().game, action: legal[0] }));
         continue;
       }
-      if (state.callsOff && onlyWinOrPass(legal)) {
+      // Calls off never passes a call a lesson asks for.
+      if (state.callsOff && lessonOn() === null && onlyWinOrPass(legal)) {
         await apply(await request("/api/move", { game: onTable().game, action: legal.find((a) => a.type === "Pass") }));
         continue;
       }
@@ -438,6 +449,8 @@ function threwSince(before: StatePayload | null, after: StatePayload): boolean {
 
 /** Send one of your decisions, then let the table carry on. */
 async function act(action: Action): Promise<void> {
+  // A lesson takes only the move its step asks for: anything else gets a nudge.
+  if (!courseAllows(action)) return;
   // Passing on a call offered to you hands the table back to the others: auto zoom goes down onto the ponds once the window closes.
   if (action.type === "Pass" && onTable().view.phase === "claim") autoZoom.want();
   if (state.online) {
@@ -596,15 +609,17 @@ function showChoices({ chime = true }: { chime?: boolean } = {}): void {
 
   const wins = ofType(legal, "Win");
   const allClaims = ofType(legal, "Claim");
-  const claims = state.callsOff ? [] : allClaims.filter((action) => action.kind !== "mahjong");
+  // A lesson shows its calls whatever the Calls switch says.
+  const callsOff = state.callsOff && lessonOn() === null;
+  const claims = callsOff ? [] : allClaims.filter((action) => action.kind !== "mahjong");
   const mahjongClaim = allClaims.find((action) => action.kind === "mahjong");
-  const kongs = state.callsOff ? [] : [...ofType(legal, "ConcealedKong"), ...ofType(legal, "AddedKong")];
+  const kongs = callsOff ? [] : [...ofType(legal, "ConcealedKong"), ...ofType(legal, "AddedKong")];
   const fishing = ofType(legal, "DeclareFishing")[0];
   const pass = legal.find((action) => action.type === "Pass");
   const reshuffle = legal.find((action) => action.type === "RequestReshuffle");
 
   if (pass) {
-    const element = button(fishing ? "Don't announce" : "Pass", "pass", () => void act(pass));
+    const element = tagged(button(fishing ? "Don't announce" : "Pass", "pass", () => void act(pass)), pass);
     element.dataset.pass = "true"; // what Esc presses (keys.js)
     bar.append(element);
   }
@@ -616,14 +631,14 @@ function showChoices({ chime = true }: { chime?: boolean } = {}): void {
   const sortTiles = (tiles: readonly string[]) => [...tiles].sort((a, b) => tileOrder(a) - tileOrder(b));
   const chows = claims.filter((claim) => claim.kind === "chow");
   // Every possible run gets its own Chow button, so one tap claims it.
-  for (const chow of chows) bar.append(markTaken(button("Chow", "claim", () => void act(chow), sortTiles(chow.tiles)), taken));
+  for (const chow of chows) bar.append(tagged(markTaken(button("Chow", "claim", () => void act(chow), sortTiles(chow.tiles)), taken), chow));
   for (const claim of claims.filter((item) => item.kind !== "chow")) {
-    bar.append(markTaken(button(CALL_WORD[claim.kind] ?? claim.kind, "claim", () => void act(claim), sortTiles(claim.tiles)), taken));
+    bar.append(tagged(markTaken(button(CALL_WORD[claim.kind] ?? claim.kind, "claim", () => void act(claim), sortTiles(claim.tiles)), taken), claim));
   }
-  for (const kong of kongs) bar.append(button("Kong", "claim", () => void act(kong), [kong.tile]));
-  if (fishing) bar.append(button("Fishing", "claim", () => void act(fishing), fishing.wait.slice(0, 4), onTable().view.fishingDrawOnly ?? [], fishing.hand ?? ""));
+  for (const kong of kongs) bar.append(tagged(button("Kong", "claim", () => void act(kong), [kong.tile]), kong));
+  if (fishing) bar.append(tagged(button("Fishing", "claim", () => void act(fishing), fishing.wait.slice(0, 4), onTable().view.fishingDrawOnly ?? [], fishing.hand ?? ""), fishing));
   const win = wins[0] ?? mahjongClaim;
-  if (win) bar.append(button("Mah Jong", "win", () => void act(win)));
+  if (win) bar.append(tagged(button("Mah Jong", "win", () => void act(win)), win));
   // Your tiles make a hand only the Goulash bar leaves out: Mah Jong, struck, says why instead of winning (#393).
   const barredWin = onTable().view.barredWin;
   if (!win && barredWin) {
@@ -632,8 +647,20 @@ function showChoices({ chime = true }: { chime?: boolean } = {}): void {
     struck.setAttribute("aria-label", `Mah Jong: ${barredWin.name} is barred in this Goulash. Why?`);
     bar.append(struck);
   }
-  tipForChoices(legal, { callsOff: state.callsOff });
+  tipForChoices(legal, { callsOff });
   keysOnChoices();
+  courseDecorate();
+}
+
+/** A button names the move it sends, so a lesson can light the one it asks for (`course.ts`). */
+function tagged(element: HTMLButtonElement, action: Action): HTMLButtonElement {
+  element.dataset.act = action.type;
+  if (action.type === "Claim") {
+    element.dataset.kind = action.kind;
+    element.dataset.tiles = action.tiles.join(",");
+  }
+  if (action.type === "ConcealedKong" || action.type === "AddedKong") element.dataset.tiles = action.tile;
+  return element;
 }
 
 /** "Half limit · 500", as the hand sheet says it. */
@@ -668,6 +695,7 @@ async function newGame(): Promise<void> {
     const styleOptions = gameStyle.id === "singapore" ? { styleOptions: sgRules.styleOptions() } : {};
     const dealt = await request("/api/new", { seed, houseRules: houseRules(), style: gameStyle.id, ...styleOptions });
     statsGame("bots", dealt.style);
+    courseProgress.markPlayed(dealt.style ?? gameStyle.id);
     await apply(dealt, { animated: false, opening: true });
   } catch (error) {
     toast(errorText(error));
@@ -736,8 +764,16 @@ async function boot(): Promise<void> {
   statsVisit();
   // Build the index of all hands once the table is up, so "All hands" opens at once.
   setTimeout(() => ("requestIdleCallback" in window ? window.requestIdleCallback(() => warmIndex()) : setTimeout(warmIndex, 0)), 1000);
+  // A lesson's review board: `?course=western&lesson=N` opens lesson N (from 1) at its first step.
+  const query = new URLSearchParams(window.location.search);
+  const reviewCourse = query.get("course");
+  if (reviewCourse !== null) {
+    ready();
+    await startLesson(reviewCourse, Math.max(0, Number(query.get("lesson") ?? "1") - 1) || 0, "review");
+    return;
+  }
   // Review states: `?state=claim|win|result|...` opens one fixed board.
-  const review = new URLSearchParams(window.location.search).get("state");
+  const review = query.get("state");
   if (review !== null) {
     try {
       await apply(await request(`/api/scenario?state=${encodeURIComponent(review)}`), { animated: false });
@@ -773,9 +809,22 @@ async function boot(): Promise<void> {
   ready();
 }
 
-/** Main menu in Settings: the start screen over your table; the bots wait under it. */
+/** Main menu in Settings: the start screen over your table; the bots wait under it. A lesson is left for it. */
 function mainMenu(): void {
+  if (lessonOn() !== null) {
+    void leaveLesson("start");
+    return;
+  }
   showStart({ game: state.payload !== null });
+}
+
+/** A lesson's table goes: your saved game, if any, comes back under the screen the lesson returns to. */
+async function restoreTable(): Promise<void> {
+  clearTable();
+  state.payload = null;
+  board.markCoach(new Set());
+  const resumed = resumeSaved();
+  if (resumed !== null) await apply(resumed, { animated: false });
 }
 
 // A handle for automated play-throughs and debugging: the current answer and
@@ -791,6 +840,12 @@ export interface DebugHandle {
   /** Hand tiles carrying the waits mark (a throw that leaves you waiting, no fish). */
   readyMarks(): string[];
   pile(): boolean;
+  /** The lesson's step in hand (`course.ts`), or null outside a lesson. */
+  course(): ReturnType<typeof lessonOn>;
+  /** Hand tiles carrying the coach's arrow. */
+  coached(): string[];
+  /** A tap on a hand tile, as a lesson's "tap a bamboo" hears it. */
+  tapTile(key: string): boolean;
   largeFace(): string | null;
   act(action: Action): Promise<void>;
   online(): boolean;
@@ -810,6 +865,9 @@ window.mahjong = {
   state: () => state.payload,
   busy: () => state.busy,
   lifted: () => board.lifted?.key ?? null,
+  course: () => lessonOn(),
+  tapTile: (key: string) => courseTileTap(key),
+  coached: () => board.hand.filter((entry) => entry.coach).map((entry) => entry.key),
   hand: () => board.hand.map((entry) => entry.key),
   received: () => board.hand.filter((entry) => entry.received).map((entry) => entry.key),
   fishing: () => board.hand.filter((entry) => entry.fishing).map((entry) => entry.key),
@@ -823,7 +881,7 @@ window.mahjong = {
   timing: () => ({ faces: faceStats(), firstFrameAt: firstFrameAt() }),
 };
 
-installInput({ act });
+installInput({ act, allow: courseAllows, tap: courseTileTap });
 installResult({ callOut, apply, run, hideChoices, newGame });
 installMenu({ run });
 installOptions({ mainMenu });
@@ -832,8 +890,28 @@ installStart({
   onNewGame: () => void newGame(),
   onFriends: () => openRoomSheet(),
   onPractice: () => openPractice(),
+  // A first Western game with no lesson done: the course is offered once (`course.ts`).
+  offerCourse: (style) => offerCourse(style, style === "western" && tipSeen("throw")),
 });
-installPractice({ back: () => showStart({ game: state.payload !== null }) });
+installPractice({ back: () => showStart({ game: state.payload !== null }), course: renderCourseSection });
+installCourse(
+  {
+    apply,
+    run,
+    hideChoices,
+    restoreTable,
+    showStart: () => showStart({ game: state.payload !== null }),
+    openPractice: (drill) => openPractice(drill),
+    hidePractice,
+    playFirstGame: () => {
+      // The first game after the course: the bots on Easy. A saved game is not ended unasked: the start screen asks.
+      document.querySelector<HTMLElement>('#start-level [data-level="easy"]')?.click();
+      if (state.payload !== null) showStart({ game: true });
+      else void newGame();
+    },
+  },
+  { newGame: () => void newGame() },
+);
 
 // The loading screen lifts once the first screen is ready, or if booting fails.
 boot().finally(ready);

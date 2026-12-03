@@ -108,6 +108,7 @@ export const STATS_PAGE = String.raw`<!doctype html>
       <section class="card"><h2>Where players are</h2><div class="scroll"><table id="countries"></table></div></section>
       <section class="card"><h2>Devices</h2><table id="devices"></table></section>
     </div>
+    <section class="card"><h2>The course</h2><div class="scroll"><table id="course"></table></div></section>
   </div>
 </main>
 <script>
@@ -304,6 +305,8 @@ export const STATS_PAGE = String.raw`<!doctype html>
 
     table($("countries"), ["Country", "Visits", "Games", "Played"],
       data.byCountry.map(function (c) { return [country(c.country), n(c.visits), n(c.games), duration(c.playSeconds)]; }));
+    table($("course"), ["Style", "Lesson", "Started", "Finished", "Left before the end"],
+      (data.course || []).map(function (c) { return [c.style || "?", c.lesson || "?", n(c.started), n(c.finished), n(c.stopped)]; }));
     table($("devices"), ["Device", "From home screen", "Visits"],
       data.devices.sort(function (a, b) { return b.visits - a.visits; }).map(function (d) {
         return [d.device === "touch" ? "Phone / tablet" : d.device === "mouse" ? "Computer" : "Unknown",

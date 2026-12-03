@@ -344,6 +344,7 @@ The reducer is six modules, each importing only the ones above it:
 | `settle.ts` | ending a hand: the result, payments at each settlement level, penalties, `ledgerTotals` |
 | `draws.ts` | taking tiles: the live end, the loose tiles, bonus replacement |
 | `deal.ts` | `newGame`, `nextHand`, the deal itself, when a round and the game end |
+| `stack.ts` | a stacked deal (`NewGameOptions.stack`, a lesson's chosen hands, draws and loose tiles): checked by each style's `checkOptions` against its tile set, laid into the shuffled wall for hand 1 only; the RNG is spent as in any deal, so later hands and the golden traces are unchanged |
 | `reduce.ts` | `apply` and one handler per action; claim resolution; the Goulash exchange |
 
 ```ts

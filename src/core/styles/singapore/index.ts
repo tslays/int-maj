@@ -27,6 +27,7 @@
 
 import { animal, createTileSet } from "../../kernel/tiles.ts";
 import type { Style } from "../../kernel/style.ts";
+import { checkStackedDeal } from "../../kernel/game/stack.ts";
 import { checkSingaporeOptions } from "./options.ts";
 import { emptyHand } from "./hand-state.ts";
 import { onBonusExposed, onKong } from "./payments.ts";
@@ -52,6 +53,9 @@ import {
   winsOnDiscard,
 } from "./play.ts";
 
+/** The Singapore set: the 144 tiles and the four animals. */
+const singaporeTiles = () => [...createTileSet(), animal(1), animal(2), animal(3), animal(4)];
+
 /** S-017: the last 15 tiles are never drawn. */
 export const SINGAPORE_RESERVED_TILES = 15;
 
@@ -60,10 +64,11 @@ export const singaporeStyle: Style = {
 
   checkOptions(options) {
     checkSingaporeOptions(options.styleOptions);
+    checkStackedDeal(options.stack, singaporeTiles(), options.dealer);
   },
   initialState: () => ({}),
   configureGame() {},
-  tileSet: () => [...createTileSet(), animal(1), animal(2), animal(3), animal(4)],
+  tileSet: () => singaporeTiles(),
   reservedTiles: () => SINGAPORE_RESERVED_TILES,
   resetHand(draft) {
     draft.styleHand = { ...emptyHand() } as unknown as typeof draft.styleHand;

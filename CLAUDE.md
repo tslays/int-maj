@@ -161,7 +161,8 @@ The full workflow is `docs/WORKFLOW.md`. The rules every session follows:
   unchanged. After changing anything under `app/`, also run `npm run smoke`
   (the built app in headless Chromium, a few minutes). `npm run dev` builds
   and serves the app; review boards
-  (`/?state=turn|claim|wait|fishing|botfishing|announce|selfdraw|bouquet|ron|win|special|limit|drawn|result|goulash|claims|sgresult|sgkong|sgbite|sgthrow`) and
+  (`/?state=turn|claim|wait|fishing|botfishing|announce|selfdraw|bouquet|ron|win|special|limit|drawn|result|goulash|claims|sgresult|sgkong|sgbite|sgthrow`,
+  and a lesson of the course, `/?course=western&lesson=1..6`) and
   `/?phone` show a screen without playing to it.
 - **Deliver autonomously** (owner-authorized, `docs/WORKFLOW.md` "Autonomous
   delivery loop"): on the session's `claude/...` branch, open a pull request

@@ -13,6 +13,7 @@
  * style needs no markup.
  */
 
+import { courseProgress } from "./course-progress.ts";
 import { gameStyle, rulesEntry, stylesByName, type GameStyleEntry } from "./game-style.ts";
 import { $, faceChip } from "./shared.ts";
 
@@ -110,8 +111,13 @@ export function showPickedStyle(): void {
   if (tag !== null) kicker.append(" ", tag);
   $("#start-style-line").textContent = entry.tagline;
   $("#start-friends-note").textContent = `A ${entry.label} room, each on their own phone`;
+  // Until its beginner course is done, a style with one leads with it.
   $("#start-practice-note").textContent =
-    entry.id === "singapore" ? "Count tai, find winning tiles, work out payments" : "Spot hands, winning tiles and the best aim";
+    courseProgress.has(entry.id) && !courseProgress.beginnerDone(entry.id)
+      ? "New? A 10-minute course, then drills"
+      : entry.id === "singapore"
+        ? "Count tai, find winning tiles, work out payments"
+        : "Spot hands, winning tiles and the best aim";
 }
 
 /** The play button's words for the picked style: "Play Singapore vs bots", or "New Singapore game" over a game in progress. */

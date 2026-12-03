@@ -20,6 +20,7 @@
 
 import { createTileSet, isBonus } from "../../kernel/tiles.ts";
 import type { Style } from "../../kernel/style.ts";
+import { checkStackedDeal } from "../../kernel/game/stack.ts";
 import { DEFAULT_LIMIT } from "./score.ts";
 import { claimOptions, completesAsChow, handIsComplete, waitsOf, winsOnDiscard } from "./game/hands.ts";
 import { finishDrawn, finishWin } from "./game/settle.ts";
@@ -43,6 +44,8 @@ export const westernStyle: Style = {
     if (options.specialHands !== undefined && options.specialHands.length > 14) {
       throw new Error("at most fourteen special hands may be selected");
     }
+    const set = options.tournament === true ? createTileSet().filter((tile) => !isBonus(tile)) : createTileSet();
+    checkStackedDeal(options.stack, set, options.dealer);
   },
 
   initialState(options) {

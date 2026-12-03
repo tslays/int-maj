@@ -9,8 +9,10 @@
  * straight to the table; a room link opens the room sheet over it) and again
  * from Main menu in Settings. A game in progress is dealt underneath and offered first as
  * Continue; otherwise the first card plays against the bots, with their level
- * beside it. Play with friends opens the room sheet, Practice its drills
- * (`practice.ts`; the bots wait meanwhile), and the row below opens
+ * beside it. Play with friends opens the room sheet, Learn & practice the
+ * style's course and its drills (`practice.ts`, `course.ts`; the bots wait
+ * meanwhile); the first Play vs bots of a style with a course offers the
+ * course once (`offerCourse`). The row below opens
  * the guide, the index of all hands and the settings, as the table does.
  * On the first visit to a device How to play is marked as the place to begin.
  * While it is open the bots wait: the turn loop stops at its next step.
@@ -31,6 +33,8 @@ export interface StartHooks {
   onNewGame(): void;
   onFriends(): void;
   onPractice(): void;
+  /** The one-time course offer before a first game of the style; true when it is shown (`course.ts`). */
+  offerCourse?(style: string): boolean;
 }
 
 let hooks: StartHooks = { onContinue() {}, onNewGame() {}, onFriends() {}, onPractice() {} };
@@ -60,6 +64,7 @@ export function showStart({ game, first = false }: { game: boolean; first?: bool
   showPickedStyle();
   $("#start-continue").hidden = !resumable;
   $("#start-new-confirm").hidden = true;
+  $("#start-course-offer").hidden = true;
   if (resumable && state.payload !== null) $("#start-continue-note").textContent = continueNote(state.payload, scores());
   showPlay(resumable);
   showInstallOffer();
@@ -113,6 +118,8 @@ export function installStart(next: StartHooks): void {
       $("#start-new-keep").focus();
       return;
     }
+    // New to the style: the course is offered once, before the first game.
+    if (hooks.offerCourse?.(gameStyle.id) === true) return;
     hideStart();
     hooks.onNewGame();
   });
@@ -134,6 +141,7 @@ export function installStart(next: StartHooks): void {
   installStyleCards(() => {
     const resumable = !$("#start-continue").hidden;
     $("#start-new-confirm").hidden = true;
+    $("#start-course-offer").hidden = true;
     showPlay(resumable);
     focusStep(resumable);
   });

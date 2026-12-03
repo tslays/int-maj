@@ -18,7 +18,8 @@ import { BUILD_LABEL } from "./build-info.ts";
 function enabled(): boolean {
   if (typeof document === "undefined") return false;
   if (document.querySelector('meta[name="int-maj-stats"][content="on"]') === null) return false;
-  return !new URLSearchParams(window.location.search).has("state");
+  const query = new URLSearchParams(window.location.search);
+  return !query.has("state") && !query.has("course");
 }
 
 const on = enabled();
@@ -137,4 +138,14 @@ export function statsHand({
     send("finish", { mode, style, hands, seconds: gameStartedAt === null ? 0 : Math.round(now - gameStartedAt) });
     gameStartedAt = null;
   }
+}
+
+/**
+ * The course: a lesson started (`start`), finished (`finish`) or left before
+ * its end (`stop`, the drop-off), and the whole beginner course done
+ * (`complete`). `lesson` is the lesson's id (`COURSE_LESSONS`).
+ */
+export function statsCourse(step: "start" | "finish" | "stop" | "complete", lesson: string, style: string): void {
+  if (!on) return;
+  send("course", { step, lesson, style });
 }

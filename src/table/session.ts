@@ -544,15 +544,23 @@ function startSession(id: string, seed: string | number, rules: HouseRules, styl
  * Bots see only their own `viewFor` projection, so this cannot reveal a hand
  * to the client either: only their public events are appended.
  */
+/**
+ * A seat's decision chosen by someone other than its style's bot: a lesson's
+ * scripted throws (`course.ts`). Null leaves the decision to the bot.
+ */
+export type SeatChoice = (view: GameView, seat: Seat, session: WebSession) => Action | null;
+
 function botStep(
   session: WebSession,
   level: BotLevel,
   humans: readonly Seat[] = [session.seat],
+  choose?: SeatChoice,
 ): SessionUpdate | null {
   if (session.state.phase === "finished") return null;
   if (humans.some((seat) => viewFor(session.state, seat).legalActions.length > 0)) return null;
   const actor = session.state.turn;
-  const action = styleFor(session.state).bot(viewFor(session.state, actor), actor, level);
+  const view = viewFor(session.state, actor);
+  const action = choose?.(view, actor, session) ?? styleFor(session.state).bot(view, actor, level);
   if (action === null) return null;
   const result = apply(session.state, action);
   if (isApplyError(result)) {
@@ -1108,10 +1116,10 @@ export class GameStore {
    * a rule: the decision it makes is recorded as a step like any other, so a
    * replay, undo or saved game never needs to know the level.
    */
-  step(id: string, level: BotLevel = DEFAULT_BOT_LEVEL, humans?: readonly Seat[]): StepUpdate {
+  step(id: string, level: BotLevel = DEFAULT_BOT_LEVEL, humans?: readonly Seat[], choose?: SeatChoice): StepUpdate {
     const session = this.sessions.get(id);
     if (session === undefined) return { error: `unknown game: ${id}` };
-    const stepped = botStep(session, level, humans);
+    const stepped = botStep(session, level, humans, choose);
     if (stepped === null) return { done: true };
     this.sessions.set(id, stepped.session);
     return stepped;

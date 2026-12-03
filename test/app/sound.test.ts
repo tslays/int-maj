@@ -138,6 +138,9 @@ const CUES = [
   "bite",
   "biteOther",
   "bonus",
+  "coachYes",
+  "coachNo",
+  "lessonDone",
 ] as const;
 
 describe("sound voices", () => {

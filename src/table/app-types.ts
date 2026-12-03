@@ -6,6 +6,7 @@
  */
 
 import type { StatePayload } from "./session.ts";
+import type { CourseStatus } from "./course.ts";
 import type { practiceQuestion } from "./practice.ts";
 import type { closestForView, houseRulesPayload, StyleHintsPayload } from "./session.ts";
 import type { handIndex } from "../core/styles/western/game/closest.ts";
@@ -51,6 +52,7 @@ export type {
 export type { ReportDevice, ReportInfo, ReportScreen, ReportSettings } from "./report.ts";
 export type { LobbyPayload, LobbySeat, RoomPayload, RoomSettings } from "./room.ts";
 export type { LocalApi } from "./local.ts";
+export type { CourseList, CourseStatus, Expect } from "./course.ts";
 
 /**
  * Any answer that carries the table: a state, a move, a step, a new hand, a
@@ -66,6 +68,8 @@ export interface TablePayload extends StatePayload {
   readonly title?: string;
   /** A resumed hand that had to start again. */
   readonly restartedHand?: boolean;
+  /** A lesson's game: the step in hand (`/api/course/*`, `course.ts`). */
+  readonly course?: CourseStatus;
 }
 
 /** `/api/step` when the bots have nothing left to do. */

@@ -15,7 +15,7 @@
  *
  * The data point's columns (query them by position, `docs/ANALYTICS.md`):
  *   index1   visit       the visit's random id (the sampling key)
- *   blob1    event       visit | game | hand | finish | time
+ *   blob1    event       visit | game | hand | finish | time | course
  *   blob2    site        APP_SHORT_NAME (int, int-dev)
  *   blob3    country     two letters, from Cloudflare
  *   blob4    region      from Cloudflare
@@ -24,7 +24,10 @@
  *   blob7    mode        bots | online (game, hand, finish)
  *   blob8    result      you | other | drawn (hand: who won it)
  *   blob9    build       the app's version label
- *   blob10   style       western (game, hand, finish; empty when not sent)
+ *   blob10   style       western (game, hand, finish, course; empty when not sent)
+ *   blob11   step        start | finish | stop | complete (course: a lesson
+ *                        started, finished, left before its end, the course done)
+ *   blob12   lesson      the lesson's id (course), from `COURSE_LESSONS`
  *   double1  seconds     time on screen (hand, finish: 0 when not known, time)
  *   double2  hands       hands played (finish, time)
  *   double3  games       games started (time)
@@ -46,7 +49,10 @@ export interface PlayStatsEnv {
 
 export const EVENT_ROUTE = "/api/event";
 
-const EVENTS = ["visit", "game", "hand", "finish", "time"] as const;
+const EVENTS = ["visit", "game", "hand", "finish", "time", "course"] as const;
+const COURSE_STEPS = ["start", "finish", "stop", "complete"] as const;
+/** A lesson id (`app/src/topics.ts`, `COURSE_LESSONS`): a short lowercase word or two. */
+const LESSON = /^[a-z][a-z-]{0,23}$/;
 export type PlayEvent = (typeof EVENTS)[number];
 
 /** A post is a few hundred characters; anything far bigger is not from the app. */
@@ -66,6 +72,8 @@ export interface CleanEvent {
   result: "you" | "other" | "drawn" | "";
   build: string;
   style: StyleId | "";
+  step: (typeof COURSE_STEPS)[number] | "";
+  lesson: string;
   seconds: number;
   hands: number;
   games: number;
@@ -96,6 +104,8 @@ export function cleanEvent(body: unknown): CleanEvent | null {
     result: pick(raw.result, ["you", "other", "drawn"] as const),
     build: typeof raw.build === "string" && BUILD.test(raw.build) ? raw.build : "",
     style: pick(raw.style, STYLES),
+    step: event === "course" ? pick(raw.step, COURSE_STEPS) : "",
+    lesson: event === "course" && typeof raw.lesson === "string" && LESSON.test(raw.lesson) ? raw.lesson : "",
     seconds: count(raw.seconds, MAX_SECONDS),
     hands: count(raw.hands, MAX_COUNT),
     games: count(raw.games, MAX_COUNT),
@@ -150,6 +160,8 @@ export async function handleEvent(request: Request, env: PlayStatsEnv): Promise<
         clean.result,
         clean.build,
         clean.style,
+        clean.step,
+        clean.lesson,
       ],
       doubles: [clean.seconds, clean.hands, clean.games],
     });

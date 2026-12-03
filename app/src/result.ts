@@ -56,7 +56,8 @@ export async function showOutcome(): Promise<void> {
     renderStandings();
     return;
   }
-  statsHand({
+  // A lesson's hand is the coach's, not a game: it is not counted.
+  if (onTable().course === undefined) statsHand({
     mode: state.online ? "online" : "bots",
     style: onTable().style,
     result: outcome.kind !== "win" || outcome.winner === null ? "drawn" : outcome.winner === onTable().seat ? "you" : "other",
@@ -286,9 +287,11 @@ function renderOutcome(outcome: OutcomePayload): void {
   // The two ways on share one row at the foot of the card: the quiet link, then the button.
   const actions = document.createElement("div");
   actions.className = "result-actions";
-  // Playing a hand again would take back the other players' turns.
-  if (!isOnline()) actions.append(againLink(panel));
-  actions.append(next);
+  // Playing a hand again would take back the other players' turns. A lesson's
+  // hand is played once and its coach leads on, so it has neither button.
+  const lesson = onTable().course !== undefined;
+  if (!isOnline() && !lesson) actions.append(againLink(panel));
+  if (!lesson) actions.append(next);
   side.append(actions);
   card.append(main, side);
   panel.replaceChildren(card);

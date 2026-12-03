@@ -58,6 +58,7 @@ export function statsQueries(site: string, days: number): Record<string, string>
     devices: `SELECT blob5 AS device, blob6 AS installed, SUM(_sample_interval) AS n ${from} AND blob1 = 'visit' GROUP BY device, installed`,
     results: `SELECT blob8 AS result, SUM(_sample_interval) AS n ${from} AND blob1 = 'hand' GROUP BY result`,
     visits: `SELECT index1 AS visit, MAX(_sample_interval) AS weight, SUM(double1) AS seconds, SUM(double3) AS games ${from} AND blob1 = 'time' GROUP BY visit LIMIT 20000`,
+    course: `SELECT blob10 AS style, blob12 AS lesson, blob11 AS step, SUM(_sample_interval) AS n ${from} AND blob1 = 'course' GROUP BY style, lesson, step`,
   };
 }
 
@@ -130,7 +131,23 @@ export function summarize(rows: Partial<Record<string, Row[]>>, site: string, da
     devices: (rows.devices ?? []).map((row) => ({ device: String(row.device) || "unknown", installed: String(row.installed) || "unknown", visits: num(row.n) })),
     results: (rows.results ?? []).map((row) => ({ result: String(row.result) || "unknown", hands: num(row.n) })),
     visitLengths: lengths,
+    // The course: per lesson, how many started, finished and stopped before the end (the drop-off).
+    course: courseRows(rows.course ?? []),
   };
+}
+
+function courseRows(rows: readonly Row[]) {
+  const byLesson = new Map<string, { style: string; lesson: string; started: number; finished: number; stopped: number; completed: number }>();
+  for (const row of rows) {
+    const key = `${String(row.style)}/${String(row.lesson)}`;
+    const entry = byLesson.get(key) ?? { style: String(row.style), lesson: String(row.lesson), started: 0, finished: 0, stopped: 0, completed: 0 };
+    if (row.step === "start") entry.started += num(row.n);
+    if (row.step === "finish") entry.finished += num(row.n);
+    if (row.step === "stop") entry.stopped += num(row.n);
+    if (row.step === "complete") entry.completed += num(row.n);
+    byLesson.set(key, entry);
+  }
+  return [...byLesson.values()];
 }
 
 async function runQuery(env: StatsViewEnv, sql: string, send: typeof fetch): Promise<Row[]> {

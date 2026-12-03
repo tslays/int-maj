@@ -6,7 +6,7 @@
  */
 
 import * as THREE from "three";
-import { W, makeTile, markFishing, markReady, markReceived, tileOrder } from "./tiles.ts";
+import { W, makeTile, markCoach, markFishing, markReady, markReceived, tileOrder } from "./tiles.ts";
 import { picksStand, planHand } from "./hand-plan.ts";
 import { sortPref } from "./sort-pref.ts";
 import { H, HAND_DRAWN_GAP, HAND_GAP, HAND_LIFT, handTileStart, handWidth } from "./layout.ts";
@@ -185,7 +185,8 @@ export const handMethods = {
       this.clearMarks();
     }
     this.noteLift();
-    return this.glide(entry, { y: up ? HAND_LIFT : 0 }, 140);
+    // A raised tile (a Goulash pick, a set a lesson shows) stays up when the hover or tap lets it go.
+    return this.glide(entry, { y: up || this.raised.has(entry) ? HAND_LIFT : 0 }, 140);
   },
 
   /**
@@ -195,6 +196,7 @@ export const handMethods = {
   raise(entry: HandEntry, up: boolean): Promise<void> {
     if (up) this.raised.add(entry);
     else this.raised.delete(entry);
+    this.showCoachArrows();
     return this.glide(entry, { y: up ? HAND_LIFT : 0 }, 140);
   },
 
@@ -211,6 +213,7 @@ export const handMethods = {
   lowerAll(): Promise<void>[] {
     const work = [...this.raised].map((entry) => this.glide(entry, { y: 0 }, 140));
     this.raised.clear();
+    this.showCoachArrows();
     return work;
   },
 
@@ -274,6 +277,33 @@ export const handMethods = {
     requestRender();
   },
 
+  /** Put the coach's arrow on every copy of each tile in `keys` (a lesson's step), and take it off the rest. */
+  markCoach(keys: ReadonlySet<string>): void {
+    for (const entry of this.hand) {
+      const want = keys.has(entry.key);
+      if (want && !entry.coach) entry.coach = markCoach(entry.tile);
+      if (!want && entry.coach) {
+        entry.coach.removeFromParent();
+        entry.coach = null;
+      }
+    }
+    this.showCoachArrows();
+    requestRender();
+  },
+
+  /**
+   * The coach's arrows point while you look for the tile: once one of the
+   * marked tiles is up (hovered, tapped or shown), they all step aside, and
+   * come back when it goes down. Their rings stay.
+   */
+  showCoachArrows(): void {
+    const chosen = (this.lifted?.coach ?? null) !== null || [...this.raised].some((entry) => entry.coach);
+    for (const entry of this.hand) {
+      const arrow = entry.coach?.getObjectByName("coach-arrow");
+      if (arrow !== undefined) arrow.visible = !chosen;
+    }
+  },
+
   /**
    * Where on the page the waits panel should stand: `x` the centre of the
    * lifted tile, or of the row with nothing lifted (or `overLifted` false);
@@ -305,6 +335,7 @@ export const handMethods = {
   noteLift(): void {
     // A lifted tile's arrow would rise out of the hand's strip; the panel over it says the same.
     for (const entry of this.hand) if (entry.ready) entry.ready.visible = entry !== this.lifted;
+    this.showCoachArrows();
     this.onLiftNote?.(this.lifted?.fishHand ?? null, this.lifted?.key ?? null);
   },
 

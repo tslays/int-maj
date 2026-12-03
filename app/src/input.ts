@@ -32,10 +32,23 @@ interface Press {
 let press: Press | null = null; // the tile under a held pointer
 let goulashPicks: HandEntry[] = [];
 let act: (action: Action) => Promise<unknown> = async () => {};
+/** Whether a throw may be sent now (a lesson takes only the one it asks for, `course.ts`). */
+let allow: (action: Action) => boolean = () => true;
+/** A tap on a hand tile, by its key (a lesson's "tap a bamboo"); true when the lesson took it, so it throws nothing. */
+let tap: (key: string) => boolean = () => false;
 
-/** `hooks.act` sends one of your decisions (owned by the turn loop in main.js). */
-export function installInput(hooks: { act: (action: Action) => Promise<unknown> }): void {
+/**
+ * `hooks.act` sends one of your decisions (owned by the turn loop in main.js);
+ * `allow` may refuse a throw before it starts; `tap` hears every tap on a hand tile.
+ */
+export function installInput(hooks: {
+  act: (action: Action) => Promise<unknown>;
+  allow?: (action: Action) => boolean;
+  tap?: (key: string) => boolean;
+}): void {
   act = hooks.act;
+  if (hooks.allow !== undefined) allow = hooks.allow;
+  if (hooks.tap !== undefined) tap = hooks.tap;
 }
 
 /**
@@ -91,7 +104,7 @@ export function tickFor(entry: HandEntry): void {
 /** Throw a hand tile you may throw now (a tap, a swipe, or Enter in `keys.ts`). */
 export function throwTile(entry: HandEntry): void {
   const discard = legalDiscard(entry.key);
-  if (discard === null) return;
+  if (discard === null || !allow(discard)) return;
   board.noteThrow(entry);
   sound.cue("lift");
   void act(discard);
@@ -132,6 +145,10 @@ renderer.domElement.addEventListener("pointerdown", (event) => {
     if (board.lifted !== null) void board.lift(board.lifted, false);
     return;
   }
+  // A tap the lesson takes is only that (the lesson shows the set it means):
+  // the release throws nothing (with a mouse, hover has already lifted the
+  // tile, so the click would otherwise also count as the second tap that throws).
+  if (tap(entry.key)) return;
   // Press on a hand tile: a tap selects / moves the lift / discards, a drag re-arranges.
   const wasSelected = entry === board.lifted;
   if (board.lifted === null) {

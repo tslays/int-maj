@@ -69,6 +69,11 @@ describe("stats view", () => {
       "GROUP BY device": [{ device: "touch", installed: "yes", n: "6" }],
       "GROUP BY result": [{ result: "you", n: "12" }, { result: "other", n: "15" }, { result: "drawn", n: "3" }],
       "GROUP BY visit": [{ visit: "a", weight: "1", seconds: "30" }, { visit: "b", weight: "1", seconds: "1200" }],
+      "GROUP BY style, lesson, step": [
+        { style: "western", lesson: "tiles", step: "start", n: "5" },
+        { style: "western", lesson: "tiles", step: "finish", n: "4" },
+        { style: "western", lesson: "tiles", step: "stop", n: "1" },
+      ],
     };
     const send: typeof fetch = async (input, init) => {
       const sql = String(init?.body);
@@ -79,7 +84,7 @@ describe("stats view", () => {
     const response = await handleStats(get("/api/stats?site=int-dev&days=7", "secret-1"), ENV, send);
     assert.equal(response.status, 200);
     const body = (await response.json()) as ReturnType<typeof summarize> & Record<string, any>;
-    assert.equal(sent.length, 6);
+    assert.equal(sent.length, 7);
     for (const call of sent) {
       assert.equal(call.url, "https://api.cloudflare.com/client/v4/accounts/acct/analytics_engine/sql");
       assert.equal(call.auth, "Bearer cf-token");
@@ -97,6 +102,7 @@ describe("stats view", () => {
       averageHandsPerFinishedGame: 8,
     });
     assert.deepEqual(body.byDay[0], { day: "2026-11-21", visits: 4, games: 0, hands: 0, playSeconds: 2400 });
+    assert.deepEqual(body.course, [{ style: "western", lesson: "tiles", started: 5, finished: 4, stopped: 1, completed: 0 }]);
     assert.deepEqual(body.byCountry[0], { country: "DE", visits: 7, games: 0, playSeconds: 5000 });
     assert.equal(body.visitLengths.find((b: { label: string }) => b.label === "under 1 min").visits, 1);
     assert.equal(body.visitLengths.find((b: { label: string }) => b.label === "15-30 min").visits, 1);
@@ -111,7 +117,7 @@ describe("stats view", () => {
 
   it("builds one query per part, all on the one dataset", () => {
     const queries = statsQueries("int-maj", 30);
-    assert.deepEqual(Object.keys(queries), ["totals", "days", "countries", "devices", "results", "visits"]);
+    assert.deepEqual(Object.keys(queries), ["totals", "days", "countries", "devices", "results", "visits", "course"]);
     for (const sql of Object.values(queries)) assert.match(sql, /FROM int_maj_play WHERE blob2 = 'int-maj'/);
   });
 });

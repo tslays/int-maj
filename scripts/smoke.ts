@@ -1164,6 +1164,9 @@ async function startScreen(browser: Browser, origin: string, shots: string | nul
   await page.click("#start-practice");
   await page.waitForFunction(() => document.querySelectorAll("#practice-options .practice-option").length === 4);
   assert.equal(await page.locator("#practice-tiles .chip").count(), 14, "practice: fourteen tiles to name");
+  // Learn & practice leads with the course: its six lessons, then the drills.
+  assert.equal(await page.locator("#practice-course .course-lesson").count(), 6, "practice: the course's six lessons come first");
+  assert.equal(await page.textContent("#practice-course .course-go"), "Start the course", "practice: a first visit starts the course");
   if (shots !== null) await page.screenshot({ path: join(shots, "practice-upright.png") });
   await page.goBack();
   await page.waitForSelector("#start", { state: "visible", timeout: READY_MS });
@@ -1179,7 +1182,12 @@ async function startScreen(browser: Browser, origin: string, shots: string | nul
   assert.equal(await page.getAttribute('#level [data-level="easy"]', "aria-checked"), "true", "start: the level is the Settings level");
   await page.click('#start-level [data-level="medium"]');
 
+  // A first Western game with no lesson done: the course is offered once, and can be declined.
   await page.click("#start-play");
+  await page.waitForSelector("#start-course-offer:not([hidden])", { timeout: READY_MS });
+  assert.equal(await page.locator("#start").isVisible(), true, "start: the course offer waits for an answer");
+  if (shots !== null) await page.screenshot({ path: join(shots, "course-offer.png") });
+  await page.click("#start-offer-skip");
   await page.waitForSelector("#start", { state: "hidden", timeout: READY_MS });
   await yourMove(page);
 
@@ -1764,6 +1772,62 @@ function option(argv: readonly string[], name: string): string | undefined {
 
 type Step = readonly [title: string, run: (browser: Browser, origin: string, shots: string | null) => Promise<void>];
 
+/**
+ * A lesson of the course (`?course=western&lesson=4`, Calls) on a phone: the
+ * coach leads step by step, lights the button it asks for, refuses another
+ * move with a nudge, and ends on its card with the next lesson.
+ */
+async function courseLesson(browser: Browser, origin: string, shots: string | null): Promise<void> {
+  const errors: string[] = [];
+  const page = await openPage(browser, errors);
+  await page.goto(`${origin}/?course=western&lesson=4`);
+  await page.waitForSelector("#coach", { timeout: READY_MS });
+  assert.match((await page.textContent("#coach .coach-where")) ?? "", /Lesson 4 of 6 · Calls/, "course: the coach names the lesson");
+  let nudged = false;
+  for (let guard = 0; guard < 200; guard++) {
+    if ((await page.locator("#lesson-end").count()) > 0) break;
+    await page.waitForTimeout(250);
+    const now = await page.evaluate(() => ({ course: window.mahjong!.course(), busy: window.mahjong!.busy(), legal: window.mahjong!.state()?.legalActions ?? [] }));
+    const course = now.course;
+    if (course === null || now.busy || !course.ready || course.expect === null) continue;
+    const expect = course.expect;
+    if ("next" in expect) {
+      await page.click("#coach .coach-next");
+      continue;
+    }
+    if (!("act" in expect)) continue;
+    if (expect.act === "Discard") {
+      // A wrong throw is refused with a nudge, once.
+      if (!nudged) {
+        const wrong = now.legal.find((action) => action.type === "Discard" && action.tile !== expect.tile);
+        assert.ok(wrong !== undefined, "course: another tile to try");
+        await page.evaluate((action) => window.mahjong!.act(action), wrong);
+        await page.waitForSelector("#coach .coach-nudge", { timeout: READY_MS });
+        assert.deepEqual(await page.evaluate(() => window.mahjong!.course()?.step), course.step, "course: a wrong throw is not taken");
+        nudged = true;
+        if (shots !== null) await page.screenshot({ path: join(shots, "course-nudge.png") });
+      }
+      assert.deepEqual(await page.evaluate(() => window.mahjong!.coached()), [expect.tile], "course: the tile asked for carries the arrow");
+      const action = now.legal.find((item) => item.type === "Discard" && item.tile === expect.tile)!;
+      await page.evaluate((item) => window.mahjong!.act(item), action);
+      continue;
+    }
+    // A call: its button is lit, the others dimmed.
+    const lit = page.locator("#actions .act.coach-target");
+    await lit.waitFor({ timeout: READY_MS });
+    if (shots !== null && expect.act === "Claim") await page.screenshot({ path: join(shots, `course-${expect.kind}.png`) });
+    await lit.click();
+  }
+  await page.waitForSelector("#lesson-end", { timeout: READY_MS });
+  assert.equal(nudged, true, "course: the lesson asked for a throw");
+  assert.match((await page.textContent("#lesson-end")) ?? "", /Lesson done: Calls[\s\S]*Next lesson/, "course: the end card leads on");
+  if (shots !== null) await page.screenshot({ path: join(shots, "course-end.png") });
+  await assertNoTooltips(page, "course");
+  assert.deepEqual(errors, [], "course: no errors");
+  await page.context().close();
+  console.log("  ok  a lesson of the course, played by its coach");
+}
+
 /** The three parts of the run, each one CI job (`.github/workflows/test.yml`). */
 const PARTS = {
   boards: [["Review boards", reviewBoards]],
@@ -1778,6 +1842,7 @@ const PARTS = {
     ["The opening of a hand", opening],
     ["The first visit on a phone", startScreen],
     ["The guide of every style", guideLayout],
+    ["A lesson of the course", courseLesson],
   ],
 } satisfies Record<string, readonly Step[]>;
 type PartName = keyof typeof PARTS;

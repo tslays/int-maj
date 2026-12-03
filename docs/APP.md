@@ -292,7 +292,18 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   table the first time each kind of decision comes up, and after the first
   result; at a Singapore table also what a hand needs, the instant payments
   and the end of the wall; each shows once per device, "No more tips" stops them, the guide's
-  "Show tips again" brings them back, review boards show none), `start.ts`
+  "Show tips again" brings them back, review boards show none; a lesson holds
+  them while its coach speaks and marks its topic's tips seen when it ends),
+  `course.ts` (the course on the real table, `docs/LEARNING.md`: a coach
+  bubble at the top with the lesson, its progress dots, one sentence a step,
+  Next, Skip and Leave; the tile the step asks for marked with a cyan arrow,
+  the button it asks for lit and the others dimmed; every move and tap gated
+  to the step, a wrong one shakes the bubble with a hint and a soft low "no" (`coachNo`), a right tap or move gets a short rising "yes" (`coachYes`) and a finished lesson a longer fanfare (`lessonDone`); the end card has
+  only Back and Next lesson, and after
+  the last to "Play your first game" on Easy and the books (`books.ts`);
+  progress per style in `course-progress.ts`; the first Play vs bots of a
+  style with a course, no lesson done and no game of it played offers the
+  course once), `start.ts`
   (the start screen over the dimmed table on every visit, in two steps,
   `start-styles.ts`: first "Which mahjong do you play?", a card per playable
   style made from `GAME_STYLES`, alphabetical by name (its tiles, name, line, who should pick it, a
@@ -301,7 +312,9 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   yet) and again from Change style; then the picked style's home, headed by
   its name and colour, with Continue when a
   game of your own is saved (naming its style), Play <style> vs bots or New <style> game (which asks first, naming both styles) with the bot level
-  beside it, Play with friends, Practice, and How to play, All hands and Settings
+  beside it, Play with friends, Learn & practice (the style's course first,
+  "New? A 10-minute course, then drills" until it is done, then the drills),
+  and How to play, All hands and Settings
   (only on the home: the styles step asks one thing, since each style has its
   own guide and house rules); in a phone's or tablet's browser a "Play full screen" card under the
   choices, with Show me how (the install sheet), stays until the game is
@@ -665,6 +678,7 @@ Two URL options help when testing:
 | URL | Opens |
 | --- | --- |
 | `/?state=turn\|claim\|wait\|fishing\|announce\|selfdraw\|bouquet\|ron\|win\|special\|limit\|drawn\|result\|goulash\|claims\|sgresult\|sgkong\|sgbite\|sgthrow` | one fixed review board, replayed from a seed (`claims` opens on the claims sheet) |
+| `/?course=western&lesson=1..6` | that lesson of the course at its first step (`course.ts`), keeping no progress and sending no statistics |
 | `/?phone` | the table inside an iPhone-landscape frame, on any screen |
 | `/?install=ios\|android\|ios-webview\|android-webview` | that install guide on the turn-your-phone screen, on any phone held upright |
 
@@ -779,6 +793,9 @@ tests and bug reports. Presentation only: the engine's draws do not depend on it
 | `GET /api/practice` | `seed=<s>&kind=name\|wait\|aim&set=<hand set>&focus=<ids>` | one practice question (`src/table/practice.ts`): fourteen tiles of a hand (its example, often with the suits swapped) and four hand names; or thirteen of them and four tiles; or thirteen dealt tiles and four hands to aim for. Gives the one right choice, the hand and its grouping, any other hands the tiles make, every winning tile, and for `aim` how the hint panel rates each choice. Built and graded by `checkHand` and `closestHands`; `focus` hands (ones the player missed) are asked about half the time. With `style=singapore`: `kind=tai\|wait\|pay&minTai=1\|2&limit=5\|10&focus=<themes>` (`src/table/practice-singapore.ts`): a generated hand with its seat and round winds, bonus tiles, melds and how it is won, four choices and the one right one, graded by `scoreWin` and the settlement's `winEntries` under those house rules; the engine's tai breakdown, every winning tile and the tiles that only complete the shape, or every payment; and `underDefaults`, what the club rules would give where it differs |
 | `GET /api/scenario` | `state=<name>` | one fixed review board and its events |
 | `POST /api/new` | `{ "seed": "..." }` | a new game and its first state |
+| `GET /api/course` | `style=western` | the style's course: its lessons in order (`src/table/course.ts`); 404 for a style with none yet |
+| `POST /api/course/start` | `{ "style": "western", "lesson": 0 }` | that lesson dealt (a stacked deal, you at East) with `course`, the step in hand; every answer about its game carries `course`, `/api/move` takes only the move the step asks for (or a draw, or the Pass of a window it has no use for), `/api/step` waits while a Next or a lift is in hand and plays the others at Easy (and their scripted throws), and undo, retry and next refuse |
+| `POST /api/course/next` | `{ "game": "...", "tile"?: "c3" }` | the coach's Next, or the tile a "tap a ..." step asked for |
 | `POST /api/move` | `{ "game": "...", "action": {...} }` | the new state plus `events` as text lines |
 | `POST /api/step` | `{ "game": "...", "level"?: "easy" \| "medium" \| "hard" }` | the next single bot decision at that level (hard when absent; the app always sends one), or `{ "done": true }` |
 | `POST /api/undo` | `{ "game": "..." }` | the state before your previous decision in this hand |

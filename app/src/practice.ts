@@ -1,5 +1,6 @@
 /**
- * Practice, from the start screen: questions that train the eye for the
+ * Learn & practice, from the start screen: the style's course first (its
+ * lessons, `course.ts`), then questions that train the eye for the
  * hands, away from a game (`GET /api/practice`, built and graded by the
  * engine: `src/table/practice.ts`).
  *
@@ -347,7 +348,8 @@ export function practiceWhere(): { style: PracticeStyle; drill: string } | null 
   return practiceOpen() ? { style, drill: String(kind) } : null;
 }
 
-export function openPractice(): void {
+/** `drill`: open on this drill (a lesson's end card points to it). */
+export function openPractice(drill?: string): void {
   // The style picked on the start screen: Singapore has drills of its own.
   const picked: PracticeStyle = gameStyle.id === "singapore" ? "singapore" : "western";
   if (picked !== style || !isKind(kind)) {
@@ -358,6 +360,14 @@ export function openPractice(): void {
     question = null;
     pending = null;
   }
+  if (drill !== undefined && isKind(drill) && drill !== kind) {
+    kind = drill;
+    stores().kind.write(kind);
+    question = null;
+    pending = null;
+  }
+  // The course comes first, ahead of the drills (`course.ts`).
+  courseSection($("#practice-course"), style);
   showKinds();
   showRules();
   // The index of all hands is Western's: Singapore has none to open.
@@ -381,14 +391,24 @@ function closePractice(): void {
   onBack();
 }
 
+/** Put the screen away for a lesson, without going back to the start screen. */
+export function hidePractice(): void {
+  $("#practice").hidden = true;
+  pending = null;
+}
+
 function leave(): void {
   if (history.state?.practice === true) history.back(); // closes it, through popstate
   else closePractice();
 }
 
-/** `back` runs when the player leaves practice (back to the start screen). */
-export function installPractice({ back }: { back: () => void }): void {
+/** Fills the course's part of the screen for a style (`course.ts`); empty for a style with no course. */
+let courseSection: (host: HTMLElement, style: string) => void = (host) => host.replaceChildren();
+
+/** `back` runs when the player leaves practice (back to the start screen); `course` fills the course's part. */
+export function installPractice({ back, course }: { back: () => void; course?: (host: HTMLElement, style: string) => void }): void {
   onBack = back;
+  if (course !== undefined) courseSection = course;
   $("#practice-back").addEventListener("click", leave);
   $("#practice-next").addEventListener("click", () => void next());
   $("#practice-see").addEventListener("click", () => {
