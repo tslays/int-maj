@@ -56,8 +56,10 @@ jobs:
           # The app's code and what builds and smoke-tests it.
           if grep -qE '^(app/|src/|scripts/(build|smoke|preview)\.ts$|package(-lock)?\.json$|\.nvmrc$)' <<<"$files"; then app=true; fi
           # What a player sees or reaches: the app, the landing page, the
-          # Workers, their config, and what builds and deploys them.
-          if grep -qE '^(app/|site/|src/worker/|wrangler[^/]*\.jsonc$|scripts/build(-site)?\.ts$|\.github/actions/deploy/)' <<<"$files"; then visual=true; fi
+          # Workers, their config, what builds and deploys them, and the
+          # course's lesson data (src/table/course*.ts: the coach's words and
+          # the table each lesson is dealt on), which the app shows.
+          if grep -qE '^(app/|site/|src/worker/|src/table/course[^/]*\.ts$|wrangler[^/]*\.jsonc$|scripts/build(-site)?\.ts$|\.github/actions/deploy/)' <<<"$files"; then visual=true; fi
           echo "app=$app" >> "$GITHUB_OUTPUT"
           echo "visual=$visual" >> "$GITHUB_OUTPUT"
           {
