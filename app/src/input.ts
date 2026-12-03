@@ -145,17 +145,10 @@ renderer.domElement.addEventListener("pointerdown", (event) => {
     if (board.lifted !== null) void board.lift(board.lifted, false);
     return;
   }
-  // A tap the lesson takes is only that: the tile goes up to show it, and the
-  // release throws nothing (with a mouse, hover has already lifted it, so the
-  // click would otherwise also count as the second tap that throws).
-  if (tap(entry.key)) {
-    if (board.lifted !== entry) {
-      if (board.lifted !== null) void board.lift(board.lifted, false);
-      void board.lift(entry, true);
-      tickFor(entry);
-    }
-    return;
-  }
+  // A tap the lesson takes is only that (the lesson shows the set it means):
+  // the release throws nothing (with a mouse, hover has already lifted the
+  // tile, so the click would otherwise also count as the second tap that throws).
+  if (tap(entry.key)) return;
   // Press on a hand tile: a tap selects / moves the lift / discards, a drag re-arranges.
   const wasSelected = entry === board.lifted;
   if (board.lifted === null) {

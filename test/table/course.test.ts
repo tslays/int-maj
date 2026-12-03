@@ -34,6 +34,18 @@ describe("the Western course", () => {
     }
   });
 
+  it("answers every right tap on a tile, and shows only tiles of the hand it names", () => {
+    for (const lesson of course.lessons) {
+      for (const step of lesson.steps) {
+        if (!("lift" in step.expect)) continue;
+        assert.ok((step.reply ?? "").length > 0, `${lesson.id}: a reply to "${step.say}"`);
+        const shown = step.expect.set ?? step.expect.lift;
+        const hand = lesson.stack.hands?.E ?? [];
+        for (const tile of [...step.expect.lift, ...shown]) assert.ok(hand.includes(tile), `${lesson.id}: ${tile} is in your hand`);
+      }
+    }
+  });
+
   it("plays the same way every time", () => {
     assert.deepEqual(playLesson("western", 3).played, playLesson("western", 3).played);
   });

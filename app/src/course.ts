@@ -29,6 +29,7 @@ import { courseProgress } from "./course-progress.ts";
 import { closeGuide, openGuide, setGuideLessons } from "./guide.ts";
 import { hideStart } from "./start.ts";
 import { $, $maybe, board, onTable, request, state, toast } from "./shared.ts";
+import { sound } from "./sound.ts";
 import { statsCourse } from "./stats.ts";
 import { markTipsSeen, setTipsHeld } from "./tips.ts";
 import { TOPICS, topicOfLesson, type StyleTopics } from "./topics.ts";
@@ -108,6 +109,11 @@ export function courseAllows(action: Action): boolean {
   return false;
 }
 
+/** A right tap is being answered: the set is up and the coach confirms it. */
+let revealing = false;
+/** How long the set stays up with the coach's answer before the lesson moves on. */
+const REVEAL_MS = 1400;
+
 /**
  * A tap on a hand tile: a "lift" step's answer, or a nudge towards it. True
  * when the lesson took the tap (in a "lift" step), so it throws nothing.
@@ -115,9 +121,34 @@ export function courseAllows(action: Action): boolean {
 export function courseTileTap(key: string): boolean {
   const lesson = lessonOn();
   if (lesson === null || lesson.expect === null || !("lift" in lesson.expect)) return false;
-  if (lesson.expect.lift.includes(key)) void next(key);
+  if (revealing) return true;
+  if (lesson.expect.lift.includes(key)) void reveal(lesson, key);
   else nudge(lesson);
   return true;
+}
+
+/**
+ * The answer to a right tap: the whole set it belongs to goes up together,
+ * ringed, the coach says what it is, and the lesson moves on by itself.
+ */
+async function reveal(lesson: CourseStatus, key: string): Promise<void> {
+  const expect = lesson.expect;
+  if (expect === null || !("lift" in expect)) return;
+  revealing = true;
+  const shown = new Set(expect.set ?? expect.lift);
+  if (board.lifted !== null) void board.lift(board.lifted, false);
+  for (const entry of board.hand) if (shown.has(entry.key)) void board.raise(entry, true);
+  board.markCoach(shown);
+  sound.cue("meld");
+  const bubble = $maybe("#coach");
+  if (bubble !== null) {
+    const head = bubble.querySelector(".coach-head");
+    bubble.replaceChildren(...(head === null ? [] : [head]), el("p", "coach-say coach-reply", lesson.reply ?? "Yes."));
+  }
+  await new Promise((done) => setTimeout(done, REVEAL_MS));
+  void Promise.all(board.lowerAll());
+  revealing = false;
+  await next(key);
 }
 
 /* --------------------------------------------------------- the turn loop */

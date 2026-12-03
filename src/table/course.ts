@@ -11,7 +11,9 @@
  * which step the player is on and gates what may be sent:
  *
  *   next    the player taps the coach's Next; the table waits meanwhile
- *   lift    the player lifts one of the tiles named (a tap); the table waits
+ *   lift    the player taps one of the tiles named; the tap lifts the set it
+ *           shows (`set`: by default every tile named), the coach answers
+ *           with the step's `reply`, and the lesson moves on; the table waits
  *   act     the player makes this move (a throw, a call, a kong, a win...);
  *           until it is offered the bots play on, and a claim window the
  *           lesson has no use for is passed for the player (`skip`)
@@ -37,7 +39,11 @@ export type CourseMove = Extract<ActionType, "Discard" | "Claim" | "ConcealedKon
 
 export type Expect =
   | { readonly next: true }
-  | { readonly lift: readonly string[] }
+  | {
+      readonly lift: readonly string[];
+      /** The tiles the tap shows, lifted together (a chow's run); every tile named when absent. */
+      readonly set?: readonly string[];
+    }
   | { readonly act: CourseMove; readonly tile?: string; readonly kind?: ClaimKind }
   | { readonly play: true };
 
@@ -45,6 +51,8 @@ export interface LessonStep {
   /** One sentence, in our own words. */
   readonly say: string;
   readonly expect: Expect;
+  /** A "lift" step's answer to the right tap, a few words ("Yes: a pung."). */
+  readonly reply?: string;
   /** The rules the sentence stays within: R-numbers of the style's `rules/RULES.md`. */
   readonly cite: readonly string[];
 }
@@ -102,6 +110,8 @@ export interface CourseStatus {
   readonly step: number;
   readonly steps: number;
   readonly say: string | null;
+  /** A "lift" step's answer to the right tap. */
+  readonly reply: string | null;
   readonly expect: Expect | null;
   readonly cite: readonly string[];
   /** The step can be done now: a Next or a lift, or the move asked for is on offer. */
@@ -197,6 +207,7 @@ export function courseStatus(run: CourseRun, session: WebSession): CourseStatus 
     step: run.step,
     steps: lesson.steps.length,
     say: step?.say ?? null,
+    reply: step?.reply ?? null,
     expect,
     cite: step?.cite ?? [],
     ready: expect !== null && (!("act" in expect) || offered),

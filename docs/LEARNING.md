@@ -132,8 +132,9 @@ turn*; Singapore's *Missed tiles* is its own topic).
   `src/table/course.ts`): a seed, the stack, the others' throws the lesson
   needs (a seat with a scripted throw left throws it and lets calls go by;
   after its last the Easy bot plays it), and the steps `{ say, expect, cite }`.
-  `expect` is a Next, a lift ("tap a bamboo"), a move at the table, or a free
-  hand. They run on the same `apply`, `viewFor` and bots as the review boards,
+  `expect` is a Next, a lift ("tap a bamboo": the right tap lifts the whole
+  set it shows, ringed, the coach answers with the step's `reply` and moves
+  on by itself), a move at the table, or a free hand. They run on the same `apply`, `viewFor` and bots as the review boards,
   behind `routeApi` (`/api/course`, `/api/course/start`, `/api/course/next`;
   every answer about a lesson carries `course`, the step in hand).
   `test/table/course.test.ts` plays every lesson through on the engine.

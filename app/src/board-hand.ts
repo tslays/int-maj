@@ -195,6 +195,7 @@ export const handMethods = {
   raise(entry: HandEntry, up: boolean): Promise<void> {
     if (up) this.raised.add(entry);
     else this.raised.delete(entry);
+    this.showCoachArrows();
     return this.glide(entry, { y: up ? HAND_LIFT : 0 }, 140);
   },
 
@@ -211,6 +212,7 @@ export const handMethods = {
   lowerAll(): Promise<void>[] {
     const work = [...this.raised].map((entry) => this.glide(entry, { y: 0 }, 140));
     this.raised.clear();
+    this.showCoachArrows();
     return work;
   },
 
@@ -292,7 +294,7 @@ export const handMethods = {
   showCoachArrows(): void {
     for (const entry of this.hand) {
       const arrow = entry.coach?.getObjectByName("coach-arrow");
-      if (arrow !== undefined) arrow.visible = entry !== this.lifted;
+      if (arrow !== undefined) arrow.visible = entry !== this.lifted && !this.raised.has(entry);
     }
   },
 
