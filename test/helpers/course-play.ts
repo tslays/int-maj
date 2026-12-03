@@ -31,14 +31,21 @@ interface Played {
  * draw when it is all you can do, the bots when you have nothing to do, and
  * in a free hand the Easy bot's choice for you.
  */
-export function playLesson(style: string, lesson: number, log?: (line: string) => void): { readonly played: Played[]; readonly last: Answer } {
+export function playLesson(
+  style: string,
+  lesson: number,
+  log?: (line: string) => void,
+  track: "beginner" | "advanced" = "beginner",
+): { readonly played: Played[]; readonly last: Answer; readonly answers: Answer[] } {
   const context = createApiContext();
-  let payload = call(context, "/api/course/start", { style, lesson });
+  let payload = call(context, "/api/course/start", { style, lesson, track });
+  const answers: Answer[] = [payload];
   const game = payload.game;
   const played: Played[] = [];
   for (let guard = 0; guard < 2000; guard++) {
     const course = payload.course!;
-    if (course.done) return { played, last: payload };
+    answers.push(payload);
+    if (course.done) return { played, last: payload, answers };
     const expect = course.expect!;
     if ("next" in expect || ("lift" in expect)) {
       // A claim window still open closes first.

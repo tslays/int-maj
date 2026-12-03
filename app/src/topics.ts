@@ -15,9 +15,9 @@
  * card missing or a card no tab shows; `test/app/topics.test.ts` checks the
  * rest (each card in one place only, the drills and tips exist).
  *
- * Each style's course lists its lessons in order (`COURSE_LESSONS`); a lesson
- * with no topic of its own (the guided first hand) practises the beginner
- * topics. `test/app/topics.test.ts` checks the list against the course the
+ * Each style's course lists its lessons in order (`COURSE_LESSONS`, and the
+ * advanced ones in `ADVANCED_LESSONS`); a lesson with no topic of its own (the
+ * guided first hand) practises the beginner topics. `test/app/topics.test.ts` checks the list against the course the
  * table plays.
  *
  * Pure data, no DOM: the course and the tests read it as it is.
@@ -53,9 +53,14 @@ export const WESTERN_TOPICS = {
     { id: "turn", course: "beginner", name: "A turn", cards: ["table", "turn", "throw", "reshuffle"], drills: [], tips: ["throw", "reshuffle"], lesson: "turn" },
     { id: "calls", course: "beginner", name: "Calls", cards: ["take", "let-go", "kong"], drills: [], tips: ["claim", "kong"], lesson: "calls" },
     { id: "winning", course: "beginner", name: "Winning", cards: ["mahjong", "deal"], drills: ["wait"], tips: ["win", "result"], lesson: "winning" },
-    { id: "fishing", course: "advanced", name: "Fishing", cards: ["fishing"], drills: ["wait"], tips: ["fishing"], lesson: null },
-    { id: "goulash", course: "advanced", name: "Goulash", cards: ["goulash"], drills: [], tips: ["goulash"], lesson: null },
-    { id: "reading", course: "advanced", name: "Reading the table", cards: ["discards"], drills: [], tips: ["discards"], lesson: null },
+    { id: "fishing", course: "advanced", name: "Fishing", cards: ["fishing"], drills: ["wait"], tips: ["fishing"], lesson: "fishing" },
+    { id: "special", course: "advanced", name: "Special hands", cards: ["special"], drills: ["name"], tips: ["special"], lesson: "special" },
+    { id: "scoring", course: "advanced", name: "Scoring", cards: ["scoring"], drills: [], tips: [], lesson: "scoring" },
+    { id: "payments", course: "advanced", name: "Payments", cards: ["payments"], drills: [], tips: [], lesson: "payments" },
+    { id: "goulash", course: "advanced", name: "Goulash", cards: ["goulash"], drills: [], tips: ["goulash"], lesson: "goulash" },
+    { id: "bouquet", course: "advanced", name: "Flowers and the Bouquet", cards: ["bouquet"], drills: [], tips: ["bouquet"], lesson: "bouquet" },
+    { id: "false-mahjong", course: "advanced", name: "False Mah Jong", cards: ["false-mahjong"], drills: [], tips: [], lesson: "false-mahjong" },
+    { id: "reading", course: "advanced", name: "Reading the table", cards: ["discards"], drills: [], tips: ["discards"], lesson: "reading" },
   ],
   app: [
     "start",
@@ -130,6 +135,16 @@ export const TOPICS: Readonly<Record<GameStyleEntry["id"], StyleTopics>> = {
  */
 export const COURSE_LESSONS: Readonly<Record<GameStyleEntry["id"], readonly string[]>> = {
   western: ["tiles", "aim", "turn", "calls", "winning", "first-hand"],
+  singapore: [],
+};
+
+/**
+ * Each style's advanced course, by lesson id, in the order Learn & practice
+ * lists it (the table's `advanced` lessons): one lesson an advanced topic,
+ * each opened on its own and none locked. Empty for a style with none yet.
+ */
+export const ADVANCED_LESSONS: Readonly<Record<GameStyleEntry["id"], readonly string[]>> = {
+  western: ["fishing", "special", "scoring", "payments", "goulash", "bouquet", "false-mahjong", "reading"],
   singapore: [],
 };
 

@@ -26,8 +26,8 @@
  *   blob9    build       the app's version label
  *   blob10   style       western (game, hand, finish, course; empty when not sent)
  *   blob11   step        start | finish | stop | complete (course: a lesson
- *                        started, finished, left before its end, the course done)
- *   blob12   lesson      the lesson's id (course), from `COURSE_LESSONS`
+ *                        started, finished, left before its end, a course done, beginner or advanced)
+ *   blob12   lesson      the lesson's id (course), from `COURSE_LESSONS` or `ADVANCED_LESSONS`
  *   double1  seconds     time on screen (hand, finish: 0 when not known, time)
  *   double2  hands       hands played (finish, time)
  *   double3  games       games started (time)

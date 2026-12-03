@@ -27,8 +27,9 @@ small same-origin `POST /api/event`:
   since the last one, with the hands and games played in them.
 - `course`: the course (`docs/LEARNING.md`): a lesson started (`start`),
   finished (`finish`) or left before its end (`stop`: where players drop
-  off), and the whole beginner course done (`complete`), each with the
-  lesson's id and the style. A lesson's hand is not counted as a `hand`.
+  off), and a whole course done (`complete`: the beginner course, or the
+  advanced one, told apart by the lesson's id), each with the lesson's id
+  and the style. The advanced lessons have ids of their own. A lesson's hand is not counted as a `hand`.
 
 Every event also carries a random visit id made in memory when the page opens
 (gone when it closes; never stored), touch or mouse, whether the game was

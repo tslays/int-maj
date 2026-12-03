@@ -26,11 +26,13 @@
  */
 
 import type { StyleCourse } from "./course.ts";
+import { WESTERN_ADVANCED } from "./course-western-advanced.ts";
 
 const NEXT = { next: true } as const;
 
 export const WESTERN_COURSE: StyleCourse = {
   style: "western",
+  advanced: WESTERN_ADVANCED,
   lessons: [
     {
       id: "tiles",

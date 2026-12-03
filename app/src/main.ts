@@ -584,10 +584,12 @@ function showChoices({ chime = true }: { chime?: boolean } = {}): void {
       const { label, note } = words[action.choice];
       const element = button(label, "claim", () => void act(action), [], [], note);
       element.dataset.bouquet = action.choice;
+      element.dataset.act = action.type;
       bar.append(element);
     }
     tipForChoices(legal, { callsOff: state.callsOff });
     keysOnChoices();
+    courseDecorate();
     return;
   }
 
@@ -602,8 +604,10 @@ function showChoices({ chime = true }: { chime?: boolean } = {}): void {
     });
     confirm.disabled = true;
     confirm.id = "goulash-confirm";
+    confirm.dataset.act = "GoulashExchange";
     bar.append(confirm);
     keysOnChoices();
+    courseDecorate();
     return;
   }
 
@@ -766,10 +770,13 @@ async function boot(): Promise<void> {
   setTimeout(() => ("requestIdleCallback" in window ? window.requestIdleCallback(() => warmIndex()) : setTimeout(warmIndex, 0)), 1000);
   // A lesson's review board: `?course=western&lesson=N` opens lesson N (from 1) at its first step.
   const query = new URLSearchParams(window.location.search);
+  // `?course=western-advanced&lesson=N`: lesson N of the advanced course.
   const reviewCourse = query.get("course");
   if (reviewCourse !== null) {
     ready();
-    await startLesson(reviewCourse, Math.max(0, Number(query.get("lesson") ?? "1") - 1) || 0, "review");
+    const advanced = reviewCourse.endsWith("-advanced");
+    const style = advanced ? reviewCourse.slice(0, -"-advanced".length) : reviewCourse;
+    await startLesson(style, Math.max(0, Number(query.get("lesson") ?? "1") - 1) || 0, "review", advanced ? "advanced" : "beginner");
     return;
   }
   // Review states: `?state=claim|win|result|...` opens one fixed board.
@@ -909,6 +916,7 @@ installCourse(
       if (state.payload !== null) showStart({ game: true });
       else void newGame();
     },
+    resumeGame: () => void run(),
   },
   { newGame: () => void newGame() },
 );

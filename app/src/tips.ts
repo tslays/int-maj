@@ -77,12 +77,25 @@ export function hideTip(): void {
  * Show the tip `id` (text, with an optional bold `title`) unless it has
  * shown before; it counts as seen at once. Returns whether it showed.
  */
-/** `guide`: a Guide button, to the guide's start or (a string) to that card. */
+/**
+ * `guide`: a Guide button, to the guide's start or (a string) to that card.
+ * `lesson`: a "Learn this (90 s)" link to that advanced lesson of the game's
+ * style (`course.ts`), the first time the table meets its topic.
+ */
 export interface TipExtra {
   guide?: boolean | string;
+  lesson?: string;
 }
 
-export function showTip(id: string, text: string, title = "Tip", { guide = false }: TipExtra = {}): boolean {
+/** Opens an advanced lesson from a tip (`course.ts`); null until the course is installed. */
+type OpenLesson = (style: string, lesson: string) => void;
+let openLesson: OpenLesson | null = null;
+
+export function setTipLessons(open: OpenLesson): void {
+  openLesson = open;
+}
+
+export function showTip(id: string, text: string, title = "Tip", { guide = false, lesson }: TipExtra = {}): boolean {
   if (!tipPending(id)) return false;
   memory.seen.push(id);
   save();
@@ -121,6 +134,18 @@ export function showTip(id: string, text: string, title = "Tip", { guide = false
       openGuide(typeof guide === "string" ? guide : undefined);
     });
     buttons.append(open);
+  }
+  const style = state.payload?.style;
+  if (lesson !== undefined && openLesson !== null && style !== undefined && state.payload?.course === undefined) {
+    const learn = document.createElement("button");
+    learn.type = "button";
+    learn.className = "tip-ok tip-learn";
+    learn.textContent = "Learn this (90 s)";
+    learn.addEventListener("click", () => {
+      hideTip();
+      openLesson?.(style, lesson);
+    });
+    buttons.append(learn);
   }
   buttons.append(ok);
   box.append(head, body, buttons);
@@ -163,6 +188,7 @@ export function tipForChoices(legal: readonly Action[], { callsOff }: { callsOff
       "fishing",
       "You are one tile from winning. Fishing announces it; the button names the hand you are fishing for, and the tiles shown are the ones you wait on. Don't announce keeps it to yourself. A faded tile wins only when you draw it yourself, not from a discard.",
       "Fishing",
+      { lesson: "fishing" },
     ]);
   }
   if (has((a) => a.type === "GoulashExchange")) {
@@ -171,7 +197,7 @@ export function tipForChoices(legal: readonly Action[], { callsOff }: { callsOff
       "The last hand was drawn, so before play everyone passes three tiles to a neighbour, three times. Tap three tiles, then Pass 3 tiles. The tiles you receive are marked in teal. No chows this hand, except in a special hand." +
         (halfLimitBarred(state.payload?.view?.excludedHands) ? " Half-limit hands, such as Crazy Chows, are barred this hand." : ""),
       "Goulash",
-      { guide: "goulash" },
+      { guide: "goulash", lesson: "goulash" },
     ]);
   }
   if (has((a) => a.type === "RequestReshuffle")) {

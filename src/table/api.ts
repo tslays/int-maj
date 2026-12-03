@@ -32,8 +32,10 @@
  *   POST /api/retry           play the current hand again from its deal
  *   POST /api/next            deal the next hand after a finished one, under
  *                             `{ houseRules }` when they are given
- *   GET  /api/course?style=   the style's course: its lessons, in order
- *   POST /api/course/start    deal lesson `{ style, lesson }` (from 0); every
+ *   GET  /api/course?style=   the style's course: its lessons, in order, and
+ *                             its advanced lessons
+ *   POST /api/course/start    deal lesson `{ style, lesson, track? }` (from 0;
+ *                             track beginner or advanced); every
  *                             answer about a lesson's game carries `course`,
  *                             the step in hand (`course.ts`), and /api/move
  *                             takes only the move the step asks for
@@ -82,6 +84,7 @@ import {
   courseNext,
   courseStatus,
   courseFor,
+  lessonsOf,
   lessonChoice,
   lessonSession,
   type CourseRun,
@@ -350,15 +353,17 @@ function routePost(context: ApiContext, request: ApiRequest): ApiResponse | null
   if (request.path === "/api/course/start") {
     const style = body.style ?? DEFAULT_STYLE;
     if (typeof style !== "string" || courseFor(style) === null) throw new ApiError(400, "this style has no course yet");
+    const track = body.track ?? "beginner";
+    if (track !== "beginner" && track !== "advanced") throw new ApiError(400, "track must be beginner or advanced");
     const lesson = body.lesson ?? 0;
-    const lessons = courseFor(style)!.lessons.length;
+    const lessons = lessonsOf(courseFor(style)!, track).length;
     if (!Number.isInteger(lesson) || (lesson as number) < 0 || (lesson as number) >= lessons) {
       throw new ApiError(400, `lesson must be 0 to ${lessons - 1}`);
     }
-    const session = store.adopt(lessonSession(style as StyleId, lesson as number));
+    const session = store.adopt(lessonSession(style as StyleId, lesson as number, track));
     // One lesson at a time: an earlier one is left behind.
     context.courses.clear();
-    context.courses.set(session.id, { style: style as StyleId, lesson: lesson as number, step: 0 });
+    context.courses.set(session.id, { style: style as StyleId, track, lesson: lesson as number, step: 0 });
     return ok(withCourse(context, session.id, { ...responsePayload({ session, events: session.events }), replaceLog: true }));
   }
 
