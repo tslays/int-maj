@@ -284,7 +284,16 @@ export const handMethods = {
         entry.coach = null;
       }
     }
+    this.showCoachArrows();
     requestRender();
+  },
+
+  /** The coach's arrow stands over a resting tile only: over a lifted one it would leave the strip (its ring stays). */
+  showCoachArrows(): void {
+    for (const entry of this.hand) {
+      const arrow = entry.coach?.getObjectByName("coach-arrow");
+      if (arrow !== undefined) arrow.visible = entry !== this.lifted;
+    }
   },
 
   /**
@@ -318,6 +327,7 @@ export const handMethods = {
   noteLift(): void {
     // A lifted tile's arrow would rise out of the hand's strip; the panel over it says the same.
     for (const entry of this.hand) if (entry.ready) entry.ready.visible = entry !== this.lifted;
+    this.showCoachArrows();
     this.onLiftNote?.(this.lifted?.fishHand ?? null, this.lifted?.key ?? null);
   },
 

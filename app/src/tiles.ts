@@ -488,16 +488,26 @@ export function markReady(tile: TileObject): THREE.Mesh {
 }
 
 /**
- * The coach's mark (`course.ts`): a cyan arrow over a hand tile the lesson
- * asks for, taller than the waits mark so the two never read alike.
+ * The coach's mark (`course.ts`) on a hand tile the lesson asks for: a slim
+ * cyan ring on the tile's ivory border, which goes up with the tile when it
+ * is lifted, and a cyan arrow over it, taller than the waits mark so the two
+ * never read alike. A lifted tile's arrow would rise out of the hand's strip,
+ * so it hides while the tile is up (`board-hand.ts`); the ring stays.
  */
 const COACH_FILL = "#62f2ea";
 const coachMarkGeometry = new THREE.PlaneGeometry(READY_MARK_W * 1.25, READY_MARK_H * 1.25);
-export function markCoach(tile: TileObject): THREE.Mesh {
-  const mark = new THREE.Mesh(coachMarkGeometry, arrowMaterial(COACH_FILL));
+const coachRingMaterial = new THREE.MeshBasicMaterial({ color: 0x62f2ea, transparent: true, depthWrite: false, opacity: 0.95 });
+export function markCoach(tile: TileObject): THREE.Group {
+  const mark = new THREE.Group();
   mark.name = "coach";
-  mark.position.set(0, H / 2 + 0.08 + (READY_MARK_H * 1.25) / 2, D / 2 + 0.01);
-  mark.renderOrder = 7;
+  const arrow = new THREE.Mesh(coachMarkGeometry, arrowMaterial(COACH_FILL));
+  arrow.name = "coach-arrow";
+  arrow.position.set(0, H / 2 + 0.08 + (READY_MARK_H * 1.25) / 2, D / 2 + 0.01);
+  arrow.renderOrder = 7;
+  const ring = new THREE.Mesh(receivedGeometry, coachRingMaterial);
+  ring.position.z = D / 2 + 0.03;
+  ring.renderOrder = 5;
+  mark.add(arrow, ring);
   tile.add(mark);
   return mark;
 }

@@ -108,12 +108,16 @@ export function courseAllows(action: Action): boolean {
   return false;
 }
 
-/** A tap on a hand tile: a "lift" step's answer, or a nudge towards it. */
-export function courseTileTap(key: string): void {
+/**
+ * A tap on a hand tile: a "lift" step's answer, or a nudge towards it. True
+ * when the lesson took the tap (in a "lift" step), so it throws nothing.
+ */
+export function courseTileTap(key: string): boolean {
   const lesson = lessonOn();
-  if (lesson === null || lesson.expect === null || !("lift" in lesson.expect)) return;
+  if (lesson === null || lesson.expect === null || !("lift" in lesson.expect)) return false;
   if (lesson.expect.lift.includes(key)) void next(key);
   else nudge(lesson);
+  return true;
 }
 
 /* --------------------------------------------------------- the turn loop */
@@ -266,6 +270,8 @@ function nudge(lesson: CourseStatus): void {
     bubble.append(line);
   }
   line.textContent = hint;
+  // While the coach is still talking (a Next), a stray tap only gets the hint; a wrong answer also gets a small shake.
+  if (expect === null || "next" in expect) return;
   bubble.classList.remove("coach-shake");
   void bubble.offsetWidth; // restart the shake
   bubble.classList.add("coach-shake");

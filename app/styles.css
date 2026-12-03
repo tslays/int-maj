@@ -5558,11 +5558,11 @@ html[data-game="singapore"] #fish-note {
 @keyframes coach-shake {
   20%,
   60% {
-    translate: calc(-50% - 6px) 0;
+    translate: calc(-50% - 3px) 0;
   }
   40%,
   80% {
-    translate: calc(-50% + 6px) 0;
+    translate: calc(-50% + 3px) 0;
   }
 }
 /* The move a lesson asks for is lit; the others step back. */

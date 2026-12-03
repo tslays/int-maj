@@ -845,7 +845,7 @@ export interface DebugHandle {
   /** Hand tiles carrying the coach's arrow. */
   coached(): string[];
   /** A tap on a hand tile, as a lesson's "tap a bamboo" hears it. */
-  tapTile(key: string): void;
+  tapTile(key: string): boolean;
   largeFace(): string | null;
   act(action: Action): Promise<void>;
   online(): boolean;

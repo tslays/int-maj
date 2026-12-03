@@ -34,8 +34,8 @@ let goulashPicks: HandEntry[] = [];
 let act: (action: Action) => Promise<unknown> = async () => {};
 /** Whether a throw may be sent now (a lesson takes only the one it asks for, `course.ts`). */
 let allow: (action: Action) => boolean = () => true;
-/** A tap on a hand tile, by its key (a lesson's "tap a bamboo"). */
-let tap: (key: string) => void = () => {};
+/** A tap on a hand tile, by its key (a lesson's "tap a bamboo"); true when the lesson took it, so it throws nothing. */
+let tap: (key: string) => boolean = () => false;
 
 /**
  * `hooks.act` sends one of your decisions (owned by the turn loop in main.js);
@@ -44,7 +44,7 @@ let tap: (key: string) => void = () => {};
 export function installInput(hooks: {
   act: (action: Action) => Promise<unknown>;
   allow?: (action: Action) => boolean;
-  tap?: (key: string) => void;
+  tap?: (key: string) => boolean;
 }): void {
   act = hooks.act;
   if (hooks.allow !== undefined) allow = hooks.allow;
@@ -145,7 +145,17 @@ renderer.domElement.addEventListener("pointerdown", (event) => {
     if (board.lifted !== null) void board.lift(board.lifted, false);
     return;
   }
-  tap(entry.key);
+  // A tap the lesson takes is only that: the tile goes up to show it, and the
+  // release throws nothing (with a mouse, hover has already lifted it, so the
+  // click would otherwise also count as the second tap that throws).
+  if (tap(entry.key)) {
+    if (board.lifted !== entry) {
+      if (board.lifted !== null) void board.lift(board.lifted, false);
+      void board.lift(entry, true);
+      tickFor(entry);
+    }
+    return;
+  }
   // Press on a hand tile: a tap selects / moves the lift / discards, a drag re-arranges.
   const wasSelected = entry === board.lifted;
   if (board.lifted === null) {
