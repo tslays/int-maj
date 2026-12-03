@@ -23,7 +23,9 @@ How they point at each other, once the course is built:
 
 - A Rules card in How to play gets a **Try it (90 s)** button that opens its
   lesson.
-- A lesson ends by pointing to its card and its drill.
+- A lesson's card and drill stay reachable from How to play and Learn &
+  practice; the end card itself offers only Back and Next lesson (owner,
+  2026-12-03).
 - Finishing a lesson marks that topic's tips as seen, so the table does not
   explain again what the player has just done.
 
@@ -141,8 +143,9 @@ turn*; Singapore's *Missed tiles* is its own topic).
 - **The coach** (`app/src/course.ts`) is a bubble on the real table: the
   lesson and its progress dots, one sentence, Next, Skip and Leave; the tile
   or button asked for is marked, every move and tap is gated to the step, and
-  a wrong one gets a nudge. The end card points to the topic's card and
-  drill, then the next lesson; after the last, "Play your first game" on Easy
+  a wrong one gets a nudge. The end card has only Back and Next lesson
+  (owner, 2026-12-03: links to the card and drill there were too busy for a
+  beginner; they stay in How to play and Learn & practice); after the last, "Play your first game" on Easy
   and the two books (`app/src/books.ts`). Progress is kept per style on the
   device (`app/src/course-progress.ts`); a finished lesson marks its topic's
   tips as seen. A Singapore course needs only its lesson data, its stacks

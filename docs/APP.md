@@ -298,8 +298,8 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   bubble at the top with the lesson, its progress dots, one sentence a step,
   Next, Skip and Leave; the tile the step asks for marked with a cyan arrow,
   the button it asks for lit and the others dimmed; every move and tap gated
-  to the step, a wrong one shakes the bubble with a hint; the end card points
-  to the topic's How to play card and drill, then the next lesson, and after
+  to the step, a wrong one shakes the bubble with a hint; the end card has
+  only Back and Next lesson, and after
   the last to "Play your first game" on Easy and the books (`books.ts`);
   progress per style in `course-progress.ts`; the first Play vs bots of a
   style with a course, no lesson done and no game of it played offers the

@@ -12,9 +12,10 @@
  *     lit and the others dimmed;
  *   - input gated to the expected move (`courseAllows`): a wrong tap gets a
  *     gentle nudge, never a fail screen;
- *   - the end card: what the lesson pointed at (its How to play card, its
- *     drill), the next lesson, and after the last one "Play your first game"
- *     against Easy bots and where to go deeper.
+ *   - the end card: only Back and Next lesson (owner, 2026-12-03: links
+ *     to cards and drills there were too busy for a beginner), and after the
+ *     last lesson "Play your first game" against Easy bots and where to go
+ *     deeper.
  *
  * Progress is kept per style on the device (`course-progress.ts`); finishing
  * a lesson marks its topic's first-game tips as seen. The turn loop
@@ -26,7 +27,7 @@
 import type { Action, CourseStatus, Expect, TablePayload } from "engine";
 import { goDeeper } from "./books.ts";
 import { courseProgress } from "./course-progress.ts";
-import { closeGuide, openGuide, setGuideLessons } from "./guide.ts";
+import { closeGuide, setGuideLessons } from "./guide.ts";
 import { hideStart } from "./start.ts";
 import { $, $maybe, board, onTable, request, state, toast } from "./shared.ts";
 import { sound } from "./sound.ts";
@@ -58,7 +59,6 @@ let endedFor: string | null = null;
 /** In the free hand the bubble folds away once read, so the table and its tips have the room. */
 let folded = false;
 
-const DRILL_NAME: Readonly<Record<string, string>> = { name: "Name the hand", wait: "Winning tile", aim: "Best aim" };
 
 /** The lesson on the table, or null in an ordinary game. */
 export function lessonOn(): CourseStatus | null {
@@ -387,6 +387,12 @@ function topicsOf(style: string): StyleTopics | null {
   return Object.hasOwn(TOPICS, style) ? TOPICS[style as keyof typeof TOPICS] : null;
 }
 
+/** A lesson's name: its topic's, or "Your first hand" for the guided hand. */
+function lessonName(style: string, id: string): string {
+  if (id === "first-hand") return "Your first hand";
+  return topicsOf(style)?.topics.find((topic) => topic.lesson === id)?.name ?? id;
+}
+
 /** The lesson is over: kept as done, its tips seen, and the card that says what next. */
 function showLessonEnd(lesson: CourseStatus): void {
   if (hooks === null || endedFor === onTable().game) return;
@@ -419,18 +425,11 @@ function showLessonEnd(lesson: CourseStatus): void {
       "",
       last
         ? "That was the whole beginner course. Now a real game, with the bots on Easy; the first-game tips help as you go."
-        : `Next: lesson ${lesson.lesson + 2}, about a minute.`,
+        : `Next: ${lessonName(style, courseProgress.lessons(style)[lesson.lesson + 1] ?? "")}, about a minute.`,
     ),
   );
-  // What the lesson points to: its How to play card and its drill.
-  const links = el("div", "lesson-end-links");
-  if (topic !== null && topic.cards.length > 0) {
-    links.append(button(`How to play: ${topic.name}`, "ghost", () => openGuide(topic.cards[0])));
-  }
-  for (const drill of topic?.drills ?? []) {
-    links.append(button(`Drill: ${DRILL_NAME[drill] ?? drill}`, "ghost", () => void leaveLesson("none").then(() => hooks?.openPractice(drill))));
-  }
-  if (links.childElementCount > 0) inner.append(links);
+  // Only the way on and the way back (owner, 2026-12-03): the card and the
+  // drill of a topic stay in How to play and Learn & practice.
   const actions = el("div", "lesson-end-actions");
   actions.append(button(origin === "practice" ? "Back to Learn & practice" : "Back", "option-link", () => void leaveLesson()));
   if (last) {
@@ -461,8 +460,7 @@ export function renderCourseSection(host: HTMLElement, style: string): void {
   if (host.hidden) return;
   const lessons = courseProgress.lessons(style);
   const progress = courseProgress.of(style);
-  const names = topicsOf(style);
-  const nameOf = (id: string) => (id === "first-hand" ? "Your first hand" : (names?.topics.find((topic) => topic.lesson === id)?.name ?? id));
+  const nameOf = (id: string) => lessonName(style, id);
   const all = courseProgress.beginnerDone(style);
   const head = el("div", "course-head");
   head.append(el("b", "", "Beginner course"), el("small", "", `${lessons.length} lessons · about 10 minutes`));
