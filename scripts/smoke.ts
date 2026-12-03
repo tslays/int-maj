@@ -24,7 +24,8 @@
  * The run is in four parts, each a few minutes, which CI runs as four jobs
  * side by side: `boards` (1), `play` (3, with the auto zoom), `screens`
  * (2, the opening of a hand and the first visit on a phone) and `courses`
- * (every lesson of every course, played by its coach). With no `--part`,
+ * (every lesson of every course, played by its coach; the four courses run
+ * side by side, each in its own browser context). With no `--part`,
  * all four run one after another.
  *
  * It needs Playwright (a dev dependency: `npm ci`) and a Chromium for it
@@ -1812,13 +1813,52 @@ function option(argv: readonly string[], name: string): string | undefined {
 type Step = readonly [title: string, run: (browser: Browser, origin: string, shots: string | null) => Promise<void>];
 
 /**
+ * Several steps run side by side, each in its own browser context. Most of
+ * their time is spent waiting on the bots' paced turns and the animations,
+ * not on the processor, so together they take about as long as the longest.
+ * A failing step does not stop the others: every failure is reported.
+ */
+function together(steps: readonly Step[]): Step[1] {
+  return async (browser, origin, shots) => {
+    const start = Date.now();
+    const failed: string[] = [];
+    await Promise.all(
+      steps.map(async ([title, run]) => {
+        try {
+          await run(browser, origin, shots);
+        } catch (error) {
+          // Said at once, with the time, so a log shows which failure came first.
+          console.error(`${title} failed after ${Math.round((Date.now() - start) / 1000)} s:`, error);
+          failed.push(title);
+        }
+      }),
+    );
+    if (failed.length > 0) throw new Error(`failed: ${failed.join("; ")}`);
+  };
+}
+
+/**
+ * A course's page. The offline cache's service worker is blocked: a course
+ * does not test it, and its install (every file fetched again) racing the
+ * next lesson's load in each course at once is what the side-by-side run
+ * must not wait on.
+ */
+const COURSE_PAGE: BrowserContextOptions = { viewport: VIEWPORT, hasTouch: true, serviceWorkers: "block" };
+
+/** When a lesson starts, for the log: which course, which lesson, how far into the run. */
+const runStart = Date.now();
+function lessonStarts(course: string, lesson: number): void {
+  console.log(`  ..  ${course} lesson ${lesson} at ${Math.round((Date.now() - runStart) / 1000)} s`);
+}
+
+/**
  * A lesson of the course (`?course=western&lesson=4`, Calls) on a phone: the
  * coach leads step by step, lights the button it asks for, refuses another
  * move with a nudge, and ends on its card with the next lesson.
  */
 async function courseLesson(browser: Browser, origin: string, shots: string | null): Promise<void> {
   const errors: string[] = [];
-  const page = await openPage(browser, errors);
+  const page = await openPage(browser, errors, COURSE_PAGE);
   await page.goto(`${origin}/?course=western&lesson=4`);
   await page.waitForSelector("#coach", { timeout: READY_MS });
   assert.match((await page.textContent("#coach .coach-where")) ?? "", /Lesson 4 of 6 · Calls/, "course: the coach names the lesson");
@@ -1878,10 +1918,11 @@ const advancedLessons =
   (style: "western" | "singapore", names: readonly string[]) =>
   async (browser: Browser, origin: string, shots: string | null): Promise<void> => {
   const errors: string[] = [];
-  const page = await openPage(browser, errors);
+  const page = await openPage(browser, errors, COURSE_PAGE);
   const shot = style === "western" ? "advanced" : `${style}-advanced`;
   let lockTried = false;
   for (const [index, name] of names.entries()) {
+    lessonStarts(`${style}-advanced`, index + 1);
     await page.goto(`${origin}/?course=${style}-advanced&lesson=${index + 1}`);
     await page.waitForSelector("#coach", { timeout: READY_MS });
     assert.match((await page.textContent("#coach .coach-where")) ?? "", new RegExp(`Advanced ${index + 1} of ${names.length} · ${name}`), `advanced: the coach names ${name}`);
@@ -1959,9 +2000,10 @@ const advancedLessons =
  */
 async function singaporeLessons(browser: Browser, origin: string, shots: string | null): Promise<void> {
   const errors: string[] = [];
-  const page = await openPage(browser, errors);
+  const page = await openPage(browser, errors, COURSE_PAGE);
   const names = ["The tiles", "The aim", "A turn", "Calls", "Winning", "Your first hand"];
   for (const [index, name] of names.entries()) {
+    lessonStarts("singapore", index + 1);
     await page.goto(`${origin}/?course=singapore&lesson=${index + 1}`);
     await page.waitForSelector("#coach", { timeout: READY_MS });
     assert.match((await page.textContent("#coach .coach-where")) ?? "", new RegExp(`Lesson ${index + 1} of 6 · ${name}`), `singapore course: the coach names ${name}`);
@@ -2041,12 +2083,17 @@ const PARTS = {
     ["The guide of every style", guideLayout],
   ],
   courses: [
-    ["A lesson of the course", courseLesson],
-    ["The advanced course", advancedLessons("western", ["Fishing", "Special hands", "Scoring", "Payments", "Goulash", "Flowers and the Bouquet", "False Mah Jong", "Reading the table"])],
-    ["The Singapore course", singaporeLessons],
     [
-      "The Singapore advanced course",
-      advancedLessons("singapore", ["Tai and payment", "Instant payments: kongs", "Instant payments: bites and sets", "Paying for all", "Missed tiles", "The end of the wall"]),
+      "The courses, side by side",
+      together([
+        ["A lesson of the course", courseLesson],
+        ["The advanced course", advancedLessons("western", ["Fishing", "Special hands", "Scoring", "Payments", "Goulash", "Flowers and the Bouquet", "False Mah Jong", "Reading the table"])],
+        ["The Singapore course", singaporeLessons],
+        [
+          "The Singapore advanced course",
+          advancedLessons("singapore", ["Tai and payment", "Instant payments: kongs", "Instant payments: bites and sets", "Paying for all", "Missed tiles", "The end of the wall"]),
+        ],
+      ]),
     ],
   ],
 } satisfies Record<string, readonly Step[]>;
