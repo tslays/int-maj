@@ -28,7 +28,7 @@
     </header>
 
     <main class="guide">
-      <p class="guide-kicker">Singapore alpha · sg-alpha.5</p>
+      <p class="guide-kicker">Singapore alpha · sg-alpha.6</p>
       <h2 id="welcome">Welcome</h2>
       <p>int-maj is a mahjong game for your phone: a 3D table, three bots that plan their hands, and rooms for playing with friends. It has played Western mahjong so far; the <strong>Singapore style</strong> is new, and you are the first to play it.</p>
       <p>This is the <strong>alpha</strong>: the game is complete, but it is new, so some things will be wrong. We need you to play it the way you play at home and tell us when something is off: a tai count, a payment, a tile you could not claim, a screen that looks broken. The alpha runs for about <strong>two weeks</strong>, with a new version every few days. Then Singapore goes public.</p>
@@ -41,12 +41,19 @@
       <p>Your table's house rules are in <strong>Settings › Rules</strong>: the minimum tai (1, 2 or 3), the tai limit (5 or 10) and standard or half payments for bites and kongs. The starting stack is fixed at 200. A change starts with the next new game. <strong>Settings › More › How to play</strong> has a Singapore section, and the whole rule sheet is at <a href="https://www.mah-jong.workers.dev/singapore-rules">www.mah-jong.workers.dev/singapore-rules</a>.</p>
       <h2 id="friends">Play with friends</h2>
       <ol><li>On the start screen, tap <strong>Play with friends</strong>, type your name and tap <strong>New room</strong>.</li><li>Under <strong>Rules</strong>, check that <strong>Singapore</strong> is picked (it follows the style you chose), then tap <strong>Share link</strong> (or read out the four-letter code).</li><li>Your friends open the link, or tap <strong>Play with friends</strong> and type the code. Bots play any empty seat, and the seat of anyone who drops out until they are back.</li></ol>
-      <h2 id="test">What to test in sg-alpha.5</h2>
-      <ol><li>In Settings › Rules, find the new minimum of 3 tai. Set it, play a few hands: is the setting clear, and do the smaller hands stay out?</li><li>Make a bite, a set or a kong, and look at your own quarter of the table: does it show there?</li><li>When a claim is offered on the white dragon, does its button keep its frame, and do the tile faces show at once?</li><li>In Singapore, read the hints, the rules screens and a result card: do you see any rule numbers? There should be none.</li></ol>
+      <h2 id="test">What to test in sg-alpha.6</h2>
+      <ol><li>Open Learn &amp; practice: is the menu of courses and drills clear? Pick the 10-minute Singapore course and play one drill on the real table.</li><li>Claim a chow or a pung from a discard. On that same turn no kong should be offered, to you or a bot. On your next drawn turn it comes back.</li><li>Play a Goulash in Western, and let East win it: does the deal pass to the next player?</li><li>Look at the chips and sticks on the table: do they show their value as a number? Check over a few hands.</li><li>Open How to play and read the tab for your style: is what is different clear?</li></ol>
       <h2 id="report">How to report</h2>
       <p>When something looks wrong, open <strong>Settings › More › Report a problem</strong> right away, before you play on. Add one line on what you saw and up to three photos (screenshots are best). Send it straight after you see the problem: the report carries the game's moves, so we can replay exactly your hand.</p>
       <p>Questions about the rules, and anything you would like to discuss, go to the WhatsApp group. Bugs go to the Report button.</p>
       <h2 id="changes">What's new</h2>
+      <article class="release"><h3>sg-alpha.6 (3 December 2026)</h3>
+      <h4>New</h4>
+      <ul><li>Learn &amp; practice: a 10-minute course for each style, played on the real table (#405, #408)</li><li>Learn &amp; practice: an advanced course for each style, with 90-second lessons (#406, #410)</li><li>How to play: what is different in each style (#420)</li><li>Chips and sticks show their value as a number (#403)</li><li>Bouquet choice: collect 1,000 from each player, or keep the three doubles (#401)</li></ul>
+      <h4>Changed</h4>
+      <ul><li>Learn &amp; practice: a clear menu of courses and drills, each drill on its own page (#421)</li><li>How to play: rules in course order, plus a Using the app tab (#404)</li><li>The Goulash lesson mentions an optional idea: no half-limit hands (#418)</li></ul>
+      <h4>Fixed</h4>
+      <ul><li>Nobody can kong on the turn they claim a chow or a pung, bots included (#409)</li><li>After a Goulash the deal always passes on, even when East wins it (#407)</li></ul></article>
       <article class="release"><h3>sg-alpha.5 (2 December 2026)</h3>
       <h4>New</h4>
       <ul><li>Singapore: a 3-tai minimum you can set in Settings (#398)</li></ul>
