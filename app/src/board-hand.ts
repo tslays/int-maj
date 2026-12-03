@@ -290,11 +290,16 @@ export const handMethods = {
     requestRender();
   },
 
-  /** The coach's arrow stands over a resting tile only: over a lifted one it would leave the strip (its ring stays). */
+  /**
+   * The coach's arrows point while you look for the tile: once one of the
+   * marked tiles is up (hovered, tapped or shown), they all step aside, and
+   * come back when it goes down. Their rings stay.
+   */
   showCoachArrows(): void {
+    const chosen = (this.lifted?.coach ?? null) !== null || [...this.raised].some((entry) => entry.coach);
     for (const entry of this.hand) {
       const arrow = entry.coach?.getObjectByName("coach-arrow");
-      if (arrow !== undefined) arrow.visible = entry !== this.lifted && !this.raised.has(entry);
+      if (arrow !== undefined) arrow.visible = !chosen;
     }
   },
 
