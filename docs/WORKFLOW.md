@@ -168,8 +168,10 @@ deleting branches or history, changing the Cloudflare token or secrets).
   job uploads a version of `int-dev` and shows the link in its run summary,
   not as a comment, so no notification mail). A preview never touches `int`.
   "Something a player sees" is decided by the `Changes` job from the pull
-  request's files: `app/`, `site/`, `src/worker/`, `wrangler*.jsonc`,
-  `scripts/build.ts`, `scripts/build-site.ts` or `.github/actions/deploy/`.
+  request's files: `app/`, `site/`, `src/worker/`, `src/table/course*.ts`
+  (the course's lesson data: the coach's words, which the app shows),
+  `wrangler*.jsonc`, `scripts/build.ts`, `scripts/build-site.ts` or
+  `.github/actions/deploy/`.
   Any other pull request (docs, engine, tests, CI) shows the preview job as
   skipped, and the `Changes` run summary says why.
 - **Tester site, https://int.mah-jong.workers.dev:** deployed by
