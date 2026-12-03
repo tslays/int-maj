@@ -11,9 +11,10 @@
  * which step the player is on and gates what may be sent:
  *
  *   next    the player taps the coach's Next; the table waits meanwhile
- *   lift    the player taps one of the tiles named; the tap lifts the set it
- *           shows (`set`: by default every tile named), the coach answers
- *           with the step's `reply`, and the lesson moves on; the table waits
+ *   show    a set to recognise (a pung, a chow, the winning tiles): its
+ *           tiles go up together, ringed, while the coach names it, and any
+ *           tap goes on (owner, 2026-12-03: the player taps only to make the
+ *           move a step teaches, never to point a set out); the table waits
  *   act     the player makes this move (a throw, a call, a kong, a win...);
  *           until it is offered the bots play on, and a claim window the
  *           lesson has no use for is passed for the player (`skip`)
@@ -47,9 +48,8 @@ export const TRACKS: readonly Track[] = ["beginner", "advanced"];
 export type Expect =
   | { readonly next: true }
   | {
-      readonly lift: readonly string[];
-      /** The tiles the tap shows, lifted together (a chow's run); every tile named when absent. */
-      readonly set?: readonly string[];
+      /** The tiles shown, raised and ringed together: every one of your tiles of these keys. */
+      readonly show: readonly string[];
     }
   | { readonly act: CourseMove; readonly tile?: string; readonly kind?: ClaimKind }
   | { readonly play: true };
@@ -58,8 +58,6 @@ export interface LessonStep {
   /** One sentence, in our own words. */
   readonly say: string;
   readonly expect: Expect;
-  /** A "lift" step's answer to the right tap, a few words ("Yes: a pung."). */
-  readonly reply?: string;
   /** The rules the sentence stays within: R-numbers of the style's `rules/RULES.md`. */
   readonly cite: readonly string[];
 }
@@ -130,11 +128,9 @@ export interface CourseStatus {
   readonly step: number;
   readonly steps: number;
   readonly say: string | null;
-  /** A "lift" step's answer to the right tap. */
-  readonly reply: string | null;
   readonly expect: Expect | null;
   readonly cite: readonly string[];
-  /** The step can be done now: a Next or a lift, or the move asked for is on offer. */
+  /** The step can be done now: a Next or a set shown, or the move asked for is on offer. */
   readonly ready: boolean;
   /** A Pass the table sends for you: you have a choice the lesson has no use for. */
   readonly skip: Action | null;
@@ -231,7 +227,6 @@ export function courseStatus(run: CourseRun, session: WebSession): CourseStatus 
     step: run.step,
     steps: lesson.steps.length,
     say: step?.say ?? null,
-    reply: step?.reply ?? null,
     expect,
     cite: step?.cite ?? [],
     ready: expect !== null && (!("act" in expect) || offered),
@@ -241,14 +236,14 @@ export function courseStatus(run: CourseRun, session: WebSession): CourseStatus 
 }
 
 /**
- * The table waits on the player: a Next or a lift is in hand, or the lesson
+ * The table waits on the player: a Next or a set shown is in hand, or the lesson
  * is over. A claim window already open still closes first (the others answer
  * your call), so the coach speaks over a settled table.
  */
 export function courseHolds(run: CourseRun, session: WebSession): boolean {
   const step = lessonOf(run).steps[run.step];
   if (session.state.phase === "claim") return false;
-  return step === undefined || "next" in step.expect || "lift" in step.expect;
+  return step === undefined || "next" in step.expect || "show" in step.expect;
 }
 
 /**
@@ -258,7 +253,7 @@ export function courseHolds(run: CourseRun, session: WebSession): boolean {
  */
 export function courseAllows(run: CourseRun, session: WebSession, action: Action): boolean {
   const step = lessonOf(run).steps[run.step];
-  if (step === undefined || "next" in step.expect || "lift" in step.expect) return false;
+  if (step === undefined || "next" in step.expect || "show" in step.expect) return false;
   if (action.type === "Draw" || expectMatches(step.expect, action)) return true;
   return action.type === "Pass" && courseStatus(run, session).skip !== null;
 }
@@ -271,16 +266,11 @@ export function courseAfterMove(run: CourseRun, session: WebSession, action: Act
   else if ("play" in step.expect && session.state.phase === "finished") run.step += 1;
 }
 
-/** The player tapped Next, or lifted a tile the step names. */
-export function courseNext(run: CourseRun, tile?: string): { readonly error: string } | null {
+/** The player tapped Next, or tapped anywhere while a set is shown. */
+export function courseNext(run: CourseRun): { readonly error: string } | null {
   const step = lessonOf(run).steps[run.step];
   if (step === undefined) return { error: "the lesson is over" };
-  if ("next" in step.expect) {
-    run.step += 1;
-    return null;
-  }
-  if ("lift" in step.expect) {
-    if (tile === undefined || !step.expect.lift.includes(tile)) return { error: "lift one of the tiles the coach names" };
+  if ("next" in step.expect || "show" in step.expect) {
     run.step += 1;
     return null;
   }

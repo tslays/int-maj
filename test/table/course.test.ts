@@ -51,14 +51,15 @@ describe("the Western course", () => {
     }
   });
 
-  it("answers every right tap on a tile, and shows only tiles of the hand it names", () => {
+  it("shows a set to recognise without asking for a tap on it, and only tiles of the hand", () => {
     for (const lesson of [...course.lessons, ...course.advanced]) {
       for (const step of lesson.steps) {
-        if (!("lift" in step.expect)) continue;
-        assert.ok((step.reply ?? "").length > 0, `${lesson.id}: a reply to "${step.say}"`);
-        const shown = step.expect.set ?? step.expect.lift;
+        // Owner, 2026-12-03: a tap is asked for only to make a move; a set to recognise is shown.
+        const tapTile = /\btap (it|one)\b|\btap (a|an|one|the|your)\b[^.:;]*\b(tile|bamboo|circle|character|wind|dragon|flower|season|pair|pung|chow|kong|set)s?\b/i;
+        if (!("act" in step.expect)) assert.doesNotMatch(step.say, tapTile, `${lesson.id}: "${step.say}" asks for a tap on tiles without a move`);
+        if (!("show" in step.expect)) continue;
         const hand = lesson.stack.hands?.E ?? [];
-        for (const tile of [...step.expect.lift, ...shown]) assert.ok(hand.includes(tile), `${lesson.id}: ${tile} is in your hand`);
+        for (const tile of step.expect.show) assert.ok(hand.includes(tile), `${lesson.id}: ${tile} is in your hand`);
       }
     }
   });

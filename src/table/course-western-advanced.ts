@@ -66,9 +66,8 @@ export const WESTERN_ADVANCED: readonly Lesson[] = [
     steps: [
       { say: "A hand one tile from Mah Jong is fishing, also called calling.", expect: NEXT, cite: ["R-067"] },
       {
-        say: "Your 4 and 5 characters need a third: tap one to find the tiles that finish them.",
-        expect: { lift: ["c4", "c5"] },
-        reply: "Yes: a 3 or a 6 character makes the chow. Those are your winning tiles.",
+        say: "Your 4 and 5 characters wait for a third: a 3 or a 6 character finishes the chow. Those are your winning tiles.",
+        expect: { show: ["c4", "c5"] },
         cite: ["R-051", "R-067"],
       },
       { say: "With Hints on, a small fish over a tile means throwing it leaves you fishing.", expect: NEXT, cite: ["R-067"] },
@@ -96,9 +95,8 @@ export const WESTERN_ADVANCED: readonly Lesson[] = [
     steps: [
       { say: "Besides four sets and a pair, you may win with a special hand: a set pattern with a set score.", expect: NEXT, cite: ["R-016", "R-099"] },
       {
-        say: "Seven pairs in one suit is Heavenly Twins: tap one of your pairs.",
-        expect: { lift: ["c1", "c3", "c4", "c5", "c6", "c8"] },
-        reply: "Yes: six pairs of characters. A seventh makes the hand.",
+        say: "Seven pairs in one suit is Heavenly Twins: you hold six pairs of characters already.",
+        expect: { show: ["c1", "c3", "c4", "c5", "c6", "c8"] },
         cite: ["II-3"],
       },
       { say: "Throw the North wind: you then wait on the 9 character for the seventh pair.", expect: { act: "Discard", tile: "wN" }, cite: ["II-3", "R-067"] },
@@ -151,7 +149,7 @@ export const WESTERN_ADVANCED: readonly Lesson[] = [
       { say: "You are East, the dealer: East pays double when another player wins, and collects double on a win.", expect: NEXT, cite: ["R-077"] },
       { say: "Throw the 5 circle, and watch.", expect: { act: "Discard", tile: "o5" }, cite: ["R-044"] },
       { say: "South won with your 5 circle. Throwing the winning tile costs you no more than the others.", expect: NEXT, cite: ["R-076"] },
-      { say: "West and North each pay South's score; you, as East, pay double. Tap a seat on the result to see why.", expect: NEXT, cite: ["R-076", "R-077"] },
+      { say: "West and North each pay South's score; you, as East, pay double, as the result shows.", expect: NEXT, cite: ["R-076", "R-077"] },
       { say: "Payments go to the nearest 100: over 50 rounds up, 50 or less down.", expect: NEXT, cite: ["R-095"] },
       { say: "Then the losers settle among themselves: a player showing the fish is paid by the others.", expect: NEXT, cite: ["R-070", "R-094"] },
       { say: "East keeps the deal only by winning, so South deals next.", expect: NEXT, cite: ["R-030"] },
@@ -204,9 +202,8 @@ export const WESTERN_ADVANCED: readonly Lesson[] = [
     steps: [
       { say: "Call Mah Jong only on a complete hand: a wrong call is a false Mah Jong.", expect: NEXT, cite: ["R-080"] },
       {
-        say: "This hand looks finished, but two of its sets are chows: tap the 3 character.",
-        expect: { lift: ["c3"], set: ["c2", "c3", "c4"] },
-        reply: "Yes: an ordinary hand allows one chow, so this is no Mah Jong.",
+        say: "This hand looks finished, but two of its sets are chows, and an ordinary hand allows only one.",
+        expect: { show: ["c2", "c3", "c4", "c6", "c7", "c8"] },
         cite: ["R-019"],
       },
       { say: "So there is no Mah Jong button: the table offers it only on a hand that wins.", expect: NEXT, cite: ["R-019", "R-023"] },
@@ -234,9 +231,8 @@ export const WESTERN_ADVANCED: readonly Lesson[] = [
       { say: "Throw the North wind, then watch what the others throw.", expect: { act: "Discard", tile: "wN" }, cite: ["R-044", "R-050"] },
       { say: "Each of the others threw a 9 circle, and nobody took one: they are dead. Throw the 2 bamboo.", expect: { act: "Discard", tile: "b2" }, cite: ["R-024"] },
       {
-        say: "Your 9 circle is the last one left, so nobody can pung or pair it now: tap it.",
-        expect: { lift: ["o9"] },
-        reply: "Yes: only a 7-8-9 circle chow could still use it.",
+        say: "Your 9 circle is the last one left: nobody can pung or pair it now, and only a 7-8-9 chow could use it.",
+        expect: { show: ["o9"] },
         cite: ["R-024", "R-051"],
       },
       { say: "Each player collects one suit: a suit someone never throws may be the one they want.", expect: NEXT, cite: ["R-019", "R-050"] },

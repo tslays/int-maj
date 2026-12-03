@@ -39,8 +39,8 @@
  *                             answer about a lesson's game carries `course`,
  *                             the step in hand (`course.ts`), and /api/move
  *                             takes only the move the step asks for
- *   POST /api/course/next     `{ game, tile? }`: the coach's Next, or the tile
- *                             a "lift" step asked for
+ *   POST /api/course/next     `{ game }`: the coach's Next, or a tap while a
+ *                             set is shown
  *
  * `houseRules` is `{ handSet: "companion" | "companion-pictured" | "rare",
  * goulashNoHalfLimit, noGoulashAfterDraw, noSameSpecialTwice, eastOncePerPlayer,
@@ -372,8 +372,7 @@ function routePost(context: ApiContext, request: ApiRequest): ApiResponse | null
     const run = context.courses.get(game);
     const session = store.get(game);
     if (run === undefined || session === undefined) return fail(404, `no lesson: ${game}`);
-    const tile = typeof body.tile === "string" ? body.tile : undefined;
-    const refused = courseNext(run, tile);
+    const refused = courseNext(run);
     if (refused !== null) return fail(400, refused.error);
     return ok(withCourse(context, game, { ...statePayload(session), events: [] }));
   }

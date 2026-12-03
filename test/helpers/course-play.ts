@@ -26,7 +26,7 @@ interface Played {
 }
 
 /**
- * Play a lesson through as the app does: Next and lifts at once, the move
+ * Play a lesson through as the app does: Next and shown sets at once, the move
  * each step asks for when it is offered, a Pass the course sends for you, a
  * draw when it is all you can do, the bots when you have nothing to do, and
  * in a free hand the Easy bot's choice for you.
@@ -47,14 +47,14 @@ export function playLesson(
     answers.push(payload);
     if (course.done) return { played, last: payload, answers };
     const expect = course.expect!;
-    if ("next" in expect || ("lift" in expect)) {
+    if ("next" in expect || "show" in expect) {
       // A claim window still open closes first.
       if (payload.view.phase === "claim" && payload.legalActions.length === 0) {
         payload = call(context, "/api/step", { game });
         continue;
       }
-      played.push({ step: course.step, did: "next" in expect ? "next" : `lift ${expect.lift[0]}` });
-      payload = call(context, "/api/course/next", { game, ...("lift" in expect ? { tile: expect.lift[0] } : {}) });
+      played.push({ step: course.step, did: "next" in expect ? "next" : `show ${expect.show.join(" ")}` });
+      payload = call(context, "/api/course/next", { game });
       continue;
     }
     const legal = payload.legalActions as readonly Action[];

@@ -34,8 +34,15 @@ let goulashPicks: HandEntry[] = [];
 let act: (action: Action) => Promise<unknown> = async () => {};
 /** Whether a throw may be sent now (a lesson takes only the one it asks for, `course.ts`). */
 let allow: (action: Action) => boolean = () => true;
-/** A tap on a hand tile, by its key (a lesson's "tap a bamboo"); true when the lesson took it, so it throws nothing. */
+/** A tap on a hand tile, by its key; true when the lesson took it, so it throws nothing. */
 let tap: (key: string) => boolean = () => false;
+/** A lesson shows a set (`course.ts`): its tiles stay up, and any tap on the table goes on instead. */
+let showing: () => boolean = () => false;
+let tapAny: () => void = () => {};
+
+/** A lesson shows a set: the keys go on with Enter and lift nothing (`keys.ts`). */
+export const lessonShowing = (): boolean => showing();
+export const lessonTapAny = (): void => tapAny();
 
 /**
  * `hooks.act` sends one of your decisions (owned by the turn loop in main.js);
@@ -45,10 +52,14 @@ export function installInput(hooks: {
   act: (action: Action) => Promise<unknown>;
   allow?: (action: Action) => boolean;
   tap?: (key: string) => boolean;
+  showing?: () => boolean;
+  tapAny?: () => void;
 }): void {
   act = hooks.act;
   if (hooks.allow !== undefined) allow = hooks.allow;
   if (hooks.tap !== undefined) tap = hooks.tap;
+  if (hooks.showing !== undefined) showing = hooks.showing;
+  if (hooks.tapAny !== undefined) tapAny = hooks.tapAny;
 }
 
 /**
@@ -111,6 +122,11 @@ export function throwTile(entry: HandEntry): void {
 }
 
 renderer.domElement.addEventListener("pointerdown", (event) => {
+  // A lesson shows a set: any tap on the table goes on, and does nothing else (no lift, no zoom).
+  if (showing()) {
+    tapAny();
+    return;
+  }
   // Zoomed, the hand is off screen: no tile is under the finger.
   const entry = pondZoomed() ? null : board.pick(event);
   // A tap on the ponds (not on a hand tile, and with no tile lifted to put
@@ -200,11 +216,13 @@ function hover(event: PointerEvent): void {
 }
 
 renderer.domElement.addEventListener("pointerleave", (event) => {
-  if (event.pointerType === "touch" || press !== null || board.lifted === null) return;
+  if (showing() || event.pointerType === "touch" || press !== null || board.lifted === null) return;
   void board.lift(board.lifted, false);
 });
 
 renderer.domElement.addEventListener("pointermove", (event) => {
+  // A set a lesson shows stays as it is: hover lifts nothing meanwhile.
+  if (showing()) return;
   if (event.pointerType !== "touch" && press === null) hover(event);
   const held = press;
   if (held === null || event.pointerId !== held.id) return;

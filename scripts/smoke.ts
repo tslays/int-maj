@@ -1832,9 +1832,9 @@ async function courseLesson(browser: Browser, origin: string, shots: string | nu
 
 /**
  * Every lesson of the advanced course (`?course=western-advanced&lesson=1..8`)
- * on a phone, played by its coach: taps, throws, calls, fishing, the three
- * Goulash exchanges and the Bouquet choice, each lit or marked as asked, to
- * the end card.
+ * on a phone, played by its coach: sets shown (any tap on the table goes on
+ * and throws nothing), throws, calls, fishing, the three Goulash exchanges
+ * and the Bouquet choice, each lit or marked as asked, to the end card.
  */
 async function advancedLessons(browser: Browser, origin: string, shots: string | null): Promise<void> {
   const errors: string[] = [];
@@ -1855,9 +1855,15 @@ async function advancedLessons(browser: Browser, origin: string, shots: string |
         if ((await page.locator("#coach .coach-next").count()) > 0) await page.click("#coach .coach-next");
         continue;
       }
-      if ("lift" in expect) {
-        await page.evaluate((key) => window.mahjong!.tapTile(key), expect.lift[0]!);
+      if ("show" in expect) {
+        // A set to recognise is shown, ringed (owner, 2026-12-03): no tile is asked for, and any tap goes on.
+        await page.waitForFunction((keys) => [...new Set(window.mahjong!.coached())].sort().join() === [...keys].sort().join(), expect.show, { timeout: READY_MS });
+        if (shots !== null) await page.screenshot({ path: join(shots, `advanced-${index + 1}-show.png`) });
+        const before = await page.evaluate(() => window.mahjong!.hand().length);
+        const view = page.viewportSize()!;
+        await page.mouse.click(view.width / 2, view.height / 2);
         await page.waitForFunction((step) => window.mahjong!.course()?.step !== step, course.step, { timeout: READY_MS });
+        assert.equal(await page.evaluate(() => window.mahjong!.hand().length), before, `advanced ${name}: the tap that went on threw nothing`);
         continue;
       }
       if (!("act" in expect)) continue;

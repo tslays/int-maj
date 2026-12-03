@@ -182,9 +182,14 @@ describe("the course's hooks", () => {
     assert.match(main, /#start-level \[data-level="easy"\]/);
   });
 
-  it("gates your moves, and lifts, to the step in hand", () => {
+  it("gates your moves to the step in hand, and takes any tap while a set is shown", () => {
     assert.match(main, /if \(!courseAllows\(action\)\) return;/);
-    assert.match(main, /installInput\(\{ act, allow: courseAllows, tap: courseTileTap \}\)/);
+    assert.match(main, /installInput\(\{ act, allow: courseAllows, tap: courseTileTap, showing: courseShowing, tapAny: courseTapAny \}\)/);
+    // Owner, 2026-12-03: a set to recognise is shown; a tap on the table, a tile or the keys goes on and does nothing else.
+    const input = app("src/input.ts");
+    assert.match(input, /if \(showing\(\)\) \{\s*tapAny\(\);\s*return;\s*\}/);
+    assert.match(input, /if \(showing\(\)\) return;/);
+    assert.match(app("src/keys.ts"), /if \(lessonShowing\(\)\) \{/);
     assert.match(main, /const coached = await coachTurn\(\);/);
   });
 

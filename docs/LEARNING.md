@@ -59,8 +59,13 @@ Nothing ever opens by itself when the app starts.
 
 About 8 to 10 minutes: 6 lessons of 60 to 90 seconds each.
 
-- Every step is one sentence and one required tap on the real table. A wrong
-  tap gets a gentle nudge. No fail screens, timers or quizzes.
+- Every step is one sentence and one tap on the real table. A tap is
+  required on a particular tile or button only for the move the step teaches
+  (a throw, a call, a kong, Mah Jong); a wrong one gets a gentle nudge. A set
+  to recognise (a pung, a chow, the winning tiles) is shown, raised and
+  ringed, and any tap goes on, throwing nothing (owner, 2026-12-03: never
+  make the learner tap things only to point them out). No fail screens,
+  timers or quizzes.
 - Lessons can be skipped and resumed; progress dots show where you are.
 - **Western:** the tiles; the aim (four sets and a pair); a turn; calls (pung
   from anyone, chow only from the player on your left, a kong and its
@@ -166,9 +171,11 @@ turn*; Singapore's *Missed tiles* is its own topic).
   `src/table/course.ts`): a seed, the stack, the others' throws the lesson
   needs (a seat with a scripted throw left throws it and lets calls go by;
   after its last the Easy bot plays it), and the steps `{ say, expect, cite }`.
-  `expect` is a Next, a lift ("tap a bamboo": the right tap lifts the whole
-  set it shows, ringed, the coach answers with the step's `reply` and moves
-  on by itself), a move at the table, or a free hand. They run on the same `apply`, `viewFor` and bots as the review boards,
+  `expect` is a Next, a set shown (`show`: its tiles go up together,
+  ringed, while the coach names it, and any tap on the table, a tile, the
+  bubble or Next goes on; hover and the keys lift nothing meanwhile), a move
+  at the table (the one place a particular tile or button is required), or a
+  free hand. They run on the same `apply`, `viewFor` and bots as the review boards,
   behind `routeApi` (`/api/course`, `/api/course/start`, `/api/course/next`;
   every answer about a lesson carries `course`, the step in hand).
   `test/table/course.test.ts` plays every lesson through on the engine.

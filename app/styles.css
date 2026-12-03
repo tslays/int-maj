@@ -5813,8 +5813,3 @@ html[data-game="singapore"] #fish-note {
 .option-link.option-go {
   color: #62f2ea;
 }
-/* The coach's answer to a right tap: the set is up, the words say what it is. */
-.coach-reply {
-  color: #62f2ea;
-  font-weight: 700;
-}

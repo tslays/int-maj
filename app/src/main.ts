@@ -60,7 +60,7 @@ import { halfLimitBarred, isGoulashView } from "./goulash-bar.ts";
 import { barredIcon, installBarredNote, openBarredNote, rememberBarredWin } from "./barred-mark.ts";
 import { hideRoundBadge, showRoundBadge } from "./round-badge.ts";
 import { statsGame, statsVisit } from "./stats.ts";
-import { coachTurn, courseAllows, courseDecorate, courseTileTap, installCourse, leaveLesson, lessonOn, offerCourse, renderCoach, renderCourseSection, startLesson } from "./course.ts";
+import { coachTurn, courseAllows, courseDecorate, courseShowing, courseTapAny, courseTileTap, installCourse, leaveLesson, lessonOn, offerCourse, renderCoach, renderCourseSection, startLesson } from "./course.ts";
 import { courseProgress } from "./course-progress.ts";
 import { hidePractice } from "./practice.ts";
 import { tipSeen } from "./tips.ts";
@@ -851,7 +851,7 @@ export interface DebugHandle {
   course(): ReturnType<typeof lessonOn>;
   /** Hand tiles carrying the coach's arrow. */
   coached(): string[];
-  /** A tap on a hand tile, as a lesson's "tap a bamboo" hears it. */
+  /** A tap on a hand tile, as a lesson hears it (while a set is shown, any tap goes on). */
   tapTile(key: string): boolean;
   largeFace(): string | null;
   act(action: Action): Promise<void>;
@@ -888,7 +888,7 @@ window.mahjong = {
   timing: () => ({ faces: faceStats(), firstFrameAt: firstFrameAt() }),
 };
 
-installInput({ act, allow: courseAllows, tap: courseTileTap });
+installInput({ act, allow: courseAllows, tap: courseTileTap, showing: courseShowing, tapAny: courseTapAny });
 installResult({ callOut, apply, run, hideChoices, newGame });
 installMenu({ run });
 installOptions({ mainMenu });
