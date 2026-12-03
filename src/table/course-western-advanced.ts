@@ -172,7 +172,7 @@ export const WESTERN_ADVANCED: readonly Lesson[] = [
       { say: "The tiles you got are marked in teal. Next, East and South swap: pass three more.", expect: { act: "GoulashExchange" }, cite: ["R-100"] },
       { say: "Last, East and North swap three.", expect: { act: "GoulashExchange" }, cite: ["R-100"] },
       { say: "A Goulash hand can't win with a chow, unless a special hand holds one: build pungs.", expect: NEXT, cite: ["R-102"] },
-      { say: "East stays East to deal the Goulash, the hand after a draw.", expect: NEXT, cite: ["R-101"] },
+      { say: "East stays East to deal the Goulash, then passes the deal on, whoever wins it.", expect: NEXT, cite: ["R-101"] },
       { say: "An optional rule, off unless your table agrees, also bars half-limit hands in a Goulash.", expect: NEXT, cite: ["III-3.3", "III-5"] },
     ],
   },
