@@ -185,7 +185,8 @@ export const handMethods = {
       this.clearMarks();
     }
     this.noteLift();
-    return this.glide(entry, { y: up ? HAND_LIFT : 0 }, 140);
+    // A raised tile (a Goulash pick, a set a lesson shows) stays up when the hover or tap lets it go.
+    return this.glide(entry, { y: up || this.raised.has(entry) ? HAND_LIFT : 0 }, 140);
   },
 
   /**

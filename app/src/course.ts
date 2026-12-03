@@ -104,7 +104,12 @@ export function courseAllows(action: Action): boolean {
   const expect = lesson.expect;
   if (lesson.done || expect === null) return false;
   if ("play" in expect || action.type === "Draw") return true;
-  if (("act" in expect && expectMatches(expect, action)) || (action.type === "Pass" && lesson.skip !== null)) return true;
+  // The move the step asks for: the coach says yes.
+  if ("act" in expect && expectMatches(expect, action)) {
+    sound.cue("coachYes");
+    return true;
+  }
+  if (action.type === "Pass" && lesson.skip !== null) return true;
   nudge(lesson);
   return false;
 }
@@ -136,10 +141,11 @@ async function reveal(lesson: CourseStatus, key: string): Promise<void> {
   if (expect === null || !("lift" in expect)) return;
   revealing = true;
   const shown = new Set(expect.set ?? expect.lift);
-  if (board.lifted !== null) void board.lift(board.lifted, false);
+  // The set goes up first, so the tile you chose never dips on its way.
   for (const entry of board.hand) if (shown.has(entry.key)) void board.raise(entry, true);
+  if (board.lifted !== null) void board.lift(board.lifted, false);
   board.markCoach(shown);
-  sound.cue("meld");
+  sound.cue("coachYes");
   const bubble = $maybe("#coach");
   if (bubble !== null) {
     const head = bubble.querySelector(".coach-head");
@@ -303,6 +309,7 @@ function nudge(lesson: CourseStatus): void {
   line.textContent = hint;
   // While the coach is still talking (a Next), a stray tap only gets the hint; a wrong answer also gets a small shake.
   if (expect === null || "next" in expect) return;
+  sound.cue("coachNo");
   bubble.classList.remove("coach-shake");
   void bubble.offsetWidth; // restart the shake
   bubble.classList.add("coach-shake");
@@ -410,6 +417,7 @@ function showLessonEnd(lesson: CourseStatus): void {
   board.markCoach(new Set());
   setTipsHeld(false);
   hooks.hideChoices();
+  sound.cue("lessonDone");
   const last = lesson.lesson + 1 >= lesson.lessons;
   const card = el("section", "lesson-end");
   card.id = "lesson-end";

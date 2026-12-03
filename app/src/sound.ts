@@ -473,7 +473,64 @@ export function createVoices(
     bell(bus, t + 0.16, 659, { gain: 0.2, decay: 0.8 });
   }
 
-  return { clack, dice, meld, deal, draw, tick, swap, lift, press, stick, stickKnock, chip, bite, biteOther, bonus, alert, alertWin, notice, fishing, win, lose, drawn } satisfies Record<string, Voice>;
+  /* ----------------------------------------------------- the course's coach */
+
+  /** The coach says yes (a right tap or move): a warm rising third with a small sparkle, short and light. */
+  function coachYes(t: number): void {
+    const bus = lane({ gain: 0.8 });
+    bell(bus, t, 1047, { gain: 0.24, decay: 0.32 });
+    bell(bus, t + 0.075, 1319, { gain: 0.28, decay: 0.45 });
+    bell(bus, t + 0.075, 2637, { gain: 0.06, decay: 0.3 });
+  }
+
+  /**
+   * The coach says not that one: a soft, low falling "bonk", rounded and
+   * muffled, so it tells without scolding. Unlike every bell of the game.
+   */
+  function coachNo(t: number): void {
+    const bus = lane({ gain: 0.75, top: 2400 });
+    tone(bus, t, { freq: 392, to: 330, sweep: 0.08, gain: 0.22, attack: 0.004, decay: 0.16, type: "triangle" });
+    tone(bus, t + 0.11, { freq: 311, to: 247, sweep: 0.12, gain: 0.22, attack: 0.004, decay: 0.24, type: "triangle" });
+  }
+
+  /** A lesson done: a longer climb of four notes and a held, shimmering chord above it. */
+  function lessonDone(t: number): void {
+    const bus = lane({ gain: 0.9 });
+    const notes = [1047, 1319, 1568, 2093];
+    notes.forEach((freq, index) => bell(bus, t + index * 0.11, freq, { gain: 0.26, decay: 0.6 + index * 0.1 }));
+    const held = t + notes.length * 0.11;
+    for (const freq of [1047, 1319, 1568, 2093]) bell(bus, held, freq, { gain: 0.13, decay: 1.9 });
+    bell(bus, held + 0.12, 2637, { gain: 0.1, decay: 1.2 });
+    bell(bus, held + 0.22, 3136, { gain: 0.08, decay: 1.2 });
+  }
+
+  return {
+    clack,
+    dice,
+    meld,
+    deal,
+    draw,
+    tick,
+    swap,
+    lift,
+    press,
+    stick,
+    stickKnock,
+    chip,
+    bite,
+    biteOther,
+    bonus,
+    alert,
+    alertWin,
+    notice,
+    fishing,
+    win,
+    lose,
+    drawn,
+    coachYes,
+    coachNo,
+    lessonDone,
+  } satisfies Record<string, Voice>;
 }
 
 /* --------------------------------------------------------- the engine */
