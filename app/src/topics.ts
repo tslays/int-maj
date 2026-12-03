@@ -15,8 +15,8 @@
  * card missing or a card no tab shows; `test/app/topics.test.ts` checks the
  * rest (each card in one place only, the drills and tips exist).
  *
- * Each style's course lists its lessons in order (`COURSE_LESSONS`, and the
- * advanced ones in `ADVANCED_LESSONS`); a lesson with no topic of its own (the
+ * Each style's course lists its lessons in order (`COURSE_LESSONS`, the
+ * advanced ones in `ADVANCED_LESSONS` and the switch ones in `SWITCH_LESSONS`); a lesson with no topic of its own (the
  * guided first hand) practises the beginner topics. `test/app/topics.test.ts` checks the list against the course the
  * table plays.
  *
@@ -25,7 +25,8 @@
 
 import type { GameStyleEntry } from "./game-style.ts";
 
-export type Course = "beginner" | "advanced";
+/** The beginner and advanced courses, and "switch": what's different for a player who knows another style. */
+export type Course = "beginner" | "advanced" | "switch";
 
 export interface Topic<Card extends string = string> {
   readonly id: string;
@@ -89,6 +90,7 @@ export const WESTERN_TOPICS = {
 
 export const SINGAPORE_TOPICS = {
   topics: [
+    { id: "switch", course: "switch", name: "Coming from Western", cards: ["switch"], drills: [], tips: ["sg-aim", "sg-instant"], lesson: "from-western" },
     { id: "tiles", course: "beginner", name: "The tiles", cards: ["tiles", "animals"], drills: [], tips: [], lesson: "tiles" },
     { id: "aim", course: "beginner", name: "The aim", cards: ["singapore", "sets"], drills: [], tips: ["sg-aim"], lesson: "aim" },
     { id: "turn", course: "beginner", name: "A turn", cards: ["table", "turn", "throw"], drills: [], tips: ["throw"], lesson: "turn" },
@@ -148,6 +150,16 @@ export const COURSE_LESSONS: Readonly<Record<GameStyleEntry["id"], readonly stri
 export const ADVANCED_LESSONS: Readonly<Record<GameStyleEntry["id"], readonly string[]>> = {
   western: ["fishing", "special", "scoring", "payments", "goulash", "bouquet", "false-mahjong", "reading"],
   singapore: ["tai", "kongs", "bites", "pay-all", "missed", "dead-wall"],
+};
+
+/**
+ * Each style's switch lessons, one for each style a player may already know
+ * (`from`), by lesson id: what changes, played in one hand. Empty for a style
+ * with none yet.
+ */
+export const SWITCH_LESSONS: Readonly<Record<GameStyleEntry["id"], readonly { readonly id: string; readonly from: GameStyleEntry["id"] }[]>> = {
+  western: [],
+  singapore: [{ id: "from-western", from: "western" }],
 };
 
 /** The topic a lesson teaches, or null (the guided first hand has none). */

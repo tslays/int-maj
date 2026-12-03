@@ -52,7 +52,7 @@ describe("the topic lists", () => {
   for (const [style, list, table] of STYLES) {
     describe(style, () => {
       const defined = guideCards(table);
-      const rules = [...courseCards(list, "beginner"), ...courseCards(list, "advanced")];
+      const rules = [...courseCards(list, "switch"), ...courseCards(list, "beginner"), ...courseCards(list, "advanced")];
 
       it("gives every topic a How to play card, and the card exists in the guide", () => {
         for (const topic of list.topics) {
@@ -71,11 +71,12 @@ describe("the topic lists", () => {
         assert.deepEqual([...defined].sort(), [...rules, ...list.app].sort());
       });
 
-      it("orders the courses: the beginner topics first, then the advanced", () => {
+      it("orders the courses: what's different first (if any), then the beginner topics, then the advanced", () => {
         const courses = list.topics.map((topic) => topic.course);
         assert.ok(courses.includes("beginner") && courses.includes("advanced"), "both courses have topics");
         assert.equal(courses.lastIndexOf("beginner") < courses.indexOf("advanced"), true, `${courses.join(", ")}`);
-        assert.equal(topicsOf(list, "beginner").length + topicsOf(list, "advanced").length, list.topics.length);
+        assert.equal(courses.lastIndexOf("switch") < courses.indexOf("beginner"), true, `${courses.join(", ")}`);
+        assert.equal(topicsOf(list, "switch").length + topicsOf(list, "beginner").length + topicsOf(list, "advanced").length, list.topics.length);
       });
 
       it("gives each topic its own id and a name", () => {

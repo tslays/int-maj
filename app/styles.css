@@ -5802,6 +5802,12 @@ html[data-game="singapore"] #fish-note {
   padding-top: 10px;
   border-top: 1px solid rgba(233, 228, 214, 0.1);
 }
+/* What's different, above the beginner course: one lesson for a player who knows another style. */
+.course-switch {
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(233, 228, 214, 0.1);
+}
 .course-note {
   margin: 4px 0 0;
   color: var(--muted);

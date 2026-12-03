@@ -43,7 +43,7 @@ describe("the Western course", () => {
   it("cites a rule for every line, in one short sentence or two", () => {
     // R-nnn: Part I; II-n: a hand of Part II; III-n: a section of Part III; Cn: a row of Part III §4.
     const cites = /^(R-\d{3}[a-z]?|II-\d{1,2}|III-\d(\.\d)?|C\d)$/;
-    for (const lesson of [...course.lessons, ...course.advanced]) {
+    for (const lesson of [...course.lessons, ...course.advanced, ...course.switch]) {
       for (const step of lesson.steps) {
         assert.ok(step.cite.length > 0 && step.cite.every((cite) => cites.test(cite)), `${lesson.id}: ${step.say}`);
         assert.ok(step.say.length <= 140, `${lesson.id}: too long: ${step.say}`);
@@ -123,7 +123,7 @@ describe("every course", () => {
   for (const style of ["western", "singapore"]) {
     const course = courseFor(style)!;
     it(`${style}: shows a set to recognise without asking for a tap on it, and only tiles of the hand`, () => {
-      for (const lesson of [...course.lessons, ...course.advanced]) {
+      for (const lesson of [...course.lessons, ...course.advanced, ...course.switch]) {
         for (const step of lesson.steps) {
           const tapTile = /\btap (it|one)\b|\btap (a|an|one|the|your)\b[^.:;]*\b(tile|bamboo|circle|character|wind|dragon|flower|season|animal|pair|pung|chow|kong|set)s?\b/i;
           if (!("act" in step.expect)) assert.doesNotMatch(step.say, tapTile, `${lesson.id}: "${step.say}" asks for a tap on tiles without a move`);
@@ -172,7 +172,7 @@ describe("the Singapore course", () => {
   it("cites rules/singapore/RULES.md for every line, in one short sentence or two, and never a house rule", () => {
     // S-nnn: a rule of Parts I-II. No H-n: the courses teach the standard rules only (owner, 2026-12-03).
     const cites = /^S-\d{3}$/;
-    for (const lesson of [...course.lessons, ...course.advanced]) {
+    for (const lesson of [...course.lessons, ...course.advanced, ...course.switch]) {
       for (const step of lesson.steps) {
         assert.ok(step.cite.length > 0 && step.cite.every((cite) => cites.test(cite)), `${lesson.id}: ${step.say}`);
         assert.ok(step.say.length <= 140, `${lesson.id}: too long: ${step.say}`);
@@ -300,9 +300,58 @@ describe("the Singapore course", () => {
     });
 
     it("teaches no house-rule option (owner, 2026-12-03)", () => {
-      for (const lesson of [...course.lessons, ...course.advanced]) {
+      for (const lesson of [...course.lessons, ...course.advanced, ...course.switch]) {
         for (const step of lesson.steps) assert.doesNotMatch(step.say, /house rule|stricter|half scale|10-tai|Settings/i, `${lesson.id}: ${step.say}`);
       }
     });
+  });
+});
+
+// "What's different": one hand for a player who knows another style (docs/LEARNING.md).
+describe("the switch lessons", () => {
+  it("are listed with the style each is for a player coming from, ids apart from the other courses", () => {
+    for (const style of ["western", "singapore"]) {
+      const list = call(createApiContext(), `/api/course?style=${style}`) as unknown as { lessons: { id: string }[]; advanced: { id: string }[]; switch: { id: string; from: string }[] };
+      const ids = [...list.lessons, ...list.advanced, ...list.switch].map((lesson) => lesson.id);
+      assert.equal(new Set(ids).size, ids.length, style);
+      for (const lesson of list.switch) assert.notEqual(lesson.from, style);
+    }
+    const singapore = call(createApiContext(), "/api/course?style=singapore") as unknown as { switch: { id: string; from: string }[] };
+    assert.deepEqual(singapore.switch.map((lesson) => [lesson.id, lesson.from]), [["from-western", "western"]]);
+  });
+
+  it("refuses a track that is not one of the three", () => {
+    const answer = routeApi(createApiContext(), { method: "POST", path: "/api/course/start", query: new URLSearchParams(), body: { style: "singapore", lesson: 0, track: "sideways" } });
+    assert.equal(answer?.status, 400);
+  });
+
+  for (const style of ["western", "singapore"]) {
+    for (const [index, lesson] of courseFor(style)!.switch.entries()) {
+      it(`${style}: plays "${lesson.name}" through on the engine, every step in turn`, () => {
+        const { played } = playLesson(style, index, undefined, "switch");
+        const steps = [...new Set(played.map((entry) => entry.step))];
+        for (let step = 0; step < lesson.steps.length; step++) assert.ok(steps.includes(step), `step ${step} of ${lesson.id} was never reached`);
+      });
+    }
+  }
+
+  it("Coming from Western: the dealt bite and the kong paid at once, then a 3-tai win, 8 from the thrower and 4 from each other", () => {
+    const course = courseFor("singapore")!;
+    const says = course.switch[0]!.steps.map((step) => step.say).join(" ");
+    const opened = call(createApiContext(), "/api/course/start", { style: "singapore", lesson: 0, track: "switch" });
+    assert.deepEqual(opened.view.ledger.map((entry) => [entry.from, entry.points, entry.kind]), [["S", 4, "singapore:bite"], ["W", 4, "singapore:bite"], ["N", 4, "singapore:bite"]]);
+    assert.deepEqual(opened.view.player.animals, ["a1", "a2"]);
+    const { last } = playLesson("singapore", 0, undefined, "switch");
+    assert.deepEqual(
+      last.view.ledger.slice(3, 6).map((entry) => [entry.from, entry.points, entry.kind]),
+      [["S", 4, "singapore:kong"], ["W", 4, "singapore:kong"], ["N", 4, "singapore:kong"]],
+    );
+    const result = last.view.result!;
+    assert.deepEqual([result.winner, result.from, result.points], ["E", "S", 3]);
+    const paid = (from: string) => last.view.ledger.filter((entry) => entry.from === from && entry.kind === "win").reduce((sum, entry) => sum + (entry.points ?? 0), 0);
+    assert.deepEqual([paid("S"), paid("W"), paid("N")], [8, 4, 4]);
+    assert.match(says, /already paid 4 from each/);
+    assert.match(says, /4 from each of the others/);
+    assert.match(says, /at 3 tai South, who threw the tile, pays you 8 and the others 4 each/);
   });
 });

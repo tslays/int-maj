@@ -29,7 +29,9 @@ small same-origin `POST /api/event`:
   finished (`finish`) or left before its end (`stop`: where players drop
   off), and a whole course done (`complete`: the beginner course, or the
   advanced one, told apart by the lesson's id), each with the lesson's id
-  and the style. The advanced lessons have ids of their own. A lesson's hand is not counted as a `hand`.
+  and the style. The advanced lessons have ids of their own, and so does
+  what's different (`from-western`: started, finished or left, never
+  `complete`). A lesson's hand is not counted as a `hand`.
 
 Every event also carries a random visit id made in memory when the page opens
 (gone when it closes; never stored), touch or mouse, whether the game was

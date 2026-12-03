@@ -287,12 +287,46 @@ sits in *A turn*).
 
 All five steps are done.
 
-## Next idea
+## What's different in this style
 
-- **What's different in this style:** a lesson for a player who knows one
-  style and picks up another (Western to Singapore, or back): the few rules
-  that change, shown on the table. Not built; it would be one more lesson
-  per style on the same frame, its lines within each style's rules.
+A lesson for a player who knows one style and picks up another: one hand,
+about 2 minutes, that plays only the rules that change, then points to the
+advanced course for the depth. It is the course's third track, `switch`,
+beside `beginner` and `advanced`, on the same frame.
+
+- **The lessons** are data (`src/table/course-<style>-switch.ts`), one per
+  style a player may come from, each naming it in `from`:
+  `StyleCourse.switch`, `/api/course/start` with `track: "switch"`, and
+  `/api/course` lists them with their `from`. Every line is about the style
+  being learnt and cites its own rules only: what a player of the other
+  style may expect is said as their expectation, never as the other style's
+  rule. The standard rules only, as for every course.
+- **Singapore, "Coming from Western"** (`from-western`): Cat and Mouse dealt
+  (the bite paid at once, 4 from each), a concealed kong revealed (4 from
+  each), the 1-tai minimum met by a dragon pung and the animals, a 3-tai win
+  on South's throw (South pays 8, the others 4 each), and a last line naming
+  missed tiles, paying for all and the end of the wall, which the advanced
+  course plays. `test/table/course.test.ts` checks each payment.
+- **Western, "Coming from Singapore"**: the next pull request, data only:
+  the lesson file, its card and topic.
+- **Topic and card.** Each style's topic list has a `switch` topic (course
+  `"switch"`), with its own How to play card ("Coming from Western?"), shown
+  first in the Basics tab, with "Try it (2 min)". Finishing the lesson marks
+  its topic's tips as seen (Singapore: the aim and the first instant payment).
+  `SWITCH_LESSONS` in `app/src/topics.ts` lists the lessons with their `from`.
+- **Ways in**, only once this device has played the style it comes from or
+  done a lesson of it (`courseProgress.switchFor`):
+  - the one-time offer on the first Play vs bots reads "Know Western mahjong
+    already?", with **Show me what's different** first, then "The 10-minute
+    course" and "I know how to play";
+  - Learn & practice shows *What's different* above the beginner course,
+    ticked when done; it counts in neither checklist;
+  - How to play's card, for anyone.
+- **The end card** is the beginner finale's: "You know what's different",
+  "Play your first game" on Easy, the quieter "Advanced course", and where to
+  go deeper.
+- **Statistics:** the lesson's own id; never `complete`.
+- **Review board:** `/?course=singapore-switch&lesson=1`.
 
 Course starts, finishes and the lesson where a player stops are counted in
 the anonymous play statistics (`docs/ANALYTICS.md`).

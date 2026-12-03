@@ -1599,7 +1599,10 @@ async function singaporeGame(browser: Browser, origin: string, shots: string | n
   await page.waitForSelector("#guide-body .guide-card-item", { timeout: 5000 });
   const sgGuide = await guideText(page);
   assert.deepEqual(sgGuide.tabs, ["Basics", "Advanced", "Using the app"], "singapore: the guide's own tabs");
-  assert.doesNotMatch(sgGuide.text, /Goulash|Fishing|Reshuffle|Closest hands|Companion|Western/, "singapore: nothing from Western in its guide");
+  // The one exception is the title of the card for a player who knows Western ("Coming from Western?",
+  // docs/LEARNING.md): it names the style, never one of its rules.
+  assert.match(sgGuide.text, /Coming from Western\?/, "singapore: what's different, for a Western player");
+  assert.doesNotMatch(sgGuide.text.replace("Coming from Western?", ""), /Goulash|Fishing|Reshuffle|Closest hands|Companion|Western/, "singapore: nothing from Western in its guide");
   assert.match(sgGuide.text, /unless a kong was made in it/, "singapore: the guide says a kong moves the deal on");
   if (shots !== null) await page.screenshot({ path: join(shots, "guide-singapore.png") });
   await page.click("#help-close");

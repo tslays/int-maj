@@ -24,6 +24,12 @@
  * and from a first-game tip's "Learn this (90 s)", in the middle of a game:
  * leaving it goes back to that game.
  *
+ * A third track, "switch", is for a player who knows another style: one hand
+ * that plays only what changes ("Coming from Western"). It is offered in the
+ * one-time sheet and at the top of Learn & practice once this device has
+ * played or learnt the style it comes from, opens from its How to play card,
+ * and ends like the beginner course: the first game, or the advanced course.
+ *
  * Progress is kept per style on the device (`course-progress.ts`); finishing
  * a lesson marks its topic's first-game tips as seen. The turn loop
  * (`main.ts`) asks `coachTurn` before each step and `courseDecorate` after
@@ -320,7 +326,11 @@ export function renderCoach(): void {
   }
   const head = el("div", "coach-head");
   const course = lesson.track === "advanced" ? "Advanced" : "Lesson";
-  const where = el("small", "coach-where", `${course} ${lesson.lesson + 1} of ${lesson.lessons} · ${lesson.name}`);
+  const where = el(
+    "small",
+    "coach-where",
+    lesson.track === "switch" ? `What's different · ${lesson.name}` : `${course} ${lesson.lesson + 1} of ${lesson.lessons} · ${lesson.name}`,
+  );
   const dots = el("span", "coach-dots");
   dots.setAttribute("aria-label", `Step ${lesson.step + 1} of ${lesson.steps}`);
   for (let index = 0; index < lesson.steps; index++) dots.append(el("i", index < lesson.step ? "done" : index === lesson.step ? "now" : ""));
@@ -422,8 +432,8 @@ async function next(): Promise<void> {
 
 /** Open a lesson of a style's course; `index` null resumes where the player is in the beginner course. */
 export async function startLesson(style: string, index: number | null, from: Origin, track: Track = "beginner"): Promise<void> {
-  if (hooks === null || !(track === "advanced" ? courseProgress.hasAdvanced(style) : courseProgress.has(style))) return;
-  const lesson = index ?? (track === "advanced" ? 0 : courseProgress.of(style).at);
+  if (hooks === null || courseProgress.lessons(style, track).length === 0) return;
+  const lesson = index ?? (track === "beginner" ? courseProgress.of(style).at : 0);
   // The bots stop at their next step; the lesson waits for them.
   for (let wait = 0; state.busy && wait < 100; wait++) await new Promise((done) => setTimeout(done, 30));
   origin = from;
@@ -491,6 +501,11 @@ function topicsOf(style: string): StyleTopics | null {
   return Object.hasOwn(TOPICS, style) ? TOPICS[style as keyof typeof TOPICS] : null;
 }
 
+/** A style's name as the start screen shows it ("Western mahjong"). */
+function styleName(style: string): string {
+  return GAME_STYLES.find((entry) => entry.id === style)?.name ?? `${style} mahjong`;
+}
+
 /** A lesson's name (of either course): its topic's, or "Your first hand" for the guided hand. */
 function lessonName(style: string, id: string): string {
   if (id === "first-hand") return "Your first hand";
@@ -512,7 +527,7 @@ function showLessonEnd(lesson: CourseStatus): void {
     statsCourse("finish", lesson.id, style);
     const all = courseProgress.advanced(style).length;
     // "complete": a whole course done, the beginner one or the advanced one (told apart by the lesson's id).
-    if (!advanced && !beginnerWas && courseProgress.beginnerDone(style)) statsCourse("complete", lesson.id, style);
+    if (lesson.track === "beginner" && !beginnerWas && courseProgress.beginnerDone(style)) statsCourse("complete", lesson.id, style);
     if (advanced && advancedWas < all && courseProgress.advancedDone(style) === all) statsCourse("complete", lesson.id, style);
   }
   $maybe("#coach")?.remove();
@@ -521,22 +536,27 @@ function showLessonEnd(lesson: CourseStatus): void {
   hooks.hideChoices();
   sound.cue("lessonDone");
   const last = lesson.lesson + 1 >= lesson.lessons;
+  // The switch lesson ends as the beginner course does: on to a real game.
+  const switched = lesson.track === "switch";
   const finale = last && !advanced;
   const card = el("section", "lesson-end");
   card.id = "lesson-end";
   card.setAttribute("role", "dialog");
   card.setAttribute("aria-labelledby", "lesson-end-title");
   const inner = el("div", "lesson-end-card");
-  const title = el("h2", "", finale ? "You know the basics" : `Lesson done: ${lesson.name}`);
+  const title = el("h2", "", switched ? "You know what's different" : finale ? "You know the basics" : `Lesson done: ${lesson.name}`);
   title.id = "lesson-end-title";
-  inner.append(el("small", "lesson-end-kicker", `${advanced ? "Advanced" : "Lesson"} ${lesson.lesson + 1} of ${lesson.lessons}`), title);
+  const kicker = switched ? `What's different · ${lesson.name}` : `${advanced ? "Advanced" : "Lesson"} ${lesson.lesson + 1} of ${lesson.lessons}`;
+  inner.append(el("small", "lesson-end-kicker", kicker), title);
   const lessons = advanced ? courseProgress.advanced(style) : courseProgress.lessons(style);
   const doneCount = courseProgress.advancedDone(style);
   inner.append(
     el(
       "p",
       "",
-      finale
+      switched
+        ? `Now a real game of ${styleName(style)}, with the bots on Easy. The advanced course plays each change in depth.`
+        : finale
         ? "That was the whole beginner course. Now a real game, with the bots on Easy; the first-game tips help as you go."
         : !last
           ? `Next: ${lessonName(style, lessons[lesson.lesson + 1] ?? "")}, about ${advanced ? "90 seconds" : "a minute"}.`
@@ -589,6 +609,8 @@ export function renderCourseSection(host: HTMLElement, style: string): void {
   const progress = courseProgress.of(style);
   const nameOf = (id: string) => lessonName(style, id);
   const all = courseProgress.beginnerDone(style);
+  const switched = switchSection(style);
+  if (switched !== null) host.append(switched);
   const head = el("div", "course-head");
   head.append(el("b", "", "Beginner course"), el("small", "", `${lessons.length} lessons · about 10 minutes`));
   // A light checklist, no badges or points.
@@ -606,6 +628,29 @@ export function renderCourseSection(host: HTMLElement, style: string): void {
   const go = button(label, "act act-win course-go", () => void startLesson(style, all ? 0 : progress.at, "practice"));
   host.append(head, list, go);
   if (courseProgress.hasAdvanced(style)) host.append(advancedSection(style));
+}
+
+/**
+ * What's different, above the beginner course in Learn & practice: shown only
+ * once this device has played or learnt the style the lesson comes from, as
+ * one lesson, ticked when done.
+ */
+function switchSection(style: string): HTMLElement | null {
+  const lesson = courseProgress.switchFor(style);
+  if (lesson === null) return null;
+  const section = el("div", "course-switch");
+  const head = el("div", "course-head");
+  head.append(el("b", "", "What's different"), el("small", "", "One hand · about 2 minutes"));
+  const done = courseProgress.of(style).done.includes(lesson.id);
+  if (done) head.append(el("span", "course-check", "✓"));
+  const list = el("ol", "course-lessons");
+  const item = el("li");
+  const go = button("", `course-lesson${done ? " done" : " next"}`, () => void startLesson(style, lesson.index, "practice", "switch"));
+  go.append(el("span", "course-number", done ? "✓" : "›"), el("span", "", lessonName(style, lesson.id)));
+  item.append(go);
+  list.append(item);
+  section.append(head, list);
+  return section;
 }
 
 /**
@@ -646,8 +691,16 @@ export function offerCourse(style: string, playedBefore: boolean): boolean {
   if (!courseProgress.has(style)) return false;
   const progress = courseProgress.of(style);
   if (progress.asked || progress.played || progress.done.length > 0 || playedBefore) return false;
-  $("#start-offer-q").textContent = `New to ${GAME_STYLES.find((entry) => entry.id === style)?.name ?? `${style} mahjong`}?`;
+  // A player who knows another style is offered what's different first, the whole course second.
+  const switched = courseProgress.switchFor(style);
+  const from = switched === null ? null : styleName(switched.from);
+  $("#start-offer-q").textContent = from === null ? `New to ${styleName(style)}?` : `Know ${from} already?`;
+  $("#start-offer-why").textContent =
+    from === null ? "Six short lessons on the table teach it by doing, about 10 minutes." : "One hand on the table plays only what changes, about 2 minutes.";
+  $("#start-offer-go").textContent = from === null ? "Take the 10-minute course" : "Show me what's different";
+  $("#start-offer-course").hidden = from === null;
   $("#start-course-offer").dataset.style = style;
+  $("#start-course-offer").dataset.switch = switched === null ? "" : String(switched.index);
   $("#start-course-offer").hidden = false;
   $<HTMLButtonElement>("#start-offer-go").focus({ preventScroll: true });
   return true;
@@ -658,6 +711,11 @@ export function offerCourse(style: string, playedBefore: boolean): boolean {
 export function installCourse(next: CourseHooks, { newGame }: { newGame: () => void }): void {
   hooks = next;
   setGuideLessons((style, id) => {
+    const switched = id === null ? -1 : courseProgress.lessons(style, "switch").indexOf(id);
+    if (switched >= 0) {
+      void startLesson(style, switched, "guide", "switch");
+      return;
+    }
     const advanced = id === null ? -1 : courseProgress.advanced(style).indexOf(id);
     if (advanced >= 0) {
       void startLesson(style, advanced, "guide", "advanced");
@@ -680,6 +738,15 @@ export function installCourse(next: CourseHooks, { newGame }: { newGame: () => v
     newGame();
   });
   $("#start-offer-go").addEventListener("click", () => {
+    const style = $("#start-course-offer").dataset.style ?? "western";
+    const switched = $("#start-course-offer").dataset.switch ?? "";
+    courseProgress.markAsked(style);
+    $("#start-course-offer").hidden = true;
+    if (switched === "") void startLesson(style, null, "start");
+    else void startLesson(style, Number(switched), "start", "switch");
+  });
+  // Beside what's different, the whole beginner course stays one tap away.
+  $("#start-offer-course").addEventListener("click", () => {
     const style = $("#start-course-offer").dataset.style ?? "western";
     courseProgress.markAsked(style);
     $("#start-course-offer").hidden = true;

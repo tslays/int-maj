@@ -43,9 +43,13 @@ export type CourseMove = Extract<
   "Discard" | "Claim" | "ConcealedKong" | "AddedKong" | "Pass" | "Win" | "DeclareFishing" | "GoulashExchange" | "BouquetChoice"
 >;
 
-/** A style's two courses: the beginner course in order, and the advanced topics, each on its own. */
-export type Track = "beginner" | "advanced";
-export const TRACKS: readonly Track[] = ["beginner", "advanced"];
+/**
+ * A style's courses: the beginner course in order, the advanced topics, each on
+ * its own, and the switch lessons: one for a player who knows another style
+ * (its `from`), playing only what changes.
+ */
+export type Track = "beginner" | "advanced" | "switch";
+export const TRACKS: readonly Track[] = ["beginner", "advanced", "switch"];
 
 export type Expect =
   | { readonly next: true }
@@ -78,6 +82,8 @@ export interface Lesson {
    * Easy bot plays it. So a lesson plays the same way whatever the bots learn.
    */
   readonly throws?: Partial<Record<Seat, readonly string[]>>;
+  /** A switch lesson's style the player already knows: the lesson plays what changes from it. */
+  readonly from?: StyleId;
   /** The table the lesson is dealt at: a Goulash hand (the advanced course's Goulash lesson). */
   readonly options?: { readonly goulash?: boolean };
   readonly steps: readonly LessonStep[];
@@ -89,6 +95,8 @@ export interface StyleCourse {
   readonly lessons: readonly Lesson[];
   /** The advanced course: one lesson a topic, each opened on its own, none locked. */
   readonly advanced: readonly Lesson[];
+  /** What's different: one lesson for each style a player may come from, each with its `from`. */
+  readonly switch: readonly Lesson[];
 }
 
 const COURSES: Partial<Record<StyleId, StyleCourse>> = {
@@ -103,7 +111,7 @@ export function courseFor(style: string): StyleCourse | null {
 
 /** A course's lessons: the beginner ones or the advanced ones. */
 export function lessonsOf(course: StyleCourse, track: Track): readonly Lesson[] {
-  return track === "advanced" ? course.advanced : course.lessons;
+  return track === "advanced" ? course.advanced : track === "switch" ? course.switch : course.lessons;
 }
 
 /** You: every lesson is dealt to you at East, the dealer, so it opens on your move. */
@@ -146,13 +154,20 @@ export interface CourseList {
   readonly style: StyleId;
   readonly lessons: readonly { readonly id: string; readonly name: string; readonly steps: number }[];
   readonly advanced: readonly { readonly id: string; readonly name: string; readonly steps: number }[];
+  /** The switch lessons, each with the style it is for a player coming from. */
+  readonly switch: readonly { readonly id: string; readonly name: string; readonly steps: number; readonly from: StyleId }[];
 }
 
 export function courseList(style: string): CourseList | null {
   const course = courseFor(style);
   if (course === null) return null;
   const listed = (lessons: readonly Lesson[]) => lessons.map((lesson) => ({ id: lesson.id, name: lesson.name, steps: lesson.steps.length }));
-  return { style: course.style, lessons: listed(course.lessons), advanced: listed(course.advanced) };
+  return {
+    style: course.style,
+    lessons: listed(course.lessons),
+    advanced: listed(course.advanced),
+    switch: course.switch.map((lesson) => ({ id: lesson.id, name: lesson.name, steps: lesson.steps.length, from: lesson.from! })),
+  };
 }
 
 /** Whether `action` is the move `expect` asks for. */

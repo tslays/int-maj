@@ -13,7 +13,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import { courseList } from "../../src/table/course.ts";
-import { ADVANCED_LESSONS, COURSE_LESSONS, TOPICS } from "../../app/src/topics.ts";
+import { ADVANCED_LESSONS, COURSE_LESSONS, SWITCH_LESSONS, TOPICS } from "../../app/src/topics.ts";
 import { BOOKS, RULE_SHEETS } from "../../app/src/books.ts";
 
 const { createCourseProgress, COURSE_KEY, READY_FOR_MORE } = await import("../../app/src/course-progress.ts");
@@ -35,7 +35,19 @@ describe("the course's lessons", () => {
       const table = courseList(style);
       assert.deepEqual(COURSE_LESSONS[style], table === null ? [] : table.lessons.map((lesson) => lesson.id), style);
       assert.deepEqual(ADVANCED_LESSONS[style], table === null ? [] : table.advanced.map((lesson) => lesson.id), style);
+      assert.deepEqual(SWITCH_LESSONS[style], table === null ? [] : table.switch.map((lesson) => ({ id: lesson.id, from: lesson.from })), style);
     }
+  });
+
+  it("give every switch lesson a topic and card of its own, for a player coming from another style", () => {
+    for (const style of ["western", "singapore"] as const) {
+      for (const lesson of SWITCH_LESSONS[style]) {
+        assert.notEqual(lesson.from, style);
+        const topic = TOPICS[style].topics.find((item) => item.lesson === lesson.id);
+        assert.ok(topic !== undefined && topic.course === "switch" && topic.cards.length > 0, `${style} ${lesson.id}`);
+      }
+    }
+    assert.deepEqual(SWITCH_LESSONS.singapore, [{ id: "from-western", from: "western" }]);
   });
 
   it("give every advanced topic its lesson, in the course's order", () => {
@@ -107,6 +119,25 @@ describe("course progress", () => {
     assert.equal(progress.readyForMore("singapore"), true);
     for (let lesson = 0; lesson < 6; lesson++) progress.finish("singapore", lesson, "advanced");
     assert.equal(progress.readyForMore("singapore"), false);
+  });
+
+  it("offers what's different once another style is played or learnt, kept apart from both checklists", () => {
+    const progress = createCourseProgress({ storage: memory() });
+    assert.equal(progress.switchFor("singapore"), null);
+    progress.markPlayed("western");
+    assert.deepEqual(progress.switchFor("singapore"), { id: "from-western", from: "western", index: 0 });
+    // Learning counts as knowing too: a Western lesson done, no game played.
+    const learnt = createCourseProgress({ storage: memory() });
+    learnt.finish("western", 0);
+    assert.equal(learnt.switchFor("singapore")?.id, "from-western");
+    // Western has none yet; a style never offers itself.
+    progress.markPlayed("singapore");
+    assert.equal(progress.switchFor("western"), null);
+    progress.finish("singapore", 0, "switch");
+    assert.deepEqual(progress.of("singapore").done, ["from-western"]);
+    assert.equal(progress.of("singapore").at, 0);
+    assert.equal(progress.beginnerDone("singapore"), false);
+    assert.equal(progress.advancedDone("singapore"), 0);
   });
 
   it("remembers the offer answered and a game played", () => {
@@ -199,12 +230,21 @@ describe("the course's hooks", () => {
   it("offers the course once, before a first game of the style", () => {
     assert.match(html, /id="start-offer-go"[^>]*>Take the 10-minute course</);
     assert.match(html, /id="start-offer-skip"[^>]*>I know how to play</);
+    // A player who knows another style: what's different first, the whole course beside it.
+    assert.match(html, /id="start-offer-course"[^>]*hidden>The 10-minute course</);
+    assert.match(course, /`Know \$\{from\} already\?`/);
+    assert.match(course, /"Show me what's different"/);
+    assert.match(course, /startLesson\(style, Number\(switched\), "start", "switch"\)/);
     assert.match(course, /if \(progress\.asked \|\| progress\.played \|\| progress\.done\.length > 0 \|\| playedBefore\) return false;/);
     assert.match(main, /courseProgress\.markPlayed\(/);
   });
 
-  it("ends the course with the first game on Easy", () => {
+  it("ends the course, and what's different, with the first game on Easy", () => {
     assert.match(course, /"Play your first game"/);
+    assert.match(course, /switched \? "You know what's different"/);
+    // What's different sits above the beginner course in Learn & practice, and has its review board.
+    assert.ok(course.indexOf("switchSection(style);") < course.indexOf('"Beginner course"'));
+    assert.match(main, /reviewCourse\.endsWith\("-switch"\)/);
     assert.match(main, /#start-level \[data-level="easy"\]/);
   });
 

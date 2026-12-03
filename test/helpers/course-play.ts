@@ -35,7 +35,7 @@ export function playLesson(
   style: string,
   lesson: number,
   log?: (line: string) => void,
-  track: "beginner" | "advanced" = "beginner",
+  track: "beginner" | "advanced" | "switch" = "beginner",
 ): { readonly played: Played[]; readonly last: Answer; readonly answers: Answer[] } {
   const context = createApiContext();
   let payload = call(context, "/api/course/start", { style, lesson, track });
