@@ -4489,6 +4489,11 @@ html[data-game="singapore"] #fish-note {
   }
 }
 /* Practice: a question, four choices, and what the tiles make. */
+.practice {
+  /* iOS Safari inflates some text in landscape and not the rest; the sizes below are meant literally. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
 .practice-inner {
   display: grid;
   justify-items: center;
@@ -5861,6 +5866,74 @@ html[data-game="singapore"] #fish-note {
   margin: 4px 0 0;
   color: var(--muted);
   font-size: 13px;
+}
+/* A phone on its side (about 390px tall): the whole of Learn & practice a size down, tighter,
+   its tiles smaller; taps stay 36px or more. */
+@media (max-height: 500px) {
+  .practice {
+    font-size: 14px;
+  }
+  .practice-inner,
+  .practice-hub,
+  .practice-drill {
+    gap: 6px;
+  }
+  .practice-title {
+    font-size: 18px;
+  }
+  .practice-streak {
+    font-size: 12px;
+  }
+  .practice-section {
+    margin-top: 6px;
+    font-size: 11px;
+  }
+  .practice-prompt {
+    margin-top: 0;
+    font-size: 14px;
+  }
+  .practice-tiles .chip {
+    width: 30px;
+    height: 40px;
+  }
+  .practice-options {
+    gap: 6px;
+  }
+  .practice-option {
+    min-height: 38px;
+    padding: 4px 10px;
+    font-size: 13px;
+  }
+  .practice-option.practice-tile .chip {
+    width: 26px;
+    height: 35px;
+  }
+  .practice-sets .chip {
+    width: 24px;
+    height: 33px;
+  }
+  .practice-result {
+    font-size: 13px;
+  }
+  .course-card,
+  .practice-drill-card {
+    padding: 8px 10px;
+  }
+  .practice-drill-card {
+    min-height: 48px;
+  }
+  .practice-drill-card small,
+  .course-check,
+  .course-lesson,
+  .course-note {
+    font-size: 12px;
+  }
+  .course-head b {
+    font-size: 15px;
+  }
+  .course-lesson {
+    min-height: 36px;
+  }
 }
 /* The beginner finale's way on to the advanced course: quieter than the first game. */
 .lesson-end-advanced {

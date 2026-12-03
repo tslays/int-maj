@@ -342,7 +342,8 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   streak and the best streak, and the hands you missed (asked again sooner),
   kept on the device; the next question fetched while you read; See this hand
   opens the hand's sheet; Menu, Escape or the phone's back return to the start
-  screen. Like the start screen it works upright. With Singapore picked the
+  screen. Like the start screen it works upright. On a phone on its side (under 500px
+  tall) its text and tiles are a size down, and it pins `text-size-adjust` as the guide does. With Singapore picked the
   same screen asks Singapore's drills, `practice-singapore.ts`: Count the tai
   (a finished win: its tai, or no win), Winning tile (thirteen tiles; a tile
   that completes the shape but scores no tai is no winning tile) and Pay the

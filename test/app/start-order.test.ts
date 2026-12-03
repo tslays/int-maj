@@ -44,4 +44,14 @@ describe("start screen: the style comes first", () => {
     assert.match(rule, /text-size-adjust: 100%;/);
     assert.match(css, /min-height: var\(--guide-picture-h\);/);
   });
+
+  it("keeps Learn & practice from iOS text inflation and a size down on a phone on its side", () => {
+    const rule = css.slice(css.indexOf(".practice {"), css.indexOf("}", css.indexOf(".practice {")));
+    assert.match(rule, /text-size-adjust: 100%;/);
+    const at = css.indexOf("@media (max-height: 500px) {\n  .practice {");
+    assert.ok(at > 0, "a max-height: 500px block for .practice");
+    const block = css.slice(at, css.indexOf("\n}\n", at));
+    assert.match(block, /\.practice-title \{\n\s+font-size: 18px;/);
+    assert.match(block, /\.practice-option \{[^}]*font-size: 13px;/);
+  });
 });
