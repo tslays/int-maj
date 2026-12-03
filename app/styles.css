@@ -4855,6 +4855,7 @@ html[data-game="singapore"] #fish-note {
 }
 .tip-buttons {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 4px;
 }
@@ -5784,6 +5785,26 @@ html[data-game="singapore"] #fish-note {
   min-height: 38px;
   padding: 0 18px;
 }
+/* The advanced course under the beginner one: every topic open, ticked when done. */
+.course-advanced {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(233, 228, 214, 0.1);
+}
+.course-note {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+/* The beginner finale's way on to the advanced course: quieter than the first game. */
+.lesson-end-advanced {
+  min-height: 40px;
+  padding: 0 14px;
+}
+/* A first-game tip's link to its lesson. */
+.tip-learn {
+  color: #62f2ea;
+}
 
 /* The one-time offer before a first game: calm, not a warning. */
 .start-offer {
@@ -5791,9 +5812,4 @@ html[data-game="singapore"] #fish-note {
 }
 .option-link.option-go {
   color: #62f2ea;
-}
-/* The coach's answer to a right tap: the set is up, the words say what it is. */
-.coach-reply {
-  color: #62f2ea;
-  font-weight: 700;
 }

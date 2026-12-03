@@ -13,10 +13,10 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import { courseList } from "../../src/table/course.ts";
-import { COURSE_LESSONS, TOPICS, WESTERN_TOPICS } from "../../app/src/topics.ts";
+import { ADVANCED_LESSONS, COURSE_LESSONS, TOPICS, WESTERN_TOPICS } from "../../app/src/topics.ts";
 import { BOOKS } from "../../app/src/books.ts";
 
-const { createCourseProgress, COURSE_KEY } = await import("../../app/src/course-progress.ts");
+const { createCourseProgress, COURSE_KEY, READY_FOR_MORE } = await import("../../app/src/course-progress.ts");
 
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 const app = (path: string) => read(`app/${path}`);
@@ -34,7 +34,17 @@ describe("the course's lessons", () => {
     for (const style of Object.keys(COURSE_LESSONS) as (keyof typeof COURSE_LESSONS)[]) {
       const table = courseList(style);
       assert.deepEqual(COURSE_LESSONS[style], table === null ? [] : table.lessons.map((lesson) => lesson.id), style);
+      assert.deepEqual(ADVANCED_LESSONS[style], table === null ? [] : table.advanced.map((lesson) => lesson.id), style);
     }
+  });
+
+  it("give every advanced topic its lesson, in the course's order", () => {
+    const advanced = WESTERN_TOPICS.topics.filter((topic) => topic.course === "advanced");
+    assert.deepEqual(
+      advanced.map((topic) => topic.lesson),
+      ADVANCED_LESSONS.western,
+    );
+    assert.equal(advanced.length, 8);
   });
 
   it("link each beginner topic to its lesson, and every lesson but the guided hand to a topic", () => {
@@ -52,7 +62,7 @@ describe("course progress", () => {
   it("starts fresh, keeps lessons done per style and resumes at the next", () => {
     const store = memory();
     const progress = createCourseProgress({ storage: store });
-    assert.deepEqual(progress.of("western"), { done: [], at: 0, asked: false, played: false });
+    assert.deepEqual(progress.of("western"), { done: [], at: 0, asked: false, played: false, hands: 0 });
     progress.finish("western", 0);
     progress.finish("western", 1);
     assert.deepEqual(progress.of("western").done, ["tiles", "aim"]);
@@ -65,6 +75,31 @@ describe("course progress", () => {
     assert.equal(createCourseProgress({ storage: store }).beginnerDone("western"), true);
   });
 
+  it("keeps advanced lessons apart, never moving where the beginner course resumes", () => {
+    const progress = createCourseProgress({ storage: memory() });
+    progress.finish("western", 1);
+    progress.finish("western", 2, "advanced");
+    progress.finish("western", 7, "advanced");
+    assert.deepEqual(progress.of("western").done, ["aim", "scoring", "reading"]);
+    assert.equal(progress.of("western").at, 2);
+    assert.equal(progress.advancedDone("western"), 2);
+    assert.equal(progress.beginnerDone("western"), false);
+    assert.deepEqual(progress.advanced("singapore"), []);
+  });
+
+  it("suggests the advanced course after a few hands, until every advanced lesson is done", () => {
+    const progress = createCourseProgress({ storage: memory() });
+    for (let hand = 1; hand < READY_FOR_MORE; hand++) progress.countHand("western");
+    assert.equal(progress.readyForMore("western"), false);
+    progress.countHand("western");
+    assert.equal(progress.readyForMore("western"), true);
+    for (let lesson = 0; lesson < 8; lesson++) progress.finish("western", lesson, "advanced");
+    assert.equal(progress.readyForMore("western"), false);
+    // A style with no advanced course never asks.
+    for (let hand = 0; hand < 5; hand++) progress.countHand("singapore");
+    assert.equal(progress.readyForMore("singapore"), false);
+  });
+
   it("remembers the offer answered and a game played", () => {
     const progress = createCourseProgress({ storage: memory() });
     progress.markAsked("western");
@@ -75,7 +110,7 @@ describe("course progress", () => {
   it("reads garbled or refused storage as a fresh start", () => {
     assert.deepEqual(createCourseProgress({ storage: memory({ [COURSE_KEY]: "{oops" }) }).of("western").done, []);
     const odd = createCourseProgress({ storage: memory({ [COURSE_KEY]: JSON.stringify({ western: { done: ["nope", "aim"], at: 99 } }) }) });
-    assert.deepEqual(odd.of("western"), { done: ["aim"], at: 0, asked: false, played: false });
+    assert.deepEqual(odd.of("western"), { done: ["aim"], at: 0, asked: false, played: false, hands: 0 });
     const refusing = {
       getItem: () => {
         throw new Error("no");
@@ -103,8 +138,36 @@ describe("the course's hooks", () => {
     assert.ok(practice.indexOf('id="practice-course"') < practice.indexOf('id="practice-prompt"'), "the course comes before the drill's question");
   });
 
-  it("leads the card's line with the course until it is done", () => {
-    assert.match(app("src/start-styles.ts"), /!courseProgress\.beginnerDone\(entry\.id\)\s*\? "New\? A 10-minute course, then drills"/);
+  it("leads the card's line with the course until it is done, and with the advanced course after a few hands", () => {
+    const start = app("src/start-styles.ts");
+    assert.match(start, /!courseProgress\.beginnerDone\(entry\.id\)\s*\? "New\? A 10-minute course, then drills"/);
+    assert.match(start, /courseProgress\.readyForMore\(entry\.id\)\s*\? "Ready for more\? Advanced course"/);
+    assert.match(app("src/result.ts"), /if \(onTable\(\)\.course === undefined\) courseProgress\.countHand\(/);
+  });
+
+  it("lists the advanced course in Learn & practice, never locked, with a light checklist", () => {
+    assert.match(course, /"Best after the beginner course"/);
+    assert.match(course, /`Advanced \$\{courseProgress\.advancedDone\(style\)\}\/\$\{lessons\.length\}`/);
+    assert.match(course, /all \? "Beginner ✓"/);
+    // Every advanced lesson opens: nothing is disabled or locked.
+    const section = course.slice(course.indexOf("function advancedSection"), course.indexOf("/* --------------------------------------------------------- the one-time offer"));
+    assert.doesNotMatch(section, /disabled|\.locked|lock\(/);
+  });
+
+  it("offers the advanced course from the beginner course's last card, and its lessons from the first-game tips", () => {
+    assert.match(course, /button\("Advanced course", /);
+    const tips = app("src/tips.ts");
+    assert.match(tips, /"Learn this \(90 s\)"/);
+    assert.match(tips, /\{ lesson: "fishing" \}/);
+    assert.match(tips, /lesson: "goulash"/);
+    assert.match(app("src/result.ts"), /\{ lesson: "special" \}/);
+    // A tip shows only while tips are on, so "No more tips" also stops the link.
+    assert.match(tips, /if \(!tipPending\(id\)\) return false;/);
+  });
+
+  it("keeps the end card to Back and Next lesson: no drill or card links on it", () => {
+    const end = course.slice(course.indexOf("function showLessonEnd"), course.indexOf("function revealAdvanced"));
+    assert.doesNotMatch(end, /openPractice\(|openGuide\(/);
   });
 
   it("offers the course once, before a first game of the style", () => {
@@ -119,9 +182,14 @@ describe("the course's hooks", () => {
     assert.match(main, /#start-level \[data-level="easy"\]/);
   });
 
-  it("gates your moves, and lifts, to the step in hand", () => {
+  it("gates your moves to the step in hand, and takes any tap while a set is shown", () => {
     assert.match(main, /if \(!courseAllows\(action\)\) return;/);
-    assert.match(main, /installInput\(\{ act, allow: courseAllows, tap: courseTileTap \}\)/);
+    assert.match(main, /installInput\(\{ act, allow: courseAllows, tap: courseTileTap, showing: courseShowing, tapAny: courseTapAny \}\)/);
+    // Owner, 2026-12-03: a set to recognise is shown; a tap on the table, a tile or the keys goes on and does nothing else.
+    const input = app("src/input.ts");
+    assert.match(input, /if \(showing\(\)\) \{\s*tapAny\(\);\s*return;\s*\}/);
+    assert.match(input, /if \(showing\(\)\) return;/);
+    assert.match(app("src/keys.ts"), /if \(lessonShowing\(\)\) \{/);
     assert.match(main, /const coached = await coachTurn\(\);/);
   });
 
@@ -150,6 +218,7 @@ describe("the course's hooks", () => {
 
   it("opens a lesson as a review board", () => {
     assert.match(main, /query\.get\("course"\)/);
+    assert.match(main, /reviewCourse\.endsWith\("-advanced"\)/);
     assert.match(app("src/stats.ts"), /!query\.has\("course"\)/);
   });
 

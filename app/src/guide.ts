@@ -453,10 +453,43 @@ const WESTERN_CARDS: Readonly<Record<WesternCard, GuideCard>> = {
     text: "One tile from winning: announce it, or keep it quiet. The tiles shown are the ones you wait on; an announced seat shows a small fish. With Hints on, a fish above a tile means throwing it leaves you fishing.",
     picture: () => row(act("Fishing", "claim", ["c3", "c6"]), act("Don't announce", "pass")),
   },
+  special: {
+    title: "Special hands",
+    text: "Some hands are a set pattern instead of four sets and a pair, and score by tier: half limit 500, limit 1,000, middle 1,500, double 2,000. Most stay concealed but for the last tile. All hands lists them.",
+    picture: () =>
+      tiles(
+        [
+          ["c1", "c1"],
+          ["c3", "c3"],
+          ["c5", "c5"],
+        ],
+        ["pair", "pair", "pair"],
+      ),
+  },
+  scoring: {
+    title: "Scoring",
+    text: "First the ground score: each pung or kong, a few pairs and bonuses, and 20 for going Mah Jong. Then each double doubles it: a dragon pung, your own wind, the round's wind. No hand scores above the limit, 1,000.",
+    picture: () => row(el("span", "guide-step", "46 × 2 = 92")),
+  },
+  payments: {
+    title: "Who pays",
+    text: "The three others pay the winner, who pays nobody. East pays and collects double. Payments go to the nearest 100. Then the losers settle a shown fish among themselves.",
+    picture: () => row(el("span", "guide-step", "East pays ×2")),
+  },
   goulash: {
     title: "A Goulash",
     text: "A redeal with a pass of three tiles: tap three, then confirm. The tiles you receive are marked in teal; the table shows GOULASH.",
     picture: () => act("Pass 3 tiles", "claim"),
+  },
+  bouquet: {
+    title: "Flowers and the Bouquet",
+    text: "Each flower or season scores 4; the one of your wind's number is a double. All four flowers or all four seasons are a Bouquet: collect 1,000 from each player at once, or keep it for three doubles. You choose once.",
+    picture: () => tiles([["f1", "f2", "f3", "f4"]], ["Bouquet"]),
+  },
+  "false-mahjong": {
+    title: "False Mah Jong",
+    text: "A wrong Mah Jong call costs nothing while nobody has shown their tiles; after that the caller pays each player half the limit. Here Mah Jong is offered only on a hand that wins.",
+    picture: () => act("Mah Jong", "win"),
   },
   discards: DISCARDS,
   start: {
@@ -509,8 +542,8 @@ const WESTERN_CARDS: Readonly<Record<WesternCard, GuideCard>> = {
   },
   "hands-in-play": {
     title: "Hands in play",
-    text: "Settings, Rules: All hands, the Companion's only, the pictured ones, or Rare. Two switches: no half-limit hands in a Goulash, and Announce fishing to win.",
-    picture: () => row(ghost("All", true), ghost("Companion"), ghost("Rare")),
+    text: "Settings, Rules: the Companion's hands, only those with a picture, or Rare. Below them the optional rules, each off unless your table agrees.",
+    picture: () => row(ghost("Companion", true), ghost("Pictured"), ghost("Rare")),
   },
   "table-settings": TABLE_SETTINGS,
   look: LOOK,

@@ -111,9 +111,10 @@ export function showPickedStyle(): void {
   if (tag !== null) kicker.append(" ", tag);
   $("#start-style-line").textContent = entry.tagline;
   $("#start-friends-note").textContent = `A ${entry.label} room, each on their own phone`;
-  // Until its beginner course is done, a style with one leads with it.
-  $("#start-practice-note").textContent =
-    courseProgress.has(entry.id) && !courseProgress.beginnerDone(entry.id)
+  // After a few hands played, the advanced course; until then, and until its beginner course is done, a style with one leads with it.
+  $("#start-practice-note").textContent = courseProgress.readyForMore(entry.id)
+    ? "Ready for more? Advanced course"
+    : courseProgress.has(entry.id) && !courseProgress.beginnerDone(entry.id)
       ? "New? A 10-minute course, then drills"
       : entry.id === "singapore"
         ? "Count tai, find winning tiles, work out payments"

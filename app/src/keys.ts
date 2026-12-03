@@ -13,7 +13,7 @@
 
 import { commandFor, wrap } from "./keymap.ts";
 import { claimsOpen } from "./claims.ts";
-import { legalDiscard, throwTile, tickFor, toggleGoulashPick } from "./input.ts";
+import { legalDiscard, lessonShowing, lessonTapAny, throwTile, tickFor, toggleGoulashPick } from "./input.ts";
 import { practiceOpen } from "./practice.ts";
 import { $, board, onTable, state } from "./shared.ts";
 import { pondZoomed } from "./stage.ts";
@@ -102,6 +102,11 @@ window.addEventListener(
     if (command === null) return;
     event.preventDefault();
     keyboard = true;
+    // A lesson shows a set: Enter goes on, and nothing lifts the tiles meanwhile.
+    if (lessonShowing()) {
+      if (command.type === "press" && !event.repeat) lessonTapAny();
+      return;
+    }
     if (event.repeat && command.type !== "move") return;
     switch (command.type) {
       case "move":

@@ -26,11 +26,13 @@
  */
 
 import type { StyleCourse } from "./course.ts";
+import { WESTERN_ADVANCED } from "./course-western-advanced.ts";
 
 const NEXT = { next: true } as const;
 
 export const WESTERN_COURSE: StyleCourse = {
   style: "western",
+  advanced: WESTERN_ADVANCED,
   lessons: [
     {
       id: "tiles",
@@ -42,11 +44,11 @@ export const WESTERN_COURSE: StyleCourse = {
       },
       steps: [
         { say: "These are your tiles: as East, the dealer, you start with fourteen, the others with thirteen.", expect: NEXT, cite: ["R-015", "R-040"] },
-        { say: "There are three suits, numbered 1 to 9. The first is bamboo: tap a bamboo tile.", expect: { lift: ["b2", "b5", "b8"] }, reply: "Yes: your bamboos, the 2, 5 and 8.", cite: ["R-002", "R-003"] },
-        { say: "The second suit is circles: tap a circle.", expect: { lift: ["o3", "o5", "o7"] }, reply: "Yes: your circles, the 3, 5 and 7.", cite: ["R-002", "R-003"] },
-        { say: "The third suit is characters: tap a character.", expect: { lift: ["c1", "c4", "c9"] }, reply: "Yes: your characters, the 1, 4 and 9.", cite: ["R-002", "R-003"] },
+        { say: "There are three suits, numbered 1 to 9. The first is bamboo: here are your 2, 5 and 8.", expect: { show: ["b2", "b5", "b8"] }, cite: ["R-002", "R-003"] },
+        { say: "The second suit is circles: your 3, 5 and 7.", expect: { show: ["o3", "o5", "o7"] }, cite: ["R-002", "R-003"] },
+        { say: "The third suit is characters: your 1, 4 and 9.", expect: { show: ["c1", "c4", "c9"] }, cite: ["R-002", "R-003"] },
         { say: "There are four of every suit tile; the 1s and 9s, the terminals, are worth more.", expect: NEXT, cite: ["R-003", "R-004"] },
-        { say: "Winds and dragons are the honours, four of each, with no numbers: tap the red dragon.", expect: { lift: ["dR"] }, reply: "Yes: the red dragon, an honour.", cite: ["R-002", "R-006", "R-007"] },
+        { say: "Winds and dragons are the honours, four of each, with no numbers: here is your red dragon.", expect: { show: ["dR"] }, cite: ["R-002", "R-006", "R-007"] },
         { say: "Your flower went beside your hand and a new tile replaced it: flowers and seasons only add to the score.", expect: NEXT, cite: ["R-008", "R-011", "R-041"] },
       ],
     },
@@ -59,9 +61,9 @@ export const WESTERN_COURSE: StyleCourse = {
       },
       steps: [
         { say: "To win, be the first to make fourteen tiles into four sets and a pair.", expect: NEXT, cite: ["R-016", "R-021"] },
-        { say: "A pung is three alike: tap one of your 6 characters.", expect: { lift: ["c6"] }, reply: "Yes: three 6 characters, a pung.", cite: ["R-051"] },
-        { say: "A chow is a run of three in one suit: tap the 3 character in the middle of yours.", expect: { lift: ["c3"], set: ["c2", "c3", "c4"] }, reply: "Yes: 2, 3 and 4 of characters, a chow.", cite: ["R-051"] },
-        { say: "Winds and dragons make pungs too, but never runs: tap a red dragon.", expect: { lift: ["dR"] }, reply: "Yes: three red dragons, a pung of honours.", cite: ["R-002", "R-051"] },
+        { say: "A pung is three alike: your three 6 characters.", expect: { show: ["c6"] }, cite: ["R-051"] },
+        { say: "A chow is a run of three in one suit: your 2, 3 and 4 of characters.", expect: { show: ["c2", "c3", "c4"] }, cite: ["R-051"] },
+        { say: "Winds and dragons make pungs too, but never runs: your three red dragons are a pung of honours.", expect: { show: ["dR"] }, cite: ["R-002", "R-051"] },
         { say: "In an ordinary hand the suit tiles are all one suit, with one chow at most: throw the 5 bamboo.", expect: { act: "Discard", tile: "b5" }, cite: ["R-019"] },
         { say: "Your four sets are made: a second East wind would be the pair that wins.", expect: NEXT, cite: ["R-016", "R-021"] },
       ],

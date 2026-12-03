@@ -11,9 +11,10 @@
  * which step the player is on and gates what may be sent:
  *
  *   next    the player taps the coach's Next; the table waits meanwhile
- *   lift    the player taps one of the tiles named; the tap lifts the set it
- *           shows (`set`: by default every tile named), the coach answers
- *           with the step's `reply`, and the lesson moves on; the table waits
+ *   show    a set to recognise (a pung, a chow, the winning tiles): its
+ *           tiles go up together, ringed, while the coach names it, and any
+ *           tap goes on (owner, 2026-12-03: the player taps only to make the
+ *           move a step teaches, never to point a set out); the table waits
  *   act     the player makes this move (a throw, a call, a kong, a win...);
  *           until it is offered the bots play on, and a claim window the
  *           lesson has no use for is passed for the player (`skip`)
@@ -35,14 +36,20 @@ import { WESTERN_COURSE } from "./course-western.ts";
 import { ZERO_SCORES, type SeatChoice, type WebSession } from "./session.ts";
 
 /** The moves a lesson may ask for. */
-export type CourseMove = Extract<ActionType, "Discard" | "Claim" | "ConcealedKong" | "AddedKong" | "Pass" | "Win" | "DeclareFishing">;
+export type CourseMove = Extract<
+  ActionType,
+  "Discard" | "Claim" | "ConcealedKong" | "AddedKong" | "Pass" | "Win" | "DeclareFishing" | "GoulashExchange" | "BouquetChoice"
+>;
+
+/** A style's two courses: the beginner course in order, and the advanced topics, each on its own. */
+export type Track = "beginner" | "advanced";
+export const TRACKS: readonly Track[] = ["beginner", "advanced"];
 
 export type Expect =
   | { readonly next: true }
   | {
-      readonly lift: readonly string[];
-      /** The tiles the tap shows, lifted together (a chow's run); every tile named when absent. */
-      readonly set?: readonly string[];
+      /** The tiles shown, raised and ringed together: every one of your tiles of these keys. */
+      readonly show: readonly string[];
     }
   | { readonly act: CourseMove; readonly tile?: string; readonly kind?: ClaimKind }
   | { readonly play: true };
@@ -51,8 +58,6 @@ export interface LessonStep {
   /** One sentence, in our own words. */
   readonly say: string;
   readonly expect: Expect;
-  /** A "lift" step's answer to the right tap, a few words ("Yes: a pung."). */
-  readonly reply?: string;
   /** The rules the sentence stays within: R-numbers of the style's `rules/RULES.md`. */
   readonly cite: readonly string[];
 }
@@ -71,12 +76,17 @@ export interface Lesson {
    * Easy bot plays it. So a lesson plays the same way whatever the bots learn.
    */
   readonly throws?: Partial<Record<Seat, readonly string[]>>;
+  /** The table the lesson is dealt at: a Goulash hand (the advanced course's Goulash lesson). */
+  readonly options?: { readonly goulash?: boolean };
   readonly steps: readonly LessonStep[];
 }
 
 export interface StyleCourse {
   readonly style: StyleId;
+  /** The beginner course, in order. */
   readonly lessons: readonly Lesson[];
+  /** The advanced course: one lesson a topic, each opened on its own, none locked. */
+  readonly advanced: readonly Lesson[];
 }
 
 const COURSES: Partial<Record<StyleId, StyleCourse>> = {
@@ -88,12 +98,18 @@ export function courseFor(style: string): StyleCourse | null {
   return Object.hasOwn(COURSES, style) ? (COURSES[style as StyleId] ?? null) : null;
 }
 
+/** A course's lessons: the beginner ones or the advanced ones. */
+export function lessonsOf(course: StyleCourse, track: Track): readonly Lesson[] {
+  return track === "advanced" ? course.advanced : course.lessons;
+}
+
 /** You: every lesson is dealt to you at East, the dealer, so it opens on your move. */
 export const COURSE_SEAT: Seat = "E";
 
 /** Where a player is in a lesson. */
 export interface CourseRun {
   readonly style: StyleId;
+  readonly track: Track;
   readonly lesson: number;
   step: number;
 }
@@ -101,7 +117,9 @@ export interface CourseRun {
 /** What the table needs to coach the step in hand, sent with every answer about a lesson. */
 export interface CourseStatus {
   readonly style: StyleId;
-  /** The lesson's place in the course (from 0) and how many there are. */
+  /** Which course the lesson belongs to. */
+  readonly track: Track;
+  /** The lesson's place in its course (from 0) and how many there are. */
   readonly lesson: number;
   readonly lessons: number;
   readonly id: string;
@@ -110,11 +128,9 @@ export interface CourseStatus {
   readonly step: number;
   readonly steps: number;
   readonly say: string | null;
-  /** A "lift" step's answer to the right tap. */
-  readonly reply: string | null;
   readonly expect: Expect | null;
   readonly cite: readonly string[];
-  /** The step can be done now: a Next or a lift, or the move asked for is on offer. */
+  /** The step can be done now: a Next or a set shown, or the move asked for is on offer. */
   readonly ready: boolean;
   /** A Pass the table sends for you: you have a choice the lesson has no use for. */
   readonly skip: Action | null;
@@ -126,12 +142,14 @@ export interface CourseStatus {
 export interface CourseList {
   readonly style: StyleId;
   readonly lessons: readonly { readonly id: string; readonly name: string; readonly steps: number }[];
+  readonly advanced: readonly { readonly id: string; readonly name: string; readonly steps: number }[];
 }
 
 export function courseList(style: string): CourseList | null {
   const course = courseFor(style);
   if (course === null) return null;
-  return { style: course.style, lessons: course.lessons.map((lesson) => ({ id: lesson.id, name: lesson.name, steps: lesson.steps.length })) };
+  const listed = (lessons: readonly Lesson[]) => lessons.map((lesson) => ({ id: lesson.id, name: lesson.name, steps: lesson.steps.length }));
+  return { style: course.style, lessons: listed(course.lessons), advanced: listed(course.advanced) };
 }
 
 /** Whether `action` is the move `expect` asks for. */
@@ -143,21 +161,22 @@ export function expectMatches(expect: Expect, action: Action): boolean {
   if (expect.kind !== undefined && (action.type !== "Claim" || action.kind !== expect.kind)) return false;
   if (expect.tile !== undefined) {
     const tile = action.type === "Discard" || action.type === "ConcealedKong" || action.type === "AddedKong" ? action.tile : null;
-    if (action.type === "Claim") return action.tiles.includes(expect.tile);
+    if (action.type === "Claim" || action.type === "GoulashExchange") return action.tiles.includes(expect.tile);
     if (tile !== expect.tile) return false;
   }
   return true;
 }
 
 function lessonOf(run: CourseRun): Lesson {
-  return courseFor(run.style)!.lessons[run.lesson]!;
+  return lessonsOf(courseFor(run.style)!, run.track)[run.lesson]!;
 }
 
 /** Deal a lesson: the session has no id yet (the store numbers it on admission). */
-export function lessonSession(style: StyleId, index: number): Omit<WebSession, "id"> {
-  const lesson = courseFor(style)?.lessons[index];
-  if (lesson === undefined) throw new Error(`no lesson ${index} in the ${style} course`);
-  const started = newGame(lesson.seed, { style, dealer: COURSE_SEAT, stack: lesson.stack });
+export function lessonSession(style: StyleId, index: number, track: Track = "beginner"): Omit<WebSession, "id"> {
+  const course = courseFor(style);
+  const lesson = course === null ? undefined : lessonsOf(course, track)[index];
+  if (lesson === undefined) throw new Error(`no lesson ${index} in the ${style} ${track} course`);
+  const started = newGame(lesson.seed, { style, dealer: COURSE_SEAT, stack: lesson.stack, ...(lesson.options?.goulash === true ? { goulash: true } : {}) });
   return {
     seed: lesson.seed,
     firstDealer: COURSE_SEAT,
@@ -200,14 +219,14 @@ export function courseStatus(run: CourseRun, session: WebSession): CourseStatus 
   const pass = legal.find((action) => action.type === "Pass");
   return {
     style: run.style,
+    track: run.track,
     lesson: run.lesson,
-    lessons: courseFor(run.style)!.lessons.length,
+    lessons: lessonsOf(courseFor(run.style)!, run.track).length,
     id: lesson.id,
     name: lesson.name,
     step: run.step,
     steps: lesson.steps.length,
     say: step?.say ?? null,
-    reply: step?.reply ?? null,
     expect,
     cite: step?.cite ?? [],
     ready: expect !== null && (!("act" in expect) || offered),
@@ -217,14 +236,14 @@ export function courseStatus(run: CourseRun, session: WebSession): CourseStatus 
 }
 
 /**
- * The table waits on the player: a Next or a lift is in hand, or the lesson
+ * The table waits on the player: a Next or a set shown is in hand, or the lesson
  * is over. A claim window already open still closes first (the others answer
  * your call), so the coach speaks over a settled table.
  */
 export function courseHolds(run: CourseRun, session: WebSession): boolean {
   const step = lessonOf(run).steps[run.step];
   if (session.state.phase === "claim") return false;
-  return step === undefined || "next" in step.expect || "lift" in step.expect;
+  return step === undefined || "next" in step.expect || "show" in step.expect;
 }
 
 /**
@@ -234,7 +253,7 @@ export function courseHolds(run: CourseRun, session: WebSession): boolean {
  */
 export function courseAllows(run: CourseRun, session: WebSession, action: Action): boolean {
   const step = lessonOf(run).steps[run.step];
-  if (step === undefined || "next" in step.expect || "lift" in step.expect) return false;
+  if (step === undefined || "next" in step.expect || "show" in step.expect) return false;
   if (action.type === "Draw" || expectMatches(step.expect, action)) return true;
   return action.type === "Pass" && courseStatus(run, session).skip !== null;
 }
@@ -247,16 +266,11 @@ export function courseAfterMove(run: CourseRun, session: WebSession, action: Act
   else if ("play" in step.expect && session.state.phase === "finished") run.step += 1;
 }
 
-/** The player tapped Next, or lifted a tile the step names. */
-export function courseNext(run: CourseRun, tile?: string): { readonly error: string } | null {
+/** The player tapped Next, or tapped anywhere while a set is shown. */
+export function courseNext(run: CourseRun): { readonly error: string } | null {
   const step = lessonOf(run).steps[run.step];
   if (step === undefined) return { error: "the lesson is over" };
-  if ("next" in step.expect) {
-    run.step += 1;
-    return null;
-  }
-  if ("lift" in step.expect) {
-    if (tile === undefined || !step.expect.lift.includes(tile)) return { error: "lift one of the tiles the coach names" };
+  if ("next" in step.expect || "show" in step.expect) {
     run.step += 1;
     return null;
   }

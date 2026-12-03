@@ -59,8 +59,13 @@ Nothing ever opens by itself when the app starts.
 
 About 8 to 10 minutes: 6 lessons of 60 to 90 seconds each.
 
-- Every step is one sentence and one required tap on the real table. A wrong
-  tap gets a gentle nudge. No fail screens, timers or quizzes.
+- Every step is one sentence and one tap on the real table. A tap is
+  required on a particular tile or button only for the move the step teaches
+  (a throw, a call, a kong, Mah Jong); a wrong one gets a gentle nudge. A set
+  to recognise (a pung, a chow, the winning tiles) is shown, raised and
+  ringed, and any tap goes on, throwing nothing (owner, 2026-12-03: never
+  make the learner tap things only to point them out). No fail screens,
+  timers or quizzes.
 - Lessons can be skipped and resumed; progress dots show where you are.
 - **Western:** the tiles; the aim (four sets and a pair); a turn; calls (pung
   from anyone, chow only from the player on your left, a kong and its
@@ -79,7 +84,38 @@ ever locked.
 - **Singapore:** tai, instant payments, paying for all, the bite and the
   throw, the dead wall, house rules.
 
-Each lesson ends with a link to its drill.
+Its end card, like every lesson's, has only Back and Next lesson (owner,
+2026-12-03); a topic's drill stays in Learn & practice and How to play.
+
+## How the advanced course is built (PR 3)
+
+- **The lessons** are the style's `advanced` lessons, beside the beginner
+  ones (`src/table/course-western-advanced.ts`, one per advanced topic, in
+  the order fishing, special hands, scoring, payments, Goulash, Bouquet,
+  false Mah Jong, reading the table). They run on the same frame: a stacked
+  deal, scripted throws, the same steps, plus two moves a beginner never
+  makes (a Goulash exchange and the Bouquet choice) and a table option (the
+  Goulash lesson is dealt as a Goulash). `POST /api/course/start` takes
+  `track: "advanced"`; every answer about the lesson carries `course.track`.
+  Lines cite `rules/RULES.md` as `R-nnn`, `II-n` (a hand of Part II),
+  `III-n` (a section of Part III) or `Cn` (a row of Part III §4);
+  `test/table/course.test.ts` plays each through on the engine and checks
+  the figures the scoring, special-hand and payment lessons say.
+- **Never locked.** Learn & practice lists the eight under the beginner
+  course, each ticked when done, with the checklist *Beginner ✓* (or
+  *Beginner n/6*) and *Advanced n/8*. Before the beginner course is done the
+  list only says "Best after the beginner course".
+- **Ways in.** How to play's advanced cards have Try it (90 s). The beginner
+  course's last card has a quieter "Advanced course" button (to Learn &
+  practice). The first Goulash, the first chance to fish and the first
+  special-hand win of a real game each show their first-game tip with
+  "Learn this (90 s)": the lesson opens over the game and Back returns to it
+  (a tip shows only while tips are on, so "No more tips" stops the links
+  too). After three hands of a style played to a result
+  (`course-progress.ts`, `READY_FOR_MORE`), the Learn & practice card's line
+  reads "Ready for more? Advanced course" until every advanced lesson is
+  done.
+- **Review boards**: `/?course=western-advanced&lesson=1..8`.
 
 ## Rules discipline
 
@@ -110,8 +146,9 @@ the course the table plays.
 
 Some planned lessons have no How to play card yet, and so no topic yet:
 
-- Western: special hands and tiers, scoring, payments, Bouquet, false Mah
-  Jong. (The tiles got its card and topic with its lesson in PR 2.)
+- Western: none since PR 3, which added the cards and topics of special
+  hands, scoring, payments, the Bouquet and false Mah Jong with their
+  lessons. (The tiles got its card and topic with its lesson in PR 2.)
 - Singapore: the bite and the throw (to be pinned down in PR 5, against
   `rules/singapore/RULES.md`; bites are on the *Paid at once* card today).
 
@@ -134,9 +171,11 @@ turn*; Singapore's *Missed tiles* is its own topic).
   `src/table/course.ts`): a seed, the stack, the others' throws the lesson
   needs (a seat with a scripted throw left throws it and lets calls go by;
   after its last the Easy bot plays it), and the steps `{ say, expect, cite }`.
-  `expect` is a Next, a lift ("tap a bamboo": the right tap lifts the whole
-  set it shows, ringed, the coach answers with the step's `reply` and moves
-  on by itself), a move at the table, or a free hand. They run on the same `apply`, `viewFor` and bots as the review boards,
+  `expect` is a Next, a set shown (`show`: its tiles go up together,
+  ringed, while the coach names it, and any tap on the table, a tile, the
+  bubble or Next goes on; hover and the keys lift nothing meanwhile), a move
+  at the table (the one place a particular tile or button is required), or a
+  free hand. They run on the same `apply`, `viewFor` and bots as the review boards,
   behind `routeApi` (`/api/course`, `/api/course/start`, `/api/course/next`;
   every answer about a lesson carries `course`, the step in hand).
   `test/table/course.test.ts` plays every lesson through on the engine.
@@ -159,7 +198,7 @@ turn*; Singapore's *Missed tiles* is its own topic).
 | --- | --- |
 | 1 | Groundwork: this file, the topic lists, How to play regrouped into Rules tabs (Basics, Advanced) and Using the app, and their test. |
 | 2 | Western beginner: a deterministic stacked-deal option for `newGame` in `src/core` (pure; the golden traces unchanged), lesson data in `src/table/course*.ts` behind `routeApi`, `app/src/course.ts` with a coach bubble and input gating, the *Learn & practice* rename, the one-time sheet, the end card, and a review board `?course=western&lesson=N`. |
-| 3 | Western advanced. |
+| 3 | Western advanced: eight topic lessons on the same frame, their five new cards and topics, the advanced list in Learn & practice, the tips' "Learn this (90 s)", the finale's "Advanced course" and "Ready for more?". |
 | 4 | Singapore beginner. |
 | 5 | Singapore advanced. |
 

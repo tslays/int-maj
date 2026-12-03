@@ -14,8 +14,15 @@
  *     gentle nudge, never a fail screen;
  *   - the end card: only Back and Next lesson (owner, 2026-12-03: links
  *     to cards and drills there were too busy for a beginner), and after the
- *     last lesson "Play your first game" against Easy bots and where to go
- *     deeper.
+ *     last beginner lesson "Play your first game" against Easy bots, the way
+ *     on to the advanced course and where to go deeper.
+ *
+ * A style has two courses (`Track`): the beginner course, in order, and the
+ * advanced course, one lesson a topic, each opened on its own and none
+ * locked (before the beginner course is done Learn & practice only says it
+ * is best after it). An advanced lesson also opens from How to play's Try it
+ * and from a first-game tip's "Learn this (90 s)", in the middle of a game:
+ * leaving it goes back to that game.
  *
  * Progress is kept per style on the device (`course-progress.ts`); finishing
  * a lesson marks its topic's first-game tips as seen. The turn loop
@@ -26,17 +33,17 @@
 
 import type { Action, CourseStatus, Expect, TablePayload } from "engine";
 import { goDeeper } from "./books.ts";
-import { courseProgress } from "./course-progress.ts";
+import { courseProgress, type Track } from "./course-progress.ts";
 import { closeGuide, setGuideLessons } from "./guide.ts";
 import { hideStart } from "./start.ts";
 import { $, $maybe, board, onTable, request, state, toast } from "./shared.ts";
 import { sound } from "./sound.ts";
 import { statsCourse } from "./stats.ts";
-import { markTipsSeen, setTipsHeld } from "./tips.ts";
+import { markTipsSeen, setTipLessons, setTipsHeld } from "./tips.ts";
 import { TOPICS, topicOfLesson, type StyleTopics } from "./topics.ts";
 
-/** Where a lesson was opened from: leaving goes back there. */
-type Origin = "start" | "practice" | "guide" | "review";
+/** Where a lesson was opened from: leaving goes back there ("game": a tip's link, back to the game). */
+type Origin = "start" | "practice" | "guide" | "review" | "game";
 
 /** What the coach needs from the table (`main.ts`). */
 export interface CourseHooks {
@@ -50,6 +57,8 @@ export interface CourseHooks {
   hidePractice(): void;
   /** A new game against Easy bots. */
   playFirstGame(): void;
+  /** Back to the game a tip's lesson was opened from: the table plays on. */
+  resumeGame(): void;
 }
 
 let hooks: CourseHooks | null = null;
@@ -84,13 +93,13 @@ export function expectMatches(expect: Expect, action: Pick<Action, "type"> & { k
 }
 
 /**
- * The table waits on the coach: a Next or a lift is in hand. A claim window
- * the others still answer closes first.
+ * The table waits on the coach: a Next or a set shown is in hand. A claim
+ * window the others still answer closes first.
  */
 function holds(lesson: CourseStatus): boolean {
   const expect = lesson.expect;
   if (expect === null) return true;
-  if (!("next" in expect) && !("lift" in expect)) return false;
+  if (!("next" in expect) && !("show" in expect)) return false;
   return !(onTable().view.phase === "claim" && onTable().legalActions.length === 0);
 }
 
@@ -114,54 +123,63 @@ export function courseAllows(action: Action): boolean {
   return false;
 }
 
-/** A right tap is being answered: the set is up and the coach confirms it. */
-let revealing = false;
-/** How long the set stays up with the coach's answer before the lesson moves on. */
-const REVEAL_MS = 1400;
-
 /**
- * A tap on a hand tile: a "lift" step's answer, or a nudge towards it. True
- * when the lesson took the tap (in a "lift" step), so it throws nothing.
+ * A set to recognise (a "show" step, owner 2026-12-03): its tiles are up and
+ * ringed while the coach names it, and any tap goes on. The player taps a
+ * tile only to make the move a step teaches (a throw, a kong), never to
+ * point a set out.
  */
-export function courseTileTap(key: string): boolean {
+export function courseShowing(): boolean {
   const lesson = lessonOn();
-  if (lesson === null || lesson.expect === null || !("lift" in lesson.expect)) return false;
-  if (revealing) return true;
-  if (lesson.expect.lift.includes(key)) void reveal(lesson, key);
-  else nudge(lesson);
-  return true;
+  return lesson !== null && !lesson.done && lesson.ready && lesson.expect !== null && "show" in lesson.expect && !moving;
+}
+
+/** The set shown is being put down and the lesson moves on. */
+let moving = false;
+
+/** Any tap while a set is shown: it goes down and the lesson moves on. The tap is taken for that alone. */
+export function courseTapAny(): void {
+  if (!courseShowing()) return;
+  moving = true;
+  void Promise.all(board.lowerAll());
+  shownFor = null;
+  void next().finally(() => {
+    moving = false;
+  });
 }
 
 /**
- * The answer to a right tap: the whole set it belongs to goes up together,
- * ringed, the coach says what it is, and the lesson moves on by itself.
+ * A tap on a hand tile. True when the lesson took it (a set is shown, or a
+ * move is asked for and the table waits on the coach), so it lifts and
+ * throws nothing.
  */
-async function reveal(lesson: CourseStatus, key: string): Promise<void> {
+export function courseTileTap(_key: string): boolean {
+  if (moving) return true;
+  if (!courseShowing()) return false;
+  courseTapAny();
+  return true;
+}
+
+/** The step whose set is up (`game:step`), so it is raised once. */
+let shownFor: string | null = null;
+
+/** Raise the set a "show" step names, once: every one of your tiles of its keys goes up together. */
+function raiseShown(lesson: CourseStatus): void {
   const expect = lesson.expect;
-  if (expect === null || !("lift" in expect)) return;
-  revealing = true;
-  const shown = new Set(expect.set ?? expect.lift);
-  // The set goes up first, so the tile you chose never dips on its way.
+  if (expect === null || !("show" in expect) || !lesson.ready) return;
+  const key = `${onTable().game}:${lesson.lesson}:${lesson.step}`;
+  if (shownFor === key) return;
+  shownFor = key;
+  const shown = new Set(expect.show);
+  if (board.lifted !== null && !shown.has(board.lifted.key)) void board.lift(board.lifted, false);
   for (const entry of board.hand) if (shown.has(entry.key)) void board.raise(entry, true);
-  if (board.lifted !== null) void board.lift(board.lifted, false);
-  board.markCoach(shown);
-  sound.cue("coachYes");
-  const bubble = $maybe("#coach");
-  if (bubble !== null) {
-    const head = bubble.querySelector(".coach-head");
-    bubble.replaceChildren(...(head === null ? [] : [head]), el("p", "coach-say coach-reply", lesson.reply ?? "Yes."));
-  }
-  await new Promise((done) => setTimeout(done, REVEAL_MS));
-  void Promise.all(board.lowerAll());
-  revealing = false;
-  await next(key);
 }
 
 /* --------------------------------------------------------- the turn loop */
 
 /**
  * Asked by the turn loop before each step: "stop" when the coach has the
- * table (a Next, a lift, the end card), "again" after it passed a claim
+ * table (a Next, a set shown, the end card), "again" after it passed a claim
  * window the lesson has no use for, "go" to let the table play on.
  */
 export async function coachTurn(): Promise<"stop" | "again" | "go"> {
@@ -222,7 +240,7 @@ function button(label: string, className: string, onClick: () => void): HTMLButt
 function markedTiles(lesson: CourseStatus): Set<string> {
   const expect = lesson.expect;
   if (expect === null || lesson.done) return new Set();
-  if ("lift" in expect) return new Set(expect.lift);
+  if ("show" in expect) return lesson.ready ? new Set(expect.show) : new Set();
   if ("act" in expect && lesson.ready && expect.tile !== undefined && (expect.act === "Discard" || expect.act === "ConcealedKong" || expect.act === "AddedKong")) {
     return new Set([expect.tile]);
   }
@@ -245,6 +263,7 @@ export function renderCoach(): void {
   const free = "play" in expect;
   // The coach speaks over the tips, except in the free hand once its bubble is folded.
   setTipsHeld(!(free && folded));
+  raiseShown(lesson);
   board.markCoach(markedTiles(lesson));
   if (bubble === null) {
     bubble = el("div", "coach");
@@ -253,10 +272,15 @@ export function renderCoach(): void {
     bubble.setAttribute("aria-live", "polite");
     // The table must not take a tap meant for the coach.
     for (const type of ["pointerdown", "pointerup", "click", "touchstart"]) bubble.addEventListener(type, (event) => event.stopPropagation());
+    // While a set is shown, a tap on the bubble goes on too (but Skip and Leave do their own thing).
+    bubble.addEventListener("click", (event) => {
+      if (!(event.target instanceof Element) || event.target.closest(".coach-tools, .coach-next") === null) courseTapAny();
+    });
     document.body.append(bubble);
   }
   const head = el("div", "coach-head");
-  const where = el("small", "coach-where", `Lesson ${lesson.lesson + 1} of ${lesson.lessons} · ${lesson.name}`);
+  const course = lesson.track === "advanced" ? "Advanced" : "Lesson";
+  const where = el("small", "coach-where", `${course} ${lesson.lesson + 1} of ${lesson.lessons} · ${lesson.name}`);
   const dots = el("span", "coach-dots");
   dots.setAttribute("aria-label", `Step ${lesson.step + 1} of ${lesson.steps}`);
   for (let index = 0; index < lesson.steps; index++) dots.append(el("i", index < lesson.step ? "done" : index === lesson.step ? "now" : ""));
@@ -272,6 +296,8 @@ export function renderCoach(): void {
     parts.push(el("p", "coach-say", lesson.say ?? ""));
     const buttons = el("div", "coach-buttons");
     if ("next" in expect) buttons.append(button(lesson.step + 1 === lesson.steps ? "Done" : "Next", "act act-win coach-next", () => void next()));
+    // A set shown: any tap goes on, Next among them.
+    if ("show" in expect) buttons.append(button(lesson.step + 1 === lesson.steps ? "Done" : "Next", "act act-win coach-next", () => courseTapAny()));
     if (free) {
       buttons.append(
         button("Play", "act act-win coach-next", () => {
@@ -296,9 +322,7 @@ function nudge(lesson: CourseStatus): void {
       ? ""
       : "next" in expect
         ? "Tap Next when you are ready."
-        : "lift" in expect
-          ? "Not that one: try a tile with the arrow."
-          : "act" in expect && expect.act === "Discard"
+        : "act" in expect && expect.act === "Discard"
             ? "Not that one: throw the tile with the arrow."
             : "Not quite: tap the lit button.";
   let line = bubble.querySelector<HTMLElement>(".coach-nudge");
@@ -317,11 +341,11 @@ function nudge(lesson: CourseStatus): void {
 
 /* --------------------------------------------------------- moving on */
 
-async function next(tile?: string): Promise<void> {
+async function next(): Promise<void> {
   const lesson = lessonOn();
   if (lesson === null || hooks === null || state.busy) return;
   try {
-    const answer = await request<TablePayload>("/api/course/next", { game: onTable().game, ...(tile === undefined ? {} : { tile }) });
+    const answer = await request<TablePayload>("/api/course/next", { game: onTable().game });
     await hooks.apply(answer, { animated: false });
   } catch (error) {
     toast(error instanceof Error ? error.message : String(error));
@@ -331,15 +355,16 @@ async function next(tile?: string): Promise<void> {
   void hooks.run();
 }
 
-/** Open a lesson of a style's course; `index` null resumes where the player is. */
-export async function startLesson(style: string, index: number | null, from: Origin): Promise<void> {
-  if (hooks === null || !courseProgress.has(style)) return;
-  const lesson = index ?? courseProgress.of(style).at;
+/** Open a lesson of a style's course; `index` null resumes where the player is in the beginner course. */
+export async function startLesson(style: string, index: number | null, from: Origin, track: Track = "beginner"): Promise<void> {
+  if (hooks === null || !(track === "advanced" ? courseProgress.hasAdvanced(style) : courseProgress.has(style))) return;
+  const lesson = index ?? (track === "advanced" ? 0 : courseProgress.of(style).at);
   // The bots stop at their next step; the lesson waits for them.
   for (let wait = 0; state.busy && wait < 100; wait++) await new Promise((done) => setTimeout(done, 30));
   origin = from;
   endedFor = null;
   folded = false;
+  shownFor = null;
   hideStart();
   hooks.hidePractice();
   closeGuide();
@@ -349,7 +374,7 @@ export async function startLesson(style: string, index: number | null, from: Ori
   hooks.hideChoices();
   let answer: TablePayload;
   try {
-    answer = await request<TablePayload>("/api/course/start", { style, lesson });
+    answer = await request<TablePayload>("/api/course/start", { style, lesson, track });
   } catch (error) {
     toast(error instanceof Error ? error.message : String(error));
     hooks.showStart();
@@ -358,7 +383,7 @@ export async function startLesson(style: string, index: number | null, from: Ori
   board.handId = null;
   await hooks.apply(answer, { animated: false });
   if (!reviewing()) {
-    courseProgress.resumeAt(style, lesson);
+    if (track === "beginner") courseProgress.resumeAt(style, lesson);
     statsCourse("start", answer.course?.id ?? "", style);
   }
   renderCoach();
@@ -369,7 +394,7 @@ async function skipLesson(): Promise<void> {
   const lesson = lessonOn();
   if (lesson === null) return;
   if (!reviewing()) statsCourse("stop", lesson.id, lesson.style);
-  await startLesson(lesson.style, lesson.lesson + 1, origin);
+  await startLesson(lesson.style, lesson.lesson + 1, origin, lesson.track);
 }
 
 /** Leave the lesson for where it was opened from (Learn & practice, or the start screen). */
@@ -379,10 +404,17 @@ export async function leaveLesson(to: "back" | "practice" | "start" | "none" = "
   if (lesson !== null && !lesson.done && !reviewing()) statsCourse("stop", lesson.id, lesson.style);
   $maybe("#lesson-end")?.remove();
   $maybe("#coach")?.remove();
+  void Promise.all(board.lowerAll());
+  shownFor = null;
   board.markCoach(new Set());
   document.body.classList.remove("coursing");
   setTipsHeld(false);
   await hooks.restoreTable();
+  // A lesson a tip opened goes back to the game it came from.
+  if (to === "back" && origin === "game" && state.payload !== null) {
+    hooks.resumeGame();
+    return;
+  }
   const where = to === "back" ? (origin === "practice" ? "practice" : "start") : to;
   if (where === "practice") hooks.openPractice();
   else if (where === "start") hooks.showStart();
@@ -394,7 +426,7 @@ function topicsOf(style: string): StyleTopics | null {
   return Object.hasOwn(TOPICS, style) ? TOPICS[style as keyof typeof TOPICS] : null;
 }
 
-/** A lesson's name: its topic's, or "Your first hand" for the guided hand. */
+/** A lesson's name (of either course): its topic's, or "Your first hand" for the guided hand. */
 function lessonName(style: string, id: string): string {
   if (id === "first-hand") return "Your first hand";
   return topicsOf(style)?.topics.find((topic) => topic.lesson === id)?.name ?? id;
@@ -405,13 +437,18 @@ function showLessonEnd(lesson: CourseStatus): void {
   if (hooks === null || endedFor === onTable().game) return;
   endedFor = onTable().game;
   const style = lesson.style;
+  const advanced = lesson.track === "advanced";
   const topic = topicsOf(style) === null ? null : topicOfLesson(topicsOf(style)!, lesson.id);
   if (!reviewing()) {
-    const wasDone = courseProgress.beginnerDone(style);
-    courseProgress.finish(style, lesson.lesson);
+    const beginnerWas = courseProgress.beginnerDone(style);
+    const advancedWas = courseProgress.advancedDone(style);
+    courseProgress.finish(style, lesson.lesson, lesson.track);
     if (topic !== null) markTipsSeen(topic.tips);
     statsCourse("finish", lesson.id, style);
-    if (!wasDone && courseProgress.beginnerDone(style)) statsCourse("complete", lesson.id, style);
+    const all = courseProgress.advanced(style).length;
+    // "complete": a whole course done, the beginner one or the advanced one (told apart by the lesson's id).
+    if (!advanced && !beginnerWas && courseProgress.beginnerDone(style)) statsCourse("complete", lesson.id, style);
+    if (advanced && advancedWas < all && courseProgress.advancedDone(style) === all) statsCourse("complete", lesson.id, style);
   }
   $maybe("#coach")?.remove();
   board.markCoach(new Set());
@@ -419,38 +456,50 @@ function showLessonEnd(lesson: CourseStatus): void {
   hooks.hideChoices();
   sound.cue("lessonDone");
   const last = lesson.lesson + 1 >= lesson.lessons;
+  const finale = last && !advanced;
   const card = el("section", "lesson-end");
   card.id = "lesson-end";
   card.setAttribute("role", "dialog");
   card.setAttribute("aria-labelledby", "lesson-end-title");
   const inner = el("div", "lesson-end-card");
-  const title = el("h2", "", last ? "You know the basics" : `Lesson done: ${lesson.name}`);
+  const title = el("h2", "", finale ? "You know the basics" : `Lesson done: ${lesson.name}`);
   title.id = "lesson-end-title";
-  inner.append(el("small", "lesson-end-kicker", `Lesson ${lesson.lesson + 1} of ${lesson.lessons}`), title);
+  inner.append(el("small", "lesson-end-kicker", `${advanced ? "Advanced" : "Lesson"} ${lesson.lesson + 1} of ${lesson.lessons}`), title);
+  const lessons = advanced ? courseProgress.advanced(style) : courseProgress.lessons(style);
+  const doneCount = courseProgress.advancedDone(style);
   inner.append(
     el(
       "p",
       "",
-      last
+      finale
         ? "That was the whole beginner course. Now a real game, with the bots on Easy; the first-game tips help as you go."
-        : `Next: ${lessonName(style, courseProgress.lessons(style)[lesson.lesson + 1] ?? "")}, about a minute.`,
+        : !last
+          ? `Next: ${lessonName(style, lessons[lesson.lesson + 1] ?? "")}, about ${advanced ? "90 seconds" : "a minute"}.`
+          : reviewing()
+            ? "That was the last lesson of the advanced course."
+            : `Advanced course: ${doneCount} of ${lessons.length} lessons done.`,
     ),
   );
   // Only the way on and the way back (owner, 2026-12-03): the card and the
   // drill of a topic stay in How to play and Learn & practice.
   const actions = el("div", "lesson-end-actions");
-  actions.append(button(origin === "practice" ? "Back to Learn & practice" : "Back", "option-link", () => void leaveLesson()));
-  if (last) {
+  const back = origin === "practice" ? "Back to Learn & practice" : origin === "game" ? "Back to the game" : "Back";
+  actions.append(button(back, "option-link", () => void leaveLesson()));
+  if (finale) {
+    // The way on to the advanced course, quieter than the first game.
+    if (courseProgress.hasAdvanced(style)) {
+      actions.append(button("Advanced course", "ghost lesson-end-advanced", () => void leaveLesson("practice").then(() => revealAdvanced())));
+    }
     actions.append(
       button("Play your first game", "act act-win", () => {
         void leaveLesson("none").then(() => hooks?.playFirstGame());
       }),
     );
-  } else {
-    actions.append(button("Next lesson", "act act-win", () => void startLesson(style, lesson.lesson + 1, origin)));
+  } else if (!last) {
+    actions.append(button("Next lesson", "act act-win", () => void startLesson(style, lesson.lesson + 1, origin, lesson.track)));
   }
   inner.append(actions);
-  if (last) {
+  if (finale) {
     const deeper = goDeeper(style);
     if (deeper !== null) inner.append(deeper);
   }
@@ -459,9 +508,14 @@ function showLessonEnd(lesson: CourseStatus): void {
   (actions.lastElementChild as HTMLElement | null)?.focus({ preventScroll: true });
 }
 
+/** Learn & practice is up: bring its advanced course into view. */
+function revealAdvanced(): void {
+  $maybe("#course-advanced")?.scrollIntoView({ block: "start" });
+}
+
 /* --------------------------------------------------------- Learn & practice */
 
-/** The course's part of Learn & practice: its lessons, ticked when done, and the way in. */
+/** The course's part of Learn & practice: its lessons, ticked when done, and the way in; then the advanced course. */
 export function renderCourseSection(host: HTMLElement, style: string): void {
   host.replaceChildren();
   host.hidden = !courseProgress.has(style);
@@ -473,7 +527,7 @@ export function renderCourseSection(host: HTMLElement, style: string): void {
   const head = el("div", "course-head");
   head.append(el("b", "", "Beginner course"), el("small", "", `${lessons.length} lessons · about 10 minutes`));
   // A light checklist, no badges or points.
-  head.append(el("span", "course-check", all ? "Beginner ✓" : `${progress.done.length}/${lessons.length}`));
+  head.append(el("span", "course-check", all ? "Beginner ✓" : `Beginner ${progress.done.filter((id) => lessons.includes(id)).length}/${lessons.length}`));
   const list = el("ol", "course-lessons");
   lessons.forEach((id, index) => {
     const done = progress.done.includes(id);
@@ -486,6 +540,35 @@ export function renderCourseSection(host: HTMLElement, style: string): void {
   const label = all ? "Take it again" : progress.done.length === 0 && progress.at === 0 ? "Start the course" : `Continue: ${nameOf(lessons[progress.at] ?? lessons[0]!)}`;
   const go = button(label, "act act-win course-go", () => void startLesson(style, all ? 0 : progress.at, "practice"));
   host.append(head, list, go);
+  if (courseProgress.hasAdvanced(style)) host.append(advancedSection(style));
+}
+
+/**
+ * The advanced course in Learn & practice: every topic, each opened on its
+ * own and never locked, ticked when done. Before the beginner course is done
+ * it only says that it is best after it.
+ */
+function advancedSection(style: string): HTMLElement {
+  const lessons = courseProgress.advanced(style);
+  const done = courseProgress.of(style).done;
+  const section = el("div", "course-advanced");
+  section.id = "course-advanced";
+  const head = el("div", "course-head");
+  head.append(el("b", "", "Advanced course"), el("small", "", `${lessons.length} topics · about 90 seconds each`));
+  head.append(el("span", "course-check", `Advanced ${courseProgress.advancedDone(style)}/${lessons.length}`));
+  section.append(head);
+  if (!courseProgress.beginnerDone(style)) section.append(el("p", "course-note", "Best after the beginner course"));
+  const list = el("ol", "course-lessons");
+  lessons.forEach((id, index) => {
+    const finished = done.includes(id);
+    const item = el("li");
+    const go = button("", `course-lesson${finished ? " done" : ""}`, () => void startLesson(style, index, "practice", "advanced"));
+    go.append(el("span", "course-number", finished ? "✓" : String(index + 1)), el("span", "", lessonName(style, id)));
+    item.append(go);
+    list.append(item);
+  });
+  section.append(list);
+  return section;
 }
 
 /* --------------------------------------------------------- the one-time offer */
@@ -510,9 +593,19 @@ export function offerCourse(style: string, playedBefore: boolean): boolean {
 export function installCourse(next: CourseHooks, { newGame }: { newGame: () => void }): void {
   hooks = next;
   setGuideLessons((style, id) => {
+    const advanced = id === null ? -1 : courseProgress.advanced(style).indexOf(id);
+    if (advanced >= 0) {
+      void startLesson(style, advanced, "guide", "advanced");
+      return;
+    }
     const lessons = courseProgress.lessons(style);
     const index = id === null ? null : lessons.indexOf(id);
     void startLesson(style, index === -1 ? null : index, "guide");
+  });
+  // A first-game tip's "Learn this (90 s)": the advanced lesson, and back to the game after.
+  setTipLessons((style, id) => {
+    const index = courseProgress.advanced(style).indexOf(id);
+    if (index >= 0) void startLesson(style, index, "game", "advanced");
   });
   $("#start-offer-skip").addEventListener("click", () => {
     const style = $("#start-course-offer").dataset.style ?? "western";
