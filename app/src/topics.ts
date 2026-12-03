@@ -15,8 +15,8 @@
  * card missing or a card no tab shows; `test/app/topics.test.ts` checks the
  * rest (each card in one place only, the drills and tips exist).
  *
- * Each style's course lists its lessons in order (`COURSE_LESSONS`, the
- * advanced ones in `ADVANCED_LESSONS` and the switch ones in `SWITCH_LESSONS`); a lesson with no topic of its own (the
+ * Each style's course lists its lessons in order (`COURSE_LESSONS`, and the
+ * advanced ones in `ADVANCED_LESSONS`); a lesson with no topic of its own (the
  * guided first hand) practises the beginner topics. `test/app/topics.test.ts` checks the list against the course the
  * table plays.
  *
@@ -25,8 +25,7 @@
 
 import type { GameStyleEntry } from "./game-style.ts";
 
-/** The beginner and advanced courses, and "switch": what's different for a player who knows another style. */
-export type Course = "beginner" | "advanced" | "switch";
+export type Course = "beginner" | "advanced";
 
 export interface Topic<Card extends string = string> {
   readonly id: string;
@@ -39,8 +38,22 @@ export interface Topic<Card extends string = string> {
   readonly lesson: string | null;
 }
 
+/**
+ * One difference a player who knows another style should notice (`docs/LEARNING.md`,
+ * "What's different"): a How to play card, first in Basics, whose Try it opens the
+ * existing lesson that teaches it. No lesson of its own, so each style adds cards and
+ * links only.
+ */
+export interface Difference<Card extends string = string> {
+  readonly card: Card;
+  /** The lesson that teaches it: a beginner or advanced lesson of the style. */
+  readonly lesson: string;
+}
+
 export interface StyleTopics<Card extends string = string> {
   readonly topics: readonly Topic<Card>[];
+  /** What's different in this style, first in Basics. */
+  readonly differences: readonly Difference<Card>[];
   /** The Using the app cards, in order: helpers, menu, settings, saving, phone, report, tips. */
   readonly app: readonly Card[];
 }
@@ -48,6 +61,11 @@ export interface StyleTopics<Card extends string = string> {
 /* --------------------------------------------------------- Western */
 
 export const WESTERN_TOPICS = {
+  differences: [
+    { card: "differ-scoring", lesson: "scoring" },
+    { card: "differ-payments", lesson: "payments" },
+    { card: "differ-fishing", lesson: "fishing" },
+  ],
   topics: [
     { id: "tiles", course: "beginner", name: "The tiles", cards: ["tiles"], drills: [], tips: [], lesson: "tiles" },
     { id: "aim", course: "beginner", name: "The aim", cards: ["aim", "sets"], drills: ["name", "aim"], tips: [], lesson: "aim" },
@@ -89,8 +107,12 @@ export const WESTERN_TOPICS = {
 /* --------------------------------------------------------- Singapore */
 
 export const SINGAPORE_TOPICS = {
+  differences: [
+    { card: "paid-at-once", lesson: "bites" },
+    { card: "minimum-tai", lesson: "winning" },
+    { card: "doubling", lesson: "tai" },
+  ],
   topics: [
-    { id: "switch", course: "switch", name: "Coming from Western", cards: ["switch"], drills: [], tips: ["sg-aim", "sg-instant"], lesson: "from-western" },
     { id: "tiles", course: "beginner", name: "The tiles", cards: ["tiles", "animals"], drills: [], tips: [], lesson: "tiles" },
     { id: "aim", course: "beginner", name: "The aim", cards: ["singapore", "sets"], drills: [], tips: ["sg-aim"], lesson: "aim" },
     { id: "turn", course: "beginner", name: "A turn", cards: ["table", "turn", "throw"], drills: [], tips: ["throw"], lesson: "turn" },
@@ -123,7 +145,7 @@ export const SINGAPORE_TOPICS = {
 } as const satisfies StyleTopics;
 
 /** Every card id of a style's topic list: its topics' cards and its app cards. */
-export type CardsOf<T extends StyleTopics> = T["topics"][number]["cards"][number] | T["app"][number];
+export type CardsOf<T extends StyleTopics> = T["topics"][number]["cards"][number] | T["app"][number] | T["differences"][number]["card"];
 export type WesternCard = CardsOf<typeof WESTERN_TOPICS>;
 export type SingaporeCard = CardsOf<typeof SINGAPORE_TOPICS>;
 
@@ -150,16 +172,6 @@ export const COURSE_LESSONS: Readonly<Record<GameStyleEntry["id"], readonly stri
 export const ADVANCED_LESSONS: Readonly<Record<GameStyleEntry["id"], readonly string[]>> = {
   western: ["fishing", "special", "scoring", "payments", "goulash", "bouquet", "false-mahjong", "reading"],
   singapore: ["tai", "kongs", "bites", "pay-all", "missed", "dead-wall"],
-};
-
-/**
- * Each style's switch lessons, one for each style a player may already know
- * (`from`), by lesson id: what changes, played in one hand. Empty for a style
- * with none yet.
- */
-export const SWITCH_LESSONS: Readonly<Record<GameStyleEntry["id"], readonly { readonly id: string; readonly from: GameStyleEntry["id"] }[]>> = {
-  western: [],
-  singapore: [{ id: "from-western", from: "western" }],
 };
 
 /** The topic a lesson teaches, or null (the guided first hand has none). */

@@ -32,10 +32,10 @@
  *   POST /api/retry           play the current hand again from its deal
  *   POST /api/next            deal the next hand after a finished one, under
  *                             `{ houseRules }` when they are given
- *   GET  /api/course?style=   the style's course: its lessons, in order, its
- *                             advanced lessons and its switch lessons
+ *   GET  /api/course?style=   the style's course: its lessons, in order, and
+ *                             its advanced lessons
  *   POST /api/course/start    deal lesson `{ style, lesson, track? }` (from 0;
- *                             track beginner, advanced or switch); every
+ *                             track beginner or advanced); every
  *                             answer about a lesson's game carries `course`,
  *                             the step in hand (`course.ts`), and /api/move
  *                             takes only the move the step asks for
@@ -354,7 +354,7 @@ function routePost(context: ApiContext, request: ApiRequest): ApiResponse | null
     const style = body.style ?? DEFAULT_STYLE;
     if (typeof style !== "string" || courseFor(style) === null) throw new ApiError(400, "this style has no course yet");
     const track = body.track ?? "beginner";
-    if (track !== "beginner" && track !== "advanced" && track !== "switch") throw new ApiError(400, "track must be beginner, advanced or switch");
+    if (track !== "beginner" && track !== "advanced") throw new ApiError(400, "track must be beginner or advanced");
     const lesson = body.lesson ?? 0;
     const lessons = lessonsOf(courseFor(style)!, track).length;
     if (!Number.isInteger(lesson) || (lesson as number) < 0 || (lesson as number) >= lessons) {

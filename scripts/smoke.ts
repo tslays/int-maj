@@ -1599,10 +1599,7 @@ async function singaporeGame(browser: Browser, origin: string, shots: string | n
   await page.waitForSelector("#guide-body .guide-card-item", { timeout: 5000 });
   const sgGuide = await guideText(page);
   assert.deepEqual(sgGuide.tabs, ["Basics", "Advanced", "Using the app"], "singapore: the guide's own tabs");
-  // The one exception is the title of the card for a player who knows Western ("Coming from Western?",
-  // docs/LEARNING.md): it names the style, never one of its rules.
-  assert.match(sgGuide.text, /Coming from Western\?/, "singapore: what's different, for a Western player");
-  assert.doesNotMatch(sgGuide.text.replace("Coming from Western?", ""), /Goulash|Fishing|Reshuffle|Closest hands|Companion|Western/, "singapore: nothing from Western in its guide");
+  assert.doesNotMatch(sgGuide.text, /Goulash|Fishing|Reshuffle|Closest hands|Companion|Western/, "singapore: nothing from Western in its guide");
   assert.match(sgGuide.text, /unless a kong was made in it/, "singapore: the guide says a kong moves the deal on");
   if (shots !== null) await page.screenshot({ path: join(shots, "guide-singapore.png") });
   await page.click("#help-close");
@@ -1847,22 +1844,19 @@ async function courseLesson(browser: Browser, origin: string, shots: string | nu
  * `?course=singapore-advanced&lesson=1..6`) on a phone, played by its coach:
  * sets shown (any tap on the table goes on and throws nothing), throws, calls,
  * kongs, a Pass, fishing, the three Goulash exchanges and the Bouquet choice,
- * each lit or marked as asked, to the end card. With `track` "switch", a
- * style's What's different lesson (`?course=singapore-switch&lesson=1`),
- * which ends on the beginner finale's way on to a first game.
+ * each lit or marked as asked, to the end card.
  */
 const advancedLessons =
-  (style: "western" | "singapore", names: readonly string[], track: "advanced" | "switch" = "advanced") =>
+  (style: "western" | "singapore", names: readonly string[]) =>
   async (browser: Browser, origin: string, shots: string | null): Promise<void> => {
   const errors: string[] = [];
   const page = await openPage(browser, errors);
-  const shot = track === "switch" ? `${style}-switch` : style === "western" ? "advanced" : `${style}-advanced`;
+  const shot = style === "western" ? "advanced" : `${style}-advanced`;
   let lockTried = false;
   for (const [index, name] of names.entries()) {
-    await page.goto(`${origin}/?course=${style}-${track}&lesson=${index + 1}`);
+    await page.goto(`${origin}/?course=${style}-advanced&lesson=${index + 1}`);
     await page.waitForSelector("#coach", { timeout: READY_MS });
-    const where = track === "switch" ? `What's different · ${name}` : `Advanced ${index + 1} of ${names.length} · ${name}`;
-    assert.match((await page.textContent("#coach .coach-where")) ?? "", new RegExp(where), `advanced: the coach names ${name}`);
+    assert.match((await page.textContent("#coach .coach-where")) ?? "", new RegExp(`Advanced ${index + 1} of ${names.length} · ${name}`), `advanced: the coach names ${name}`);
     for (let guard = 0; guard < 300; guard++) {
       if ((await page.locator("#lesson-end").count()) > 0) break;
       await page.waitForTimeout(200);
@@ -1916,7 +1910,7 @@ const advancedLessons =
     }
     await page.waitForSelector("#lesson-end", { timeout: READY_MS });
     const end = (await page.textContent("#lesson-end")) ?? "";
-    assert.match(end, track === "switch" ? /You know what's different[\s\S]*Play your first game/ : new RegExp(`Lesson done: ${name}`), `advanced: ${name} ends on its card`);
+    assert.match(end, new RegExp(`Lesson done: ${name}`), `advanced: ${name} ends on its card`);
     if (index < names.length - 1) assert.match(end, /Next lesson/, `advanced: ${name} leads on`);
     if (shots !== null) await page.screenshot({ path: join(shots, `${shot}-${index + 1}.png`) });
   }
@@ -1925,7 +1919,7 @@ const advancedLessons =
   await assertNoTooltips(page, `advanced ${style}`);
   assert.deepEqual(errors, [], `advanced ${style}: no errors`);
   await page.context().close();
-  console.log(track === "switch" ? `  ok  the ${style} What's different lesson, played by its coach` : `  ok  the ${style} advanced course, every lesson played by its coach`);
+  console.log(`  ok  the ${style} advanced course, every lesson played by its coach`);
 };
 
 /**
@@ -2026,7 +2020,6 @@ const PARTS = {
       "The Singapore advanced course",
       advancedLessons("singapore", ["Tai and payment", "Kongs paid at once", "Bites and sets", "Paying for all", "Missed tiles", "The end of the wall"]),
     ],
-    ["What's different in Singapore", advancedLessons("singapore", ["Coming from Western"], "switch")],
   ],
 } satisfies Record<string, readonly Step[]>;
 type PartName = keyof typeof PARTS;

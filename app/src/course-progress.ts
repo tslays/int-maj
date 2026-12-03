@@ -11,11 +11,11 @@
  */
 
 import { browserStorage, storedString, type StorageSource } from "./prefs.ts";
-import { ADVANCED_LESSONS, COURSE_LESSONS, SWITCH_LESSONS } from "./topics.ts";
+import { ADVANCED_LESSONS, COURSE_LESSONS } from "./topics.ts";
 
 export const COURSE_KEY = "int-maj.course";
 
-export type Track = "beginner" | "advanced" | "switch";
+export type Track = "beginner" | "advanced";
 
 /** Hands of a style played to a result before Learn & practice suggests the advanced course. */
 export const READY_FOR_MORE = 3;
@@ -36,14 +36,8 @@ export interface StyleProgress {
 const FRESH: StyleProgress = { done: [], at: 0, asked: false, played: false, hands: 0 };
 
 function lessonsOf(style: string, track: Track = "beginner"): readonly string[] {
-  if (track === "switch") return switchesOf(style).map((lesson) => lesson.id);
   const list = track === "advanced" ? ADVANCED_LESSONS : COURSE_LESSONS;
   return Object.hasOwn(list, style) ? list[style as keyof typeof list] : [];
-}
-
-/** The style's switch lessons, each with the style it is for a player coming from. */
-function switchesOf(style: string): readonly { readonly id: string; readonly from: string }[] {
-  return Object.hasOwn(SWITCH_LESSONS, style) ? SWITCH_LESSONS[style as keyof typeof SWITCH_LESSONS] : [];
 }
 
 export function createCourseProgress({ storage = browserStorage }: { storage?: StorageSource } = {}) {
@@ -62,7 +56,7 @@ export function createCourseProgress({ storage = browserStorage }: { storage?: S
     const saved = read()[style];
     if (saved === undefined || typeof saved !== "object") return FRESH;
     const lessons = lessonsOf(style);
-    const known = [...lessons, ...lessonsOf(style, "advanced"), ...lessonsOf(style, "switch")];
+    const known = [...lessons, ...lessonsOf(style, "advanced")];
     return {
       done: Array.isArray(saved.done) ? saved.done.filter((id) => known.includes(id)) : [],
       at: Number.isInteger(saved.at) && saved.at >= 0 && saved.at < Math.max(1, lessons.length) ? saved.at : 0,
@@ -87,17 +81,10 @@ export function createCourseProgress({ storage = browserStorage }: { storage?: S
     /** The style's advanced lessons, by id, in order. */
     advanced: (style: string) => lessonsOf(style, "advanced"),
     /**
-     * The switch lesson for a player who knows another style, with its place in
-     * the switch track: the first whose `from` style this device has played or
-     * learnt (a game started, or a lesson of it done); null when there is none.
+     * Another style has been played or learnt on this device: its "What's
+     * different" cards (How to play) show what changes for this style.
      */
-    switchFor(style: string): { readonly id: string; readonly from: string; readonly index: number } | null {
-      const index = switchesOf(style).findIndex((lesson) => {
-        const known = of(lesson.from);
-        return known.played || known.done.length > 0;
-      });
-      return index < 0 ? null : { ...switchesOf(style)[index]!, index };
-    },
+    knowsAnother: (style: string) => Object.keys(COURSE_LESSONS).some((other) => other !== style && (of(other).played || of(other).done.length > 0)),
     /** Every lesson of the style's beginner course is done. */
     beginnerDone: (style: string) => {
       const lessons = lessonsOf(style);

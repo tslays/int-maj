@@ -33,8 +33,6 @@ const NEXT = { next: true } as const;
 export const WESTERN_COURSE: StyleCourse = {
   style: "western",
   advanced: WESTERN_ADVANCED,
-  // "Coming from Singapore" is the next pull request (docs/LEARNING.md).
-  switch: [],
   lessons: [
     {
       id: "tiles",

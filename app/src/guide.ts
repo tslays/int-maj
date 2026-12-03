@@ -42,7 +42,6 @@ import {
   COURSE_LESSONS,
   courseCards,
   SINGAPORE_TOPICS,
-  SWITCH_LESSONS,
   TOPICS,
   WESTERN_TOPICS,
   type SingaporeCard,
@@ -397,6 +396,21 @@ const TIPS: GuideCard = {
 
 /** Every Western card, by its id in the topic list (`WESTERN_TOPICS`), which orders them into tabs. */
 const WESTERN_CARDS: Readonly<Record<WesternCard, GuideCard>> = {
+  "differ-scoring": {
+    title: "Scored in points",
+    text: "Hands are scored in points: a ground score for your sets, pairs and bonuses, then each double doubles it. The score is settled once the hand ends.",
+    picture: () => row(el("span", "guide-step", "46 × 2 = 92")),
+  },
+  "differ-payments": {
+    title: "Paid at the end",
+    text: "Nothing is paid during the hand. The three others pay the winner once it ends; East pays and collects double.",
+    picture: () => row(el("span", "guide-step", "East pays ×2")),
+  },
+  "differ-fishing": {
+    title: "Fishing",
+    text: "A tile from winning can be fished for: announce it, or keep it quiet. An announced seat shows a small fish.",
+    picture: () => row(act("Fishing", "claim", ["c3", "c6"]), act("Don't announce", "pass")),
+  },
   tiles: {
     title: "The tiles",
     text: "Three suits, bamboos, circles and characters, run from 1 to 9, four of each. Winds and dragons are the honours. Flowers and seasons are bonus tiles: put beside your hand and replaced at once.",
@@ -557,6 +571,21 @@ const WESTERN_CARDS: Readonly<Record<WesternCard, GuideCard>> = {
 
 /** Every Singapore card, by its id in the topic list (`SINGAPORE_TOPICS`), which orders them into tabs. */
 const SINGAPORE_CARDS: Readonly<Record<SingaporeCard, GuideCard>> = {
+  "paid-at-once": {
+    title: "Paid at once",
+    text: "Bites, all four animals, a set of four flowers of one colour and kongs are paid at once by each other player, win or lose.",
+    picture: () => tiles([["a1", "a2"], ["b9", "b9", "b9", "b9"]], ["bite", "kong"]),
+  },
+  "minimum-tai": {
+    title: "At least 1 tai",
+    text: "A hand must have 1 tai to be declared. Tai come from bonus tiles, dragon and wind pungs, and the pattern of the hand.",
+    picture: () => tiles([["dR", "dR", "dR"]], ["1 tai"]),
+  },
+  doubling: {
+    title: "Each tai doubles",
+    text: "Each tai doubles the payment, up to the limit of 5 tai. The thrower pays double.",
+    picture: () => row(el("span", "guide-step", "1 · 2 · 4 · 8 · 16 units")),
+  },
   tiles: {
     title: "The tiles",
     text: "148 tiles. Three suits, bamboos, circles and characters, run from 1 to 9, four of each. Winds and dragons are the honours. Eight flowers and four animals are bonus tiles, never part of a set.",
@@ -629,11 +658,6 @@ const SINGAPORE_CARDS: Readonly<Record<SingaporeCard, GuideCard>> = {
     text: "Make a kong and each of the other three pays you at once, win or lose: 2 units for a kong from a throw or a tile added to your shown pung, 4 for a concealed kong revealed. A robbed kong is not paid.",
     picture: () => tiles([["b9", "b9", "b9", "b9"]], ["kong"]),
   },
-  switch: {
-    title: "Coming from Western?",
-    text: "The tiles, sets and turns are the ones you know. What changes: animals join the flowers; bites, sets of bonus tiles and kongs are paid at once; a hand needs 1 tai to win; each tai doubles the payment and the thrower pays double.",
-    picture: () => tiles([["a1", "a2"], ["b9", "b9", "b9", "b9"], ["dR", "dR", "dR"]], ["paid at once", "paid at once", "1 tai"]),
-  },
   bites: {
     title: "Bites and sets",
     text: "Paid by each of the other three the moment it happens, win or lose: a bite (Cat and Mouse, Rooster and Centipede, or both your flowers) 2 units, 4 if it was dealt to you; all four animals, or four flowers of one colour, 4.",
@@ -701,14 +725,14 @@ const SINGAPORE_CARDS: Readonly<Record<SingaporeCard, GuideCard>> = {
 export const TAB_NAMES = { beginner: "Basics", advanced: "Advanced", app: "Using the app" } as const;
 
 /**
- * A style's tabs, built from its topic list: Basics (the switch topic's card,
- * for a player who knows another style, then the beginner topics' cards), Advanced (the advanced topics' cards), each topic after topic as
+ * A style's tabs, built from its topic list: Basics (the beginner topics'
+ * cards), Advanced (the advanced topics' cards), each topic after topic as
  * the courses teach them, and Using the app (the app cards).
  */
 function tabsOf<Card extends string>(list: StyleTopics<Card>, cards: Readonly<Record<Card, GuideCard>>): GuideTab[] {
   const shown = (ids: readonly Card[]): ShownCard[] => ids.map((id) => ({ ...cards[id], id }));
   return [
-    { name: TAB_NAMES.beginner, cards: shown([...courseCards(list, "switch"), ...courseCards(list, "beginner")]) },
+    { name: TAB_NAMES.beginner, cards: shown([...list.differences.map((item) => item.card), ...courseCards(list, "beginner")]) },
     { name: TAB_NAMES.advanced, cards: shown(courseCards(list, "advanced")) },
     { name: TAB_NAMES.app, cards: shown(list.app) },
   ];
@@ -746,12 +770,9 @@ export function setGuideLessons(open: OpenLesson): void {
 function lessonOfCard(style: string, card: string): string | null {
   if (!Object.hasOwn(TOPICS, style)) return null;
   const list = TOPICS[style as GameStyleEntry["id"]];
+  const difference = list.differences.find((item) => item.card === card);
+  if (difference !== undefined) return difference.lesson;
   return list.topics.find((topic) => (topic.cards as readonly string[]).includes(card))?.lesson ?? null;
-}
-
-/** A switch lesson ("Coming from …") is one whole hand, about 2 minutes. */
-function isSwitchLesson(style: string, lesson: string): boolean {
-  return Object.hasOwn(SWITCH_LESSONS, style) && SWITCH_LESSONS[style as GameStyleEntry["id"]].some((item) => item.id === lesson);
 }
 
 /** Close the guide (a lesson opened from it takes the screen). */
@@ -820,7 +841,7 @@ function showTab(index: number): void {
       const tryIt = el("button", "ghost guide-try");
       tryIt.type = "button";
       tryIt.dataset.lesson = lesson;
-      tryIt.append(el("span", "", isSwitchLesson(style, lesson) ? "Try it (2 min)" : "Try it (90 s)"));
+      tryIt.append(el("span", "", "Try it (90 s)"));
       tryIt.addEventListener("click", () => openLesson?.(style, lesson));
       box.append(tryIt);
     }

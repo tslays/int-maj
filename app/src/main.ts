@@ -772,13 +772,13 @@ async function boot(): Promise<void> {
   setTimeout(() => ("requestIdleCallback" in window ? window.requestIdleCallback(() => warmIndex()) : setTimeout(warmIndex, 0)), 1000);
   // A lesson's review board: `?course=western&lesson=N` opens lesson N (from 1) at its first step.
   const query = new URLSearchParams(window.location.search);
-  // `?course=western-advanced&lesson=N`: lesson N of the advanced course; `?course=singapore-switch&lesson=1`: what's different.
+  // `?course=western-advanced&lesson=N`: lesson N of the advanced course.
   const reviewCourse = query.get("course");
   if (reviewCourse !== null) {
     ready();
-    const track = reviewCourse.endsWith("-advanced") ? "advanced" : reviewCourse.endsWith("-switch") ? "switch" : "beginner";
-    const style = track === "beginner" ? reviewCourse : reviewCourse.slice(0, -`-${track}`.length);
-    await startLesson(style, Math.max(0, Number(query.get("lesson") ?? "1") - 1) || 0, "review", track);
+    const advanced = reviewCourse.endsWith("-advanced");
+    const style = advanced ? reviewCourse.slice(0, -"-advanced".length) : reviewCourse;
+    await startLesson(style, Math.max(0, Number(query.get("lesson") ?? "1") - 1) || 0, "review", advanced ? "advanced" : "beginner");
     return;
   }
   // Review states: `?state=claim|win|result|...` opens one fixed board.

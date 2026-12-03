@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { courseCards, SINGAPORE_TOPICS, TOPICS, topicsOf, WESTERN_TOPICS, type StyleTopics } from "../../app/src/topics.ts";
+import { ADVANCED_LESSONS, COURSE_LESSONS, courseCards, SINGAPORE_TOPICS, TOPICS, topicsOf, WESTERN_TOPICS, type StyleTopics } from "../../app/src/topics.ts";
 
 const read = (path: string) => readFileSync(new URL(`../../app/${path}`, import.meta.url), "utf8");
 const guide = read("src/guide.ts");
@@ -52,7 +52,16 @@ describe("the topic lists", () => {
   for (const [style, list, table] of STYLES) {
     describe(style, () => {
       const defined = guideCards(table);
-      const rules = [...courseCards(list, "switch"), ...courseCards(list, "beginner"), ...courseCards(list, "advanced")];
+      const rules = [...list.differences.map((item) => item.card), ...courseCards(list, "beginner"), ...courseCards(list, "advanced")];
+
+      it("links each What's different card to a lesson of the style, and shows it first in Basics", () => {
+        const lessons = [...COURSE_LESSONS[style], ...ADVANCED_LESSONS[style]];
+        for (const item of list.differences) {
+          assert.ok(lessons.includes(item.lesson), `${style}: ${item.card} links to a lesson that exists (${item.lesson})`);
+          assert.ok(defined.includes(item.card), `${style}: the guide has ${item.card}`);
+        }
+        assert.ok(list.differences.length >= 1 && list.differences.length <= 5, `${style}: three to five differences`);
+      });
 
       it("gives every topic a How to play card, and the card exists in the guide", () => {
         for (const topic of list.topics) {
@@ -71,12 +80,11 @@ describe("the topic lists", () => {
         assert.deepEqual([...defined].sort(), [...rules, ...list.app].sort());
       });
 
-      it("orders the courses: what's different first (if any), then the beginner topics, then the advanced", () => {
+      it("orders the courses: the beginner topics first, then the advanced", () => {
         const courses = list.topics.map((topic) => topic.course);
         assert.ok(courses.includes("beginner") && courses.includes("advanced"), "both courses have topics");
         assert.equal(courses.lastIndexOf("beginner") < courses.indexOf("advanced"), true, `${courses.join(", ")}`);
-        assert.equal(courses.lastIndexOf("switch") < courses.indexOf("beginner"), true, `${courses.join(", ")}`);
-        assert.equal(topicsOf(list, "switch").length + topicsOf(list, "beginner").length + topicsOf(list, "advanced").length, list.topics.length);
+        assert.equal(topicsOf(list, "beginner").length + topicsOf(list, "advanced").length, list.topics.length);
       });
 
       it("gives each topic its own id and a name", () => {
