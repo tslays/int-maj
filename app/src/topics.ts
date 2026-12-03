@@ -89,11 +89,11 @@ export const WESTERN_TOPICS = {
 
 export const SINGAPORE_TOPICS = {
   topics: [
-    { id: "aim", course: "beginner", name: "The aim", cards: ["singapore", "sets"], drills: [], tips: ["sg-aim"], lesson: null },
-    { id: "turn", course: "beginner", name: "A turn", cards: ["table", "turn", "throw"], drills: [], tips: ["throw"], lesson: null },
-    { id: "animals", course: "beginner", name: "Animals and flowers", cards: ["animals"], drills: [], tips: [], lesson: null },
-    { id: "calls", course: "beginner", name: "Calls", cards: ["take", "let-go", "kong"], drills: [], tips: ["claim", "kong"], lesson: null },
-    { id: "winning", course: "beginner", name: "Winning", cards: ["mahjong", "deal"], drills: ["wait"], tips: ["win", "sg-result"], lesson: null },
+    { id: "tiles", course: "beginner", name: "The tiles", cards: ["tiles", "animals"], drills: [], tips: [], lesson: "tiles" },
+    { id: "aim", course: "beginner", name: "The aim", cards: ["singapore", "sets"], drills: [], tips: ["sg-aim"], lesson: "aim" },
+    { id: "turn", course: "beginner", name: "A turn", cards: ["table", "turn", "throw"], drills: [], tips: ["throw"], lesson: "turn" },
+    { id: "calls", course: "beginner", name: "Calls", cards: ["take", "let-go", "kong"], drills: [], tips: ["claim", "kong"], lesson: "calls" },
+    { id: "winning", course: "beginner", name: "Winning", cards: ["mahjong", "deal"], drills: ["wait"], tips: ["win", "sg-result"], lesson: "winning" },
     { id: "tai", course: "advanced", name: "Tai and payment", cards: ["tai", "who-pays"], drills: ["tai", "pay"], tips: [], lesson: null },
     { id: "instant", course: "advanced", name: "Paid at once", cards: ["instant"], drills: [], tips: ["sg-instant"], lesson: null },
     { id: "pay-all", course: "advanced", name: "Paying for all", cards: ["pay-all"], drills: [], tips: [], lesson: null },
@@ -135,7 +135,7 @@ export const TOPICS: Readonly<Record<GameStyleEntry["id"], StyleTopics>> = {
  */
 export const COURSE_LESSONS: Readonly<Record<GameStyleEntry["id"], readonly string[]>> = {
   western: ["tiles", "aim", "turn", "calls", "winning", "first-hand"],
-  singapore: [],
+  singapore: ["tiles", "aim", "turn", "calls", "winning", "first-hand"],
 };
 
 /**

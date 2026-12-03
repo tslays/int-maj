@@ -1466,7 +1466,7 @@ async function singaporeGame(browser: Browser, origin: string, shots: string | n
   assert.equal(await page.textContent("#start-play-label"), "Play Singapore vs bots", "singapore: Play names the style");
   assert.match((await page.textContent("#start-style-name")) ?? "", /Singapore mahjong/, "singapore: the home names the style");
   assert.equal(await page.locator("#start-practice").isVisible(), true, "singapore: Practice is offered");
-  assert.match((await page.textContent("#start-practice-note")) ?? "", /Count tai/, "singapore: Practice names its drills");
+  assert.equal(await page.textContent("#start-practice-note"), "New? A 10-minute course, then drills", "singapore: Learn & practice leads with its course");
   // Singapore practice, by the club rules: its own three drills, each answered once.
   await page.click("#start-practice");
   await page.waitForSelector("#practice", { state: "visible", timeout: READY_MS });
@@ -1475,6 +1475,9 @@ async function singaporeGame(browser: Browser, origin: string, shots: string | n
     ["tai", "wait", "pay"],
     "singapore practice: its own drills",
   );
+  // Its course comes first: six lessons, and no advanced course yet.
+  assert.equal(await page.locator("#practice-course > .course-lessons .course-lesson").count(), 6, "singapore practice: the course's six lessons come first");
+  assert.equal(await page.locator("#course-advanced").count(), 0, "singapore practice: no advanced course yet");
   assert.match((await page.textContent("#practice-rules")) ?? "", /club rules: 1-tai minimum · 5-tai limit/, "singapore practice: says which rules grade it");
   assert.equal(await page.locator("#practice-see").isVisible(), false, "singapore practice: no Western hand to open");
   for (const drill of ["tai", "wait", "pay"]) {
@@ -1512,7 +1515,11 @@ async function singaporeGame(browser: Browser, origin: string, shots: string | n
   assert.equal(await page.locator(".practice-notice").count(), 0, "singapore practice: the note goes once read");
   await page.keyboard.press("Escape");
   await page.waitForSelector("#start", { state: "visible", timeout: READY_MS });
+  // The first Singapore game with no lesson done: its course is offered once, and can be declined.
   await page.click("#start-play");
+  await page.waitForSelector("#start-course-offer:not([hidden])", { timeout: READY_MS });
+  assert.equal(await page.textContent("#start-offer-q"), "New to Singapore mahjong?", "singapore: the offer names the style");
+  await page.click("#start-offer-skip");
   await page.waitForSelector("#start", { state: "hidden", timeout: READY_MS });
   let payload = await yourMove(page);
   assert.equal(payload.style, "singapore", "singapore: the game is dealt in Singapore");
@@ -1894,6 +1901,81 @@ async function advancedLessons(browser: Browser, origin: string, shots: string |
   console.log("  ok  the advanced course, every lesson played by its coach");
 }
 
+/**
+ * Every lesson of the Singapore beginner course (`?course=singapore&lesson=1..6`)
+ * on a phone, played by its coach: the bonus tiles set out, sets shown (any
+ * tap goes on and throws nothing), throws, a pung, a chow, a kong and Mah
+ * Jong, each marked or lit as asked; the guided hand played to its end, and
+ * the last card with the first game and the club rule sheet.
+ */
+async function singaporeLessons(browser: Browser, origin: string, shots: string | null): Promise<void> {
+  const errors: string[] = [];
+  const page = await openPage(browser, errors);
+  const names = ["The tiles", "The aim", "A turn", "Calls", "Winning", "Your first hand"];
+  for (const [index, name] of names.entries()) {
+    await page.goto(`${origin}/?course=singapore&lesson=${index + 1}`);
+    await page.waitForSelector("#coach", { timeout: READY_MS });
+    assert.match((await page.textContent("#coach .coach-where")) ?? "", new RegExp(`Lesson ${index + 1} of 6 · ${name}`), `singapore course: the coach names ${name}`);
+    for (let guard = 0; guard < 600; guard++) {
+      if ((await page.locator("#lesson-end").count()) > 0) break;
+      await page.waitForTimeout(200);
+      const now = await page.evaluate(() => ({ course: window.mahjong!.course(), busy: window.mahjong!.busy(), legal: window.mahjong!.state()?.legalActions ?? [] }));
+      const course = now.course;
+      if (course === null || now.busy || !course.ready || course.expect === null) continue;
+      const expect = course.expect;
+      if ("next" in expect) {
+        if ((await page.locator("#coach .coach-next").count()) > 0) await page.click("#coach .coach-next");
+        continue;
+      }
+      if ("show" in expect) {
+        await page.waitForFunction((keys) => [...new Set(window.mahjong!.coached())].sort().join() === [...keys].sort().join(), expect.show, { timeout: READY_MS });
+        if (shots !== null) await page.screenshot({ path: join(shots, `singapore-${index + 1}-${course.step}-show.png`) });
+        const before = await page.evaluate(() => window.mahjong!.hand().length);
+        const view = page.viewportSize()!;
+        await page.mouse.click(view.width / 2, view.height / 2);
+        await page.waitForFunction((step) => window.mahjong!.course()?.step !== step, course.step, { timeout: READY_MS });
+        assert.equal(await page.evaluate(() => window.mahjong!.hand().length), before, `singapore ${name}: the tap that went on threw nothing`);
+        continue;
+      }
+      if ("play" in expect) {
+        // The guided hand: win when offered, let calls go by, throw the last tile in hand.
+        const choice =
+          now.legal.find((item) => item.type === "Win") ??
+          now.legal.find((item) => item.type === "Pass") ??
+          [...now.legal].reverse().find((item) => item.type === "Discard");
+        if (choice !== undefined) await page.evaluate((item) => window.mahjong!.act(item), choice);
+        continue;
+      }
+      if (!("act" in expect)) continue;
+      if (expect.act === "Discard") {
+        assert.deepEqual(await page.evaluate(() => window.mahjong!.coached()), [expect.tile], `singapore ${name}: the tile asked for carries the arrow`);
+        const action = now.legal.find((item) => item.type === "Discard" && item.tile === expect.tile)!;
+        await page.evaluate((item) => window.mahjong!.act(item), action);
+        continue;
+      }
+      // A call, a kong or Mah Jong: its button is lit.
+      const lit = page.locator("#actions .act.coach-target");
+      await lit.first().waitFor({ timeout: READY_MS });
+      if (shots !== null) await page.screenshot({ path: join(shots, `singapore-${index + 1}-${course.step}-${expect.act}.png`) });
+      await lit.first().click();
+      await page.waitForFunction((step) => window.mahjong!.course()?.step !== step, course.step, { timeout: READY_MS });
+    }
+    await page.waitForSelector("#lesson-end", { timeout: READY_MS });
+    const end = (await page.textContent("#lesson-end")) ?? "";
+    if (index < names.length - 1) assert.match(end, new RegExp(`Lesson done: ${name}[\\s\\S]*Next lesson`), `singapore course: ${name} leads on`);
+    if (shots !== null) await page.screenshot({ path: join(shots, `singapore-${index + 1}.png`) });
+  }
+  // The last card: the first game on Easy, and Go deeper with the club rule sheet (no books).
+  const end = (await page.textContent("#lesson-end")) ?? "";
+  assert.match(end, /You know the basics[\s\S]*Play your first game[\s\S]*Go deeper[\s\S]*Singapore rules \(PDF\)/, "singapore course: the last card");
+  assert.doesNotMatch(end, /ISBN|Advanced course/, "singapore course: no books and no advanced course yet");
+  assert.equal(await page.getAttribute("#lesson-end .go-deeper a", "href"), "https://www.mah-jong.workers.dev/singapore-rules", "singapore course: the rule sheet's link");
+  await assertNoTooltips(page, "singapore course");
+  assert.deepEqual(errors, [], "singapore course: no errors");
+  await page.context().close();
+  console.log("  ok  the Singapore course, every lesson played by its coach");
+}
+
 /** The three parts of the run, each one CI job (`.github/workflows/test.yml`). */
 const PARTS = {
   boards: [["Review boards", reviewBoards]],
@@ -1910,6 +1992,7 @@ const PARTS = {
     ["The guide of every style", guideLayout],
     ["A lesson of the course", courseLesson],
     ["The advanced course", advancedLessons],
+    ["The Singapore course", singaporeLessons],
   ],
 } satisfies Record<string, readonly Step[]>;
 type PartName = keyof typeof PARTS;

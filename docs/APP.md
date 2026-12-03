@@ -295,14 +295,18 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   "Show tips again" brings them back, review boards show none; a lesson holds
   them while its coach speaks and marks its topic's tips seen when it ends),
   `course.ts` (the course on the real table, `docs/LEARNING.md`, the
-  beginner course and the advanced one, `?course=western-advanced`: a coach
+  beginner course and the advanced one, `?course=western-advanced`; Singapore's
+  beginner course, `?course=singapore`: a coach
   bubble at the top with the lesson, its progress dots, one sentence a step,
   Next, Skip and Leave; the tile the step asks for marked with a cyan arrow,
   the button it asks for lit and the others dimmed; a set to recognise
   raised and ringed while the coach names it, any tap going on; every move
   gated to the step, a wrong one shakes the bubble with a hint and a soft low "no" (`coachNo`), a right move gets a short rising "yes" (`coachYes`) and a finished lesson a longer fanfare (`lessonDone`); the end card has
   only Back and Next lesson, and after
-  the last to "Play your first game" on Easy and the books (`books.ts`);
+  the last to "Play your first game" on Easy and Go deeper (`books.ts`:
+  Western's two books as plain text, Singapore's club rule sheet PDF,
+  `rule-sheet.ts`, the same versioned, metadata-stripped `site/booklet/` file
+  the landing page links as `/singapore-rules`);
   progress per style in `course-progress.ts`; the first Play vs bots of a
   style with a course, no lesson done and no game of it played offers the
   course once), `start.ts`
@@ -682,6 +686,7 @@ Two URL options help when testing:
 | `/?state=turn\|claim\|wait\|fishing\|announce\|selfdraw\|bouquet\|ron\|win\|special\|limit\|drawn\|result\|goulash\|claims\|sgresult\|sgkong\|sgbite\|sgthrow` | one fixed review board, replayed from a seed (`claims` opens on the claims sheet) |
 | `/?course=western&lesson=1..6` | that lesson of the course at its first step (`course.ts`), keeping no progress and sending no statistics |
 | `/?course=western-advanced&lesson=1..8` | that lesson of the advanced course, the same way |
+| `/?course=singapore&lesson=1..6` | that lesson of the Singapore beginner course, the same way |
 | `/?phone` | the table inside an iPhone-landscape frame, on any screen |
 | `/?install=ios\|android\|ios-webview\|android-webview` | that install guide on the turn-your-phone screen, on any phone held upright |
 
@@ -796,7 +801,7 @@ tests and bug reports. Presentation only: the engine's draws do not depend on it
 | `GET /api/practice` | `seed=<s>&kind=name\|wait\|aim&set=<hand set>&focus=<ids>` | one practice question (`src/table/practice.ts`): fourteen tiles of a hand (its example, often with the suits swapped) and four hand names; or thirteen of them and four tiles; or thirteen dealt tiles and four hands to aim for. Gives the one right choice, the hand and its grouping, any other hands the tiles make, every winning tile, and for `aim` how the hint panel rates each choice. Built and graded by `checkHand` and `closestHands`; `focus` hands (ones the player missed) are asked about half the time. With `style=singapore`: `kind=tai\|wait\|pay&minTai=1\|2&limit=5\|10&focus=<themes>` (`src/table/practice-singapore.ts`): a generated hand with its seat and round winds, bonus tiles, melds and how it is won, four choices and the one right one, graded by `scoreWin` and the settlement's `winEntries` under those house rules; the engine's tai breakdown, every winning tile and the tiles that only complete the shape, or every payment; and `underDefaults`, what the club rules would give where it differs |
 | `GET /api/scenario` | `state=<name>` | one fixed review board and its events |
 | `POST /api/new` | `{ "seed": "..." }` | a new game and its first state |
-| `GET /api/course` | `style=western` | the style's course: its lessons in order and its advanced lessons (`src/table/course.ts`); 404 for a style with none yet |
+| `GET /api/course` | `style=western` or `singapore` | the style's course: its lessons in order and its advanced lessons (`src/table/course.ts`); 404 for a style with none yet |
 | `POST /api/course/start` | `{ "style": "western", "lesson": 0, "track"?: "advanced" }` | that lesson dealt (a stacked deal, you at East) with `course`, the step in hand; every answer about its game carries `course`, `/api/move` takes only the move the step asks for (or a draw, or the Pass of a window it has no use for), `/api/step` waits while a Next or a set shown is in hand and plays the others at Easy (and their scripted throws), and undo, retry and next refuse |
 | `POST /api/course/next` | `{ "game": "..." }` | the coach's Next, or any tap while a set is shown |
 | `POST /api/move` | `{ "game": "...", "action": {...} }` | the new state plus `events` as text lines |
