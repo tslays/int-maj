@@ -349,7 +349,20 @@ export function renderCoach(): void {
     if (buttons.childElementCount > 0) parts.push(buttons);
   } else if (!lesson.ready) parts.push(el("p", "coach-wait", "…"));
   bubble.replaceChildren(...parts);
+  keepNudge(lesson, bubble);
   bubble.classList.toggle("coach-folded", free && folded);
+}
+
+/** The hint a stray tap got, kept for its step so a redraw of the bubble does not wipe it. */
+let nudged: { readonly key: string; readonly hint: string; readonly next: boolean } | null = null;
+
+const stepKey = (lesson: CourseStatus) => `${onTable().game}:${lesson.track}:${lesson.lesson}:${lesson.step}`;
+
+/** Put the step's hint (and Next's pulse) back on a freshly drawn bubble. */
+function keepNudge(lesson: CourseStatus, bubble: HTMLElement): void {
+  if (nudged === null || nudged.key !== stepKey(lesson)) return;
+  bubble.append(el("p", "coach-nudge", nudged.hint));
+  if (nudged.next) bubble.querySelector(".coach-next")?.classList.add("coach-nudged");
 }
 
 /** A wrong tap: the bubble shakes and says where to look. Never a fail screen. */
@@ -375,6 +388,7 @@ function nudge(lesson: CourseStatus): void {
     bubble.append(line);
   }
   line.textContent = hint;
+  nudged = { key: stepKey(lesson), hint, next: expect !== null && ("next" in expect || "show" in expect) };
   // While the coach is still talking (a Next), a stray tap gets the hint and Next pulses; a wrong answer also gets a small shake.
   if (expect === null || "next" in expect || "show" in expect) {
     const go = bubble.querySelector<HTMLElement>(".coach-next");

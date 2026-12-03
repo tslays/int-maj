@@ -848,7 +848,7 @@ export interface DebugHandle {
   fishing(): string[];
   /** Hand tiles carrying the waits mark (a throw that leaves you waiting, no fish). */
   readyMarks(): string[];
-  /** A point on the middle of your hand, on the page (for a tap there). */
+  /** A point on the middle tile of your hand, on the page (for a tap there). */
   handPoint(): { x: number; y: number } | null;
   pile(): boolean;
   /** The lesson's step in hand (`course.ts`), or null outside a lesson. */
@@ -884,7 +884,8 @@ window.mahjong = {
   fishing: () => board.hand.filter((entry) => entry.fishing).map((entry) => entry.key),
   readyMarks: () => board.hand.filter((entry) => entry.ready).map((entry) => entry.key),
   handPoint: () => {
-    const anchor = board.handAnchor(false);
+    const middle = board.hand[Math.floor(board.hand.length / 2)];
+    const anchor = middle === undefined ? null : board.handAnchor(false, middle);
     return anchor === null ? null : { x: anchor.x, y: anchor.top + 24 };
   },
   pile: () => board.pilePoses !== null,

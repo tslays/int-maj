@@ -308,11 +308,11 @@ export const handMethods = {
    * Where on the page the waits panel should stand: `x` the centre of the
    * lifted tile, or of the row with nothing lifted (or `overLifted` false);
    * `top` the page y of the tiles' top edge, the lifted tile's once fully up.
-   * Null with no hand.
+   * Null with no hand. `only`: that tile's centre instead.
    */
-  handAnchor(overLifted = true): { x: number; top: number } | null {
+  handAnchor(overLifted = true, only?: HandEntry): { x: number; top: number } | null {
     const lifted = overLifted ? this.lifted : null;
-    const tiles = lifted !== null ? [lifted] : this.hand.length > 0 ? [this.hand[0]!, this.hand[this.hand.length - 1]!] : [];
+    const tiles = only !== undefined ? [only] : lifted !== null ? [lifted] : this.hand.length > 0 ? [this.hand[0]!, this.hand[this.hand.length - 1]!] : [];
     if (tiles.length === 0) return null;
     const rect = renderer.domElement.getBoundingClientRect();
     const points = tiles.map((entry) => {
