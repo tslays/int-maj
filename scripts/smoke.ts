@@ -1845,6 +1845,34 @@ function together(steps: readonly Step[]): Step[1] {
  */
 const COURSE_PAGE: BrowserContextOptions = { viewport: VIEWPORT, hasTouch: true, serviceWorkers: "block" };
 
+/** Each course page's requests still in flight, to name what a slow load waits on. */
+const inFlight = new WeakMap<Page, Set<string>>();
+
+async function openCoursePage(browser: Browser, errors: string[]): Promise<Page> {
+  const page = await openPage(browser, errors, COURSE_PAGE);
+  const open = new Set<string>();
+  inFlight.set(page, open);
+  page.on("request", (request) => open.add(request.url()));
+  page.on("requestfinished", (request) => open.delete(request.url()));
+  page.on("requestfailed", (request) => open.delete(request.url()));
+  return page;
+}
+
+/**
+ * Open a lesson. Only the document is waited for: the coach's own readiness,
+ * which each lesson waits on next, is what a lesson needs. With the courses
+ * side by side on a CI runner, a page's `load` event has been seen never to
+ * fire; if it has not fired after a while, the requests still open are logged.
+ */
+async function goLesson(page: Page, url: string): Promise<void> {
+  await page.goto(url, { waitUntil: "domcontentloaded" });
+  try {
+    await page.waitForLoadState("load", { timeout: 15_000 });
+  } catch {
+    console.log(`  !!  ${url}: no load event after 15 s; still open: ${JSON.stringify([...(inFlight.get(page) ?? [])])}`);
+  }
+}
+
 /** When a lesson starts, for the log: which course, which lesson, how far into the run. */
 const runStart = Date.now();
 function lessonStarts(course: string, lesson: number): void {
@@ -1858,8 +1886,8 @@ function lessonStarts(course: string, lesson: number): void {
  */
 async function courseLesson(browser: Browser, origin: string, shots: string | null): Promise<void> {
   const errors: string[] = [];
-  const page = await openPage(browser, errors, COURSE_PAGE);
-  await page.goto(`${origin}/?course=western&lesson=4`);
+  const page = await openCoursePage(browser, errors);
+  await goLesson(page, `${origin}/?course=western&lesson=4`);
   await page.waitForSelector("#coach", { timeout: READY_MS });
   assert.match((await page.textContent("#coach .coach-where")) ?? "", /Lesson 4 of 6 · Calls/, "course: the coach names the lesson");
   let nudged = false;
@@ -1918,12 +1946,12 @@ const advancedLessons =
   (style: "western" | "singapore", names: readonly string[]) =>
   async (browser: Browser, origin: string, shots: string | null): Promise<void> => {
   const errors: string[] = [];
-  const page = await openPage(browser, errors, COURSE_PAGE);
+  const page = await openCoursePage(browser, errors);
   const shot = style === "western" ? "advanced" : `${style}-advanced`;
   let lockTried = false;
   for (const [index, name] of names.entries()) {
     lessonStarts(`${style}-advanced`, index + 1);
-    await page.goto(`${origin}/?course=${style}-advanced&lesson=${index + 1}`);
+    await goLesson(page, `${origin}/?course=${style}-advanced&lesson=${index + 1}`);
     await page.waitForSelector("#coach", { timeout: READY_MS });
     assert.match((await page.textContent("#coach .coach-where")) ?? "", new RegExp(`Advanced ${index + 1} of ${names.length} · ${name}`), `advanced: the coach names ${name}`);
     for (let guard = 0; guard < 300; guard++) {
@@ -2000,11 +2028,11 @@ const advancedLessons =
  */
 async function singaporeLessons(browser: Browser, origin: string, shots: string | null): Promise<void> {
   const errors: string[] = [];
-  const page = await openPage(browser, errors, COURSE_PAGE);
+  const page = await openCoursePage(browser, errors);
   const names = ["The tiles", "The aim", "A turn", "Calls", "Winning", "Your first hand"];
   for (const [index, name] of names.entries()) {
     lessonStarts("singapore", index + 1);
-    await page.goto(`${origin}/?course=singapore&lesson=${index + 1}`);
+    await goLesson(page, `${origin}/?course=singapore&lesson=${index + 1}`);
     await page.waitForSelector("#coach", { timeout: READY_MS });
     assert.match((await page.textContent("#coach .coach-where")) ?? "", new RegExp(`Lesson ${index + 1} of 6 · ${name}`), `singapore course: the coach names ${name}`);
     for (let guard = 0; guard < 600; guard++) {
