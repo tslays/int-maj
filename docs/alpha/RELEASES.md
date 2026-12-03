@@ -14,6 +14,26 @@ request, `(#330)`, or the report and its fix, `(#340 → #342)`.
 
 <!-- releases:start -->
 
+## sg-alpha.6 (3 December 2026)
+
+Commit: `44b5cc0`
+
+**New**
+- Learn & practice: a 10-minute course for each style, played on the real table (#405, #408)
+- Learn & practice: an advanced course for each style, with 90-second lessons (#406, #410)
+- How to play: what is different in each style (#420)
+- Chips and sticks show their value as a number (#403)
+- Bouquet choice: collect 1,000 from each player, or keep the three doubles (#401)
+
+**Changed**
+- Learn & practice: a clear menu of courses and drills, each drill on its own page (#421)
+- How to play: rules in course order, plus a Using the app tab (#404)
+- The Goulash lesson mentions an optional idea: no half-limit hands (#418)
+
+**Fixed**
+- Nobody can kong on the turn they claim a chow or a pung, bots included (#409)
+- After a Goulash the deal always passes on, even when East wins it (#407)
+
 ## sg-alpha.5 (2 December 2026)
 
 Commit: `c6db0f2`

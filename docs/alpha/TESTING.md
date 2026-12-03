@@ -67,16 +67,18 @@ and the whole rule sheet is at https://www.mah-jong.workers.dev/singapore-rules.
 
 <!-- guide:start -->
 
-## What to test in sg-alpha.5 {#test}
+## What to test in sg-alpha.6 {#test}
 
-1. In Settings › Rules, find the new minimum of 3 tai. Set it, play a few
-   hands: is the setting clear, and do the smaller hands stay out?
-2. Make a bite, a set or a kong, and look at your own quarter of the table:
-   does it show there?
-3. When a claim is offered on the white dragon, does its button keep its frame,
-   and do the tile faces show at once?
-4. In Singapore, read the hints, the rules screens and a result card: do you
-   see any rule numbers? There should be none.
+1. Open Learn & practice: is the menu of courses and drills clear? Pick the
+   10-minute Singapore course and play one drill on the real table.
+2. Claim a chow or a pung from a discard. On that same turn no kong should be
+   offered, to you or a bot. On your next drawn turn it comes back.
+3. Play a Goulash in Western, and let East win it: does the deal pass to the
+   next player?
+4. Look at the chips and sticks on the table: do they show their value as a
+   number? Check over a few hands.
+5. Open How to play and read the tab for your style: is what is different
+   clear?
 
 <!-- guide:end -->
 
@@ -128,15 +130,15 @@ Thank you for testing!
 <!-- whatsapp-welcome:end -->
 
 <!-- whatsapp-release:start -->
-**sg-alpha.5 is out.**
+**sg-alpha.6 is out.**
 
-NEW: a minimum of 3 tai, which you can set in Settings › Rules.
+NEW: a 10-minute course and an advanced course for each style, in Learn & practice, played on the real table. How to play now explains what is different in each style. Chips and sticks show their value as a number. The bouquet choice lets you collect 1,000 from each player, or keep the three doubles.
 
-CHANGED: your own bites, sets and kongs show on your quarter of the table. Singapore screens no longer show internal rule numbers.
+CHANGED: Learn & practice has a clear menu of courses and drills, with each drill on its own page. How to play has its rules in course order, plus a Using the app tab. The Goulash lesson mentions an optional idea: no half-limit hands.
 
-FIXED: the white dragon keeps its frame on the claim buttons, and the tile faces show at once.
+FIXED: nobody can kong on the turn they claim a chow or a pung, bots included. After a Goulash the deal always passes on, even when East wins it.
 
-Already playing? Close the game and open it again at https://int-dev.mah-jong.workers.dev. The label by Settings reads **sg-alpha.5**.
+Already playing? Close the game and open it again at https://int-dev.mah-jong.workers.dev. The label by Settings reads **sg-alpha.6**.
 
 What did change exactly, how to install, what to try, and how to report: https://www.mah-jong.workers.dev/alpha
 
