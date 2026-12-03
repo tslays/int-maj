@@ -21,10 +21,11 @@
  *    the hints and the help sheet open, some turns are played against the
  *    bots, and a reload resumes the same hand from the save.
  *
- * The run is in three parts, each a few minutes, which CI runs as three jobs
- * side by side: `boards` (1), `play` (3, with the auto zoom) and `screens`
- * (2, the opening of a hand and the first visit on a phone). With no
- * `--part`, all three run one after another.
+ * The run is in four parts, each a few minutes, which CI runs as four jobs
+ * side by side: `boards` (1), `play` (3, with the auto zoom), `screens`
+ * (2, the opening of a hand and the first visit on a phone) and `courses`
+ * (every lesson of every course, played by its coach). With no `--part`,
+ * all four run one after another.
  *
  * It needs Playwright (a dev dependency: `npm ci`) and a Chromium for it
  * (`npx playwright install chromium`; cloud sessions have one already). It is
@@ -1996,7 +1997,7 @@ async function singaporeLessons(browser: Browser, origin: string, shots: string 
   console.log("  ok  the Singapore course, every lesson played by its coach");
 }
 
-/** The three parts of the run, each one CI job (`.github/workflows/test.yml`). */
+/** The four parts of the run, each one CI job (`.github/workflows/test.yml`). */
 const PARTS = {
   boards: [["Review boards", reviewBoards]],
   play: [
@@ -2010,6 +2011,8 @@ const PARTS = {
     ["The opening of a hand", opening],
     ["The first visit on a phone", startScreen],
     ["The guide of every style", guideLayout],
+  ],
+  courses: [
     ["A lesson of the course", courseLesson],
     ["The advanced course", advancedLessons("western", ["Fishing", "Special hands", "Scoring", "Payments", "Goulash", "Flowers and the Bouquet", "False Mah Jong", "Reading the table"])],
     ["The Singapore course", singaporeLessons],
