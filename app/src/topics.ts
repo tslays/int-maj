@@ -108,7 +108,7 @@ export const WESTERN_TOPICS = {
 
 export const SINGAPORE_TOPICS = {
   differences: [
-    { card: "paid-at-once", lesson: "bites" },
+    { card: "instant-payment", lesson: "bites" },
     { card: "minimum-tai", lesson: "winning" },
     { card: "doubling", lesson: "tai" },
   ],

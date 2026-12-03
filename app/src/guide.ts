@@ -571,9 +571,9 @@ const WESTERN_CARDS: Readonly<Record<WesternCard, GuideCard>> = {
 
 /** Every Singapore card, by its id in the topic list (`SINGAPORE_TOPICS`), which orders them into tabs. */
 const SINGAPORE_CARDS: Readonly<Record<SingaporeCard, GuideCard>> = {
-  "paid-at-once": {
-    title: "Paid at once",
-    text: "Bites, all four animals, a set of four flowers of one colour and kongs are paid at once by each other player, win or lose.",
+  "instant-payment": {
+    title: "Instant payment",
+    text: "Bites, all four animals, a set of four flowers of one colour and kongs are an instant payment: each other player pays at once, win or lose.",
     picture: () => tiles([["a1", "a2"], ["b9", "b9", "b9", "b9"]], ["bite", "kong"]),
   },
   "minimum-tai": {
