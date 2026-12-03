@@ -39,7 +39,7 @@ describe("the course's lessons", () => {
   });
 
   it("give every advanced topic its lesson, in the course's order", () => {
-    for (const [style, count] of [["western", 8], ["singapore", 7]] as const) {
+    for (const [style, count] of [["western", 8], ["singapore", 6]] as const) {
       const advanced = TOPICS[style].topics.filter((topic) => topic.course === "advanced");
       assert.deepEqual(
         advanced.map((topic) => topic.lesson),
@@ -105,7 +105,7 @@ describe("course progress", () => {
     assert.equal(progress.readyForMore("singapore"), false);
     for (let hand = 0; hand < READY_FOR_MORE; hand++) progress.countHand("singapore");
     assert.equal(progress.readyForMore("singapore"), true);
-    for (let lesson = 0; lesson < 7; lesson++) progress.finish("singapore", lesson, "advanced");
+    for (let lesson = 0; lesson < 6; lesson++) progress.finish("singapore", lesson, "advanced");
     assert.equal(progress.readyForMore("singapore"), false);
   });
 

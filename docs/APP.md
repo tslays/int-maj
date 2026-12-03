@@ -691,7 +691,7 @@ Two URL options help when testing:
 | `/?course=western&lesson=1..6` | that lesson of the course at its first step (`course.ts`), keeping no progress and sending no statistics |
 | `/?course=western-advanced&lesson=1..8` | that lesson of the advanced course, the same way |
 | `/?course=singapore&lesson=1..6` | that lesson of the Singapore beginner course, the same way |
-| `/?course=singapore-advanced&lesson=1..7` | that lesson of the Singapore advanced course, the same way |
+| `/?course=singapore-advanced&lesson=1..6` | that lesson of the Singapore advanced course, the same way |
 | `/?phone` | the table inside an iPhone-landscape frame, on any screen |
 | `/?install=ios\|android\|ios-webview\|android-webview` | that install guide on the turn-your-phone screen, on any phone held upright |
 

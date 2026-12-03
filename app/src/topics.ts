@@ -100,7 +100,6 @@ export const SINGAPORE_TOPICS = {
     { id: "pay-all", course: "advanced", name: "Paying for all", cards: ["pay-all"], drills: [], tips: [], lesson: "pay-all" },
     { id: "missed", course: "advanced", name: "Missed tiles", cards: ["missed"], drills: [], tips: [], lesson: "missed" },
     { id: "dead-wall", course: "advanced", name: "The end of the wall", cards: ["dead-wall"], drills: [], tips: ["sg-wall"], lesson: "dead-wall" },
-    { id: "house-rules", course: "advanced", name: "House rules", cards: ["house-rules", "rule-sheet"], drills: [], tips: [], lesson: "house-rules" },
   ],
   app: [
     "start",
@@ -110,6 +109,8 @@ export const SINGAPORE_TOPICS = {
     "after",
     "practice",
     "menu",
+    "house-rules",
+    "rule-sheet",
     "table-settings",
     "look",
     "saving",
@@ -146,7 +147,7 @@ export const COURSE_LESSONS: Readonly<Record<GameStyleEntry["id"], readonly stri
  */
 export const ADVANCED_LESSONS: Readonly<Record<GameStyleEntry["id"], readonly string[]>> = {
   western: ["fishing", "special", "scoring", "payments", "goulash", "bouquet", "false-mahjong", "reading"],
-  singapore: ["tai", "kongs", "bites", "pay-all", "missed", "dead-wall", "house-rules"],
+  singapore: ["tai", "kongs", "bites", "pay-all", "missed", "dead-wall"],
 };
 
 /** The topic a lesson teaches, or null (the guided first hand has none). */

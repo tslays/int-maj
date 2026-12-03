@@ -571,7 +571,7 @@ const SINGAPORE_CARDS: Readonly<Record<SingaporeCard, GuideCard>> = {
   },
   singapore: {
     title: "The aim",
-    text: "Be first to complete four sets and a pair: any mix of suits, as many chows as you like. The hand must be worth at least 1 tai (2 at a stricter table) to win.",
+    text: "Be first to complete four sets and a pair: any mix of suits, as many chows as you like. The hand must be worth at least 1 tai to win.",
     picture: () =>
       stack(
         tiles(
@@ -615,7 +615,7 @@ const SINGAPORE_CARDS: Readonly<Record<SingaporeCard, GuideCard>> = {
   },
   tai: {
     title: "Tai",
-    text: "Tai are doublings. A dragon pung, your seat's or the round's wind, each animal and your own flower: 1 tai each. One-suit, all-pung and special hands are worth more, up to the limit of 5 tai (10 at some tables).",
+    text: "Tai are doublings. A dragon pung, your seat's or the round's wind, each animal and your own flower: 1 tai each. One-suit, all-pung and special hands are worth more, up to the limit of 5 tai.",
     picture: () => tiles([["dR", "dR", "dR"], ["a1"], ["f1"]], ["1 tai", "1 tai", "1 tai · East"]),
   },
   "who-pays": {
@@ -625,12 +625,12 @@ const SINGAPORE_CARDS: Readonly<Record<SingaporeCard, GuideCard>> = {
   },
   instant: {
     title: "Kongs paid at once",
-    text: "Make a kong and each of the other three pays you at once, win or lose: 2 units for a kong from a throw or a tile added to your shown pung, 4 for a concealed kong revealed. A robbed kong is not paid. Half at a half-scale table.",
+    text: "Make a kong and each of the other three pays you at once, win or lose: 2 units for a kong from a throw or a tile added to your shown pung, 4 for a concealed kong revealed. A robbed kong is not paid.",
     picture: () => tiles([["b9", "b9", "b9", "b9"]], ["kong"]),
   },
   bites: {
     title: "Bites and sets",
-    text: "Paid by each of the other three the moment it happens, win or lose: a bite (Cat and Mouse, Rooster and Centipede, or both your flowers) 2 units, 4 if it was dealt to you; all four animals, or four flowers of one colour, 4. Half at a half-scale table.",
+    text: "Paid by each of the other three the moment it happens, win or lose: a bite (Cat and Mouse, Rooster and Centipede, or both your flowers) 2 units, 4 if it was dealt to you; all four animals, or four flowers of one colour, 4.",
     picture: () => tiles([["a1", "a2"], ["a3", "a4"], ["f1", "f2", "f3", "f4"]], ["bite", "bite", "set"]),
   },
   "pay-all": {
@@ -650,8 +650,8 @@ const SINGAPORE_CARDS: Readonly<Record<SingaporeCard, GuideCard>> = {
   },
   "house-rules": {
     title: "House rules",
-    text: "Settings, Rules: 1, 2 or 3 tai to win, a 5 or 10 tai limit, standard or half bite and kong payments. Changes start with the next new game; in a room, the starter's rules apply.",
-    picture: () => row(ghost("1 tai", true), ghost("2 tai"), ghost("3 tai")),
+    text: "Some tables agree house rules of their own. They are not part of the official rules, which this game and its course follow: 1 tai to win. Settings, Rules changes them for your games against the bots.",
+    picture: () => row(ghost("Settings"), el("span", "guide-step", "→ Rules")),
   },
   "rule-sheet": {
     title: "The whole rule sheet",

@@ -6,15 +6,16 @@
  *
  * Every line stays within `rules/singapore/RULES.md` (the private
  * `tslays/int-maj-rules`), said in our own words, and was checked against the
- * engine (`src/core/styles/singapore`). `cite` names the S-numbers (and the
- * H-numbers of the house rules) a line rests on. The lessons are dealt at the
- * default house rules (`app/src/sg-rules.ts`), whatever the player has set.
+ * engine (`src/core/styles/singapore`). `cite` names the S-numbers a line
+ * rests on. The lessons teach the standard rules only, 1 tai to win, never a
+ * house-rule option (owner, 2026-12-03), and are dealt at the defaults
+ * (`app/src/sg-rules.ts`), whatever the player has set.
  *
  *   tai          where tai come from S-053; animals and own flowers S-060,
  *                S-061; dragon and wind pungs S-063, S-064; Half and Full
  *                Flush S-073, S-074; Triplets S-072, All Honours S-079; the
  *                limit S-100; the payment table S-101; tai for how you won
- *                S-052, Fully Concealed S-098 (H-5)
+ *                S-052, a kong's replacement S-095
  *   kongs        paid at once, win or lose S-031, S-040; revealed or kept
  *                S-024, S-040; the rates S-033, S-041; robbed S-042; they
  *                stand S-132; the deal after a drawn hand S-130
@@ -25,11 +26,8 @@
  *   missed       a missed discard S-027; a sacred discard S-028; a claim in
  *                breach is a false win S-140, never offered S-144
  *   dead-wall    the last 15 tiles S-017; replacements S-016; a drawn hand
- *                S-130, payments stand S-132; the last tile S-099, S-131
- *                (H-8); the fresh-tile zones S-043, S-113, S-114
- *   house-rules  Settings, Rules: the minimum H-1 (S-051), the limit H-2
- *                (S-100), the scale H-3 (S-033); the rest at their defaults
- *                H-4 to H-9
+ *                S-130, payments stand S-132; the last tile S-099, S-131;
+ *                the fresh-tile zones S-043, S-113, S-114
  *
  * "The bite and the throw", once one topic, follows the rules' own sections:
  * a bite is one of the instant payments of bonus tiles (S-031, section D),
@@ -50,7 +48,7 @@ import type { Lesson } from "./course.ts";
 
 const NEXT = { next: true } as const;
 
-/** The bots' hands for the lessons that never get past your second throw. */
+/** The bots' hands for a lesson that never gets past your second throw. */
 const QUIET = {
   S: ["b1", "b2", "b4", "b5", "o1", "o2", "o8", "c5", "c6", "c8", "wE", "wS", "dG"],
   W: ["b1", "b2", "b4", "b5", "o1", "o2", "o8", "c5", "c6", "c8", "wE", "wS", "dG"],
@@ -92,9 +90,9 @@ export const SINGAPORE_ADVANCED: readonly Lesson[] = [
       { say: "Each tai doubles the payment: at 4 tai South, who threw the tile, pays you 16 and the others 8 each.", expect: NEXT, cite: ["S-101"] },
       { say: "Four pungs and a pair is 2 tai, and the rarest hands, such as all honours, score the limit.", expect: NEXT, cite: ["S-072", "S-079", "S-100"] },
       {
-        say: "Tai for how you won, such as from the wall with nothing claimed, count only when the hand has 1 tai already.",
+        say: "Tai for how you won, such as on a kong's replacement tile, count only when the hand has 1 tai already.",
         expect: NEXT,
-        cite: ["S-052", "S-098", "H-5"],
+        cite: ["S-052", "S-095"],
       },
     ],
   },
@@ -251,37 +249,13 @@ export const SINGAPORE_ADVANCED: readonly Lesson[] = [
       { say: "One tile fewer for each draw. Throw the West wind.", expect: { act: "Discard", tile: "wW" }, cite: ["S-020"] },
       { say: "Bonus and kong replacements come from the end of the wall, and count down the same tiles.", expect: NEXT, cite: ["S-016", "S-017"] },
       { say: "When only the 15 are left and nobody has won, the hand is drawn. Payments made at once still stand.", expect: NEXT, cite: ["S-017", "S-130", "S-132"] },
-      { say: "The last tile you can draw is never thrown: it can only win, and winning on it adds 1 tai.", expect: NEXT, cite: ["S-099", "S-131", "H-8"] },
+      { say: "The last tile you can draw is never thrown, and winning on it adds 1 tai.", expect: NEXT, cite: ["S-099", "S-131"] },
       {
         say: "With 7 or fewer left, a kong on an unseen tile you throw is yours to pay in full; with 5 or fewer, a win on it too.",
         expect: NEXT,
         cite: ["S-043", "S-113", "S-114"],
       },
       { say: "After a drawn hand the dealer deals again, unless a kong was made in it: then the deal passes on.", expect: NEXT, cite: ["S-130"] },
-    ],
-  },
-  {
-    id: "house-rules",
-    name: "House rules",
-    seed: "course-singapore-adv-house-rules",
-    stack: {
-      hands: {
-        E: ["dR", "dR", "dR", "c1", "c2", "c3", "o4", "o5", "o6", "b7", "b8", "b9", "wN", "wW"],
-        ...QUIET,
-      },
-    },
-    steps: [
-      { say: "Tables agree a few house rules before they play. Settings, Rules sets three of them for your games.", expect: NEXT, cite: ["H-1", "H-2", "H-3"] },
-      { say: "Your red dragon pung is 1 tai: enough to win at the usual minimum of 1 tai.", expect: { show: ["dR"] }, cite: ["S-051", "S-063", "H-1"] },
-      { say: "A stricter table asks for 2 or 3 tai: then this hand needs more before it may win.", expect: NEXT, cite: ["S-051", "H-1"] },
-      { say: "The limit caps a hand at 5 tai; at a 10-tai limit the doubling runs on, each tai doubling the payment again.", expect: NEXT, cite: ["S-100", "H-2"] },
-      { say: "The half scale halves what is paid at once: a bite or a kong 1 unit, a concealed one 2, a set 2.", expect: NEXT, cite: ["S-033", "H-3"] },
-      { say: "A change starts with your next new game. In a room, the rules of the player who started it apply.", expect: NEXT, cite: ["H-1", "H-2", "H-3"] },
-      {
-        say: "Every other house rule stays at the club default; the rule sheet in How to play lists them all.",
-        expect: NEXT,
-        cite: ["H-4", "H-5", "H-6", "H-7", "H-8", "H-9"],
-      },
     ],
   },
 ];

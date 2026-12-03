@@ -1476,10 +1476,10 @@ async function singaporeGame(browser: Browser, origin: string, shots: string | n
     ["tai", "wait", "pay"],
     "singapore practice: its own drills",
   );
-  // Its course comes first: six lessons, then the advanced course's seven, open but best after the beginner one.
+  // Its course comes first: six lessons, then the advanced course's six, open but best after the beginner one.
   assert.equal(await page.locator("#practice-course > .course-lessons .course-lesson").count(), 6, "singapore practice: the course's six lessons come first");
-  assert.equal(await page.locator("#course-advanced .course-lesson").count(), 7, "singapore practice: the advanced course's seven lessons follow");
-  assert.match((await page.textContent("#course-advanced")) ?? "", /Advanced 0\/7[\s\S]*Best after the beginner course/, "singapore practice: the advanced course is open, best after the beginner one");
+  assert.equal(await page.locator("#course-advanced .course-lesson").count(), 6, "singapore practice: the advanced course's six lessons follow");
+  assert.match((await page.textContent("#course-advanced")) ?? "", /Advanced 0\/6[\s\S]*Best after the beginner course/, "singapore practice: the advanced course is open, best after the beginner one");
   assert.match((await page.textContent("#practice-rules")) ?? "", /club rules: 1-tai minimum · 5-tai limit/, "singapore practice: says which rules grade it");
   assert.equal(await page.locator("#practice-see").isVisible(), false, "singapore practice: no Western hand to open");
   for (const drill of ["tai", "wait", "pay"]) {
@@ -1841,7 +1841,7 @@ async function courseLesson(browser: Browser, origin: string, shots: string | nu
 
 /**
  * Every lesson of a style's advanced course (`?course=western-advanced&lesson=1..8`,
- * `?course=singapore-advanced&lesson=1..7`) on a phone, played by its coach:
+ * `?course=singapore-advanced&lesson=1..6`) on a phone, played by its coach:
  * sets shown (any tap on the table goes on and throws nothing), throws, calls,
  * kongs, a Pass, fishing, the three Goulash exchanges and the Bouquet choice,
  * each lit or marked as asked, to the end card.
@@ -2018,7 +2018,7 @@ const PARTS = {
     ["The Singapore course", singaporeLessons],
     [
       "The Singapore advanced course",
-      advancedLessons("singapore", ["Tai and payment", "Kongs paid at once", "Bites and sets", "Paying for all", "Missed tiles", "The end of the wall", "House rules"]),
+      advancedLessons("singapore", ["Tai and payment", "Kongs paid at once", "Bites and sets", "Paying for all", "Missed tiles", "The end of the wall"]),
     ],
   ],
 } satisfies Record<string, readonly Step[]>;

@@ -139,7 +139,7 @@ describe("every course", () => {
 describe("the Singapore course", () => {
   const course = courseFor("singapore")!;
 
-  it("lists its six lessons, and the seven of the advanced course", () => {
+  it("lists its six lessons, and the six of the advanced course", () => {
     const list = call(createApiContext(), "/api/course?style=singapore") as unknown as { lessons: { id: string }[]; advanced: { id: string }[] };
     assert.deepEqual(
       list.lessons.map((lesson) => lesson.id),
@@ -147,7 +147,7 @@ describe("the Singapore course", () => {
     );
     assert.deepEqual(
       list.advanced.map((lesson) => lesson.id),
-      ["tai", "kongs", "bites", "pay-all", "missed", "dead-wall", "house-rules"],
+      ["tai", "kongs", "bites", "pay-all", "missed", "dead-wall"],
     );
     const ids = [...list.lessons, ...list.advanced].map((lesson) => lesson.id);
     assert.equal(new Set(ids).size, ids.length);
@@ -169,9 +169,9 @@ describe("the Singapore course", () => {
     });
   }
 
-  it("cites rules/singapore/RULES.md for every line, in one short sentence or two", () => {
-    // S-nnn: a rule of Parts I-II; H-n: a house rule of Part III §2.
-    const cites = /^(S-\d{3}|H-\d)$/;
+  it("cites rules/singapore/RULES.md for every line, in one short sentence or two, and never a house rule", () => {
+    // S-nnn: a rule of Parts I-II. No H-n: the courses teach the standard rules only (owner, 2026-12-03).
+    const cites = /^S-\d{3}$/;
     for (const lesson of [...course.lessons, ...course.advanced]) {
       for (const step of lesson.steps) {
         assert.ok(step.cite.length > 0 && step.cite.every((cite) => cites.test(cite)), `${lesson.id}: ${step.say}`);
@@ -181,7 +181,7 @@ describe("the Singapore course", () => {
   });
 
   it("deals at the default house rules, whatever the player has set", () => {
-    for (const [lesson, track] of [[4, "beginner"], [0, "advanced"], [6, "advanced"]] as const) {
+    for (const [lesson, track] of [[4, "beginner"], [0, "advanced"], [5, "advanced"]] as const) {
       const opened = call(createApiContext(), "/api/course/start", { style: "singapore", lesson, track });
       const options = opened.view.styleOptions ?? {};
       assert.ok(options.minTai === undefined || options.minTai === 1);
@@ -295,9 +295,14 @@ describe("the Singapore course", () => {
       assert.deepEqual([result.winner, result.from], ["E", null]);
     });
 
-    it("The end of the wall and House rules pay nothing out", () => {
+    it("The end of the wall pays nothing out", () => {
       assert.deepEqual(play("dead-wall").last.view.ledger, []);
-      assert.deepEqual(play("house-rules").last.view.ledger, []);
+    });
+
+    it("teaches no house-rule option (owner, 2026-12-03)", () => {
+      for (const lesson of [...course.lessons, ...course.advanced]) {
+        for (const step of lesson.steps) assert.doesNotMatch(step.say, /house rule|stricter|half scale|10-tai|Settings/i, `${lesson.id}: ${step.say}`);
+      }
     });
   });
 });
