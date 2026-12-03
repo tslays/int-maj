@@ -897,8 +897,9 @@ installStart({
   onNewGame: () => void newGame(),
   onFriends: () => openRoomSheet(),
   onPractice: () => openPractice(),
-  // A first Western game with no lesson done: the course is offered once (`course.ts`).
-  offerCourse: (style) => offerCourse(style, style === "western" && tipSeen("throw")),
+  // A first game of a style with no lesson done: the course is offered once (`course.ts`).
+  // Played before the course existed: the style's first-turn tip was seen.
+  offerCourse: (style) => offerCourse(style, tipSeen(style === "singapore" ? "sg-aim" : "throw")),
 });
 installPractice({ back: () => showStart({ game: state.payload !== null }), course: renderCourseSection });
 installCourse(

@@ -151,6 +151,8 @@ Some planned lessons have no How to play card yet, and so no topic yet:
   lessons. (The tiles got its card and topic with its lesson in PR 2.)
 - Singapore: the bite and the throw (to be pinned down in PR 5, against
   `rules/singapore/RULES.md`; bites are on the *Paid at once* card today).
+  (The tiles got its card and topic with its lesson in PR 4; the topic
+  holds the *Animals and flowers* card too.)
 
 The pull request that writes such a lesson adds its card and its topic
 together, so the rule "every topic has a card" keeps holding. The guided first
@@ -192,6 +194,34 @@ turn*; Singapore's *Missed tiles* is its own topic).
 - **Review board**: `/?course=western&lesson=1..6` opens a lesson at its first
   step, keeping no progress and sending no statistics.
 
+## How the Singapore beginner course is built (PR 4)
+
+- **The lessons** are data on the same frame (`src/table/course-singapore.ts`):
+  the tiles (the suits, the honours, a flower and an animal set out and
+  replaced), the aim, a turn (a flower drawn and replaced), calls (pung,
+  chow from the player before you, a concealed kong and its instant
+  payment), winning with the minimum tai (a dragon pung's 1 tai, won on a
+  discard: the thrower pays 2, the others 1 each) and a guided first hand
+  against Easy bots, whose last line says that kongs and some bonus tiles
+  are paid at once. Every seat's hand is stacked where it matters, with no
+  bonus tile among the bots', so nothing is paid out in a lesson that does
+  not teach it. Lines cite `rules/singapore/RULES.md` as `S-nnn` (and `H-n`
+  for a house rule); every lesson is dealt at the default house rules
+  whatever the player has set. `test/table/course.test.ts` plays each through
+  on the engine and checks the bonus tiles, the kong payment, the tai and the
+  payment the lessons state; the tap rule (a tap only for a move) covers
+  every style's lessons.
+- **Hooks**, as for Western: the Learn & practice line and checklist, the
+  one-time offer on the first Singapore Play vs bots (a player who saw the
+  Singapore first-turn tip before the course existed is not asked), "Play
+  your first game" on Easy, Try it (90 s) on the Basics cards, tips marked
+  seen and the course statistics.
+- **Go deeper** is the club rule sheet (`app/src/rule-sheet.ts`): the existing
+  link to the newest `site/booklet/*-vN.N.pdf` (printed by
+  `rules/tools/print-booklet.js`, metadata stripped), shown on the last card
+  and at the foot of How to play's Rules tabs.
+- **Review boards**: `/?course=singapore&lesson=1..6`.
+
 ## Delivery
 
 | PR | Scope |
@@ -199,7 +229,7 @@ turn*; Singapore's *Missed tiles* is its own topic).
 | 1 | Groundwork: this file, the topic lists, How to play regrouped into Rules tabs (Basics, Advanced) and Using the app, and their test. |
 | 2 | Western beginner: a deterministic stacked-deal option for `newGame` in `src/core` (pure; the golden traces unchanged), lesson data in `src/table/course*.ts` behind `routeApi`, `app/src/course.ts` with a coach bubble and input gating, the *Learn & practice* rename, the one-time sheet, the end card, and a review board `?course=western&lesson=N`. |
 | 3 | Western advanced: eight topic lessons on the same frame, their five new cards and topics, the advanced list in Learn & practice, the tips' "Learn this (90 s)", the finale's "Advanced course" and "Ready for more?". |
-| 4 | Singapore beginner. |
+| 4 | Singapore beginner: six lessons on the same frame, the tiles card and topic, the hooks, Go deeper to the rule sheet, review boards `?course=singapore&lesson=N`. |
 | 5 | Singapore advanced. |
 
 Course starts, finishes and the lesson where a player stops are counted in

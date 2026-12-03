@@ -33,6 +33,7 @@
 
 import type { Action, CourseStatus, Expect, TablePayload } from "engine";
 import { goDeeper } from "./books.ts";
+import { GAME_STYLES } from "./game-style.ts";
 import { courseProgress, type Track } from "./course-progress.ts";
 import { closeGuide, setGuideLessons } from "./guide.ts";
 import { hideStart } from "./start.ts";
@@ -581,7 +582,7 @@ export function offerCourse(style: string, playedBefore: boolean): boolean {
   if (!courseProgress.has(style)) return false;
   const progress = courseProgress.of(style);
   if (progress.asked || progress.played || progress.done.length > 0 || playedBefore) return false;
-  $("#start-offer-q").textContent = `New to ${style === "western" ? "Western" : style} mahjong?`;
+  $("#start-offer-q").textContent = `New to ${GAME_STYLES.find((entry) => entry.id === style)?.name ?? `${style} mahjong`}?`;
   $("#start-course-offer").dataset.style = style;
   $("#start-course-offer").hidden = false;
   $<HTMLButtonElement>("#start-offer-go").focus({ preventScroll: true });

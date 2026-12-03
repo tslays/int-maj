@@ -49,6 +49,7 @@ import {
   type WesternCard,
 } from "./topics.ts";
 import { goDeeper } from "./books.ts";
+import { SINGAPORE_RULES_URL } from "./rule-sheet.ts";
 
 /* --------------------------------------------------------- pictures */
 
@@ -209,9 +210,7 @@ function deadWallPicture(): HTMLElement {
   return box;
 }
 
-/** The Singapore rule sheet (PDF), on the landing page, in a new tab. */
-export const SINGAPORE_RULES_URL = "https://www.mah-jong.workers.dev/singapore-rules";
-
+/** The Singapore rule sheet (PDF), on the landing page, in a new tab (`rule-sheet.ts`). */
 function rulesLink(): HTMLElement {
   const link = el("a", "ghost guide-link");
   link.href = SINGAPORE_RULES_URL;
@@ -557,6 +556,19 @@ const WESTERN_CARDS: Readonly<Record<WesternCard, GuideCard>> = {
 
 /** Every Singapore card, by its id in the topic list (`SINGAPORE_TOPICS`), which orders them into tabs. */
 const SINGAPORE_CARDS: Readonly<Record<SingaporeCard, GuideCard>> = {
+  tiles: {
+    title: "The tiles",
+    text: "148 tiles. Three suits, bamboos, circles and characters, run from 1 to 9, four of each. Winds and dragons are the honours. Eight flowers and four animals are bonus tiles, never part of a set.",
+    picture: () =>
+      tiles(
+        [
+          ["b5", "o5", "c5"],
+          ["wE", "dR"],
+          ["f1", "a1"],
+        ],
+        ["suits", "honours", "bonus"],
+      ),
+  },
   singapore: {
     title: "The aim",
     text: "Be first to complete four sets and a pair: any mix of suits, as many chows as you like. The hand must be worth at least 1 tai (2 at a stricter table) to win.",

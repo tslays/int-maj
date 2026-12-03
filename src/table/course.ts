@@ -3,8 +3,9 @@
  * real table. A lesson is data (`course-western.ts`): a stacked deal
  * (`StackedDeal`, so it opens on chosen tiles) and a list of steps, each one
  * sentence the coach says, the one thing the player must do, and the rules it
- * stays within (`cite`, R-numbers of `rules/RULES.md`, as the guide cites
- * them).
+ * stays within (`cite`, the rule numbers of the style's rules, as the guide
+ * cites them: R-numbers of `rules/RULES.md` for Western, S- and H-numbers of
+ * `rules/singapore/RULES.md` for Singapore).
  *
  * A lesson is played like any game: the same `apply`, `viewFor` and bots as
  * the table and the review boards (`scenarios.ts`). The course only keeps
@@ -32,6 +33,7 @@ import type { StackedDeal } from "../core/kernel/game/stack.ts";
 import type { Seat } from "../core/kernel/game/state.ts";
 import { viewFor } from "../core/kernel/game/view.ts";
 import type { StyleId } from "../core/kernel/style.ts";
+import { SINGAPORE_COURSE } from "./course-singapore.ts";
 import { WESTERN_COURSE } from "./course-western.ts";
 import { ZERO_SCORES, type SeatChoice, type WebSession } from "./session.ts";
 
@@ -58,7 +60,7 @@ export interface LessonStep {
   /** One sentence, in our own words. */
   readonly say: string;
   readonly expect: Expect;
-  /** The rules the sentence stays within: R-numbers of the style's `rules/RULES.md`. */
+  /** The rules the sentence stays within: R-numbers (Western) or S- and H-numbers (Singapore). */
   readonly cite: readonly string[];
 }
 
@@ -91,6 +93,7 @@ export interface StyleCourse {
 
 const COURSES: Partial<Record<StyleId, StyleCourse>> = {
   western: WESTERN_COURSE,
+  singapore: SINGAPORE_COURSE,
 };
 
 /** The style's course, or null when it has none yet. */

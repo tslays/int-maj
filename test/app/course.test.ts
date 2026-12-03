@@ -9,12 +9,12 @@
  */
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import { courseList } from "../../src/table/course.ts";
 import { ADVANCED_LESSONS, COURSE_LESSONS, TOPICS, WESTERN_TOPICS } from "../../app/src/topics.ts";
-import { BOOKS } from "../../app/src/books.ts";
+import { BOOKS, RULE_SHEETS } from "../../app/src/books.ts";
 
 const { createCourseProgress, COURSE_KEY, READY_FOR_MORE } = await import("../../app/src/course-progress.ts");
 
@@ -48,13 +48,15 @@ describe("the course's lessons", () => {
   });
 
   it("link each beginner topic to its lesson, and every lesson but the guided hand to a topic", () => {
-    for (const topic of WESTERN_TOPICS.topics.filter((item) => item.course === "beginner")) {
-      assert.ok(topic.lesson !== null && COURSE_LESSONS.western.includes(topic.lesson), `${topic.id} has a lesson`);
+    for (const style of ["western", "singapore"] as const) {
+      for (const topic of TOPICS[style].topics.filter((item) => item.course === "beginner")) {
+        assert.ok(topic.lesson !== null && COURSE_LESSONS[style].includes(topic.lesson), `${style} ${topic.id} has a lesson`);
+      }
+      const linked: readonly (string | null)[] = TOPICS[style].topics.map((topic) => topic.lesson);
+      for (const lesson of COURSE_LESSONS[style].filter((id) => id !== "first-hand")) assert.ok(linked.includes(lesson), `${style} ${lesson}`);
     }
-    const linked: readonly (string | null)[] = WESTERN_TOPICS.topics.map((topic) => topic.lesson);
-    for (const lesson of COURSE_LESSONS.western.filter((id) => id !== "first-hand")) assert.ok(linked.includes(lesson), lesson);
-    // Singapore's course is lesson data still to come: none of its topics points at one yet.
-    for (const topic of TOPICS.singapore.topics) assert.equal(topic.lesson, null);
+    // Singapore's advanced course is lesson data still to come: none of its advanced topics points at one yet.
+    for (const topic of TOPICS.singapore.topics.filter((item) => item.course === "advanced")) assert.equal(topic.lesson, null);
   });
 });
 
@@ -122,7 +124,8 @@ describe("course progress", () => {
     const progress = createCourseProgress({ storage: refusing });
     assert.doesNotThrow(() => progress.finish("western", 0));
     assert.equal(progress.has("western"), true);
-    assert.equal(progress.has("singapore"), false);
+    assert.equal(progress.has("singapore"), true);
+    assert.equal(progress.hasAdvanced("singapore"), false);
   });
 });
 
@@ -213,7 +216,21 @@ describe("the course's hooks", () => {
       assert.match(book.isbn, /^978-0-8641-\d{4}-\d$/);
       assert.match(book.authors, /Thompson .* Maloney/);
     }
-    assert.doesNotMatch(app("src/books.ts"), /https?:|<img|href/);
+    // No covers, quotations or shop links: the only link is Singapore's rule sheet.
+    assert.doesNotMatch(app("src/books.ts"), /https?:|<img/);
+    assert.equal(app("src/books.ts").match(/href/g)?.length, 1);
+  });
+
+  it("sends Singapore deeper to the club rule sheet, the versioned PDF the landing page publishes", () => {
+    assert.equal(BOOKS.singapore, undefined);
+    assert.equal(RULE_SHEETS.singapore!.url, "https://www.mah-jong.workers.dev/singapore-rules");
+    const pdfs = readdirSync(new URL("../../site/booklet/", import.meta.url)).filter((name) => name.endsWith(".pdf"));
+    assert.ok(pdfs.length > 0 && pdfs.every((name) => /-v\d+\.\d+\.pdf$/.test(name)), pdfs.join(", "));
+    // Its hidden metadata is stripped: no producer, creator, dates or XMP.
+    for (const name of pdfs) {
+      const bytes = readFileSync(new URL(`../../site/booklet/${name}`, import.meta.url)).toString("latin1");
+      for (const key of ["/Producer", "/Creator", "/CreationDate", "/ModDate", "<x:xmpmeta"]) assert.ok(!bytes.includes(key), `${name}: ${key}`);
+    }
   });
 
   it("opens a lesson as a review board", () => {

@@ -5652,7 +5652,7 @@ html[data-game="singapore"] #fish-note {
   padding: 0 20px;
 }
 
-/* Go deeper: the books, as plain text (books.ts). */
+/* Go deeper: the books, as plain text, or Singapore's rule sheet, a link (books.ts). */
 .go-deeper {
   margin-top: 14px;
   padding-top: 10px;
@@ -5673,6 +5673,12 @@ html[data-game="singapore"] #fish-note {
   margin: 0;
   padding-left: 18px;
   line-height: 1.45;
+}
+.go-deeper .guide-link {
+  margin: 4px 0 0 6px;
+}
+.lesson-end .go-deeper .guide-link {
+  font-size: 12px;
 }
 /* In the guide, one text size throughout (smoke: guideLayout). */
 .guide-body .go-deeper,
