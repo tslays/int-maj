@@ -1,8 +1,9 @@
 /**
- * Learn & practice, from the start screen: the style's course first (its
- * lessons, `course.ts`), then questions that train the eye for the
- * hands, away from a game (`GET /api/practice`, built and graded by the
- * engine: `src/table/practice.ts`).
+ * Learn & practice, from the start screen. It opens on a menu: Learn, the
+ * style's courses (`course.ts`), then Practice, one card per drill. A drill
+ * opens on a page of its own: questions that train the eye for the hands,
+ * away from a game (`GET /api/practice`, built and graded by the engine:
+ * `src/table/practice.ts`). Back from a drill returns to the menu.
  *
  *   Name the hand    fourteen tiles: which hand is it?
  *   Winning tile     the same hand less one tile: which tile completes it?
@@ -30,6 +31,7 @@ import { sound } from "./sound.ts";
 import { gameStyle } from "./game-style.ts";
 import {
   SG_KIND_LABEL,
+  SG_KIND_LINE,
   SG_KINDS,
   sgContext,
   sgMissId,
@@ -53,6 +55,11 @@ const isSingapore = (question: Question): question is SgPracticeQuestion => "sty
 
 const KINDS: readonly PracticeKind[] = ["name", "wait", "aim"];
 const KIND_LABEL: Readonly<Record<PracticeKind, string>> = { name: "Name the hand", wait: "Winning tile", aim: "Best aim" };
+const KIND_LINE: Readonly<Record<PracticeKind, string>> = {
+  name: "Fourteen tiles: which hand is it?",
+  wait: "One tile short: which tile wins?",
+  aim: "A fresh deal: which hand to aim for?",
+};
 const PROMPT: Readonly<Record<PracticeKind, string>> = {
   name: "Which hand do these tiles make?",
   wait: "Which tile completes the hand?",
@@ -65,6 +72,7 @@ function storesFor(of: PracticeStyle) {
   return {
     kinds: (of === "singapore" ? SG_KINDS : KINDS) as readonly Kind[],
     labels: (of === "singapore" ? SG_KIND_LABEL : KIND_LABEL) as Readonly<Record<string, string>>,
+    lines: (of === "singapore" ? SG_KIND_LINE : KIND_LINE) as Readonly<Record<string, string>>,
     best: storedString(`${prefix}-best`),
     kind: storedString(`${prefix}-kind`),
     missed: storedString(`${prefix}-missed`),
@@ -78,6 +86,8 @@ const isKind = (value: unknown): value is Kind => (stores().kinds as readonly un
 const firstKind = STORES.western.kind.read();
 let kind: Kind = (KINDS as readonly unknown[]).includes(firstKind) ? (firstKind as Kind) : "name";
 let streak = 0;
+/** The menu (the courses and the drill cards), or a drill's own page. */
+let view: "menu" | "drill" = "menu";
 let question: Question | null = null;
 /** The next question, asked ahead so it is ready when wanted. */
 interface Asked {
@@ -144,9 +154,11 @@ function showScore(record = false): void {
   element.classList.toggle("practice-record", record);
 }
 
-/** The drill buttons of the style practised. */
+const CHEVRON = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/** The menu's drill cards for the style practised: each its name, what it asks, and the way in. */
 function showKinds(): void {
-  const { kinds, labels } = stores();
+  const { kinds, labels, lines } = stores();
   const group = $("#practice-kind");
   if (group.dataset.style === style) return;
   group.dataset.style = style;
@@ -154,9 +166,18 @@ function showKinds(): void {
     ...kinds.map((id) => {
       const button = document.createElement("button");
       button.type = "button";
-      button.setAttribute("role", "radio");
+      button.className = "practice-drill-card";
       button.dataset.kind = id;
-      button.textContent = labels[id] ?? id;
+      const text = document.createElement("span");
+      const name = document.createElement("b");
+      name.textContent = labels[id] ?? id;
+      const line = document.createElement("small");
+      line.textContent = lines[id] ?? "";
+      text.append(name, line);
+      const go = document.createElement("span");
+      go.className = "practice-drill-go";
+      go.innerHTML = CHEVRON;
+      button.append(text, go);
       return button;
     }),
   );
@@ -174,10 +195,42 @@ function showRules(): void {
   box.replaceChildren(sgRulesLine(), ...(notice === null ? [] : [notice]));
 }
 
-function showKind(): void {
-  for (const button of document.querySelectorAll<HTMLElement>("#practice-kind [data-kind]")) {
-    button.setAttribute("aria-checked", String(button.dataset.kind === kind));
+/** The menu: Learn (the courses) and Practice (the drill cards). */
+function showMenu(): void {
+  view = "menu";
+  $("#practice-hub").hidden = false;
+  $("#practice-drill").hidden = true;
+  $("#practice-streak").hidden = true;
+  $("#practice-title").textContent = "Learn & practice";
+  $("#practice-back").setAttribute("aria-label", "Back to menu");
+}
+
+/** A drill on its own page: its name on top, the streak, the questions. */
+function openDrill(of: Kind): void {
+  if (of !== kind) {
+    kind = of;
+    stores().kind.write(kind);
+    question = null;
   }
+  view = "drill";
+  // The last drill's tiles go: this one's question is on its way.
+  $("#practice-tiles").replaceChildren();
+  $("#practice-context").hidden = true;
+  $("#practice-hub").hidden = true;
+  $("#practice-drill").hidden = false;
+  $("#practice-streak").hidden = false;
+  $("#practice-title").textContent = stores().labels[kind] ?? String(kind);
+  $("#practice-back").setAttribute("aria-label", "Back to Learn & practice");
+  showRules();
+  showScore();
+  $("#practice").scrollTop = 0;
+  // The phone's back button returns to the menu.
+  try {
+    history.pushState({ practice: "drill" }, "");
+  } catch {
+    // No history: the back button still returns.
+  }
+  void next();
 }
 
 async function next(): Promise<void> {
@@ -343,9 +396,9 @@ export function practiceOpen(): boolean {
   return !$("#practice").hidden;
 }
 
-/** The drill on screen, for a problem report; null when Practice is closed. */
+/** The drill on screen ("menu" on the menu), for a problem report; null when Practice is closed. */
 export function practiceWhere(): { style: PracticeStyle; drill: string } | null {
-  return practiceOpen() ? { style, drill: String(kind) } : null;
+  return practiceOpen() ? { style, drill: view === "drill" ? String(kind) : "menu" } : null;
 }
 
 /** `drill`: open on this drill (a lesson's end card points to it). */
@@ -360,33 +413,28 @@ export function openPractice(drill?: string): void {
     question = null;
     pending = null;
   }
-  if (drill !== undefined && isKind(drill) && drill !== kind) {
-    kind = drill;
-    stores().kind.write(kind);
-    question = null;
-    pending = null;
-  }
-  // The course comes first, ahead of the drills (`course.ts`).
+  // The courses come first, then the drill cards (`course.ts`).
   courseSection($("#practice-course"), style);
   showKinds();
-  showRules();
   // The index of all hands is Western's: Singapore has none to open.
   $("#practice-see").hidden = style === "singapore";
-  showKind();
-  showScore();
+  showMenu();
   $("#practice").hidden = false;
+  $("#practice").scrollTop = 0;
   // The phone's back button leaves practice, not the page.
   try {
     history.pushState({ practice: true }, "");
   } catch {
     // No history: the Menu button still leaves.
   }
-  void next();
+  // A lesson's end card opens its drill straight away.
+  if (drill !== undefined && isKind(drill)) openDrill(drill);
 }
 
 function closePractice(): void {
   if (!practiceOpen()) return;
   $("#practice").hidden = true;
+  view = "menu";
   pending = null;
   onBack();
 }
@@ -397,9 +445,21 @@ export function hidePractice(): void {
   pending = null;
 }
 
+/** Back: from a drill to the menu, from the menu to the start screen. */
 function leave(): void {
+  if (view === "drill") {
+    if (history.state?.practice === "drill") history.back(); // to the menu, through popstate
+    else backToMenu();
+    return;
+  }
   if (history.state?.practice === true) history.back(); // closes it, through popstate
   else closePractice();
+}
+
+function backToMenu(): void {
+  pending = null;
+  showMenu();
+  focusForKeys($("#practice-kind").querySelector<HTMLElement>(`[data-kind="${kind}"]`));
 }
 
 /** Fills the course's part of the screen for a style (`course.ts`); empty for a style with no course. */
@@ -416,13 +476,15 @@ export function installPractice({ back, course }: { back: () => void; course?: (
   });
   $("#practice-kind").addEventListener("click", (event) => {
     const button = (event.target as Element).closest<HTMLElement>("[data-kind]");
-    if (button === null || button.dataset.kind === kind || !isKind(button.dataset.kind)) return;
-    kind = button.dataset.kind;
-    stores().kind.write(kind);
-    showKind();
-    void next();
+    if (button === null || !isKind(button.dataset.kind)) return;
+    openDrill(button.dataset.kind);
   });
-  window.addEventListener("popstate", closePractice);
+  window.addEventListener("popstate", () => {
+    if (!practiceOpen()) return;
+    // Back from a drill lands on the menu's own entry; anything further back leaves.
+    if (view === "drill" && history.state?.practice === true) backToMenu();
+    else closePractice();
+  });
   window.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || !practiceOpen()) return;
     // A sheet over practice (a hand, the guide) closes first.

@@ -640,26 +640,28 @@
         <header class="practice-bar">
           <button class="practice-back" id="practice-back" type="button" aria-label="Back to menu"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <h2 class="practice-title" id="practice-title">Learn &amp; practice</h2>
-          <div class="seg" id="practice-kind" role="radiogroup" aria-label="Drill">
-            <button type="button" role="radio" aria-checked="true" data-kind="name">Name the hand</button>
-            <button type="button" role="radio" aria-checked="false" data-kind="wait">Winning tile</button>
-            <button type="button" role="radio" aria-checked="false" data-kind="aim">Best aim</button>
-          </div>
-          <span class="practice-streak" id="practice-streak" aria-live="polite"></span>
+          <span class="practice-streak" id="practice-streak" aria-live="polite" hidden></span>
         </header>
-        <div class="practice-course" id="practice-course"></div>
-        <div class="practice-rules-box" id="practice-rules" hidden></div>
-        <p class="practice-prompt" id="practice-prompt"></p>
-        <div id="practice-context" hidden></div>
-        <div class="practice-tiles" id="practice-tiles"></div>
-        <div class="practice-options" id="practice-options"></div>
-        <div class="practice-result" id="practice-result" role="status" hidden>
-          <p><b class="practice-verdict" id="practice-verdict"></b> <span id="practice-hand"></span></p>
-          <div class="practice-reveal" id="practice-reveal"></div>
-          <p class="practice-note" id="practice-note" hidden></p>
-          <div class="practice-buttons">
-            <button class="option-link" id="practice-see" type="button">See this hand</button>
-            <button class="act act-win" id="practice-next" type="button"><span>Next</span></button>
+        <div class="practice-hub" id="practice-hub">
+          <h3 class="practice-section">Learn</h3>
+          <div class="practice-course" id="practice-course"></div>
+          <h3 class="practice-section">Practice</h3>
+          <div class="practice-drills" id="practice-kind"></div>
+        </div>
+        <div class="practice-drill" id="practice-drill" hidden>
+          <div class="practice-rules-box" id="practice-rules" hidden></div>
+          <p class="practice-prompt" id="practice-prompt"></p>
+          <div id="practice-context" hidden></div>
+          <div class="practice-tiles" id="practice-tiles"></div>
+          <div class="practice-options" id="practice-options"></div>
+          <div class="practice-result" id="practice-result" role="status" hidden>
+            <p><b class="practice-verdict" id="practice-verdict"></b> <span id="practice-hand"></span></p>
+            <div class="practice-reveal" id="practice-reveal"></div>
+            <p class="practice-note" id="practice-note" hidden></p>
+            <div class="practice-buttons">
+              <button class="option-link" id="practice-see" type="button">See this hand</button>
+              <button class="act act-win" id="practice-next" type="button"><span>Next</span></button>
+            </div>
           </div>
         </div>
       </div>

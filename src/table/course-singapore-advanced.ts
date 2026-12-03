@@ -98,7 +98,7 @@ export const SINGAPORE_ADVANCED: readonly Lesson[] = [
   },
   {
     id: "kongs",
-    name: "Kongs paid at once",
+    name: "Instant payments: kongs",
     seed: "course-singapore-adv-kongs",
     stack: {
       hands: {
@@ -130,7 +130,7 @@ export const SINGAPORE_ADVANCED: readonly Lesson[] = [
   },
   {
     id: "bites",
-    name: "Bites and sets",
+    name: "Instant payments: bites and sets",
     seed: "course-singapore-adv-bites",
     stack: {
       hands: {

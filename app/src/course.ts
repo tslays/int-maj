@@ -580,7 +580,7 @@ function revealAdvanced(): void {
 
 /* --------------------------------------------------------- Learn & practice */
 
-/** The course's part of Learn & practice: its lessons, ticked when done, and the way in; then the advanced course. */
+/** The Learn part of Learn & practice: the beginner course's card (its lessons, ticked when done, and the way in), then the advanced course's. */
 export function renderCourseSection(host: HTMLElement, style: string): void {
   host.replaceChildren();
   host.hidden = !courseProgress.has(style);
@@ -604,7 +604,9 @@ export function renderCourseSection(host: HTMLElement, style: string): void {
   });
   const label = all ? "Take it again" : progress.done.length === 0 && progress.at === 0 ? "Start the course" : `Continue: ${nameOf(lessons[progress.at] ?? lessons[0]!)}`;
   const go = button(label, "act act-win course-go", () => void startLesson(style, all ? 0 : progress.at, "practice"));
-  host.append(head, list, go);
+  const beginner = el("div", "course-card");
+  beginner.append(head, list, go);
+  host.append(beginner);
   if (courseProgress.hasAdvanced(style)) host.append(advancedSection(style));
 }
 
@@ -616,7 +618,7 @@ export function renderCourseSection(host: HTMLElement, style: string): void {
 function advancedSection(style: string): HTMLElement {
   const lessons = courseProgress.advanced(style);
   const done = courseProgress.of(style).done;
-  const section = el("div", "course-advanced");
+  const section = el("div", "course-card course-advanced");
   section.id = "course-advanced";
   const head = el("div", "course-head");
   head.append(el("b", "", "Advanced course"), el("small", "", `${lessons.length} topics · about 90 seconds each`));

@@ -5723,27 +5723,88 @@ html[data-game="singapore"] #fish-note {
   font-size: var(--guide-text);
 }
 
-/* Learn & practice: the course first, then the drills. */
-.practice-course {
-  margin: 0 0 12px;
+/* Learn & practice opens on a menu: Learn (the courses), then Practice (a card per drill). */
+.practice-hub,
+.practice-drill {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: 100%;
+}
+.practice-hub {
+  justify-items: stretch;
+  gap: 8px;
+}
+.practice-hub[hidden],
+.practice-drill[hidden],
+.practice-course[hidden] {
+  display: none;
+}
+.practice-section {
+  margin: 10px 2px 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.practice-course,
+.practice-drills {
+  display: grid;
+  gap: 8px;
+}
+.course-card,
+.practice-drill-card {
   padding: 10px 12px;
   border-radius: 14px;
   background: rgba(233, 228, 214, 0.05);
   border: 1px solid rgba(233, 228, 214, 0.08);
 }
-.practice-course[hidden] {
-  display: none;
-}
-.course-head {
+.practice-drill-card {
   display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.practice-drill-card:active {
+  background: rgba(233, 228, 214, 0.1);
+}
+.practice-drill-card > span:first-child {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 2px;
+}
+.practice-drill-card b {
+  color: var(--gold-1);
+}
+.practice-drill-card small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.practice-drill-go {
+  display: grid;
+  flex: none;
+  color: var(--muted);
+}
+/* A course card's head: its name and the checklist on one line, the length under them. */
+.course-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
   align-items: baseline;
-  gap: 8px;
+  gap: 0 8px;
 }
 .course-head b {
   color: var(--gold-1);
+  font-size: 17px;
 }
 .course-head small {
-  flex: 1 1 auto;
+  grid-row: 2;
+  grid-column: 1 / -1;
   color: var(--muted);
 }
 .course-check {
@@ -5795,12 +5856,6 @@ html[data-game="singapore"] #fish-note {
 .course-go {
   min-height: 38px;
   padding: 0 18px;
-}
-/* The advanced course under the beginner one: every topic open, ticked when done. */
-.course-advanced {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(233, 228, 214, 0.1);
 }
 .course-note {
   margin: 4px 0 0;

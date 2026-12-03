@@ -322,8 +322,10 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   yet) and again from Change style; then the picked style's home, headed by
   its name and colour, with Continue when a
   game of your own is saved (naming its style), Play <style> vs bots or New <style> game (which asks first, naming both styles) with the bot level
-  beside it, Play with friends, Learn & practice (the style's course first,
-  "New? A 10-minute course, then drills" until it is done, then the drills),
+  beside it, Play with friends, Learn & practice (a menu: Learn, the style's
+  beginner and advanced courses, then Practice, a card per drill that opens
+  the drill on its own page, Back returning to the menu; its line reads
+  "New? A 10-minute course, then drills" until the course is done),
   and How to play, All hands and Settings
   (only on the home: the styles step asks one thing, since each style has its
   own guide and house rules); in a phone's or tablet's browser a "Play full screen" card under the
