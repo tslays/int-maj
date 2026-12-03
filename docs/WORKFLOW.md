@@ -197,18 +197,18 @@ deleting branches or history, changing the Cloudflare token or secrets).
 - One build per run: the `Tests and build` job type-checks, tests, builds
   `dist/` and uploads it; the deploy and preview jobs publish exactly that
   folder through `.github/actions/deploy`.
-- `Smoke (boards)`, `Smoke (play)` and `Smoke (screens)` run `npm run smoke`
+- `Smoke (boards)`, `Smoke (play)`, `Smoke (screens)` and `Smoke (courses)` run `npm run smoke`
   beside it on every push to `main` and on release tags, and on a pull
   request only when it changes `app/`, `src/`, `scripts/build.ts`,
   `scripts/smoke.ts`, `scripts/preview.ts`, `package.json`,
   `package-lock.json` or `.nvmrc` (the `Changes` job; a change to the
   workflow files alone is exercised by the push to `main`), one part each
-  (`npm run smoke -- --part boards|play|screens`; with no `--part`, all
-  three in a row), so the whole smoke takes about 5 minutes instead of 9.
+  (`npm run smoke -- --part boards|play|screens|courses`; with no `--part`,
+  all four in a row), so the parts run side by side instead of one long run.
   They are not required checks on pull requests (auto-merge does not wait
   for them, so the run on `main` is the one that catches a broken app); look
   at them after changing `app/`. On a tag, the tester deploy waits for all
-  three. The Chromium download is cached per Playwright version.
+  four. The Chromium download is cached per Playwright version.
 - `No book text` (`.github/workflows/book-text.yml`) runs `check-quotes.py`
   from `tslays/int-maj-rules` on the code and docs of every pull request and
   push to `main`, and on the issues, pull requests and comments too weekly

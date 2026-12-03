@@ -139,13 +139,18 @@ describe("every course", () => {
 describe("the Singapore course", () => {
   const course = courseFor("singapore")!;
 
-  it("lists its six lessons", () => {
+  it("lists its six lessons, and the six of the advanced course", () => {
     const list = call(createApiContext(), "/api/course?style=singapore") as unknown as { lessons: { id: string }[]; advanced: { id: string }[] };
     assert.deepEqual(
       list.lessons.map((lesson) => lesson.id),
       ["tiles", "aim", "turn", "calls", "winning", "first-hand"],
     );
-    assert.deepEqual(list.advanced, []);
+    assert.deepEqual(
+      list.advanced.map((lesson) => lesson.id),
+      ["tai", "kongs", "bites", "pay-all", "missed", "dead-wall"],
+    );
+    const ids = [...list.lessons, ...list.advanced].map((lesson) => lesson.id);
+    assert.equal(new Set(ids).size, ids.length);
   });
 
   for (const [index, lesson] of course.lessons.entries()) {
@@ -156,10 +161,18 @@ describe("the Singapore course", () => {
     });
   }
 
-  it("cites rules/singapore/RULES.md for every line, in one short sentence or two", () => {
-    // S-nnn: a rule of Parts I-II; H-n: a house rule of Part III §2.
-    const cites = /^(S-\d{3}|H-\d)$/;
-    for (const lesson of course.lessons) {
+  for (const [index, lesson] of course.advanced.entries()) {
+    it(`plays the advanced "${lesson.name}" through on the engine, every step in turn`, () => {
+      const { played } = playLesson("singapore", index, undefined, "advanced");
+      const steps = [...new Set(played.map((entry) => entry.step))];
+      for (let step = 0; step < lesson.steps.length; step++) assert.ok(steps.includes(step), `step ${step} of ${lesson.id} was never reached`);
+    });
+  }
+
+  it("cites rules/singapore/RULES.md for every line, in one short sentence or two, and never a house rule", () => {
+    // S-nnn: a rule of Parts I-II. No H-n: the courses teach the standard rules only (owner, 2026-12-03).
+    const cites = /^S-\d{3}$/;
+    for (const lesson of [...course.lessons, ...course.advanced]) {
       for (const step of lesson.steps) {
         assert.ok(step.cite.length > 0 && step.cite.every((cite) => cites.test(cite)), `${lesson.id}: ${step.say}`);
         assert.ok(step.say.length <= 140, `${lesson.id}: too long: ${step.say}`);
@@ -168,10 +181,13 @@ describe("the Singapore course", () => {
   });
 
   it("deals at the default house rules, whatever the player has set", () => {
-    const opened = call(createApiContext(), "/api/course/start", { style: "singapore", lesson: 4 });
-    const options = opened.view.styleOptions ?? {};
-    assert.ok(options.minTai === undefined || options.minTai === 1);
-    assert.ok(options.limit === undefined || options.limit === 5);
+    for (const [lesson, track] of [[4, "beginner"], [0, "advanced"], [5, "advanced"]] as const) {
+      const opened = call(createApiContext(), "/api/course/start", { style: "singapore", lesson, track });
+      const options = opened.view.styleOptions ?? {};
+      assert.ok(options.minTai === undefined || options.minTai === 1);
+      assert.ok(options.limit === undefined || options.limit === 5);
+      assert.ok(options.scale === undefined || options.scale === "standard");
+    }
   });
 
   it("sets out your flower and animal and replaces them from the end of the wall (The tiles)", () => {
@@ -209,5 +225,84 @@ describe("the Singapore course", () => {
 
   it("plays the same way every time", () => {
     assert.deepEqual(playLesson("singapore", 3).played, playLesson("singapore", 3).played);
+  });
+
+  describe("the advanced course says what the engine does", () => {
+    const at = (id: string) => course.advanced.findIndex((lesson) => lesson.id === id);
+    const says = (id: string) => course.advanced[at(id)]!.steps.map((step) => step.say).join(" ");
+    const play = (id: string) => playLesson("singapore", at(id), undefined, "advanced");
+    const paid = (ledger: readonly { from: string; to: string; points: number | null }[], from: string, to = "E") =>
+      ledger.filter((entry) => entry.from === from && entry.to === to).reduce((sum, entry) => sum + (entry.points ?? 0), 0);
+
+    it("Tai and payment: a Half Flush, a dragon pung and an animal, 4 tai; the thrower pays 16, the others 8", () => {
+      const { last } = play("tai");
+      const result = last.view.result!;
+      assert.deepEqual([result.winner, result.from, result.points], ["E", "S", 4]);
+      assert.equal(result.patternName, "Half Flush");
+      // The Rooster is set out and scores; West's flower, 3, scores nothing for East.
+      assert.deepEqual([last.view.player.animals, last.view.player.flowers], [["a3"], ["f3"]]);
+      assert.deepEqual([paid(last.view.ledger, "S"), paid(last.view.ledger, "W"), paid(last.view.ledger, "N")], [16, 8, 8]);
+      assert.match(says("tai"), /4 tai/);
+      assert.match(says("tai"), /pays you 16 and the others 8 each/);
+    });
+
+    it("Kongs paid at once: 4 from each for a concealed kong revealed, 2 for a kong from a throw", () => {
+      const { last } = play("kongs");
+      assert.deepEqual(
+        last.view.ledger.map((entry) => [entry.from, entry.to, entry.points, entry.kind]),
+        [
+          ["S", "E", 4, "singapore:kong"],
+          ["W", "E", 4, "singapore:kong"],
+          ["N", "E", 4, "singapore:kong"],
+          ["S", "E", 2, "singapore:kong"],
+          ["W", "E", 2, "singapore:kong"],
+          ["N", "E", 2, "singapore:kong"],
+        ],
+      );
+      assert.match(says("kongs"), /4 units from each/);
+      assert.match(says("kongs"), /2 units from each/);
+    });
+
+    it("Bites and sets: a dealt bite pays 4 from each, a drawn one 2", () => {
+      const opened = call(createApiContext(), "/api/course/start", { style: "singapore", lesson: at("bites"), track: "advanced" });
+      assert.deepEqual(opened.view.ledger.map((entry) => [entry.from, entry.points, entry.kind]), [["S", 4, "singapore:bite"], ["W", 4, "singapore:bite"], ["N", 4, "singapore:bite"]]);
+      const { last } = play("bites");
+      assert.deepEqual(last.view.player.seasons, ["s1"]);
+      assert.deepEqual(last.view.ledger.slice(3).map((entry) => [entry.from, entry.points, entry.kind]), [["S", 2, "singapore:bite"], ["W", 2, "singapore:bite"], ["N", 2, "singapore:bite"]]);
+      assert.match(says("bites"), /pays double, 4 from each/);
+      assert.match(says("bites"), /2 from each/);
+    });
+
+    it("Paying for all: West threw the third dragon to two shown dragon pungs and pays the whole 3-tai win, 16", () => {
+      const { last } = play("pay-all");
+      const result = last.view.result!;
+      assert.deepEqual([result.winner, result.from, result.points, result.patternName], ["E", "W", 3, "Three Lesser Scholars"]);
+      assert.deepEqual([paid(last.view.ledger, "W"), paid(last.view.ledger, "S"), paid(last.view.ledger, "N")], [16, 0, 0]);
+      assert.match(says("pay-all"), /3 tai/);
+      assert.match(says("pay-all"), /West pays the whole win, 16/);
+    });
+
+    it("Missed tiles: after a pass, the next South wind thrown is barred; drawing one still wins", () => {
+      const { last, answers } = play("missed");
+      // West threw a South wind while the miss held, and the table stopped for no claim of yours:
+      // with your hand waiting on it, only the bar (S-027) keeps Mah Jong off.
+      const west = last.view.opponents.find((seat) => seat.seat === "W")!;
+      assert.deepEqual(west.discards, ["wS"]);
+      for (const answer of answers.filter((item) => item.course?.step === 4)) {
+        assert.ok(!answer.legalActions.some((action) => action.type === "Claim"), "no claim on the barred South wind");
+      }
+      const result = last.view.result!;
+      assert.deepEqual([result.winner, result.from], ["E", null]);
+    });
+
+    it("The end of the wall pays nothing out", () => {
+      assert.deepEqual(play("dead-wall").last.view.ledger, []);
+    });
+
+    it("teaches no house-rule option (owner, 2026-12-03)", () => {
+      for (const lesson of [...course.lessons, ...course.advanced]) {
+        for (const step of lesson.steps) assert.doesNotMatch(step.say, /house rule|stricter|half scale|10-tai|Settings/i, `${lesson.id}: ${step.say}`);
+      }
+    });
   });
 });

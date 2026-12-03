@@ -60,7 +60,7 @@ import { halfLimitBarred, isGoulashView } from "./goulash-bar.ts";
 import { barredIcon, installBarredNote, openBarredNote, rememberBarredWin } from "./barred-mark.ts";
 import { hideRoundBadge, showRoundBadge } from "./round-badge.ts";
 import { statsGame, statsVisit } from "./stats.ts";
-import { coachTurn, courseAllows, courseDecorate, courseShowing, courseTapAny, courseTileTap, installCourse, leaveLesson, lessonOn, offerCourse, renderCoach, renderCourseSection, startLesson } from "./course.ts";
+import { coachTurn, courseAllows, courseDecorate, courseHandLocked, courseLockedTap, courseQuietsHints, courseShowing, courseTapAny, courseTileTap, installCourse, leaveLesson, lessonOn, offerCourse, renderCoach, renderCourseSection, startLesson } from "./course.ts";
 import { courseProgress } from "./course-progress.ts";
 import { hidePractice } from "./practice.ts";
 import { tipSeen } from "./tips.ts";
@@ -230,8 +230,10 @@ function markReceivedTiles(before: StatePayload | null, next: StatePayload): voi
  * itself still comes after the throw.
  */
 function markFishingTiles(): void {
-  board.markFishing(fishingMarks(state.payload, closestHandsOn()));
-  board.markReady(readyThrows(state.payload, showWaits.on));
+  // A lesson keeps the hand clear of hints but for its free hand (`course.ts`).
+  const quiet = courseQuietsHints();
+  board.markFishing(quiet ? new Map() : fishingMarks(state.payload, closestHandsOn()));
+  board.markReady(quiet ? new Set() : readyThrows(state.payload, showWaits.on));
 }
 /** The tile you have lifted on your own turn, for the waits panel's preview. */
 let liftedKey: string | null = null;
@@ -252,7 +254,7 @@ onHintsChange(() => markFishingTiles());
 function showWaitsPanel(): boolean {
   const payload = state.payload;
   const own = payload !== null && payload.view.phase === "discard" && payload.view.turn === payload.seat;
-  const model = readyModel(payload, showWaits.on, own ? liftedKey : null, handNames.id);
+  const model = readyModel(payload, showWaits.on && !courseQuietsHints(), own ? liftedKey : null, handNames.id);
   renderReady($("#waits"), model, model === null ? null : board.handAnchor(true), [...document.querySelectorAll<HTMLElement>("#actions .act, #actions .act-note")]);
   return model !== null;
 }
@@ -846,6 +848,8 @@ export interface DebugHandle {
   fishing(): string[];
   /** Hand tiles carrying the waits mark (a throw that leaves you waiting, no fish). */
   readyMarks(): string[];
+  /** A point on the middle tile of your hand, on the page (for a tap there). */
+  handPoint(): { x: number; y: number } | null;
   pile(): boolean;
   /** The lesson's step in hand (`course.ts`), or null outside a lesson. */
   course(): ReturnType<typeof lessonOn>;
@@ -879,6 +883,11 @@ window.mahjong = {
   received: () => board.hand.filter((entry) => entry.received).map((entry) => entry.key),
   fishing: () => board.hand.filter((entry) => entry.fishing).map((entry) => entry.key),
   readyMarks: () => board.hand.filter((entry) => entry.ready).map((entry) => entry.key),
+  handPoint: () => {
+    const middle = board.hand[Math.floor(board.hand.length / 2)];
+    const anchor = middle === undefined ? null : board.handAnchor(false, middle);
+    return anchor === null ? null : { x: anchor.x, y: anchor.top + 24 };
+  },
   pile: () => board.pilePoses !== null,
   largeFace: () => (board.round[0] ? `${board.round[0].key}` : null),
   act: (action: Action) => act(action),
@@ -888,7 +897,7 @@ window.mahjong = {
   timing: () => ({ faces: faceStats(), firstFrameAt: firstFrameAt() }),
 };
 
-installInput({ act, allow: courseAllows, tap: courseTileTap, showing: courseShowing, tapAny: courseTapAny });
+installInput({ act, allow: courseAllows, tap: courseTileTap, showing: courseShowing, tapAny: courseTapAny, locked: courseHandLocked, lockedTap: courseLockedTap });
 installResult({ callOut, apply, run, hideChoices, newGame });
 installMenu({ run });
 installOptions({ mainMenu });

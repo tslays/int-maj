@@ -4,9 +4,10 @@
  *
  * Every line stays within `rules/singapore/RULES.md` (the private
  * `tslays/int-maj-rules`), said in our own words, and cites the rules it rests
- * on by S-number (and H-number for a house rule), as the guide does. The
- * lessons are dealt at the default house rules (`app/src/sg-rules.ts`: 1 tai,
- * a 5-tai limit, standard payments), whatever the player has set.
+ * on by S-number, as the guide does. The lessons teach the standard rules
+ * only (1 tai to win, the 5-tai limit, the standard payments), never a
+ * house-rule option (owner, 2026-12-03), and are dealt at the defaults
+ * (`app/src/sg-rules.ts`), whatever the player has set.
  *
  *   tiles       the deal S-015; the suits S-002; the honours S-003; the
  *               flowers and animals S-004, S-005; bonus tiles never in a set
@@ -20,7 +21,7 @@
  *   calls       pung from anyone, then a throw S-023; chow only from the
  *               player before you S-022; a concealed kong and its
  *               replacement S-024; a kong is paid at once S-040, S-041
- *   winning     the minimum tai S-051 (H-1); a dragon pung S-063; winds,
+ *   winning     the minimum tai S-051; a dragon pung S-063; winds,
  *               animals and own flowers S-060, S-061, S-064; a win on any
  *               discard S-025; the payment table and the limit S-100, S-101
  *   first-hand  a whole hand at Easy; a hand ends with a win or at the last
@@ -34,12 +35,13 @@
  */
 
 import type { StyleCourse } from "./course.ts";
+import { SINGAPORE_ADVANCED } from "./course-singapore-advanced.ts";
 
 const NEXT = { next: true } as const;
 
 export const SINGAPORE_COURSE: StyleCourse = {
   style: "singapore",
-  advanced: [],
+  advanced: SINGAPORE_ADVANCED,
   lessons: [
     {
       id: "tiles",
@@ -149,7 +151,7 @@ export const SINGAPORE_COURSE: StyleCourse = {
       },
       throws: { S: ["o8"], W: ["wS"] },
       steps: [
-        { say: "A winning hand must also be worth at least 1 tai: a hand with none cannot be declared.", expect: NEXT, cite: ["S-051", "H-1"] },
+        { say: "A winning hand must also be worth at least 1 tai: a hand with none cannot be declared.", expect: NEXT, cite: ["S-051"] },
         { say: "A pung of dragons is 1 tai: your three red dragons give this hand its tai.", expect: { show: ["dR"] }, cite: ["S-063"] },
         { say: "A pung of your seat's or the round's wind is 1 tai too, and so is each animal and each flower of your seat's number.", expect: NEXT, cite: ["S-060", "S-061", "S-064"] },
         { say: "Throw the 9 bamboo: one more South wind then completes your hand.", expect: { act: "Discard", tile: "b9" }, cite: ["S-050"] },

@@ -248,7 +248,8 @@ export function tipForChoices(legal: readonly Action[], { callsOff }: { callsOff
 /**
  * The Singapore tips, for a decision at a Singapore table: what a hand needs
  * on your first turn, the instant payments once one has been made, and the
- * end of the wall once it is near. Each opens its card in the guide.
+ * end of the wall once it is near. Each opens its card in the guide, and the
+ * last two their lesson of the advanced course ("Learn this (90 s)").
  */
 function singaporeTips(legal: readonly Action[]): [string, string, string, TipExtra][] {
   const payload = state.payload;
@@ -263,12 +264,15 @@ function singaporeTips(legal: readonly Action[]): [string, string, string, TipEx
       { guide: "singapore" },
     ]);
   }
-  if (payload.view.ledger.some((entry) => entry.during === true)) {
+  const instant = payload.view.ledger.find((entry) => entry.during === true);
+  if (instant !== undefined) {
+    // Its card and lesson follow what was paid first: a kong, or a bite or set of bonus tiles.
+    const kong = instant.kind === "singapore:kong";
     tips.push([
       "sg-instant",
       "Bites, flower sets and kongs are paid the moment they happen, by each of the other three, whoever wins the hand.",
       "Paid at once",
-      { guide: "instant" },
+      { guide: kong ? "instant" : "bites", lesson: kong ? "kongs" : "bites" },
     ]);
   }
   if (payload.wall.draws <= 10) {
@@ -276,7 +280,7 @@ function singaporeTips(legal: readonly Action[]): [string, string, string, TipEx
       "sg-wall",
       "The last 15 tiles are never drawn, and the counter leaves them out. This late, a tile nobody has seen yet can make you pay for a whole win.",
       "The end of the wall",
-      { guide: "pay-all" },
+      { guide: "pay-all", lesson: "dead-wall" },
     ]);
   }
   return tips;

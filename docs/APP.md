@@ -296,11 +296,15 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   them while its coach speaks and marks its topic's tips seen when it ends),
   `course.ts` (the course on the real table, `docs/LEARNING.md`, the
   beginner course and the advanced one, `?course=western-advanced`; Singapore's
-  beginner course, `?course=singapore`: a coach
+  beginner and advanced courses, `?course=singapore` and
+  `?course=singapore-advanced`: a coach
   bubble at the top with the lesson, its progress dots, one sentence a step,
   Next, Skip and Leave; the tile the step asks for marked with a cyan arrow,
   the button it asks for lit and the others dimmed; a set to recognise
-  raised and ringed while the coach names it, any tap going on; every move
+  raised and ringed while the coach names it, any tap going on; the hand
+  locked unless the step asks for a move made with its tiles (a tap on it
+  says what to do instead and Next pulses), and no hint marks on it but in
+  the free hand; every move
   gated to the step, a wrong one shakes the bubble with a hint and a soft low "no" (`coachNo`), a right move gets a short rising "yes" (`coachYes`) and a finished lesson a longer fanfare (`lessonDone`); the end card has
   only Back and Next lesson, and after
   the last to "Play your first game" on Easy and Go deeper (`books.ts`:
@@ -687,6 +691,7 @@ Two URL options help when testing:
 | `/?course=western&lesson=1..6` | that lesson of the course at its first step (`course.ts`), keeping no progress and sending no statistics |
 | `/?course=western-advanced&lesson=1..8` | that lesson of the advanced course, the same way |
 | `/?course=singapore&lesson=1..6` | that lesson of the Singapore beginner course, the same way |
+| `/?course=singapore-advanced&lesson=1..6` | that lesson of the Singapore advanced course, the same way |
 | `/?phone` | the table inside an iPhone-landscape frame, on any screen |
 | `/?install=ios\|android\|ios-webview\|android-webview` | that install guide on the turn-your-phone screen, on any phone held upright |
 

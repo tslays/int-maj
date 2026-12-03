@@ -76,7 +76,9 @@ export async function showOutcome(): Promise<void> {
   if (onTable().course === undefined) courseProgress.countHand(onTable().style);
   renderOutcome(outcome);
   if (onTable().style === "singapore") {
-    showTip("sg-result", "Tap a seat to see who paid what, and why. The bites, sets and kongs paid during the hand stand, whether it was won or drawn.", "The result");
+    showTip("sg-result", "Tap a seat to see who paid what, and why. The bites, sets and kongs paid during the hand stand, whether it was won or drawn.", "The result", {
+      lesson: "tai",
+    });
     return;
   }
   // The first special-hand win at a Western table: what that is, with its lesson.

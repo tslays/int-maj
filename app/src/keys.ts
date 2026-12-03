@@ -13,7 +13,7 @@
 
 import { commandFor, wrap } from "./keymap.ts";
 import { claimsOpen } from "./claims.ts";
-import { legalDiscard, lessonShowing, lessonTapAny, throwTile, tickFor, toggleGoulashPick } from "./input.ts";
+import { legalDiscard, lessonLocked, lessonLockedTap, lessonShowing, lessonTapAny, throwTile, tickFor, toggleGoulashPick } from "./input.ts";
 import { practiceOpen } from "./practice.ts";
 import { $, board, onTable, state } from "./shared.ts";
 import { pondZoomed } from "./stage.ts";
@@ -105,6 +105,11 @@ window.addEventListener(
     // A lesson shows a set: Enter goes on, and nothing lifts the tiles meanwhile.
     if (lessonShowing()) {
       if (command.type === "press" && !event.repeat) lessonTapAny();
+      return;
+    }
+    // A lesson's locked hand: the arrows lift nothing, Enter says what to do instead.
+    if (lessonLocked() && button === null && (command.type === "move" || command.type === "press")) {
+      if (command.type === "press" && !event.repeat) lessonLockedTap();
       return;
     }
     if (event.repeat && command.type !== "move") return;

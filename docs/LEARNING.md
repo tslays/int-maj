@@ -3,7 +3,8 @@
 How a new player learns each style: a short course that teaches by doing, a
 look-up reference, drills and just-in-time tips, all built on one topic list per
 style. The owner approved this plan on 2026-12-02; it is delivered in five pull
-requests (below). This file is the plan later sessions work from.
+requests (below), and all five are done. This file is the plan later
+sessions work from.
 
 ## The four parts and their roles
 
@@ -64,7 +65,14 @@ About 8 to 10 minutes: 6 lessons of 60 to 90 seconds each.
   (a throw, a call, a kong, Mah Jong); a wrong one gets a gentle nudge. A set
   to recognise (a pung, a chow, the winning tiles) is shown, raised and
   ringed, and any tap goes on, throwing nothing (owner, 2026-12-03: never
-  make the learner tap things only to point them out). No fail screens,
+  make the learner tap things only to point them out). The hand is locked
+  unless the step asks for a move made with its tiles (a throw, a kong, a
+  Goulash pass) or is the free hand: while the coach asks for Next, waits
+  for a button or the others play, a tap on the hand lifts nothing, the
+  coach says "Tap Next to go on" (or what else to do) and Next pulses; the
+  hint marks (the fish, the gold arrows of the throws that leave you
+  waiting) stay off the hand but for the free hand, so the only arrow is
+  the coach's (owner, 2026-12-03). No fail screens,
   timers or quizzes.
 - Lessons can be skipped and resumed; progress dots show where you are.
 - **Western:** the tiles; the aim (four sets and a pair); a turn; calls (pung
@@ -81,8 +89,8 @@ ever locked.
 
 - **Western:** fishing, special hands and their tiers, scoring, payments,
   Goulash, Bouquet, false Mah Jong, reading the table.
-- **Singapore:** tai, instant payments, paying for all, the bite and the
-  throw, the dead wall, house rules.
+- **Singapore:** six lessons: tai and payment, kongs paid at once, bites
+  and sets, paying for all, missed tiles, the end of the wall (PR 5 below).
 
 Its end card, like every lesson's, has only Back and Next lesson (owner,
 2026-12-03); a topic's drill stays in Learn & practice and How to play.
@@ -117,7 +125,53 @@ Its end card, like every lesson's, has only Back and Next lesson (owner,
   done.
 - **Review boards**: `/?course=western-advanced&lesson=1..8`.
 
+## How the Singapore advanced course is built (PR 5)
+
+- **The lessons** are data on the same frame
+  (`src/table/course-singapore-advanced.ts`), six, in the order tai and
+  payment, kongs paid at once, bites and sets, paying for all, missed tiles,
+  the end of the wall. Every seat's hand and the draws that
+  matter are stacked with no bonus tile among the bots', and every bot seat
+  keeps a scripted throw while the lesson needs it, so it lets every call go
+  by; each lesson is dealt at the default house rules. Lines cite
+  `rules/singapore/RULES.md` as `S-nnn`; `test/table/course.test.ts`
+  plays each through on the engine and checks what they say: the 4-tai Half
+  Flush paid 16/8/8, the kong payments (4 concealed, 2 from a throw), the
+  dealt bite (4) and the drawn one (2), the thrower of the third dragon
+  paying the whole 3-tai win (16), and the South wind barred after a miss
+  but won from the wall.
+- **The bite and the throw.** The plan's one topic did not match the rules:
+  a bite is one of the instant payments of bonus tiles (S-031, section D of
+  the rules), kongs are paid by section E, and what a throw costs is the
+  payment table (the thrower pays double, S-101) and paying for all
+  (S-110-S-114). So kongs and bites are a lesson each (*Kongs paid at once*,
+  on the *Paid at once* card, now about kongs; *Bites and sets*, a new card
+  and topic), and the throw is taught in *Tai and payment* and *Paying for
+  all*.
+- **Never locked**, as for Western: Learn & practice lists the six, ticked
+  when done, with *Advanced n/6*, and "Best after the beginner course" until
+  that is done.
+- **Ways in.** How to play's Advanced cards have Try it (90 s). The beginner
+  course's last card has "Advanced course". "Learn this (90 s)" sits on the
+  first-game tips it matches: the first instant payment (the kong lesson
+  when a kong was paid first, else bites and sets), the end of the wall and
+  the first result (tai and payment). "Ready for more?" after three
+  Singapore hands played to a result.
+- **No house rules.** The planned house-rules lesson was dropped (owner
+  ruling below): the *House rules* card moved to Using the app, with the
+  rule sheet's card, and says only that house rules exist, are not official
+  and that the standard is 1 tai to win, changed in Settings.
+- **Review boards**: `/?course=singapore-advanced&lesson=1..6`.
+
 ## Rules discipline
+
+**Owner ruling, 2026-12-03: the courses teach the official rules only.**
+House rules are not official rules and are no part of any course, beginner or
+advanced, of any style: no lesson teaches a house-rule option or relies on
+one, and no line cites one. A course teaches the standard (for Singapore, 1
+tai to win, the 5-tai limit and the standard payments). How to play only
+says that house rules exist, that they are not official, what the standard
+is and that Settings changes them, in Using the app, with no Try it.
 
 Every line of a lesson stays within `rules/RULES.md` (Western) or
 `rules/singapore/RULES.md` (Singapore), both in the private
@@ -149,16 +203,16 @@ Some planned lessons have no How to play card yet, and so no topic yet:
 - Western: none since PR 3, which added the cards and topics of special
   hands, scoring, payments, the Bouquet and false Mah Jong with their
   lessons. (The tiles got its card and topic with its lesson in PR 2.)
-- Singapore: the bite and the throw (to be pinned down in PR 5, against
-  `rules/singapore/RULES.md`; bites are on the *Paid at once* card today).
-  (The tiles got its card and topic with its lesson in PR 4; the topic
-  holds the *Animals and flowers* card too.)
+- Singapore: none since PR 5, which split *Paid at once* into *Kongs paid
+  at once* and a new *Bites and sets* card and topic (the bite and the
+  throw, below). (The tiles got its card and topic with its lesson in PR 4;
+  the topic holds the *Animals and flowers* card too.)
 
 The pull request that writes such a lesson adds its card and its topic
 together, so the rule "every topic has a card" keeps holding. The guided first
 hand is a lesson that practises the beginner topics and needs no card of its
-own. A topic may also have cards but no lesson (Western's Reshuffle sits in *A
-turn*; Singapore's *Missed tiles* is its own topic).
+own. A topic may also have cards but no lesson of its own (Western's Reshuffle
+sits in *A turn*).
 
 ## How the course is built (PR 2)
 
@@ -205,9 +259,8 @@ turn*; Singapore's *Missed tiles* is its own topic).
   against Easy bots, whose last line says that kongs and some bonus tiles
   are paid at once. Every seat's hand is stacked where it matters, with no
   bonus tile among the bots', so nothing is paid out in a lesson that does
-  not teach it. Lines cite `rules/singapore/RULES.md` as `S-nnn` (and `H-n`
-  for a house rule); every lesson is dealt at the default house rules
-  whatever the player has set. `test/table/course.test.ts` plays each through
+  not teach it. Lines cite `rules/singapore/RULES.md` as `S-nnn`; every
+  lesson is dealt at the default house rules whatever the player has set. `test/table/course.test.ts` plays each through
   on the engine and checks the bonus tiles, the kong payment, the tai and the
   payment the lessons state; the tap rule (a tap only for a move) covers
   every style's lessons.
@@ -230,7 +283,16 @@ turn*; Singapore's *Missed tiles* is its own topic).
 | 2 | Western beginner: a deterministic stacked-deal option for `newGame` in `src/core` (pure; the golden traces unchanged), lesson data in `src/table/course*.ts` behind `routeApi`, `app/src/course.ts` with a coach bubble and input gating, the *Learn & practice* rename, the one-time sheet, the end card, and a review board `?course=western&lesson=N`. |
 | 3 | Western advanced: eight topic lessons on the same frame, their five new cards and topics, the advanced list in Learn & practice, the tips' "Learn this (90 s)", the finale's "Advanced course" and "Ready for more?". |
 | 4 | Singapore beginner: six lessons on the same frame, the tiles card and topic, the hooks, Go deeper to the rule sheet, review boards `?course=singapore&lesson=N`. |
-| 5 | Singapore advanced. |
+| 5 | Singapore advanced: six topic lessons on the same frame, the *Bites and sets* card and topic, the hooks as for Western, review boards `?course=singapore-advanced&lesson=N`. |
+
+All five steps are done.
+
+## Next idea
+
+- **What's different in this style:** a lesson for a player who knows one
+  style and picks up another (Western to Singapore, or back): the few rules
+  that change, shown on the table. Not built; it would be one more lesson
+  per style on the same frame, its lines within each style's rules.
 
 Course starts, finishes and the lesson where a player stops are counted in
 the anonymous play statistics (`docs/ANALYTICS.md`).

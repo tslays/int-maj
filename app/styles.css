@@ -5556,6 +5556,10 @@ html[data-game="singapore"] #fish-note {
 .coach-shake {
   animation: coach-shake 360ms ease both;
 }
+/* A tap on the locked hand: Next shows where to go on. */
+.coach-next.coach-nudged {
+  animation: coach-pulse 1.1s ease-in-out 3;
+}
 @keyframes coach-shake {
   20%,
   60% {
@@ -5582,6 +5586,7 @@ html[data-game="singapore"] #fish-note {
 @media (prefers-reduced-motion: reduce) {
   .coach,
   .coach-shake,
+  .coach-next.coach-nudged,
   .actions .act.coach-target {
     animation: none;
   }

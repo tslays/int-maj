@@ -39,10 +39,16 @@ let tap: (key: string) => boolean = () => false;
 /** A lesson shows a set (`course.ts`): its tiles stay up, and any tap on the table goes on instead. */
 let showing: () => boolean = () => false;
 let tapAny: () => void = () => {};
+/** A lesson locks the hand (`course.ts`): a tap on it only nudges, nothing lifts, drags or throws. */
+let locked: () => boolean = () => false;
+let lockedTap: () => void = () => {};
 
 /** A lesson shows a set: the keys go on with Enter and lift nothing (`keys.ts`). */
 export const lessonShowing = (): boolean => showing();
 export const lessonTapAny = (): void => tapAny();
+/** A lesson locks the hand: the keys lift nothing and Enter only nudges (`keys.ts`). */
+export const lessonLocked = (): boolean => locked();
+export const lessonLockedTap = (): void => lockedTap();
 
 /**
  * `hooks.act` sends one of your decisions (owned by the turn loop in main.js);
@@ -54,12 +60,16 @@ export function installInput(hooks: {
   tap?: (key: string) => boolean;
   showing?: () => boolean;
   tapAny?: () => void;
+  locked?: () => boolean;
+  lockedTap?: () => void;
 }): void {
   act = hooks.act;
   if (hooks.allow !== undefined) allow = hooks.allow;
   if (hooks.tap !== undefined) tap = hooks.tap;
   if (hooks.showing !== undefined) showing = hooks.showing;
   if (hooks.tapAny !== undefined) tapAny = hooks.tapAny;
+  if (hooks.locked !== undefined) locked = hooks.locked;
+  if (hooks.lockedTap !== undefined) lockedTap = hooks.lockedTap;
 }
 
 /**
@@ -129,6 +139,11 @@ renderer.domElement.addEventListener("pointerdown", (event) => {
   }
   // Zoomed, the hand is off screen: no tile is under the finger.
   const entry = pondZoomed() ? null : board.pick(event);
+  // A lesson's locked hand: a tap on it says what to do instead, and lifts nothing.
+  if (entry !== null && locked()) {
+    lockedTap();
+    return;
+  }
   // A tap on the ponds (not on a hand tile, and with no tile lifted to put
   // down) zooms in on them from above; a tap anywhere zooms back. It works
   // while the bots play too: that is when you study the discards.
@@ -204,7 +219,7 @@ function throwing(event: PointerEvent, held: Press): boolean {
  * then throws nothing (`legalDiscard`).
  */
 function hover(event: PointerEvent): void {
-  if (press !== null || state.payload === null || pondZoomed()) return;
+  if (press !== null || state.payload === null || pondZoomed() || locked()) return;
   if (onTable().legalActions.some((action) => action.type === "GoulashExchange")) return;
   const entry = board.pick(event);
   if (entry === board.lifted) return;
