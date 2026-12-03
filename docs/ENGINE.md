@@ -152,6 +152,13 @@ scenarios ask `styleFor(state).bot`; `npm run bot-duel -- <hands>
 scripts/bot-soak.ts <hands> --style=singapore [--level=...]
 [--options='{...}']` measure it (docs/BALANCE.md, "Singapore bots").
 
+No kong is made on a turn begun by claiming a chow or a pung: that turn drew
+nothing (Singapore S-024 [O Q-41]; Western R-063, R-064). The claim marks the
+seat (`claimedTurn`, cleared by its throw and by a new deal), and `legal.ts`
+(`turnBeganWithClaim`) offers no concealed or added kong until it throws;
+`apply` refuses one. A claimed kong's replacement is a draw, so that turn may
+still kong.
+
 A Thirteen Wonders can rob a concealed kong (S-042). An added kong opens the
 rob window (`claimWindow.kind === "kong"`) for any seat that wins on the tile;
 a concealed kong opens the same window only for the seats whose
