@@ -271,7 +271,7 @@ function singaporeTips(legal: readonly Action[]): [string, string, string, TipEx
     tips.push([
       "sg-instant",
       "Bites, flower sets and kongs are paid the moment they happen, by each of the other three, whoever wins the hand.",
-      "Paid at once",
+      "Instant payments",
       { guide: kong ? "instant" : "bites", lesson: kong ? "kongs" : "bites" },
     ]);
   }

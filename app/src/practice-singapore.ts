@@ -30,6 +30,12 @@ export const SG_KIND_LABEL: Readonly<Record<SgPracticeKind, string>> = {
   wait: "Winning tile",
   pay: "Pay the win",
 };
+/** Each drill's line on its card in Learn & practice. */
+export const SG_KIND_LINE: Readonly<Record<SgPracticeKind, string>> = {
+  tai: "A winning hand: how many tai is it worth?",
+  wait: "One tile short: which tile wins?",
+  pay: "A win scored: who pays what?",
+};
 /** The club defaults (booklet v1.4): what the rules line compares against. */
 const CLUB: SgPracticeRules = { minTai: 1, limit: 5 };
 const SEEN_KEY = "int-maj.practice-sg-rules-seen";

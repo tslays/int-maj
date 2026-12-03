@@ -634,7 +634,7 @@ const SINGAPORE_CARDS: Readonly<Record<SingaporeCard, GuideCard>> = {
   "let-go": LET_GO,
   kong: {
     title: "Kong",
-    text: "Four alike in your hand, or the fourth tile to a pung you have shown. A kong is paid at once (Advanced). A tile added to a pung can be robbed by a player who wins on it.",
+    text: "Four alike in your hand, or the fourth tile to a pung you have shown. A kong is an instant payment (Advanced). A tile added to a pung can be robbed by a player who wins on it.",
     picture: () => act("Kong", "claim", ["b7"]),
   },
   mahjong: MAH_JONG,
@@ -654,12 +654,12 @@ const SINGAPORE_CARDS: Readonly<Record<SingaporeCard, GuideCard>> = {
     picture: () => row(el("span", "guide-step", "1 · 2 · 4 · 8 · 16 units")),
   },
   instant: {
-    title: "Kongs paid at once",
+    title: "Instant payments: kongs",
     text: "Make a kong and each of the other three pays you at once, win or lose: 2 units for a kong from a throw or a tile added to your shown pung, 4 for a concealed kong revealed. A robbed kong is not paid.",
     picture: () => tiles([["b9", "b9", "b9", "b9"]], ["kong"]),
   },
   bites: {
-    title: "Bites and sets",
+    title: "Instant payments: bites and sets",
     text: "Paid by each of the other three the moment it happens, win or lose: a bite (Cat and Mouse, Rooster and Centipede, or both your flowers) 2 units, 4 if it was dealt to you; all four animals, or four flowers of one colour, 4.",
     picture: () => tiles([["a1", "a2"], ["a3", "a4"], ["f1", "f2", "f3", "f4"]], ["bite", "bite", "set"]),
   },

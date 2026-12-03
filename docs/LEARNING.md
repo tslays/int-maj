@@ -49,8 +49,13 @@ Nothing ever opens by itself when the app starts.
 
 ## Start screen
 
-- The Practice card becomes **Learn & practice**; inside it the course comes
-  first, ahead of the drills.
+- The Practice card becomes **Learn & practice**. It opens on a menu:
+  *Learn* (the beginner course's card, then the advanced course's), then
+  *Practice*, one card per drill with a line on what it asks. A drill opens
+  on a page of its own, headed by its name, with the streak; Back (the
+  button, Escape or the phone's back) returns to the menu (owner,
+  2026-12-03: three drills above the courses and a question under them
+  read as a muddle).
 - Its small line reads "New? A 10-minute course, then drills" until the
   beginner course is done.
 - A light checklist shows progress (for example *Beginner ✓, Advanced 3/8*). No
@@ -89,8 +94,8 @@ ever locked.
 
 - **Western:** fishing, special hands and their tiers, scoring, payments,
   Goulash, Bouquet, false Mah Jong, reading the table.
-- **Singapore:** six lessons: tai and payment, kongs paid at once, bites
-  and sets, paying for all, missed tiles, the end of the wall (PR 5 below).
+- **Singapore:** six lessons: tai and payment, instant payments: kongs,
+  instant payments: bites and sets, paying for all, missed tiles, the end of the wall (PR 5 below).
 
 Its end card, like every lesson's, has only Back and Next lesson (owner,
 2026-12-03); a topic's drill stays in Learn & practice and How to play.
@@ -129,7 +134,8 @@ Its end card, like every lesson's, has only Back and Next lesson (owner,
 
 - **The lessons** are data on the same frame
   (`src/table/course-singapore-advanced.ts`), six, in the order tai and
-  payment, kongs paid at once, bites and sets, paying for all, missed tiles,
+  payment, instant payments: kongs, instant payments: bites and sets,
+  paying for all, missed tiles,
   the end of the wall. Every seat's hand and the draws that
   matter are stacked with no bonus tile among the bots', and every bot seat
   keeps a scripted throw while the lesson needs it, so it lets every call go
@@ -144,9 +150,10 @@ Its end card, like every lesson's, has only Back and Next lesson (owner,
   a bite is one of the instant payments of bonus tiles (S-031, section D of
   the rules), kongs are paid by section E, and what a throw costs is the
   payment table (the thrower pays double, S-101) and paying for all
-  (S-110-S-114). So kongs and bites are a lesson each (*Kongs paid at once*,
-  on the *Paid at once* card, now about kongs; *Bites and sets*, a new card
-  and topic), and the throw is taught in *Tai and payment* and *Paying for
+  (S-110-S-114). So kongs and bites are a lesson each (*Instant payments:
+  kongs*, on the card once called *Paid at once*, now about kongs; *Instant
+  payments: bites and sets*, a new card and topic; named after the consensus
+  rules' term, owner 2026-12-03), and the throw is taught in *Tai and payment* and *Paying for
   all*.
 - **Never locked**, as for Western: Learn & practice lists the six, ticked
   when done, with *Advanced n/6*, and "Best after the beginner course" until
@@ -154,7 +161,7 @@ Its end card, like every lesson's, has only Back and Next lesson (owner,
 - **Ways in.** How to play's Advanced cards have Try it (90 s). The beginner
   course's last card has "Advanced course". "Learn this (90 s)" sits on the
   first-game tips it matches: the first instant payment (the kong lesson
-  when a kong was paid first, else bites and sets), the end of the wall and
+  when a kong was paid first, else the bites and sets one), the end of the wall and
   the first result (tai and payment). "Ready for more?" after three
   Singapore hands played to a result.
 - **No house rules.** The planned house-rules lesson was dropped (owner
@@ -295,7 +302,7 @@ five **What's different** cards, first in Basics, each with **Try it** opening
 the existing lesson that teaches it (`Difference` in `app/src/topics.ts`:
 `differences`, card and lesson).
 
-- **Singapore:** paid at once (Bites and sets), at least 1 tai (Winning),
+- **Singapore:** instant payments (Instant payments: bites and sets), at least 1 tai (Winning),
   each tai doubles (Tai and payment).
 - **Western:** scored in points (Scoring), paid at the end (Who pays,
   Payments), fishing (Fishing).

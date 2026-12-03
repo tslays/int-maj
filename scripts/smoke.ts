@@ -1163,14 +1163,29 @@ async function startScreen(browser: Browser, origin: string, shots: string | nul
 
   // Practice needs no table: it works upright, and the phone's back returns to the menu.
   await page.click("#start-practice");
-  await page.waitForFunction(() => document.querySelectorAll("#practice-options .practice-option").length === 4);
-  assert.equal(await page.locator("#practice-tiles .chip").count(), 14, "practice: fourteen tiles to name");
-  // Learn & practice leads with the course: its six lessons, then the advanced course's eight, then the drills.
-  assert.equal(await page.locator("#practice-course > .course-lessons .course-lesson").count(), 6, "practice: the course's six lessons come first");
+  await page.waitForSelector("#practice-hub", { state: "visible", timeout: READY_MS });
+  // Learn & practice opens on its menu: the course's six lessons, then the advanced course's eight, then a card per drill.
+  assert.equal(await page.locator("#practice-drill").isVisible(), false, "practice: no question on the menu");
+  assert.equal(await page.locator("#practice-course .course-card:not(.course-advanced) .course-lesson").count(), 6, "practice: the course's six lessons come first");
   assert.equal(await page.locator("#course-advanced .course-lesson").count(), 8, "practice: the advanced course's eight lessons follow");
   assert.match((await page.textContent("#course-advanced")) ?? "", /Advanced 0\/8[\s\S]*Best after the beginner course/, "practice: the advanced course is open, best after the beginner one");
   assert.equal(await page.textContent("#practice-course .course-go"), "Start the course", "practice: a first visit starts the course");
+  assert.deepEqual(
+    await page.locator("#practice-kind [data-kind]").evaluateAll((cards) => cards.map((card) => (card as HTMLElement).dataset.kind)),
+    ["name", "wait", "aim"],
+    "practice: a card per drill, after the courses",
+  );
   if (shots !== null) await page.screenshot({ path: join(shots, "practice-upright.png") });
+  // A drill opens on its own page; the phone's back returns to the menu, and again to the start screen.
+  await page.click('#practice-kind [data-kind="name"]');
+  await page.waitForFunction(() => document.querySelectorAll("#practice-options .practice-option").length === 4);
+  assert.equal(await page.locator("#practice-hub").isVisible(), false, "practice: the drill has its own page");
+  assert.equal(await page.textContent("#practice-title"), "Name the hand", "practice: the drill's page names it");
+  assert.equal(await page.locator("#practice-tiles .chip").count(), 14, "practice: fourteen tiles to name");
+  if (shots !== null) await page.screenshot({ path: join(shots, "practice-drill-upright.png") });
+  await page.goBack();
+  await page.waitForSelector("#practice-hub", { state: "visible", timeout: READY_MS });
+  assert.equal(await page.textContent("#practice-title"), "Learn & practice", "practice: back from a drill is the menu");
   await page.goBack();
   await page.waitForSelector("#start", { state: "visible", timeout: READY_MS });
   assert.equal(await page.locator("#practice").isVisible(), false, "practice: back closes it");
@@ -1262,15 +1277,18 @@ async function startScreen(browser: Browser, origin: string, shots: string | nul
   await page.waitForSelector("#room-sheet", { state: "visible", timeout: READY_MS });
   await page.click("#room-close");
 
-  // Practice: answer, see what the tiles make, switch drills, back to the menu.
+  // Practice: answer, see what the tiles make, switch drills through the menu, back to the start screen.
   await page.click("#start-practice");
   await page.waitForSelector("#practice", { state: "visible", timeout: READY_MS });
+  await page.click('#practice-kind [data-kind="name"]');
   await page.waitForFunction(() => document.querySelectorAll("#practice-options .practice-option").length === 4);
   assert.equal(await page.locator("#practice-tiles .chip").count(), 14, "practice: fourteen tiles to name");
   await page.click("#practice-options .practice-option >> nth=0");
   await page.waitForSelector("#practice-result", { state: "visible", timeout: READY_MS });
   assert.equal(await page.locator("#practice-options .practice-right").count(), 1, "practice: the answer is shown");
   if (shots !== null) await page.screenshot({ path: join(shots, "practice-name.png") });
+  await page.click("#practice-back");
+  await page.waitForSelector("#practice-hub", { state: "visible", timeout: READY_MS });
   await page.click('#practice-kind [data-kind="wait"]');
   await page.waitForFunction(() => document.querySelectorAll("#practice-options .practice-tile").length === 4);
   assert.equal(await page.locator("#practice-tiles .chip").count(), 13, "practice: thirteen tiles to complete");
@@ -1280,6 +1298,8 @@ async function startScreen(browser: Browser, origin: string, shots: string | nul
   if (shots !== null) await page.screenshot({ path: join(shots, "practice-wait.png") });
   await page.click("#practice-next");
   await page.waitForSelector("#practice-result", { state: "hidden", timeout: READY_MS });
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("#practice-hub", { state: "visible", timeout: READY_MS });
   await page.click('#practice-kind [data-kind="aim"]');
   await page.waitForFunction(() => document.querySelectorAll("#practice-options .practice-option").length === 4, null, { timeout: READY_MS });
   assert.equal(await page.locator("#practice-tiles .chip").count(), 13, "practice: thirteen tiles dealt");
@@ -1287,6 +1307,8 @@ async function startScreen(browser: Browser, origin: string, shots: string | nul
   await page.waitForSelector("#practice-result", { state: "visible", timeout: READY_MS });
   assert.equal(await page.locator("#practice-options .practice-option small").count(), 4, "practice: each aim says how near it is");
   if (shots !== null) await page.screenshot({ path: join(shots, "practice-aim.png") });
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("#practice-hub", { state: "visible", timeout: READY_MS });
   await page.keyboard.press("Escape");
   await page.waitForSelector("#start", { state: "visible", timeout: READY_MS });
 
@@ -1477,19 +1499,21 @@ async function singaporeGame(browser: Browser, origin: string, shots: string | n
     "singapore practice: its own drills",
   );
   // Its course comes first: six lessons, then the advanced course's six, open but best after the beginner one.
-  assert.equal(await page.locator("#practice-course > .course-lessons .course-lesson").count(), 6, "singapore practice: the course's six lessons come first");
+  assert.equal(await page.locator("#practice-course .course-card:not(.course-advanced) .course-lesson").count(), 6, "singapore practice: the course's six lessons come first");
   assert.equal(await page.locator("#course-advanced .course-lesson").count(), 6, "singapore practice: the advanced course's six lessons follow");
   assert.match((await page.textContent("#course-advanced")) ?? "", /Advanced 0\/6[\s\S]*Best after the beginner course/, "singapore practice: the advanced course is open, best after the beginner one");
-  assert.match((await page.textContent("#practice-rules")) ?? "", /club rules: 1-tai minimum · 5-tai limit/, "singapore practice: says which rules grade it");
-  assert.equal(await page.locator("#practice-see").isVisible(), false, "singapore practice: no Western hand to open");
   for (const drill of ["tai", "wait", "pay"]) {
     await page.click(`#practice-kind [data-kind="${drill}"]`);
     await page.waitForFunction(() => document.querySelectorAll("#practice-options .practice-option").length === 4, null, { timeout: READY_MS });
+    assert.match((await page.textContent("#practice-rules")) ?? "", /club rules: 1-tai minimum · 5-tai limit/, "singapore practice: says which rules grade it");
+    assert.equal(await page.locator("#practice-see").isVisible(), false, "singapore practice: no Western hand to open");
     assert.match((await page.textContent("#practice-context")) ?? "", /seat · \w+ round/, `singapore practice ${drill}: the seat and round`);
     await page.click("#practice-options .practice-option >> nth=0");
     await page.waitForSelector("#practice-result", { state: "visible", timeout: READY_MS });
     assert.equal(await page.locator("#practice-options .practice-right").count(), 1, `singapore practice ${drill}: the answer is shown`);
     if (shots !== null) await page.screenshot({ path: join(shots, `practice-sg-${drill}.png`) });
+    await page.click("#practice-back");
+    await page.waitForSelector("#practice-hub", { state: "visible", timeout: READY_MS });
   }
   await page.keyboard.press("Escape");
   await page.waitForSelector("#start", { state: "visible", timeout: READY_MS });
@@ -1510,11 +1534,15 @@ async function singaporeGame(browser: Browser, origin: string, shots: string | n
   // Practice now follows the house rule, and says so: marked on the rules line, and a note once.
   await page.click("#start-practice");
   await page.waitForSelector("#practice", { state: "visible", timeout: READY_MS });
+  await page.click('#practice-kind [data-kind="tai"]');
+  await page.waitForSelector("#practice-drill", { state: "visible", timeout: READY_MS });
   assert.match((await page.textContent("#practice-rules")) ?? "", /your house rules: 2-tai minimum \(house rule; the club plays 1-tai minimum\)/, "singapore practice: a house rule is marked as one");
   await page.waitForSelector(".practice-notice", { state: "visible", timeout: 5000 });
   if (shots !== null) await page.screenshot({ path: join(shots, "practice-sg-house.png") });
   await page.click(".practice-notice button");
   assert.equal(await page.locator(".practice-notice").count(), 0, "singapore practice: the note goes once read");
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("#practice-hub", { state: "visible", timeout: READY_MS });
   await page.keyboard.press("Escape");
   await page.waitForSelector("#start", { state: "visible", timeout: READY_MS });
   // The first Singapore game with no lesson done: its course is offered once, and can be declined.
@@ -2018,7 +2046,7 @@ const PARTS = {
     ["The Singapore course", singaporeLessons],
     [
       "The Singapore advanced course",
-      advancedLessons("singapore", ["Tai and payment", "Kongs paid at once", "Bites and sets", "Paying for all", "Missed tiles", "The end of the wall"]),
+      advancedLessons("singapore", ["Tai and payment", "Instant payments: kongs", "Instant payments: bites and sets", "Paying for all", "Missed tiles", "The end of the wall"]),
     ],
   ],
 } satisfies Record<string, readonly Step[]>;

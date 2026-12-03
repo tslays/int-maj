@@ -246,7 +246,7 @@ describe("the Singapore course", () => {
       assert.match(says("tai"), /pays you 16 and the others 8 each/);
     });
 
-    it("Kongs paid at once: 4 from each for a concealed kong revealed, 2 for a kong from a throw", () => {
+    it("Instant payments: kongs: 4 from each for a concealed kong revealed, 2 for a kong from a throw", () => {
       const { last } = play("kongs");
       assert.deepEqual(
         last.view.ledger.map((entry) => [entry.from, entry.to, entry.points, entry.kind]),
@@ -263,7 +263,7 @@ describe("the Singapore course", () => {
       assert.match(says("kongs"), /2 units from each/);
     });
 
-    it("Bites and sets: a dealt bite pays 4 from each, a drawn one 2", () => {
+    it("Instant payments: bites and sets: a dealt bite pays 4 from each, a drawn one 2", () => {
       const opened = call(createApiContext(), "/api/course/start", { style: "singapore", lesson: at("bites"), track: "advanced" });
       assert.deepEqual(opened.view.ledger.map((entry) => [entry.from, entry.points, entry.kind]), [["S", 4, "singapore:bite"], ["W", 4, "singapore:bite"], ["N", 4, "singapore:bite"]]);
       const { last } = play("bites");

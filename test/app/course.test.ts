@@ -156,7 +156,17 @@ describe("the course's hooks", () => {
     assert.match(html, /<b>Learn &amp; practice<\/b>/);
     assert.match(html, /id="practice-title">Learn &amp; practice</);
     const practice = html.slice(html.indexOf('id="practice"'));
-    assert.ok(practice.indexOf('id="practice-course"') < practice.indexOf('id="practice-prompt"'), "the course comes before the drill's question");
+    // A menu: Learn (the courses) above Practice (the drill cards); a drill's question on a page of its own.
+    const menu = practice.indexOf('id="practice-hub"');
+    const drill = practice.indexOf('id="practice-drill"');
+    assert.ok(menu >= 0 && menu < practice.indexOf('id="practice-course"'), "the courses are on the menu");
+    assert.ok(practice.indexOf('id="practice-course"') < practice.indexOf('id="practice-kind"'), "the courses come before the drill cards");
+    assert.ok(practice.indexOf('id="practice-kind"') < drill, "the drill cards are on the menu");
+    assert.ok(drill < practice.indexOf('id="practice-prompt"'), "the drill's question is on its own page");
+    assert.match(practice, /id="practice-drill" hidden/, "it opens on the menu");
+    // Back from a drill returns to the menu, not the start screen.
+    const code = app("src/practice.ts");
+    assert.match(code, /if \(view === "drill" && history\.state\?\.practice === true\) backToMenu\(\);/);
   });
 
   it("leads the card's line with the course until it is done, and with the advanced course after a few hands", () => {
