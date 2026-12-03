@@ -122,6 +122,35 @@ describe("drawn hands", () => {
     assert.equal(play(second, { type: "Draw", seat: "S" }).state.result?.nextDealer, "S");
   });
 
+  // R-101 [I p. 21; C p. 64]: East plays the Goulash, then the deal passes
+  // "whatever the result of the goulash": a win by East, by another seat, or a draw.
+  it("passes the deal after a Goulash, even one East wins", () => {
+    const eastWins = (goulash: boolean) =>
+      play(
+        fixture({
+          hands: {
+            E: "b1 b2 b3 b4 b5 b6 b7 b8 b9 wE wS wW wN dR",
+            S: "b7 b8 b9 c7 c8 c9 o1 o2 o3 dR dR dG dG",
+            W: "b2 b3 b5 b6 c1 c2 c3 c4 c6 c7 o4 o5 o6",
+            N: "c1 c2 c3 c4 c6 o4 o5 o6 o7 o8 wS wW dW",
+          },
+          wall: Array.from({ length: 40 }, (_, index) => ["c6", "o7", "dW", "c3"][index % 4]!),
+          phase: "discard",
+          turn: "E",
+          lastDraw: { seat: "E", tile: "dR", end: "front" },
+          goulash,
+        }),
+        { type: "Win", seat: "E", kind: "self-drawn" },
+      ).state.result;
+    // An ordinary hand East wins keeps East; a Goulash East wins does not.
+    assert.equal(eastWins(false)?.nextDealer, "E");
+    assert.equal(eastWins(true)?.kind, "win");
+    assert.equal(eastWins(true)?.nextDealer, "S");
+    // A drawn Goulash passes the deal too (the repeat was used for it).
+    const drawnGoulash = fixture({ dealer: "E", wall: [], phase: "draw", turn: "S", goulash: true, drawRepeatUsed: true });
+    assert.equal(play(drawnGoulash, { type: "Draw", seat: "S" }).state.result?.nextDealer, "S");
+  });
+
   // R-074 [I p. 21]: a hand cannot be drawn while any tile is left to
   // draw - the loose pair is drawn down too, nothing is left over.
   it("draws the loose pair down before a Western hand is drawn", () => {

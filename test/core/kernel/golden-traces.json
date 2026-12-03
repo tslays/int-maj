@@ -27,12 +27,12 @@
     ]
   },
   "standard-3": {
-    "hash": "c30f096c260c6240cf9d5e4a8e17de8ed5b1b1313f21a1745e13f22b47ca36ee",
+    "hash": "c929d07b367c2ad0d91714a415e515bf29e7c5b2db7500180b2dad12b882fafe",
     "hands": 3,
     "results": [
       "drawn (goulash)",
       "N crazy-chows off S 500",
-      "drawn (goulash)"
+      "W crazy-chows off N 500"
     ]
   },
   "standard-4": {
@@ -126,7 +126,7 @@
     ]
   },
   "goulash-2": {
-    "hash": "4d8d56b9ba6e7a30e4e520e4718e0daf59d051ed80852226c1c5a0805e6275df",
+    "hash": "9614cef5dc3f92abbbe2417bf9ad9c31cbf9cc5467015b66d50a25d89c9814af",
     "hands": 3,
     "results": [
       "W windy-chow off S 500",

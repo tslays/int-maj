@@ -207,7 +207,8 @@ export interface NextHandOptions {
 
 /**
  * Deal the next hand after a finished one. The dealer repeats only when the
- * dealer won or the hand was drawn (R-030, R-032, R-101). Not an Action: the
+ * dealer won or the hand was drawn (R-030, R-032), as the style decides it
+ * (Western: never after a Goulash, R-101). Not an Action: the
  * engine exposes it separately so `apply` never invents a deal.
  */
 export function nextHand(state: GameState, options: NextHandOptions = {}): ApplyOk {

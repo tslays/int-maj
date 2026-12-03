@@ -208,7 +208,7 @@ describe("optional rule C5: East once per player (C p. 55)", () => {
     assert.equal(goulash.dealer, "E");
     // The Goulash is drawn too: the deal passes (R-101).
     assert.equal(drawn(ON, { goulash: true, drawRepeatUsed: true }).result?.nextDealer, "S");
-    // The Goulash is won by East: the deal passes now, where it would stay without the rule.
+    // The Goulash is won by East: the deal passes, as it does without the rule (R-101).
     const won = play(
       fixture({
         hands: { E: FIVE_ODD_HONOURS, ...OTHERS },
