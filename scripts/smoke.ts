@@ -257,11 +257,12 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
   ritable: async (payload, page) => {
     assert.equal(payload.style, "riichi");
     assert.equal(payload.view.phase, "discard");
-    // The dora bar over the table, the red five tinted red in the hand, no Western Hints or All hands.
+    // The dora bar over the table, the red five tinted red in the hand, Riichi's own Hints and All hands.
     await page.waitForSelector("#riichi-bar:not([hidden]) .riichi-dora", { timeout: READY_MS });
     assert.ok((await page.locator("#riichi-bar .riichi-dora .chip").count()) >= 1, "riichi: the dora indicator is on the bar");
-    assert.equal(await page.locator("#closest").isVisible(), false, "riichi: no Western hints panel");
-    assert.equal(await page.locator("#index-open").isVisible(), false, "riichi: no All hands yet");
+    await page.waitForSelector("#closest:not([hidden])", { timeout: READY_MS });
+    assert.equal(await page.textContent("#closest .closest-title"), "Yaku in reach", "riichi: Hints is Riichi's, in han");
+    assert.equal(await page.locator("#index-open").isVisible(), true, "riichi: All hands is offered");
     assert.equal(await page.locator("#goulash").isVisible(), false, "riichi: no Goulash bar");
     assert.equal(await page.textContent("#style-chip"), "Riichi", "riichi: the table names its style");
   },
