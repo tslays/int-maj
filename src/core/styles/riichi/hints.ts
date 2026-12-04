@@ -56,7 +56,9 @@ function valueEntry(index: number, table: PlanTable): string | null {
  */
 function plainEntry(view: GameView, hand: PlanHand, table: PlanTable): string | null {
   const open = view.player.melds.some((meld) => meld.exposed);
-  if (!open) return table.riichiOk ? "riichi" : "menzen-tsumo";
+  // A hand already in riichi has its yaku: the line is riichi's.
+  const declared = Object.hasOwn((view.styleTable?.riichi ?? {}) as object, view.seat);
+  if (!open) return table.riichiOk || declared ? "riichi" : "menzen-tsumo";
   const kinds = [
     ...view.player.melds.filter((meld) => meld.kind !== "chow").map((meld) => kindOf(meld.tiles[0]!)),
     ...Array.from(hand.concealed).flatMap((count, index) => (index >= 27 && count >= 2 ? [index] : [])),

@@ -14,6 +14,8 @@
  * gives it one stable link, `/singapore-rules` (a redirect in `_redirects`),
  * and fills its version and size into the page's `{{booklet-...}}` marks, so
  * publishing a new version is only: add the new PDF, delete the old one.
+ * The Riichi rule sheet works the same way from `site/booklet-riichi/`, at
+ * `/riichi-rules` (the app's Go deeper for Riichi); the page does not name it.
  */
 
 import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
@@ -41,6 +43,9 @@ export const BORROWED = [
 
 /** The one address people are given for the rule sheet; it always opens the newest PDF. */
 export const BOOKLET_LINK = "/singapore-rules";
+/** The Riichi rule sheet's address, and its folder in `site/`. */
+export const RIICHI_BOOKLET_LINK = "/riichi-rules";
+export const RIICHI_BOOKLET_DIR = "booklet-riichi";
 
 export interface Booklet {
   /** The published path, `booklet/<name>-vN.N.pdf`. */
@@ -51,10 +56,10 @@ export interface Booklet {
   readonly size: string;
 }
 
-/** The newest rule sheet in `site/booklet/` (by the version its file name ends in), or null if there is none. */
-export async function newestBooklet(root: string = SITE): Promise<Booklet | null> {
+/** The newest rule sheet in `site/<folder>/` (by the version its file name ends in), or null if there is none. */
+export async function newestBooklet(root: string = SITE, folder = "booklet"): Promise<Booklet | null> {
   let best: { name: string; major: number; minor: number } | null = null;
-  const dir = join(root, "booklet");
+  const dir = join(root, folder);
   const names = await readdir(dir).catch(() => [] as string[]);
   for (const name of names) {
     const match = /-v(\d+)\.(\d+)\.pdf$/.exec(name);
@@ -65,7 +70,7 @@ export async function newestBooklet(root: string = SITE): Promise<Booklet | null
   }
   if (best === null) return null;
   const bytes = (await stat(join(dir, best.name))).size;
-  return { path: `booklet/${best.name}`, version: `${best.major}.${best.minor}`, size: `${(bytes / 1e6).toFixed(1)} MB` };
+  return { path: `${folder}/${best.name}`, version: `${best.major}.${best.minor}`, size: `${(bytes / 1e6).toFixed(1)} MB` };
 }
 
 function parseOut(argv: readonly string[]): string {
@@ -113,10 +118,9 @@ async function publishBooklet(outDir: string, written: string[]): Promise<void> 
   }
   await writeFile(page, html.replaceAll("{{booklet-version}}", booklet.version).replaceAll("{{booklet-size}}", booklet.size));
   // A redirect, so the link never changes and a saved file keeps the name with its version.
-  await writeFile(
-    join(outDir, "_redirects"),
-    `${BOOKLET_LINK} /${booklet.path} 302\n${BOOKLET_LINK}/ /${booklet.path} 302\n`,
-  );
+  const redirect = (link: string, path: string) => `${link} /${path} 302\n${link}/ /${path} 302\n`;
+  const riichi = await newestBooklet(SITE, RIICHI_BOOKLET_DIR);
+  await writeFile(join(outDir, "_redirects"), redirect(BOOKLET_LINK, booklet.path) + (riichi === null ? "" : redirect(RIICHI_BOOKLET_LINK, riichi.path)));
   written.push("_redirects");
 }
 

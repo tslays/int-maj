@@ -12,7 +12,7 @@
  * Shown on the course's end card and at the foot of How to play's Rules tabs.
  */
 
-import { SINGAPORE_RULES_URL } from "./rule-sheet.ts";
+import { RIICHI_RULES_URL, SINGAPORE_RULES_URL } from "./rule-sheet.ts";
 
 export interface Book {
   readonly title: string;
@@ -41,6 +41,11 @@ export const RULE_SHEETS: Readonly<Record<string, RuleSheet>> = {
     lede: "Every hand, its tai and every payment, with the house rules, in the club's rule sheet:",
     label: "Singapore rules (PDF)",
     url: SINGAPORE_RULES_URL,
+  },
+  riichi: {
+    lede: "Every rule, yaku and payment, with the presets, in the club's rule sheet:",
+    label: "Riichi rules (PDF)",
+    url: RIICHI_RULES_URL,
   },
 };
 

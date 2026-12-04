@@ -256,7 +256,8 @@ const STYLE_TIPS: Readonly<Record<StyleId, (legal: readonly Action[]) => [string
 
 /**
  * The Riichi tips: what a hand needs, on your first turn; riichi once you may
- * declare it; furiten once it holds. Each opens its card in the guide.
+ * declare it; furiten once it holds; another player's riichi. Each opens its
+ * card in the guide, and the last two their lesson of the advanced course.
  */
 function riichiTips(legal: readonly Action[]): [string, string, string, TipExtra][] {
   const payload = state.payload;
@@ -283,7 +284,17 @@ function riichiTips(legal: readonly Action[]): [string, string, string, TipExtra
       "ri-furiten",
       "Furiten: a tile you wait on is in your own discards, or you let one go by. You can win only by drawing it yourself.",
       "Furiten",
-      { guide: "furiten" },
+      { guide: "furiten", lesson: "furiten" },
+    ]);
+  }
+  // Another player in riichi: what is safe to throw now.
+  const riichi = (payload.view.styleTable?.riichi ?? {}) as Record<string, unknown>;
+  if (legal.some((action) => action.type === "Discard") && Object.keys(riichi).some((seat) => seat !== payload.seat)) {
+    tips.push([
+      "ri-opponent",
+      "Another player has declared riichi and waits to win. A tile in their own discards can never win for them: it is the safest throw.",
+      "A riichi against you",
+      { guide: "reading", lesson: "reading" },
     ]);
   }
   return tips;

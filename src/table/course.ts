@@ -42,7 +42,7 @@ import { ZERO_SCORES, type SeatChoice, type WebSession } from "./session.ts";
 /** The moves a lesson may ask for. */
 export type CourseMove = Extract<
   ActionType,
-  "Discard" | "Claim" | "ConcealedKong" | "AddedKong" | "Pass" | "Win" | "DeclareFishing" | "GoulashExchange" | "BouquetChoice" | "Riichi"
+  "Discard" | "Claim" | "ConcealedKong" | "AddedKong" | "Pass" | "Win" | "DeclareFishing" | "GoulashExchange" | "BouquetChoice" | "Riichi" | "NineTerminals"
 >;
 
 /** A style's two courses: the beginner course in order, and the advanced topics, each on its own. */
@@ -78,6 +78,7 @@ export interface Lesson {
    * The others' throws the lesson needs, each seat's in order: while a seat
    * has one left it throws it and lets every call go by; after its last, the
    * Easy bot plays it. So a lesson plays the same way whatever the bots learn.
+   * A throw written `riichi:<tile>` declares riichi with it (Riichi's own move).
    */
   readonly throws?: Partial<Record<Seat, readonly string[]>>;
   /** The table the lesson is dealt at: a Goulash hand (the advanced course's Goulash lesson). */
@@ -203,10 +204,17 @@ export function lessonChoice(run: CourseRun): SeatChoice {
   const script = lessonOf(run).throws ?? {};
   return (view, seat, session) => {
     const throws = script[seat] ?? [];
-    const thrown = session.steps.filter((step) => step.type === "Discard" && step.seat === seat).length;
+    const thrown = session.steps.filter((step) => (step.type === "Discard" || step.type === "Riichi") && step.seat === seat).length;
     const next = throws[thrown];
     if (next === undefined) return null;
     const legal = view.legalActions;
+    if (next.startsWith("riichi:")) {
+      const tile = next.slice("riichi:".length);
+      const riichi = legal.find((action) => action.type === "Riichi" && action.tile === tile);
+      if (riichi !== undefined) return riichi;
+      if (legal.some((action) => action.type === "Discard")) throw new Error(`lesson ${lessonOf(run).id}: ${seat} cannot declare riichi with ${tile}`);
+      return legal.find((action) => action.type === "Pass" || action.type === "Draw") ?? null;
+    }
     const discard = legal.find((action) => action.type === "Discard" && action.tile === next);
     if (discard !== undefined) return discard;
     if (legal.some((action) => action.type === "Discard")) throw new Error(`lesson ${lessonOf(run).id}: ${seat} holds no ${next} to throw`);

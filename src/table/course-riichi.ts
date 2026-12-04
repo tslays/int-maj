@@ -38,12 +38,13 @@
  */
 
 import type { StyleCourse } from "./course.ts";
+import { RIICHI_ADVANCED } from "./course-riichi-advanced.ts";
 
 const NEXT = { next: true } as const;
 
 export const RIICHI_COURSE: StyleCourse = {
   style: "riichi",
-  advanced: [],
+  advanced: RIICHI_ADVANCED,
   lessons: [
     {
       id: "tiles",

@@ -98,6 +98,9 @@ ever locked.
   Goulash, Bouquet, false Mah Jong, reading the table.
 - **Singapore:** six lessons: tai and payment, instant payments: kongs,
   instant payments: bites and sets, paying for all, missed tiles, the end of the wall (PR 5 below).
+- **Riichi:** eight lessons: yaku, dora, furiten, han and fu, payments and
+  sticks, rounds, dealer and draws, big hands, reading the table (Phase G,
+  PR 3 below).
 
 Its end card, like every lesson's, has only Back and Next lesson (owner,
 2026-12-03); a topic's drill stays in Learn & practice and How to play.
@@ -316,6 +319,36 @@ sits in *A turn*).
   and 4.
 - **Review boards**: `/?course=riichi&lesson=1..6`.
 
+## How the Riichi advanced course is built (Phase G, PR 3)
+
+- **The lessons** are data on the same frame
+  (`src/table/course-riichi-advanced.ts`), each one hand: yaku (pinfu, tanyao
+  and menzen tsumo by tsumo, 3 han; which survive a call), dora (an
+  indicator, a red five and an ura dora: a haneman), furiten (your own 5
+  circle in your discards, no Ron on the next one, Tsumo still wins), han and
+  fu (a white dragon pung won by Ron, 40 fu counted, 2,000), payments and
+  sticks (South's riichi wins on your throw: 2,000 and its stick back; the
+  tsumo split and honba in words), rounds, dealer and draws (the rounds, the
+  dealer's repeat, the ready payment at the end of the wall, then Nine
+  terminals ends your first hand), big hands (seven pairs by riichi and
+  tsumo, 4 han 25 fu; the thirteen orphans and yakuman in words) and reading
+  the table (West's riichi; you throw a tile West threw, genbutsu; suji in
+  words, from riichi.wiki's defence pages). A bot's script may declare riichi
+  (`riichi:<tile>` in `throws`). The dora indicators come from the seed,
+  picked so the numbers each lesson states hold; `test/table/course.test.ts`
+  checks every one against the engine.
+- **Hooks**, as for the other styles: the advanced list in Learn & practice,
+  three more What's different cards (furiten, dora, points every hand),
+  "Learn this (90 s)" on the furiten tip, on a new tip for another player's
+  riichi (Reading the table), on the first result (Han and fu) and on the
+  first drawn hand (Rounds, dealer and draws), the finale's "Advanced
+  course" and "Ready for more?".
+- **Go deeper** is the club rule sheet, `rules/riichi/club` in
+  tslays/int-maj-rules (draft 0.3, owner, 2026-12-04), published as
+  `site/booklet-riichi/<name>-vN.N.pdf` at `/riichi-rules` on the landing
+  page's Worker (`scripts/build-site.ts`).
+- **Review boards**: `/?course=riichi-advanced&lesson=1..8`.
+
 ## Delivery
 
 | PR | Scope |
@@ -340,8 +373,8 @@ the existing lesson that teaches it (`Difference` in `app/src/topics.ts`:
   each tai doubles (Tai and payment).
 - **Western:** scored in points (Scoring), paid at the end (Who pays,
   Payments), fishing (Fishing).
-- **Riichi:** a yaku to win (The aim), riichi (Riichi and winning); furiten,
-  dora and points come with its advanced course.
+- **Riichi:** a yaku to win (The aim), riichi (Riichi and winning), furiten
+  (Furiten), dora (Dora), points every hand (Payments and sticks).
 - **Offer:** when the device has played or learnt another style
   (`courseProgress.knowsAnother`), the one-time sheet adds one line pointing
   at those cards. Nothing opens by itself.

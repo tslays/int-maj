@@ -791,8 +791,8 @@ after the flowers and seasons (`bonusTiles` in `tile-order.ts`).
 Riichi is the third style (`riichi`, an **alpha**: its start card carries an
 "Alpha" badge, like Singapore's did; the engine is docs/ENGINE.md, the rules
 are `rules/riichi/RULES.md` in tslays/int-maj-rules). It plays against bots and
-in rooms. Its Learn & practice has the beginner course (six lessons,
-docs/LEARNING.md); the advanced course and the drills follow, so Practice
+in rooms. Its Learn & practice has the beginner course (six lessons) and the
+advanced course (eight), docs/LEARNING.md; the drills follow, so Practice
 shows no drills yet and the table service answers 404 for them.
 
 - **Settings, Rules** (`riichi-rules.ts`, `riichi-panel.ts`, `#rules-riichi`):
@@ -852,7 +852,7 @@ shows no drills yet and the table service answers 404 for them.
 - **The waits panel** works as in the other styles: the han and fu (or the
   limit) a wait wins, by ron and by tsumo, "No yaku" and furiten noted
   (`src/core/styles/riichi/ready.ts`).
-- **Not yet** (Phase G and later): the advanced course and the drills, 3D
+- **Not yet** (Phase G and later): the drills, 3D
   riichi sticks on the table, and the riichi discard turned sideways.
 
 ## The table service
