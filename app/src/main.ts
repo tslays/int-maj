@@ -65,10 +65,13 @@ import { hidePractice } from "./practice.ts";
 import { tipSeen } from "./tips.ts";
 import { styleUi } from "./style-ui.ts";
 import { showRiichiBar } from "./riichi-bar.ts";
+import { lockedThrow } from "./riichi-lock.ts";
 
 const CALL_WORD: Readonly<Record<string, string>> = { pung: "Pung", kong: "Kong", chow: "Chow", mahjong: "Mah Jong" };
 const BEAT_AFTER_THROW = 320;
 const BEAT_AFTER_DRAW = 140;
+/** The pause on a tile drawn in riichi before it is thrown for you. */
+const BEAT_LOCKED_THROW = 520;
 /** Auto zoom: how long the last throw before your turn (or a call offered to you) stays seen from above. */
 const ZOOM_HOLD = 900;
 
@@ -372,6 +375,8 @@ function runOnline(): void {
   const first = legal[0]!;
   if (legal.length === 1 && first.type === "Draw") return sendAction(first);
   if (onlyPass(legal)) return sendAction(first);
+  const locked = lessonOn() === null ? lockedThrow(onTable(), legal) : null;
+  if (locked !== null) return sendAction(locked);
   const pass = legal.find((a) => a.type === "Pass");
   if (state.callsOff && onlyWinOrPass(legal) && pass !== undefined) return sendAction(pass);
   showChoices();
@@ -415,6 +420,13 @@ async function run(): Promise<void> {
       // A claim window you cannot claim in passes by itself.
       if (onlyPass(legal)) {
         await apply(await request("/api/move", { game: onTable().game, action: legal[0] }));
+        continue;
+      }
+      // In riichi the drawn tile that cannot win is thrown for you, after a beat to see it.
+      const locked = lessonOn() === null ? lockedThrow(onTable(), legal) : null;
+      if (locked !== null) {
+        await sleep(pace.scale(BEAT_LOCKED_THROW));
+        await apply(await request("/api/move", { game: onTable().game, action: locked }));
         continue;
       }
       // Calls off never passes a call a lesson asks for.
@@ -670,7 +682,8 @@ function showChoices({ chime = true }: { chime?: boolean } = {}): void {
 /**
  * Riichi's own choices beside the usual ones: Riichi (then the tile to throw,
  * `input.ts`), the nine-terminals abort, showing a ready hand at a drawn hand,
- * and, once in riichi, the drawn tile as one button (your hand is locked).
+ * and, once in riichi with a win or a kong to decide, the drawn tile as one
+ * button to decline with (your hand is locked: otherwise it is thrown for you).
  */
 function showRiichiChoices(legal: readonly Action[], bar: HTMLElement): void {
   setRiichiMode(false);
@@ -691,7 +704,8 @@ function showRiichiChoices(legal: readonly Action[], bar: HTMLElement): void {
   for (const action of ofType(legal, "ShowTenpai")) {
     bar.append(tagged(button(action.show ? "Show hand" : "Don't show", action.show ? "claim" : "pass", () => void act(action)), action));
   }
-  // In riichi the hand is locked: the only throw is the drawn tile, one tap for it.
+  // In riichi the hand is locked: the only throw is the drawn tile. It is thrown for you
+  // (`riichi-lock.ts`) unless a win or a kong is on offer: then it is the button to decline with.
   const table = onTable();
   const locked = Object.hasOwn((table.view.styleTable?.riichi ?? {}) as object, table.seat);
   const drawn = table.view.lastDraw?.tile;

@@ -16,6 +16,7 @@ import type { Seat } from "../../src/table/local.ts";
 const { TENBOU, counterSet, countersFor, exchangePlan, startingPoints, stickColor, counterLabel } = await import("../../app/src/sticks.ts");
 const { tileOrder } = await import("../../app/src/tile-order.ts");
 const { barFacts } = await import("../../app/src/riichi-facts.ts");
+const { lockedThrow } = await import("../../app/src/riichi-lock.ts");
 const { riichiFace, riichiTitle, valueWords } = await import("../../app/src/result-riichi.ts");
 
 const NAME: Record<Seat, string> = { E: "East", S: "South", W: "West", N: "North" };
@@ -23,7 +24,7 @@ const name = (seat: Seat) => NAME[seat];
 
 type Board = ReturnType<typeof statePayload>;
 const boards = new Map<string, Board>();
-function board(scenario: "ritable" | "riichi" | "riresult" | "ridouble" | "ridraw" | "rilocked"): Board {
+function board(scenario: "ritable" | "riichi" | "riresult" | "ridouble" | "ridraw" | "rilocked" | "ritsumo"): Board {
   let payload = boards.get(scenario);
   if (payload === undefined) {
     payload = statePayload({ ...buildScenario(scenario), id: scenario });
@@ -132,5 +133,31 @@ describe("the Riichi result card", () => {
     const face = riichiFace({ outcome, dealer: "E", name: (seat) => (seat === "E" ? "You" : NAME[seat]), cite: false, pages: "" });
     assert.match(face.payLine ?? "", /^You receive/);
     assert.ok(face.badges.every((badge) => !/\bYou deals\b/.test(badge)), "no 'You deals'");
+  });
+});
+
+describe("the locked hand", () => {
+  it("throws the drawn tile for you when nothing else is on offer", () => {
+    const locked = board("rilocked");
+    const throws = locked.legalActions.filter((action) => action.type === "Discard");
+    assert.ok(throws.length >= 1);
+    const drawn = locked.view.lastDraw?.tile;
+    const thrown = lockedThrow(locked, throws);
+    assert.ok(thrown !== null && thrown.type === "Discard" && thrown.tile === drawn, "the drawn tile is thrown");
+  });
+
+  it("still asks when a concealed kong or a win is on offer", () => {
+    const locked = board("rilocked");
+    assert.ok(locked.legalActions.some((action) => action.type === "ConcealedKong"), "the board offers the kong");
+    assert.equal(lockedThrow(locked, locked.legalActions), null);
+    const tsumo = board("ritsumo");
+    assert.equal(lockedThrow(tsumo, tsumo.legalActions), null);
+  });
+
+  it("is only for a seat that is in riichi, at a Riichi table", () => {
+    const table = board("ritable");
+    assert.equal(lockedThrow(table, table.legalActions.filter((action) => action.type === "Discard")), null, "not in riichi: you choose the throw");
+    const western = { ...board("rilocked"), style: "western" } as Board;
+    assert.equal(lockedThrow(western, western.legalActions.filter((action) => action.type === "Discard")), null);
   });
 });

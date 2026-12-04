@@ -294,7 +294,9 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
   rilocked: async (payload, page) => {
     const mine = (payload.view as { styleTable?: { riichi?: Record<string, unknown> } }).styleTable?.riichi ?? {};
     assert.ok(payload.seat in mine, "you are in riichi");
-    assert.deepEqual(await buttons(page), ["Throw drawn tile"], "the hand is locked: the drawn tile is the one throw");
+    const labels = await buttons(page);
+    assert.ok(labels.includes("Kong"), `the concealed kong asks: ${labels.join(", ")}`);
+    assert.ok(labels.includes("Throw drawn tile"), "the hand is locked: the drawn tile is the one throw, to decline with");
     assert.ok((await page.locator("#riichi-bar .riichi-pill").count()) >= 1, "the bar names who is in riichi");
   },
   riclaim: async (payload, page) => {
