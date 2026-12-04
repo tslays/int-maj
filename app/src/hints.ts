@@ -15,9 +15,10 @@ import { nearerNote, versionNote } from "./nearer.ts";
 import { barredIcon, barredPill, openBarredNote, type BarredContext } from "./barred-mark.ts";
 import { hintStyle } from "./hint-style.ts";
 import { refreshSingaporeHints } from "./hints-singapore.ts";
+import { byStyle, styleUi } from "./style-ui.ts";
 import { bookPages } from "./pages.ts";
 import { createPins, MAX_PINS } from "./pins.ts";
-import type { ClosestHand, ClosestPayload, HandDetail, HandReading, HandSample, PageRefs, PinnedHand, Tier } from "engine";
+import type { ClosestHand, ClosestPayload, HandDetail, HandReading, HandSample, PageRefs, PinnedHand, StyleId, Tier } from "engine";
 import { $, faceChip, onTable, request, showToggle, state, storage } from "./shared.ts";
 
 /* --------------------------------------------------------- closest hands */
@@ -70,15 +71,25 @@ export function onHintsChange(listener: (on: boolean) => void): void {
 }
 
 /**
+ * A style's own hints panel, or null for the Western catalogue's panel below
+ * (pinned hands and the nearest catalogue hands).
+ */
+const STYLE_PANELS: Readonly<Record<StyleId, ((on: boolean, force: boolean) => Promise<void>) | null>> = {
+  western: null,
+  singapore: refreshSingaporeHints,
+};
+
+/**
  * The panel, top right: your pinned hands, then the catalogue hands your
  * tiles are nearest to. Asked for when your own tiles or your pins change and
  * at each of your decisions (the tiles in sight change too), never on a bot's
  * beat alone. With Hints off only the pinned hands show: they are your choice.
  */
 export async function refreshHints(force = false): Promise<void> {
-  // A Singapore game has its own panel: the scoring targets nearest to you, no pins.
-  if (state.payload !== null && onTable().style === "singapore") {
-    await refreshSingaporeHints(hintsOn, force);
+  // A style with a panel of its own (Singapore: the scoring targets nearest to you, no pins) shows that.
+  const own = state.payload === null ? null : byStyle(STYLE_PANELS, onTable().style);
+  if (own !== null) {
+    await own(hintsOn, force);
     return;
   }
   const panel = $("#closest");
@@ -86,8 +97,8 @@ export async function refreshHints(force = false): Promise<void> {
   if (
     (!hintsOn && mine.length === 0) ||
     state.payload === null ||
-    // The catalogue is Western's (a Singapore game was handled above).
-    onTable().style !== "western" ||
+    // The catalogue is Western's (a style with its own panel was handled above).
+    !styleUi(onTable().style).catalogue ||
     onTable().outcome !== null ||
     onTable().view.phase === "finished"
   ) {

@@ -16,11 +16,12 @@
  */
 
 import { browserStorage, storedString, type StorageSource } from "./prefs.ts";
+import type { StyleId } from "engine";
 
 export const GAME_STYLE_KEY = "int-maj.game-style";
 
 export interface GameStyleEntry {
-  readonly id: "western" | "singapore";
+  readonly id: StyleId;
   /** The short name: "Singapore". */
   readonly label: string;
   /** The full name, as the start screen heads it: "Singapore mahjong". */

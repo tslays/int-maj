@@ -44,10 +44,12 @@ describe("Settings sheet", () => {
     assert.match(panel, /<p class="option-note" id="rules-none" hidden>/);
     assert.ok(panel.indexOf('id="rules-none"') < panel.indexOf('id="rules-singapore"'), "the prompt leads the style groups");
     // Nothing chosen (`gameStyle.chosen`) is no style: neither group, nor the Western-only Hint style, is shown.
-    assert.match(code, /function rulesStyle\(\): "western" \| "singapore" \| null/);
+    assert.match(code, /function rulesStyle\(\): StyleId \| null/);
     assert.match(code, /!gameStyle\.chosen\) return null/);
-    assert.match(code, /\$\("#rules-western"\)\.hidden = !western/);
-    assert.match(code, /\$\("#hint-style-setting"\)\.hidden = !western/);
+    // Each style's panel shows only for that style (`RULES_PANELS`): none at all for no style.
+    assert.match(code, /panel: "#rules-western"/);
+    assert.match(code, /\$\(entry\.panel\)\.hidden = id !== style/);
+    assert.match(code, /\$\("#hint-style-setting"\)\.hidden = ui\?\.catalogue !== true/);
   });
 
   it("says above each setting tab whose settings it holds", () => {

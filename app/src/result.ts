@@ -12,7 +12,8 @@ import { openingPref } from "./opening.ts";
 import { pace } from "./pace.ts";
 import { explainSettlement } from "./settlement.ts";
 import { singaporeFace } from "./result-singapore.ts";
-import { westernFace, type FaceSheet, type ResultFace } from "./result-face.ts";
+import { westernFace, type FaceInput, type FaceSheet, type ResultFace } from "./result-face.ts";
+import { byStyle, styleUi } from "./style-ui.ts";
 import { sound } from "./sound.ts";
 import { barredIcon, heldBarredLine, heldBarredWin, openBarredNote } from "./barred-mark.ts";
 import { statsHand } from "./stats.ts";
@@ -22,7 +23,7 @@ import { courseProgress } from "./course-progress.ts";
 import { discardFrom, rankSeats, winnerLine } from "./standings.ts";
 import { tileOrder } from "./tiles.ts";
 import { askNextHand, isOnline } from "./online.ts";
-import type { OutcomePayload, Seat, Wind } from "engine";
+import type { OutcomePayload, Seat, StyleId, Wind } from "engine";
 import type { ScoreRow } from "./exchange.ts";
 import { $, type ApplyAnswer, board, faceChip, onTable, request, scores, seatName, state, storage, toast, WIND_NAME } from "./shared.ts";
 
@@ -75,23 +76,42 @@ export async function showOutcome(): Promise<void> {
   // A hand of a real game played to a result: after a few, Learn & practice suggests the advanced course.
   if (onTable().course === undefined) courseProgress.countHand(onTable().style);
   renderOutcome(outcome);
-  if (onTable().style === "singapore") {
-    showTip("sg-result", "Tap a seat to see who paid what, and why. The bites, sets and kongs paid during the hand stand, whether it was won or drawn.", "The result", {
-      lesson: "tai",
-    });
-    return;
-  }
-  // The first special-hand win at a Western table: what that is, with its lesson.
-  if (outcome.kind === "win" && outcome.tier !== null && outcome.tier !== "calculate" && outcome.patternName !== null) {
-    const shown = showTip("special",
-      `${outcome.patternName} is a special hand: a set pattern that scores by its tier, not by sets and doubles. Tap a seat to see who paid what.`,
-      "A special hand",
-      { lesson: "special" },
-    );
-    if (shown) return;
-  }
-  showTip("result", "Tap a seat to see who paid what, and why.", "The result");
+  byStyle(RESULT_STYLES, onTable().style).tip(outcome);
 }
+
+/** What the result screen does in each style's own way. */
+interface ResultStyle {
+  /** The style's face of the result: its big figure, where it came from, the full sheet. */
+  face(input: FaceInput): ResultFace;
+  /** The first-results tip for the style. */
+  tip(outcome: OutcomePayload): void;
+}
+
+const RESULT_STYLES: Readonly<Record<StyleId, ResultStyle>> = {
+  western: {
+    face: westernFace,
+    tip(outcome) {
+      // The first special-hand win at a Western table: what that is, with its lesson.
+      if (outcome.kind === "win" && outcome.tier !== null && outcome.tier !== "calculate" && outcome.patternName !== null) {
+        const shown = showTip("special",
+          `${outcome.patternName} is a special hand: a set pattern that scores by its tier, not by sets and doubles. Tap a seat to see who paid what.`,
+          "A special hand",
+          { lesson: "special" },
+        );
+        if (shown) return;
+      }
+      showTip("result", "Tap a seat to see who paid what, and why.", "The result");
+    },
+  },
+  singapore: {
+    face: (input) => singaporeFace(input),
+    tip() {
+      showTip("sg-result", "Tap a seat to see who paid what, and why. The bites, sets and kongs paid during the hand stand, whether it was won or drawn.", "The result", {
+        lesson: "tai",
+      });
+    },
+  },
+};
 
 function renderOutcome(outcome: OutcomePayload): void {
   const panel = $("#result");
@@ -103,7 +123,7 @@ function renderOutcome(outcome: OutcomePayload): void {
   side.className = "result-side";
   const win = outcome.kind === "win" && outcome.winner !== null;
   // A hand the player built is a hand they know: the panel leans away from it.
-  if (win && outcome.winner === onTable().seat && onTable().style === "western") familiar.recordBuilt(outcome.patternId);
+  if (win && outcome.winner === onTable().seat && styleUi(onTable().style).catalogue) familiar.recordBuilt(outcome.patternId);
 
   // Who won and how, in one quiet line over the hand's name.
   const head = document.createElement("p");
@@ -114,9 +134,9 @@ function renderOutcome(outcome: OutcomePayload): void {
       }`
     : `Hand ${onTable().view.handNumber} · drawn`;
   const title = document.createElement("h2");
-  // Singapore: the hand by the name the player chose (Settings, Hand names).
+  // A style with hand names (Singapore): the hand by the name the player chose (Settings, Hand names).
   const handTitle = outcome.patternName ?? "Mah Jong";
-  title.textContent = win ? (onTable().style === "singapore" ? handNames.label(outcome.patternId, handTitle) : handTitle) : "Drawn hand";
+  title.textContent = win ? (styleUi(onTable().style).handNames ? handNames.label(outcome.patternId, handTitle) : handTitle) : "Drawn hand";
   main.append(head, title);
   if (!win) {
     const reason = document.createElement("p");
@@ -183,7 +203,7 @@ function renderOutcome(outcome: OutcomePayload): void {
   }
   // Singapore's payments name the hand in English ("Sequence Hand, 4 tai"); show the chosen name instead.
   const settled =
-    onTable().style === "singapore"
+    styleUi(onTable().style).handNames
       ? {
           ...outcome,
           ledger: outcome.ledger.map((entry) => ({ ...entry, reason: winReason(entry.reason, outcome.patternId, outcome.patternName, handNames.id) })),
@@ -355,7 +375,7 @@ function faceOf(outcome: OutcomePayload): ResultFace {
     cite: true,
     pages: bookPages(outcome.patternPages),
   };
-  return onTable().style === "singapore" ? singaporeFace(input) : westernFace(input);
+  return byStyle(RESULT_STYLES, onTable().style).face(input);
 }
 
 /**

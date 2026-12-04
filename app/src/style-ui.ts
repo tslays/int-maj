@@ -1,0 +1,68 @@
+/**
+ * What the table screens need to know about each mahjong style, as plain
+ * facts, so that the screens ask this registry instead of comparing style ids
+ * ("is it Singapore?"). A new style adds its entry here; the compiler lists
+ * this map, and every other per-style map in the app (`Record<StyleId, ...>`:
+ * result faces, practice drills, rules panels, hints, tips, walls, counters),
+ * until it does. Behaviour that differs by style in one module only stays a
+ * map in that module; this file holds the facts several modules share, and
+ * imports nothing, so any module can read it.
+ */
+
+import type { StyleId } from "engine";
+
+export interface StyleUi {
+  /**
+   * Hands come from the Western catalogue (the books): the hint styles and
+   * pinned hands of the hints panel, hands the player built, the hand sheet
+   * from a practice answer, and the book's citations in the payments.
+   */
+  readonly catalogue: boolean;
+  /** Its hands have names the player chooses between (Settings, Hand names). */
+  readonly handNames: boolean;
+  /** Payments made during the hand (a bite, a kong) are shown as they happen. */
+  readonly instantPayments: boolean;
+  /** What a score is counted in, as the Continue card says it: "points". */
+  readonly unit: string;
+  /** The first-turn tip: seen means the player has played this style before the course existed. */
+  readonly firstTurnTip: string;
+  /** The start screen's line under Learn & practice, once the course is behind the player. */
+  readonly practiceNote: string;
+}
+
+export const STYLE_UI: Readonly<Record<StyleId, StyleUi>> = {
+  western: {
+    catalogue: true,
+    handNames: false,
+    instantPayments: false,
+    unit: "points",
+    firstTurnTip: "throw",
+    practiceNote: "Spot hands, winning tiles and the best aim",
+  },
+  singapore: {
+    catalogue: false,
+    handNames: true,
+    instantPayments: true,
+    unit: "units",
+    firstTurnTip: "sg-aim",
+    practiceNote: "Count tai, find winning tiles, work out payments",
+  },
+};
+
+/** The style id itself when it is one, or null for anything else. */
+export function knownStyle(id: string | null | undefined): StyleId | null {
+  return typeof id === "string" && Object.hasOwn(STYLE_UI, id) ? (id as StyleId) : null;
+}
+
+/**
+ * A per-style value for any id, a game's or a stored one: an unknown or
+ * missing id reads as Western, the table's default.
+ */
+export function byStyle<T>(map: Readonly<Record<StyleId, T>>, id: string | null | undefined): T {
+  return map[knownStyle(id) ?? "western"];
+}
+
+/** The facts of a style; an unknown id reads as Western. */
+export function styleUi(id: string | null | undefined): StyleUi {
+  return byStyle(STYLE_UI, id);
+}

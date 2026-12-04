@@ -15,7 +15,8 @@
  * come from the ledger, never from the sticks.
  */
 
-import type { LedgerEntry, Seat } from "engine";
+import type { LedgerEntry, Seat, StyleId } from "engine";
+import { byStyle } from "./style-ui.ts";
 
 export interface Transfer {
   from: Seat;
@@ -60,8 +61,10 @@ export const CHIPS: readonly Counter[] = Object.freeze([
 
 /** The counters a style pays with: chips for Singapore, the Western sticks otherwise. */
 export function counterSet(style: string): readonly Counter[] {
-  return style === "singapore" ? CHIPS : STICKS;
+  return byStyle(COUNTERS, style);
 }
+
+const COUNTERS: Readonly<Record<StyleId, readonly Counter[]>> = { western: STICKS, singapore: CHIPS };
 
 /** What a player starts with: the value of a style's counters, 16,000 in the Western game and 200 u in Singapore (S-104). */
 export function startingPoints(style: string): number {

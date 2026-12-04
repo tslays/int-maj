@@ -16,6 +16,9 @@
  * as the wall in front of the player is used up - never inside the walls.
  */
 
+import type { StyleId } from "engine";
+import { byStyle } from "./style-ui.ts";
+
 /** A seat counted from the viewer: 0 near (you), 1 right, 2 far, 3 left. */
 export type Rel = number;
 /** A point on the table, or in a seat's frame. */
@@ -213,10 +216,17 @@ export const EVEN_WALLS: WallStacks = [WALL_STACKS, WALL_STACKS, WALL_STACKS, WA
  * the other two 18 (S-013), so 148 tiles.
  */
 export function wallStacksFor(style: string, dealerRel: Rel): WallStacks {
-  if (style !== "singapore") return EVEN_WALLS;
-  const long = (rel: number) => (rel === dealerRel || rel === (dealerRel + 2) % 4 ? 19 : 18);
-  return [long(0), long(1), long(2), long(3)];
+  return byStyle(WALLS, style)(dealerRel);
 }
+
+/** Each style's walls, by the dealer's position (`wallStacksFor`). */
+const WALLS: Readonly<Record<StyleId, (dealerRel: Rel) => WallStacks>> = {
+  western: () => EVEN_WALLS,
+  singapore: (dealerRel) => {
+    const long = (rel: number) => (rel === dealerRel || rel === (dealerRel + 2) % 4 ? 19 : 18);
+    return [long(0), long(1), long(2), long(3)];
+  },
+};
 
 /** Tiles in a set of walls (two to a stack). */
 export function wallTileCount(stacks: WallStacks): number {
@@ -501,8 +511,13 @@ export function breakFor(key: unknown, count = 2): { dice: number[]; total: numb
 
 /** How a style breaks its wall: Western lifts the break stack off (two dice); Singapore breaks between stacks (three dice, S-014). */
 export function breakStyle(style: string): { dice: number; lift: boolean } {
-  return style === "singapore" ? { dice: 3, lift: false } : { dice: 2, lift: true };
+  return { ...byStyle(BREAKS, style) };
 }
+
+const BREAKS: Readonly<Record<StyleId, { readonly dice: number; readonly lift: boolean }>> = {
+  western: { dice: 2, lift: true },
+  singapore: { dice: 3, lift: false },
+};
 
 /**
  * How the wall lies once broken (I p. 18-19, rules 6-8; p. 62), as plain

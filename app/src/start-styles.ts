@@ -16,6 +16,7 @@
 import { courseProgress } from "./course-progress.ts";
 import { gameStyle, rulesEntry, stylesByName, type GameStyleEntry } from "./game-style.ts";
 import { $, faceChip } from "./shared.ts";
+import { styleUi } from "./style-ui.ts";
 
 /** True while the player looks at the styles again from a style's home. */
 let browsing = false;
@@ -94,6 +95,8 @@ export function showPickedStyle(): void {
   const entry = gameStyle.entry;
   const root = document.documentElement;
   root.dataset.pick = entry.id;
+  // CSS hides what only the Western catalogue offers (All hands) for a style without it.
+  root.dataset.pickCatalogue = String(styleUi(entry.id).catalogue);
   root.style.setProperty("--style-accent", entry.accent);
   const start = $("#start");
   start.dataset.step = startStep();
@@ -116,9 +119,7 @@ export function showPickedStyle(): void {
     ? "Ready for more? Advanced course"
     : courseProgress.has(entry.id) && !courseProgress.beginnerDone(entry.id)
       ? "New? A 10-minute course, then drills"
-      : entry.id === "singapore"
-        ? "Count tai, find winning tiles, work out payments"
-        : "Spot hands, winning tiles and the best aim";
+      : styleUi(entry.id).practiceNote;
 }
 
 /** The play button's words for the picked style: "Play Singapore vs bots", or "New Singapore game" over a game in progress. */

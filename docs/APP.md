@@ -715,8 +715,25 @@ lobby (anyone seated may change it until the deal) and on the join sheet a
 shared link opens (`?room=CODE&rules=singapore`).
 `apply()` sets `html[data-game]` to the style on the table and names it in
 the style chip under the menu (`#style-chip`, in the style's colour), and
-`html[data-pick]` follows the start screen's pick. These modules show Western rules
-only:
+`html[data-pick]` follows the start screen's pick; `html[data-catalogue]` and
+`html[data-pick-catalogue]` say whether that style plays by the Western catalogue.
+
+**Per-style registries.** No screen asks "is it Singapore?". The facts several
+modules share (plays by the Western catalogue, names its hands, pays on the
+spot, its score unit, its first-turn tip) are one entry per style in
+`app/src/style-ui.ts` (`STYLE_UI`, read with `styleUi(id)`; an unknown id reads
+as Western). Behaviour that differs by style in one module is a
+`Record<StyleId, ...>` in that module: the result face and tip (`result.ts`,
+`RESULT_STYLES`), the drills (`practice.ts`, `DRILLS`), the Rules tab panel and
+the `styleOptions` sent with a new game or room (`options.ts`, `RULES_PANELS`),
+the hints panel (`hints.ts`), the index of all hands (`handbook.ts`), first-game
+tips (`tips.ts`), walls and the break (`layout.ts`) and counters (`sticks.ts`).
+The table layer does the same: `src/table/style-table.ts` (`TABLE_STYLES`) and
+the `/api/closest`, `/api/hands` and `/api/practice` answers in `api.ts`
+(`STYLE_ROUTES`). A new style id in `STYLES` makes the compiler list every one
+of these maps until it has its entry.
+
+These modules show Western rules only:
 
 - the catalogue and its help: `handbook.ts`, `nearer.ts`, `pins.ts`,
   `chance.ts`, `hints.ts`, `hint-style.ts`, and `practice.ts`'s Western
@@ -728,8 +745,8 @@ only:
 - the house-rule options of the start screen (`options.ts`)
 
 In a Singapore game CSS hides the Goulash bar and the fishing note
-(`html[data-game="singapore"]`); while Singapore is picked the start screen
-leaves out All hands (`html[data-pick]`). All hands is shown in a Singapore game,
+(`html[data-catalogue="false"]`); while Singapore is picked the start screen
+leaves out All hands (`html[data-pick-catalogue="false"]`). All hands is shown in a Singapore game,
 with its own list (the paragraph after Singapore Hints below), and so are the Hints button,
 the panel and the hint sheet, with Singapore's own content. The table sends
 no Western wait checker or fishing marks for it (the waits panel is every

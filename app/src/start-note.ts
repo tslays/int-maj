@@ -3,6 +3,7 @@
 import type { Seat, StatePayload } from "engine";
 
 import { rulesEntry } from "./game-style.ts";
+import { styleUi } from "./style-ui.ts";
 
 const WIND: Readonly<Record<string, string>> = { E: "East", S: "South", W: "West", N: "North" };
 
@@ -13,6 +14,6 @@ const WIND: Readonly<Record<string, string>> = { E: "East", S: "South", W: "West
  */
 export function continueNote(payload: StatePayload, totals: Readonly<Record<Seat, number>>): string {
   const view = payload.view;
-  const unit = payload.style === "singapore" ? "units" : "points";
+  const unit = styleUi(payload.style).unit;
   return `${rulesEntry(payload.style).label} · ${WIND[view.prevailingWind] ?? view.prevailingWind} round · hand ${view.handNumber} · ${totals[payload.seat].toLocaleString("en-US")} ${unit}`;
 }
