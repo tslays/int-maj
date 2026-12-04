@@ -17,7 +17,8 @@ with a corner index, onto a dark front.
 
 The file mapping is the same as in `../riichi/LICENSE.md` (`Sou` bamboo `b`,
 `Pin` circles `o`, `Man` characters `c`, `Ton Nan Shaa Pei` winds `wE wS wW wN`,
-`Chun Hatsu Haku` dragons `dR dG dW`). Rerun with the upstream folder:
+`Chun Hatsu Haku` dragons `dR dG dW`; the red fives `Sou5-Dora Man5-Dora Pin5-Dora` are `b0 c0 o0`,
+vendored 2026-12-04). Rerun with the upstream folder:
 
 ```sh
 python3 scripts/art/fluffy-faces.py UPSTREAM/Black app/assets/faces/riichi-dark

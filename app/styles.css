@@ -4375,7 +4375,7 @@ button.start-card:active,
   border-radius: 5px;
 }
 /* Riichi's red fives (akadora) glow, so they stand out as the style's own tiles. */
-.style-tiles .chip-red {
+.style-tiles .chip-glow {
   box-shadow: 0 0 12px rgba(235, 64, 52, 0.7);
 }
 .style-tiles .chip + .chip {

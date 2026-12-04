@@ -15,7 +15,7 @@
 
 import { courseProgress } from "./course-progress.ts";
 import { gameStyle, rulesEntry, stylesByName, type GameStyleEntry } from "./game-style.ts";
-import { $, faceChip } from "./shared.ts";
+import { $, faceChip, isRedFace } from "./shared.ts";
 import { styleUi } from "./style-ui.ts";
 
 /** True while the player looks at the styles again from a style's home. */
@@ -29,6 +29,8 @@ function emblem(entry: GameStyleEntry): HTMLSpanElement {
   for (const key of entry.emblem) {
     const chip = faceChip(key);
     chip.querySelector("img")?.setAttribute("alt", "");
+    // Riichi's red fives glow, so they stand out as the style's own tiles.
+    chip.classList.toggle("chip-glow", isRedFace(key));
     tiles.append(chip);
   }
   return tiles;

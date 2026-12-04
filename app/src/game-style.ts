@@ -76,7 +76,7 @@ export const GAME_STYLES: readonly GameStyleEntry[] = [
     why: "Close your hand, call riichi, and wait. Red fives and dora can turn a small hand into a big one.",
     facts: ["Riichi", "Red fives and dora", "Furiten"],
     status: "Alpha",
-    emblem: ["b0", "o0", "wE"],
+    emblem: ["b0", "o0", "c0"],
     accent: "#3f9fd8",
   },
 ];

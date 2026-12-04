@@ -6,7 +6,8 @@ of one variant under the table's canonical keys (b/c/o 1-9, winds, dragons)
 and tidies them: XML comments, the Inkscape and Sodipodi elements and
 attributes (named view, guides, path effects), the RDF metadata and the
 namespaces only they used are removed. Geometry, colours and the view box are
-not changed. The red-five dora tiles, Front, Back and Blank are not used.
+not changed. It also copies the three red-five dora tiles as b0, c0 and o0
+(Riichi's red fives); Front, Back and Blank are not used.
 
     python3 scripts/art/fluffy-faces.py UPSTREAM/Black app/assets/faces/riichi-dark
 
@@ -23,6 +24,8 @@ NAMES = {
     **{f"o{n}": f"Pin{n}.svg" for n in range(1, 10)},
     **{f"c{n}": f"Man{n}.svg" for n in range(1, 10)},
     "wE": "Ton.svg", "wS": "Nan.svg", "wW": "Shaa.svg", "wN": "Pei.svg",
+    # Riichi's red fives (akadora): the five of each suit, drawn in red.
+    "b0": "Sou5-Dora.svg", "c0": "Man5-Dora.svg", "o0": "Pin5-Dora.svg",
     "dR": "Chun.svg", "dG": "Hatsu.svg", "dW": "Haku.svg",
 }
 
