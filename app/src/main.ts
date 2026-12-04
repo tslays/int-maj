@@ -29,9 +29,8 @@ import { handNames } from "./hand-names.ts";
 import { warmIndex } from "./handbook.ts";
 import { installMenu } from "./menu.ts";
 import { awaitingNextHand, installOnline, leaveRoom, openRoomSheet, sendAction } from "./online.ts";
-import { houseRules, installOptions } from "./options.ts";
+import { houseRules, installOptions, styleOptionsFor } from "./options.ts";
 import { gameStyle, rulesEntry } from "./game-style.ts";
-import { sgRules } from "./sg-rules.ts";
 import { newBonusMoments, newInstantNotices } from "./instant-notice.ts";
 import { bouquetButtons, bouquetDecided } from "./bouquet.ts";
 import { celebrateBonus, celebrateInstant } from "./celebrate.ts";
@@ -64,6 +63,7 @@ import { coachTurn, courseAllows, courseDecorate, courseHandLocked, courseLocked
 import { courseProgress } from "./course-progress.ts";
 import { hidePractice } from "./practice.ts";
 import { tipSeen } from "./tips.ts";
+import { styleUi } from "./style-ui.ts";
 
 const CALL_WORD: Readonly<Record<string, string>> = { pung: "Pung", kong: "Kong", chow: "Chow", mahjong: "Mah Jong" };
 const BEAT_AFTER_THROW = 320;
@@ -148,7 +148,7 @@ function instantNotices(
   next: StatePayload,
   { animated, opening, after }: { animated: boolean; opening: boolean; after: boolean },
 ): Promise<void>[] {
-  if (next.style !== "singapore") return [];
+  if (!styleUi(next.style).instantPayments) return [];
   const sameHand = before !== null && before.game === next.game && before.view.handNumber === next.view.handNumber;
   const wanted = sameHand ? animated : opening;
   if (!wanted) return [];
@@ -280,6 +280,7 @@ async function apply(
   state.payload = next;
   // The style on the table: CSS hides the Western panels in another style's game.
   document.documentElement.dataset.game = next.style;
+  document.documentElement.dataset.catalogue = String(styleUi(next.style).catalogue);
   showStyleChip(next.style);
   // A hand's opening (dice, break, deal) is shown when the player wants it;
   // its winds appear once East is known, not before.
@@ -697,9 +698,8 @@ async function newGame(): Promise<void> {
   try {
     const seed = pinnedSeed ?? `g-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`;
     pinnedSeed = null;
-    // A Singapore game is dealt with the Singapore house rules (Settings, Rules), kept for all its hands.
-    const styleOptions = gameStyle.id === "singapore" ? { styleOptions: sgRules.styleOptions() } : {};
-    const dealt = await request("/api/new", { seed, houseRules: houseRules(), style: gameStyle.id, ...styleOptions });
+    // A style with house rules of its own (Settings, Rules) is dealt with them, kept for all its hands.
+    const dealt = await request("/api/new", { seed, houseRules: houseRules(), style: gameStyle.id, ...styleOptionsFor(gameStyle.id) });
     statsGame("bots", dealt.style);
     courseProgress.markPlayed(dealt.style ?? gameStyle.id);
     await apply(dealt, { animated: false, opening: true });
@@ -908,7 +908,7 @@ installStart({
   onPractice: () => openPractice(),
   // A first game of a style with no lesson done: the course is offered once (`course.ts`).
   // Played before the course existed: the style's first-turn tip was seen.
-  offerCourse: (style) => offerCourse(style, tipSeen(style === "singapore" ? "sg-aim" : "throw")),
+  offerCourse: (style) => offerCourse(style, tipSeen(styleUi(style).firstTurnTip)),
 });
 installPractice({ back: () => showStart({ game: state.payload !== null }), course: renderCourseSection });
 installCourse(

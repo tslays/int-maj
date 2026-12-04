@@ -61,7 +61,7 @@ import { describeForSeat } from "../core/kernel/game/describe.ts";
 import { BOT_LEVELS, DEFAULT_BOT_LEVEL, isBotLevel } from "../core/styles/western/game/bot.ts";
 import type { Action } from "../core/kernel/game/actions.ts";
 import { viewFor, type GameView } from "../core/kernel/game/view.ts";
-import { DEFAULT_STYLE, isPlayableStyle, PLAYABLE_STYLES, styleOf, type StyleId } from "../core/kernel/style.ts";
+import { DEFAULT_STYLE, isPlayableStyle, isStyleId, PLAYABLE_STYLES, STYLES, styleOf, type StyleId } from "../core/kernel/style.ts";
 import {
   checkStyleOptions,
   closestForView,
@@ -228,6 +228,84 @@ function responsePayload(update: SessionUpdate, extraEvents: readonly string[] =
 const ok = (body: unknown, pretty = false): ApiResponse => ({ status: 200, body, pretty });
 const fail = (status: number, error: string): ApiResponse => ({ status, body: { error } });
 
+/**
+ * What each style answers on the routes whose answer is the style's own: the
+ * hints panel (`/api/closest`), All hands (`/api/hands`) and the practice
+ * drills (`/api/practice`). A new style adds its entry here; the compiler
+ * lists this map until it does.
+ */
+interface StyleRoutes {
+  /** The nearest hands or scoring targets for the player's own view. */
+  closest(game: string, style: StyleId, view: GameView, query: URLSearchParams): ApiResponse;
+  /** The index of every hand the style knows. */
+  hands(query: URLSearchParams): ApiResponse;
+  /** One practice question, built and graded by the engine. */
+  practice(query: URLSearchParams): ApiResponse;
+}
+
+/** A positive whole number from the query, or undefined. */
+function positiveLimit(query: URLSearchParams): number | undefined {
+  const limit = Number(query.get("limit") ?? "");
+  return Number.isInteger(limit) && limit > 0 ? limit : undefined;
+}
+
+/** The focus list of a practice query: the hands the player missed (at most a handful are honoured). */
+const practiceFocus = (query: URLSearchParams) => (query.get("focus") ?? "").split(",").filter((id) => id.length > 0).slice(0, 8);
+
+/** A style whose hints are its own scoring targets (`Style.hints`), not the Western catalogue's hands. */
+const targetHints: StyleRoutes["closest"] = (game, style, view, query) => ok(targetsForView(game, style, view, positiveLimit(query)), query.has("pretty"));
+
+const STYLE_ROUTES: Readonly<Record<StyleId, StyleRoutes>> = {
+  western: {
+    closest(game, _style, view, query) {
+      const style = query.get("style") ?? "likeliest";
+      const limit = positiveLimit(query);
+      return ok(
+        closestForView(
+          game,
+          view,
+          limit === undefined ? undefined : Math.min(limit, 100),
+          (query.get("pins") ?? "").split(",").filter((id) => id.length > 0),
+          { style: style as HintStyle, familiarity: parseSeen(query.get("seen") ?? "") },
+        ),
+        query.has("pretty"),
+      );
+    },
+    hands(query) {
+      const set = readHandSet(query.get("set") ?? "companion");
+      if (set === null) return fail(400, `set must be one of ${HAND_SETS.join(", ")}`);
+      return ok(handIndex(HAND_SET_EXCLUDED[set]), query.has("pretty"));
+    },
+    practice(query) {
+      const kind = query.get("kind") ?? "name";
+      if (!isPracticeKind(kind)) return fail(400, `kind must be one of ${PRACTICE_KINDS.join(", ")}`);
+      const set = readHandSet(query.get("set") ?? "companion");
+      if (set === null) return fail(400, `set must be one of ${HAND_SETS.join(", ")}`);
+      const seed = query.get("seed") ?? "";
+      if (seed.length === 0) return fail(400, "seed is required");
+      // Hands the player missed, to ask again sooner.
+      return ok(practiceQuestion(seed, kind, HAND_SET_EXCLUDED[set], practiceFocus(query)), query.has("pretty"));
+    },
+  },
+  singapore: {
+    closest: targetHints,
+    hands: (query) => ok(singaporeHandIndex(), query.has("pretty")),
+    practice(query) {
+      const kind = query.get("kind") ?? "tai";
+      if (!isSgPracticeKind(kind)) return fail(400, `kind must be one of ${SG_PRACTICE_KINDS.join(", ")}`);
+      const seed = query.get("seed") ?? "";
+      if (seed.length === 0) return fail(400, "seed is required");
+      // The player's house rules (H-1, H-2): the questions are graded by them.
+      const minTai = Number(query.get("minTai") ?? "1");
+      const limit = Number(query.get("limit") ?? "5");
+      if (minTai !== 1 && minTai !== 2 && minTai !== 3) return fail(400, "minTai must be 1, 2 or 3");
+      if (limit !== 5 && limit !== 10) return fail(400, "limit must be 5 or 10");
+      const rules: SgPracticeRules = { minTai, limit };
+      return ok(sgPracticeQuestion(seed, kind, rules, practiceFocus(query)), query.has("pretty"));
+    },
+  },
+};
+
 function routeGet(context: ApiContext, request: ApiRequest): ApiResponse | null {
   const { store, scenarios } = context;
   if (request.path === "/api/scenario") {
@@ -262,66 +340,28 @@ function routeGet(context: ApiContext, request: ApiRequest): ApiResponse | null 
     const session = store.get(id);
     const remote = context.views.get(id);
     if (session === undefined && remote === undefined) return fail(404, `unknown game: ${id}`);
-    const limit = Number(request.query.get("limit") ?? "");
-    const style = request.query.get("style") ?? "likeliest";
-    if (!(HINT_STYLES as readonly string[]).includes(style)) return fail(400, `style must be one of ${HINT_STYLES.join(", ")}`);
+    // The hint style (Western's panel) is checked whatever the game's style, as it always was.
+    const hintStyle = request.query.get("style") ?? "likeliest";
+    if (!(HINT_STYLES as readonly string[]).includes(hintStyle)) return fail(400, `style must be one of ${HINT_STYLES.join(", ")}`);
     // The player's own view only, from the game here or the room's latest.
     const view = session === undefined ? remote! : viewFor(session.state, session.seat);
-    // Another style offers its own targets, not the Western catalogue's hands.
     const gameStyle = session === undefined ? (context.viewStyles.get(id) ?? DEFAULT_STYLE) : styleOf(session.state);
-    if (gameStyle !== "western") {
-      return ok(targetsForView(id, gameStyle, view, Number.isInteger(limit) && limit > 0 ? limit : undefined), request.query.has("pretty"));
-    }
-    return ok(
-      closestForView(
-        id,
-        view,
-        Number.isInteger(limit) && limit > 0 ? Math.min(limit, 100) : undefined,
-        (request.query.get("pins") ?? "").split(",").filter((id) => id.length > 0),
-        { style: style as HintStyle, familiarity: parseSeen(request.query.get("seen") ?? "") },
-      ),
-      request.query.has("pretty"),
-    );
+    return STYLE_ROUTES[gameStyle].closest(id, gameStyle, view, request.query);
   }
 
   if (request.path === "/api/house-rules") {
     return ok(houseRulesPayload(), request.query.has("pretty"));
   }
   if (request.path === "/api/hands") {
-    const style = request.query.get("style") ?? "western";
-    if (style !== "western" && style !== "singapore") return fail(400, "style must be western or singapore");
-    if (style === "singapore") return ok(singaporeHandIndex(), request.query.has("pretty"));
-    const set = readHandSet(request.query.get("set") ?? "companion");
-    if (set === null) return fail(400, `set must be one of ${HAND_SETS.join(", ")}`);
-    return ok(handIndex(HAND_SET_EXCLUDED[set]), request.query.has("pretty"));
+    const style = request.query.get("style") ?? DEFAULT_STYLE;
+    if (!isStyleId(style)) return fail(400, `style must be ${STYLES.join(" or ")}`);
+    return STYLE_ROUTES[style].hands(request.query);
   }
 
   if (request.path === "/api/practice") {
-    const style = request.query.get("style") ?? "western";
-    if (style !== "western" && style !== "singapore") return fail(400, "style must be western or singapore");
-    if (style === "singapore") {
-      const kind = request.query.get("kind") ?? "tai";
-      if (!isSgPracticeKind(kind)) return fail(400, `kind must be one of ${SG_PRACTICE_KINDS.join(", ")}`);
-      const seed = request.query.get("seed") ?? "";
-      if (seed.length === 0) return fail(400, "seed is required");
-      // The player's house rules (H-1, H-2): the questions are graded by them.
-      const minTai = Number(request.query.get("minTai") ?? "1");
-      const limit = Number(request.query.get("limit") ?? "5");
-      if (minTai !== 1 && minTai !== 2 && minTai !== 3) return fail(400, "minTai must be 1, 2 or 3");
-      if (limit !== 5 && limit !== 10) return fail(400, "limit must be 5 or 10");
-      const rules: SgPracticeRules = { minTai, limit };
-      const focus = (request.query.get("focus") ?? "").split(",").filter((id) => id.length > 0).slice(0, 8);
-      return ok(sgPracticeQuestion(seed, kind, rules, focus), request.query.has("pretty"));
-    }
-    const kind = request.query.get("kind") ?? "name";
-    if (!isPracticeKind(kind)) return fail(400, `kind must be one of ${PRACTICE_KINDS.join(", ")}`);
-    const set = readHandSet(request.query.get("set") ?? "companion");
-    if (set === null) return fail(400, `set must be one of ${HAND_SETS.join(", ")}`);
-    const seed = request.query.get("seed") ?? "";
-    if (seed.length === 0) return fail(400, "seed is required");
-    // Hands the player missed, to ask again sooner (at most a handful are honoured).
-    const focus = (request.query.get("focus") ?? "").split(",").filter((id) => id.length > 0).slice(0, 8);
-    return ok(practiceQuestion(seed, kind, HAND_SET_EXCLUDED[set], focus), request.query.has("pretty"));
+    const style = request.query.get("style") ?? DEFAULT_STYLE;
+    if (!isStyleId(style)) return fail(400, `style must be ${STYLES.join(" or ")}`);
+    return STYLE_ROUTES[style].practice(request.query);
   }
 
   if (request.path === "/api/hand") {

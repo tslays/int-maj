@@ -12,6 +12,7 @@
  */
 
 import type { LedgerEntry, OutcomePayload, Seat } from "engine";
+import { styleUi } from "./style-ui.ts";
 
 /** One line of a seat's settlement: paid, received or neither, and why. */
 export interface SettlementLine {
@@ -62,7 +63,8 @@ export function explainSettlement({
   cite?: boolean;
   style?: string;
 }): Record<Seat, SettlementLine[]> {
-  const western = style === "western";
+  // The book explains a payment that follows the Western catalogue; another style's ledger says why in its own words.
+  const western = styleUi(style).catalogue;
   type Paid = LedgerEntry & { readonly points: number };
   const plain = (text: string) => (cite ? text : text.replace(/ \(Illustrated pp?\. [0-9, ]+\)/g, ""));
   const ledger = outcome.ledger.filter((entry): entry is Paid => entry.points !== null);

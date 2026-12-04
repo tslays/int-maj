@@ -7,7 +7,8 @@
 
 import { openGuide } from "./guide.ts";
 import { halfLimitBarred } from "./goulash-bar.ts";
-import type { Action } from "engine";
+import type { Action, StyleId } from "engine";
+import { byStyle } from "./style-ui.ts";
 import { $, $maybe, state, storage } from "./shared.ts";
 
 const KEY = "int-maj.tips";
@@ -213,8 +214,8 @@ export function tipForChoices(legal: readonly Action[], { callsOff }: { callsOff
   if (!callsOff && has((a) => a.type === "ConcealedKong" || a.type === "AddedKong")) {
     candidates.push(["kong", "You have four alike: Kong declares them. Or throw a tile as usual.", "A kong"]);
   }
-  // Singapore's own first-game tips (`singaporeTips`) come before the general ones that apply.
-  if (state.payload?.style === "singapore") candidates.push(...singaporeTips(legal));
+  // A style's own first-game tips (Singapore: `singaporeTips`) come before the general ones that apply.
+  if (state.payload !== null) candidates.push(...byStyle(STYLE_TIPS, state.payload.style)(legal));
   if (has((a) => a.type === "Discard")) {
     candidates.push([
       "throw",
@@ -244,6 +245,12 @@ export function tipForChoices(legal: readonly Action[], { callsOff }: { callsOff
     }
   }
 }
+
+/** Each style's own first-game tips for a decision at its table (Western has only the general ones). */
+const STYLE_TIPS: Readonly<Record<StyleId, (legal: readonly Action[]) => [string, string, string, TipExtra][]>> = {
+  western: () => [],
+  singapore: singaporeTips,
+};
 
 /**
  * The Singapore tips, for a decision at a Singapore table: what a hand needs

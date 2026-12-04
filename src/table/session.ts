@@ -56,6 +56,7 @@ import {
   type FishingDiscard,
 } from "../core/styles/western/game/hands.ts";
 import { arrangeConcealed } from "../core/styles/western/arrange.ts";
+import { TABLE_STYLES } from "./style-table.ts";
 
 /**
  * Your fixed place at the table (the bottom of the screen). It is a position,
@@ -661,7 +662,7 @@ function tableFor(state: GameState, view: GameView): TableSeat[] {
 
 /** A seat's animals, only in a style that has them: a Western payload stays as it was. */
 function animalsOf(state: GameState, animals: readonly string[] | undefined): { animals?: readonly string[] } {
-  return styleOf(state) === "western" ? {} : { animals: animals ?? [] };
+  return TABLE_STYLES[styleOf(state)].animals ? { animals: animals ?? [] } : {};
 }
 
 function outcomeFor(session: WebSession, view: GameView): OutcomePayload | null {
@@ -678,7 +679,7 @@ function outcomeFor(session: WebSession, view: GameView): OutcomePayload | null 
 
   const isWinner = result.winner !== null && result.winner === view.seat;
   // The catalogue and its book pages are Western; another style's hand names come from its own result.
-  const western = styleOf(state) === "western";
+  const western = TABLE_STYLES[styleOf(state)].catalogue;
   let hand: readonly string[] | null = null;
   let melds: readonly MeldState[] | null = null;
   let arrangement: readonly (readonly string[])[] | null = null;
@@ -768,7 +769,7 @@ export function readyAfterFor(
 export function statePayload(session: WebSession): StatePayload {
   const view = viewFor(session.state, session.seat);
   // The wait panel and the fishing marks read the Western catalogue.
-  const western = styleOf(session.state) === "western";
+  const western = TABLE_STYLES[styleOf(session.state)].catalogue;
   const fishThrows = western ? fishingDiscards(session.state, session.seat) : [];
   // Once the fish is shown there are no fishing throws to go by: try every throw.
   const fishShown = session.state.fishing.some((entry) => entry.seat === session.seat);

@@ -4371,13 +4371,13 @@ button.start-card:active,
 .style-chip[hidden] {
   display: none;
 }
-/* The index of all hands is the Western catalogue's: not offered while Singapore is picked. */
-html[data-pick="singapore"] #start-hands {
+/* The index of all hands is the Western catalogue's: not offered while a style without it (Singapore) is picked. */
+html[data-pick-catalogue="false"] #start-hands {
   display: none;
 }
-/* A Singapore game on the table: the Western panels (docs/APP.md, "Western panels") are not shown. The index of all hands is: it has its own list (handbook-singapore.ts). Hints are: the scoring targets nearest to you (hints-singapore.ts). */
-html[data-game="singapore"] #goulash,
-html[data-game="singapore"] #fish-note {
+/* A game of a style without the Western catalogue (Singapore) on the table: the Western panels (docs/APP.md, "Western panels") are not shown. The index of all hands is: Singapore has its own list (handbook-singapore.ts). Hints are: the scoring targets nearest to you (hints-singapore.ts). */
+html[data-catalogue="false"] #goulash,
+html[data-catalogue="false"] #fish-note {
   display: none !important;
 }
 /* Hint style picks among the Western catalogue's hands; Singapore has none (options.ts). */

@@ -41,9 +41,10 @@ import { openLegal } from "./legal.ts";
 import { appearance } from "./appearance.ts";
 import { installStyleOptions } from "./style-options.ts";
 import { $, board, request, state, storage, toast } from "./shared.ts";
+import { knownStyle, STYLE_UI } from "./style-ui.ts";
 import { viewport } from "./stage.ts";
 
-import type { HandSet, HouseRules, HouseRulesPayload } from "engine";
+import type { HandSet, HouseRules, HouseRulesPayload, StyleId } from "engine";
 
 const RULES_KEY = "int-maj:house-rules";
 /** 2: the Goulash bar became an optional rule, off by default. */
@@ -135,10 +136,59 @@ export function houseRules(): HouseRules {
  * picked (`gameStyle.id` still reads Western then, only as the table's default):
  * no style's rules are shown, so none looks chosen.
  */
-function rulesStyle(): "western" | "singapore" | null {
+function rulesStyle(): StyleId | null {
   const onTable = startOpen() ? undefined : state.payload?.style;
   if (onTable === undefined && !gameStyle.chosen) return null;
-  return (onTable ?? gameStyle.id) === "singapore" ? "singapore" : "western";
+  return knownStyle(onTable ?? gameStyle.id) ?? "western";
+}
+
+/**
+ * Each style's part of the Rules tab: its panel, its note that the game on the
+ * table was dealt with other rules, and how it shows, resets and sends them.
+ */
+interface RulesPanel {
+  /** The panel's element. */
+  readonly panel: string;
+  /** Its "starts with the next hand/game" note. */
+  readonly pendingNote: string;
+  /** Show the choices; true while the game on the table was dealt with others. */
+  show(): boolean;
+  isDefault(): boolean;
+  reset(): void;
+  /** The style's own house rules for `/api/new` (`styleOptions`); none for a style whose rules are `houseRules`. */
+  styleOptions(): StyleOptionsWire | null;
+}
+
+/** What a new game or a room is sent as `styleOptions`: one style's own house rules (a union as styles add theirs). */
+type StyleOptionsWire = SgRules;
+
+const RULES_PANELS: Readonly<Record<StyleId, RulesPanel>> = {
+  western: {
+    panel: "#rules-western",
+    pendingNote: "#hand-set-pending",
+    show: showWesternRules,
+    isDefault: () => (Object.keys(DEFAULT_RULES) as (keyof HouseRules)[]).every((key) => rules[key] === DEFAULT_RULES[key]),
+    reset() {
+      Object.assign(rules, DEFAULT_RULES);
+      saveRules();
+    },
+    styleOptions: () => null,
+  },
+  singapore: {
+    panel: "#rules-singapore",
+    pendingNote: "#sg-rules-pending",
+    show: showSgRules,
+    isDefault: () => sgRules.isDefault,
+    reset: () => sgRules.reset(),
+    styleOptions: () => sgRules.styleOptions(),
+  },
+};
+
+/** The `styleOptions` a new game or room of this style is sent with: its own house rules, or nothing. */
+export function styleOptionsFor(style: string | null | undefined): { styleOptions?: StyleOptionsWire } {
+  const known = knownStyle(style);
+  const options = known === null ? null : RULES_PANELS[known].styleOptions();
+  return options === null ? {} : { styleOptions: options };
 }
 
 /** The Singapore choices, `data-sg-value` on each button of these groups. */
@@ -169,18 +219,23 @@ function showSgRules(): boolean {
 
 function showRules(): void {
   const style = rulesStyle();
-  const singapore = style === "singapore";
-  const western = style === "western";
   // Before a style is picked there are no rules to show, only the prompt to pick one.
   $("#rules-none").hidden = style !== null;
-  $("#rules-singapore").hidden = !singapore;
-  $("#rules-western").hidden = !western;
+  for (const [id, entry] of Object.entries(RULES_PANELS)) $(entry.panel).hidden = id !== style;
+  const ui = style === null ? null : STYLE_UI[style];
   // Hint style picks among the Western catalogue's hands: Singapore's hints are its scoring targets.
-  $("#hint-style-setting").hidden = !western;
+  $("#hint-style-setting").hidden = ui?.catalogue !== true;
   // Hand names are Singapore's: the Western hands have no Chinese names here.
-  $("#hand-names-setting").hidden = !singapore;
-  const sgPending = singapore && showSgRules();
-  $("#sg-rules-pending").hidden = !sgPending;
+  $("#hand-names-setting").hidden = ui?.handNames !== true;
+  const pending = style !== null && RULES_PANELS[style].show();
+  for (const [id, entry] of Object.entries(RULES_PANELS)) $(entry.pendingNote).hidden = !(pending && id === style);
+  $("#rules-dot").hidden = !pending;
+  showScope();
+  showResets();
+}
+
+/** Show the Western house rules (hand set, optional rules); true while the hand on the table was dealt under others. */
+function showWesternRules(): boolean {
   for (const button of document.querySelectorAll<HTMLElement>("#hand-set [data-set]")) {
     button.setAttribute("aria-checked", String(button.dataset.set === rules.handSet));
   }
@@ -195,16 +250,10 @@ function showRules(): void {
       : `${HAND_SET_TEXT[rules.handSet]} ${names.join(", ")}.`;
   $("#hand-set-note").textContent = setNote;
   $("#hand-count").textContent = inPlay === null ? "" : `${inPlay[rules.handSet]} of ${total} hands`;
+  for (const { key, id } of OPTIONAL_RULES) $(`#${id}`).setAttribute("aria-checked", String(rules[key]));
   // Pending: the hand on the table was dealt under other rules.
   const inForce = state.payload?.houseRules;
-  const pending =
-    inForce !== undefined &&
-    (inForce.handSet !== rules.handSet || OPTIONAL_RULES.some(({ key }) => inForce[key] !== rules[key]));
-  $("#hand-set-pending").hidden = !pending || !western;
-  $("#rules-dot").hidden = singapore ? !sgPending : !western || !pending;
-  for (const { key, id } of OPTIONAL_RULES) $(`#${id}`).setAttribute("aria-checked", String(rules[key]));
-  showScope();
-  showResets();
+  return inForce !== undefined && (inForce.handSet !== rules.handSet || OPTIONAL_RULES.some(({ key }) => inForce[key] !== rules[key]));
 }
 
 /**
@@ -239,19 +288,13 @@ const TAB_RESETS: Record<string, { label: string; isDefault(): boolean; reset():
   // The house rules of the style the tab shows (`rulesStyle`).
   rules: {
     label: "Rules reset",
-    isDefault: () =>
-      rulesStyle() === null ||
-      (rulesStyle() === "singapore"
-        ? sgRules.isDefault
-        : (Object.keys(DEFAULT_RULES) as (keyof HouseRules)[]).every((key) => rules[key] === DEFAULT_RULES[key])),
+    isDefault: () => {
+      const style = rulesStyle();
+      return style === null || RULES_PANELS[style].isDefault();
+    },
     reset() {
-      if (rulesStyle() === null) return;
-      if (rulesStyle() === "singapore") {
-        sgRules.reset();
-        return;
-      }
-      Object.assign(rules, DEFAULT_RULES);
-      saveRules();
+      const style = rulesStyle();
+      if (style !== null) RULES_PANELS[style].reset();
     },
   },
 };

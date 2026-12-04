@@ -46,12 +46,10 @@ import {
 } from "./practice-singapore.ts";
 import { focusForKeys } from "./start.ts";
 import { tileOrder } from "./tile-order.ts";
-import type { PracticeAim, PracticeHand, PracticeKind, PracticeQuestion, SgPracticeKind, SgPracticeQuestion } from "engine";
+import type { PracticeAim, PracticeHand, PracticeKind, PracticeQuestion, SgPracticeKind, SgPracticeQuestion, StyleId } from "engine";
 
 type Kind = PracticeKind | SgPracticeKind;
 type Question = PracticeQuestion | SgPracticeQuestion;
-type PracticeStyle = "western" | "singapore";
-const isSingapore = (question: Question): question is SgPracticeQuestion => "style" in question && question.style === "singapore";
 
 const KINDS: readonly PracticeKind[] = ["name", "wait", "aim"];
 const KIND_LABEL: Readonly<Record<PracticeKind, string>> = { name: "Name the hand", wait: "Winning tile", aim: "Best aim" };
@@ -66,23 +64,111 @@ const PROMPT: Readonly<Record<PracticeKind, string>> = {
   aim: "Your deal: which hand should you aim for?",
 };
 
-/** Each style keeps its own drill, streak, best and missed list (Western under the keys it always had). */
-function storesFor(of: PracticeStyle) {
-  const prefix = of === "singapore" ? "int-maj.practice-sg" : "int-maj.practice";
+/**
+ * A style's drills: what each is called, how a question is asked, shown and
+ * answered. Each style keeps its own drill, streak, best and missed list,
+ * under `${store}-best` and so on (Western under the keys it always had).
+ */
+interface Drills<Q extends Question> {
+  readonly kinds: readonly Kind[];
+  readonly labels: Readonly<Record<string, string>>;
+  readonly lines: Readonly<Record<string, string>>;
+  readonly store: string;
+  /** The `/api/practice` path of a new question. */
+  path(kind: Kind, seed: string, focus: readonly string[]): string;
+  /** The prompt while the question is on its way. */
+  waiting(kind: Kind): string;
+  /** Show a question that has arrived: its prompt, context and tiles. */
+  show(question: Q): void;
+  /** After the answer: the tiles as the hand reads them, and what else there was to see. */
+  reveal(question: Q): HTMLElement[];
+  /** Under an option once answered (how near an aim is), or null. */
+  optionNote(question: Q, id: string): string | null;
+  /** What a missed question is remembered by, or null when it is not. */
+  missId(question: Q): string | null;
+  /** The line under the verdict: the hand, or the answer. */
+  verdictLine(question: Q): string;
+  notes(question: Q): string[];
+  /** What grades the questions (a style's house rules), or null when nothing needs saying. */
+  rules(): HTMLElement[] | null;
+  /** Opens the hand's sheet in the index of all hands; null for a style without one. */
+  see: ((question: Q) => void) | null;
+}
+
+const DRILLS: { readonly [S in StyleId]: Drills<{ western: PracticeQuestion; singapore: SgPracticeQuestion }[S]> } = {
+  western: {
+    kinds: KINDS,
+    labels: KIND_LABEL,
+    lines: KIND_LINE,
+    store: "int-maj.practice",
+    path: (of, seed, focus) =>
+      `/api/practice?kind=${of}&set=${encodeURIComponent(houseRules().handSet ?? "companion")}&seed=${seed}&focus=${encodeURIComponent(focus.join(","))}`,
+    waiting: (of) => (of === "aim" ? "Dealing…" : PROMPT[of as PracticeKind]),
+    show(received) {
+      $("#practice-prompt").textContent = PROMPT[received.kind];
+      $("#practice-context").replaceChildren();
+      $("#practice-context").hidden = true;
+      $("#practice-tiles").replaceChildren(...sorted(received.tiles).map((key) => faceChip(key)));
+    },
+    reveal: westernReveal,
+    optionNote(shown, id) {
+      // Each aim says how near it is.
+      const aim = shown.aims.find((entry) => entry.id === id);
+      return aim === undefined ? null : aimLine(aim);
+    },
+    missId: (shown) => (shown.kind === "aim" ? null : shown.hand.id),
+    verdictLine: (shown) => (shown.kind === "aim" ? `Best aim: ${handLine(shown.hand)}` : handLine(shown.hand)),
+    notes(shown) {
+      const notes: string[] = [];
+      if (shown.also.length > 0) notes.push(`These tiles also make ${shown.also.map((hand) => hand.name).join(", ")}.`);
+      if (shown.kind === "aim") notes.push("As the hint panel rates them: the likeliest hand to finish from this deal.");
+      return notes;
+    },
+    rules: () => null,
+    see: (shown) => void openHandDetail(shown.hand.id, null, []),
+  },
+  singapore: {
+    kinds: SG_KINDS,
+    labels: SG_KIND_LABEL,
+    lines: SG_KIND_LINE,
+    store: "int-maj.practice-sg",
+    path: (of, seed, focus) => sgPath(of as SgPracticeKind, seed, focus),
+    waiting: (of) => sgPrompt(null, of as SgPracticeKind),
+    show(received) {
+      $("#practice-prompt").textContent = sgPrompt(received, received.kind);
+      $("#practice-context").replaceChildren(sgContext(received));
+      $("#practice-context").hidden = false;
+      $("#practice-tiles").replaceChildren(...sgTiles(received));
+    },
+    reveal: sgReveal,
+    optionNote: () => null,
+    missId: sgMissId,
+    verdictLine: sgVerdictLine,
+    notes: sgNotes,
+    rules() {
+      const notice = sgRulesNotice();
+      return [sgRulesLine(), ...(notice === null ? [] : [notice])];
+    },
+    see: null,
+  },
+};
+
+/** The drills of the style practised. */
+const drills = (): Drills<Question> => DRILLS[style] as unknown as Drills<Question>;
+
+function storesFor(of: StyleId) {
+  const prefix = DRILLS[of].store;
   return {
-    kinds: (of === "singapore" ? SG_KINDS : KINDS) as readonly Kind[],
-    labels: (of === "singapore" ? SG_KIND_LABEL : KIND_LABEL) as Readonly<Record<string, string>>,
-    lines: (of === "singapore" ? SG_KIND_LINE : KIND_LINE) as Readonly<Record<string, string>>,
     best: storedString(`${prefix}-best`),
     kind: storedString(`${prefix}-kind`),
     missed: storedString(`${prefix}-missed`),
   };
 }
-const STORES = { western: storesFor("western"), singapore: storesFor("singapore") };
+const STORES = Object.fromEntries((Object.keys(DRILLS) as StyleId[]).map((id) => [id, storesFor(id)])) as Record<StyleId, ReturnType<typeof storesFor>>;
 
-let style: PracticeStyle = "western";
+let style: StyleId = "western";
 const stores = () => STORES[style];
-const isKind = (value: unknown): value is Kind => (stores().kinds as readonly unknown[]).includes(value);
+const isKind = (value: unknown): value is Kind => (drills().kinds as readonly unknown[]).includes(value);
 const firstKind = STORES.western.kind.read();
 let kind: Kind = (KINDS as readonly unknown[]).includes(firstKind) ? (firstKind as Kind) : "name";
 let streak = 0;
@@ -91,7 +177,7 @@ let view: "menu" | "drill" = "menu";
 let question: Question | null = null;
 /** The next question, asked ahead so it is ready when wanted. */
 interface Asked {
-  style: PracticeStyle;
+  style: StyleId;
   kind: Kind;
   question: Promise<Question>;
 }
@@ -133,11 +219,7 @@ function focus(): string[] {
 
 function load(of: Kind): Asked {
   const seed = `p-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`;
-  const set = encodeURIComponent(houseRules().handSet ?? "companion");
-  const path =
-    style === "singapore"
-      ? sgPath(of as SgPracticeKind, seed, focus())
-      : `/api/practice?kind=${of}&set=${set}&seed=${seed}&focus=${encodeURIComponent(focus().join(","))}`;
+  const path = drills().path(of, seed, focus());
   const question = request<Question>(path);
   question.catch(() => {}); // a failed prefetch is reported when it is used, if it is
   return { style, kind: of, question };
@@ -158,7 +240,7 @@ const CHEVRON = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="tr
 
 /** The menu's drill cards for the style practised: each its name, what it asks, and the way in. */
 function showKinds(): void {
-  const { kinds, labels, lines } = stores();
+  const { kinds, labels, lines } = drills();
   const group = $("#practice-kind");
   if (group.dataset.style === style) return;
   group.dataset.style = style;
@@ -183,16 +265,12 @@ function showKinds(): void {
   );
 }
 
-/** Singapore: which rules grade the questions, and once per house rule a note that practice follows them. */
+/** A style's rules that grade the questions (Singapore: and once per house rule a note that practice follows them). */
 function showRules(): void {
   const box = $("#practice-rules");
-  box.hidden = style !== "singapore";
-  if (style !== "singapore") {
-    box.replaceChildren();
-    return;
-  }
-  const notice = sgRulesNotice();
-  box.replaceChildren(sgRulesLine(), ...(notice === null ? [] : [notice]));
+  const rules = drills().rules();
+  box.hidden = rules === null;
+  box.replaceChildren(...(rules ?? []));
 }
 
 /** The menu: Learn (the courses) and Practice (the drill cards). */
@@ -219,7 +297,7 @@ function openDrill(of: Kind): void {
   $("#practice-hub").hidden = true;
   $("#practice-drill").hidden = false;
   $("#practice-streak").hidden = false;
-  $("#practice-title").textContent = stores().labels[kind] ?? String(kind);
+  $("#practice-title").textContent = drills().labels[kind] ?? String(kind);
   $("#practice-back").setAttribute("aria-label", "Back to Learn & practice");
   showRules();
   showScore();
@@ -236,8 +314,7 @@ function openDrill(of: Kind): void {
 async function next(): Promise<void> {
   const asked = pending !== null && pending.kind === kind && pending.style === style ? pending : load(kind);
   pending = null;
-  $("#practice-prompt").textContent =
-    style === "singapore" ? sgPrompt(null, kind as SgPracticeKind) : kind === "aim" ? "Dealing…" : PROMPT[kind as PracticeKind];
+  $("#practice-prompt").textContent = drills().waiting(kind);
   $("#practice-options").replaceChildren();
   $("#practice-result").hidden = true;
   let received: Question;
@@ -250,17 +327,7 @@ async function next(): Promise<void> {
   // A drill switched while this one was on its way: that one shows instead.
   if (asked.kind !== kind || asked.style !== style) return;
   question = received;
-  if (isSingapore(received)) {
-    $("#practice-prompt").textContent = sgPrompt(received, received.kind);
-    $("#practice-context").replaceChildren(sgContext(received));
-    $("#practice-context").hidden = false;
-    $("#practice-tiles").replaceChildren(...sgTiles(received));
-  } else {
-    $("#practice-prompt").textContent = PROMPT[received.kind];
-    $("#practice-context").replaceChildren();
-    $("#practice-context").hidden = true;
-    $("#practice-tiles").replaceChildren(...sorted(received.tiles).map((key) => faceChip(key)));
-  }
+  drills().show(received);
   $("#practice-options").replaceChildren(
     ...received.options.map((option) => {
       const button = document.createElement("button");
@@ -313,11 +380,8 @@ function aimLine(aim: PracticeAim): string {
   return `${aim.away} away · ${chanceBand(aim.chance).name}`;
 }
 
-function reveal(question: Question): void {
-  if (isSingapore(question)) {
-    $("#practice-reveal").replaceChildren(...sgReveal(question));
-    return;
-  }
+/** After a Western answer: what the best aim still needs, or the hand grouped with every winning tile. */
+function westernReveal(question: PracticeQuestion): HTMLElement[] {
   const parts: HTMLElement[] = [];
   if (question.kind === "aim") {
     const top = question.aims.find((aim) => aim.id === question.hand.id);
@@ -340,7 +404,7 @@ function reveal(question: Question): void {
       parts.push(row);
     }
   }
-  $("#practice-reveal").replaceChildren(...parts);
+  return parts;
 }
 
 function answer(id: string): void {
@@ -351,11 +415,10 @@ function answer(id: string): void {
     button.disabled = true;
     if (shown.correct.includes(button.dataset.id ?? "")) button.classList.add("practice-right");
     else if (button.dataset.id === id) button.classList.add("practice-wrong");
-    // Each aim says how near it is.
-    const aim = isSingapore(shown) ? undefined : shown.aims.find((entry) => entry.id === button.dataset.id);
-    if (aim !== undefined) {
+    const note = drills().optionNote(shown, button.dataset.id ?? "");
+    if (note !== null) {
       const line = document.createElement("small");
-      line.textContent = aimLine(aim);
+      line.textContent = note;
       button.append(line);
     }
   }
@@ -365,24 +428,15 @@ function answer(id: string): void {
   if (streak > before) stores().best.write(String(streak));
   showScore(record);
   sound.cue(record ? "alertWin" : right ? "meld" : "notice");
-  if (isSingapore(shown)) noteMiss(sgMissId(shown), right);
-  else if (shown.kind !== "aim") noteMiss(shown.hand.id, right);
+  const missId = drills().missId(shown);
+  if (missId !== null) noteMiss(missId, right);
 
   const verdict = $("#practice-verdict");
   verdict.className = `practice-verdict ${right ? "is-right" : "is-wrong"}`;
   verdict.textContent = record ? "New best!" : right ? "Right!" : "Not quite.";
-  $("#practice-hand").textContent = isSingapore(shown)
-    ? sgVerdictLine(shown)
-    : shown.kind === "aim"
-      ? `Best aim: ${handLine(shown.hand)}`
-      : handLine(shown.hand);
-  reveal(shown);
-  const notes: string[] = [];
-  if (isSingapore(shown)) notes.push(...sgNotes(shown));
-  else {
-    if (shown.also.length > 0) notes.push(`These tiles also make ${shown.also.map((hand) => hand.name).join(", ")}.`);
-    if (shown.kind === "aim") notes.push("As the hint panel rates them: the likeliest hand to finish from this deal.");
-  }
+  $("#practice-hand").textContent = drills().verdictLine(shown);
+  $("#practice-reveal").replaceChildren(...drills().reveal(shown));
+  const notes = drills().notes(shown);
   $("#practice-note").textContent = notes.join(" ");
   $("#practice-note").hidden = notes.length === 0;
   $("#practice-result").hidden = false;
@@ -397,18 +451,18 @@ export function practiceOpen(): boolean {
 }
 
 /** The drill on screen ("menu" on the menu), for a problem report; null when Practice is closed. */
-export function practiceWhere(): { style: PracticeStyle; drill: string } | null {
+export function practiceWhere(): { style: StyleId; drill: string } | null {
   return practiceOpen() ? { style, drill: view === "drill" ? String(kind) : "menu" } : null;
 }
 
 /** `drill`: open on this drill (a lesson's end card points to it). */
 export function openPractice(drill?: string): void {
-  // The style picked on the start screen: Singapore has drills of its own.
-  const picked: PracticeStyle = gameStyle.id === "singapore" ? "singapore" : "western";
+  // The style picked on the start screen: each has drills of its own.
+  const picked = gameStyle.id;
   if (picked !== style || !isKind(kind)) {
     style = picked;
     const storedKind = stores().kind.read();
-    kind = isKind(storedKind) ? storedKind : stores().kinds[0]!;
+    kind = isKind(storedKind) ? storedKind : drills().kinds[0]!;
     streak = 0;
     question = null;
     pending = null;
@@ -416,8 +470,8 @@ export function openPractice(drill?: string): void {
   // The courses come first, then the drill cards (`course.ts`).
   courseSection($("#practice-course"), style);
   showKinds();
-  // The index of all hands is Western's: Singapore has none to open.
-  $("#practice-see").hidden = style === "singapore";
+  // The hand's sheet is in the Western index of all hands: Singapore has none to open.
+  $("#practice-see").hidden = drills().see === null;
   showMenu();
   $("#practice").hidden = false;
   $("#practice").scrollTop = 0;
@@ -472,7 +526,8 @@ export function installPractice({ back, course }: { back: () => void; course?: (
   $("#practice-back").addEventListener("click", leave);
   $("#practice-next").addEventListener("click", () => void next());
   $("#practice-see").addEventListener("click", () => {
-    if (question !== null && !isSingapore(question)) void openHandDetail(question.hand.id, null, []);
+    const see = drills().see;
+    if (question !== null && see !== null) see(question);
   });
   $("#practice-kind").addEventListener("click", (event) => {
     const button = (event.target as Element).closest<HTMLElement>("[data-kind]");

@@ -20,8 +20,7 @@
 
 import type { Action, LobbyPayload, RoomPayload, Seat, StatePayload, TablePayload } from "engine";
 import { gameStyle, roomLink, rulesEntry } from "./game-style.ts";
-import { sgRules } from "./sg-rules.ts";
-import { houseRules } from "./options.ts";
+import { houseRules, styleOptionsFor } from "./options.ts";
 import { $, onTable, state, storage, toast, type ApplyAnswer } from "./shared.ts";
 
 const SAVE_KEY = "int-maj:room";
@@ -484,9 +483,8 @@ export function installOnline(next: OnlineHooks): boolean {
   window.addEventListener("online", wake);
   window.addEventListener("pageshow", wake);
   $("#room-start").addEventListener("click", () => {
-    // The house rules are the starter's: the Western ones, and in a Singapore room the Singapore ones.
-    const singapore = lobby?.settings.style === "singapore";
-    send({ type: "configure", settings: { houseRules: houseRules(), ...(singapore ? { styleOptions: sgRules.styleOptions() } : {}) } });
+    // The house rules are the starter's: the Western ones, and a style's own (Singapore's) in a room of that style.
+    send({ type: "configure", settings: { houseRules: houseRules(), ...styleOptionsFor(lobby?.settings.style) } });
     send({ type: "start" });
   });
   for (const button of document.querySelectorAll<HTMLElement>("#room-rules button")) {

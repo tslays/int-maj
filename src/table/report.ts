@@ -18,7 +18,7 @@ import { SEATS, seatWindOf, type GameState, type Seat } from "../core/kernel/gam
 import type { Event } from "../core/kernel/game/events.ts";
 import { ledgerTotals } from "../core/styles/western/game/settle.ts";
 import { DEFAULT_STYLE, isStyleId, styleOf, type StyleId } from "../core/kernel/style.ts";
-import { DEFAULT_OPTIONS as SINGAPORE_DEFAULTS } from "../core/styles/singapore/options.ts";
+import { TABLE_STYLES } from "./style-table.ts";
 import { houseRulesOf, type HouseRules, type WebSession } from "./session.ts";
 
 export const REPORT_FORMAT = "int-maj-report/1";
@@ -177,16 +177,13 @@ function rulesText(rules: HouseRules): string {
   ].join(", ");
 }
 
-/** A style's name as the report's Style line prints it. */
-const STYLE_NAMES: Readonly<Record<StyleId, string>> = { western: "Western", singapore: "Singapore" };
-
 /**
- * The Singapore house rules in force (H-1 to H-9, `styleOptions` over the
- * defaults), as `option value` pairs in the order of `DEFAULT_OPTIONS`.
+ * A style's house rules in force (`styleOptions` over the style's defaults),
+ * as `option value` pairs in the order of its defaults.
  */
-function singaporeRulesText(state: GameState): string {
-  const options: Record<string, unknown> = { ...SINGAPORE_DEFAULTS, ...state.styleOptions };
-  return Object.keys(SINGAPORE_DEFAULTS)
+function styleRulesText(state: GameState, defaults: Readonly<Record<string, unknown>>): string {
+  const options: Record<string, unknown> = { ...defaults, ...state.styleOptions };
+  return Object.keys(defaults)
     .map((key) => `${key} ${oneLine(String(options[key]), 30)}`)
     .join(", ");
 }
@@ -197,9 +194,9 @@ function singaporeRulesText(state: GameState): string {
  * name and its own house rules, and has no Goulash.
  */
 function rulesLines(state: GameState, inForce: HouseRules): string[] {
-  const style = styleOf(state);
-  if (style === "western") return [`Goulash: ${goulashWord(state)}`, `House rules: ${rulesText(inForce)}`];
-  return [`Style: ${STYLE_NAMES[style]}`, `House rules: ${singaporeRulesText(state)}`];
+  const table = TABLE_STYLES[styleOf(state)];
+  if (table.optionDefaults === null) return [`Goulash: ${goulashWord(state)}`, `House rules: ${rulesText(inForce)}`];
+  return [`Style: ${table.name}`, `House rules: ${styleRulesText(state, table.optionDefaults)}`];
 }
 
 /**
@@ -208,7 +205,7 @@ function rulesLines(state: GameState, inForce: HouseRules): string[] {
  * is the one in force in the hand, or waits for the next deal.
  */
 function settingsLines(settings: ReportSettings, inForce: HouseRules, state: GameState | null): string[] {
-  const western = state === null || styleOf(state) === "western";
+  const western = state === null || TABLE_STYLES[styleOf(state)].catalogue;
   const word = (value: string) => oneLine(value, 30);
   const onOff = (on: boolean) => (on ? "on" : "off");
   const pinned = settings.pinned.slice(0, MAX_PINNED).map((id) => oneLine(id, 60));
@@ -243,7 +240,8 @@ function styleRulesLines(chosen: Readonly<Record<string, unknown>> | undefined, 
   if (chosen === undefined) return [];
   const keys = Object.keys(chosen).slice(0, 12);
   if (keys.length === 0) return [];
-  const inForce: Record<string, unknown> = { ...SINGAPORE_DEFAULTS, ...state?.styleOptions };
+  const defaults = state === null ? {} : (TABLE_STYLES[styleOf(state)].optionDefaults ?? {});
+  const inForce: Record<string, unknown> = { ...defaults, ...state?.styleOptions };
   const same = state !== null && keys.every((key) => inForce[key] === chosen[key]);
   const text = keys.map((key) => `${oneLine(key, 30)} ${oneLine(String(chosen[key]), 30)}`).join(", ");
   return [`Rules chosen: ${text} (${same ? "in force in this game" : "starts with the next new game"})`];
@@ -301,7 +299,7 @@ function scoresLine(session: WebSession): string {
   const { totals, unknown } = ledgerTotals(session.state);
   const before = session.handStart.scoresBefore;
   const seats = SEATS.map((seat) => `${seat} ${signed(before[seat] + totals[seat])}${seat === session.seat ? " (you)" : ""}`);
-  const unit = styleOf(session.state) === "singapore" ? "units; every stack started at 200" : "points";
+  const unit = TABLE_STYLES[styleOf(session.state)].scoreUnit;
   return `Scores: ${seats.join(", ")} (${unit}, since the start of the game${unknown > 0 ? `; ${unknown} unscored` : ""})`;
 }
 

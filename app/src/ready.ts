@@ -9,6 +9,7 @@
 
 import type { ReadyView, ReadyWait, StatePayload, Tier, WaitValue, WaitWin } from "engine";
 import { handLabel, type HandNamesId } from "./hand-names.ts";
+import { styleUi } from "./style-ui.ts";
 
 export interface ReadyRow {
   readonly tile: string;
@@ -92,8 +93,8 @@ export function readyModel(
 ): ReadyModel | null {
   if (!on || payload === null || payload === undefined || lifted === null) return null;
   if (payload.view.phase === "finished") return null;
-  const singapore = payload.style === "singapore";
-  const name = (win: WaitWin) => (singapore ? handLabel(win.id, win.name, names) : win.name);
+  const named = styleUi(payload.style).handNames;
+  const name = (win: WaitWin) => (named ? handLabel(win.id, win.name, names) : win.name);
   const ready: ReadyView | null = (payload.readyAfter ?? []).find((entry) => entry.tile === lifted)?.ready ?? null;
   if (ready === null || ready.waits.length === 0) return null;
   const rows = ready.waits.map((wait) => rowOf(wait, name));

@@ -13,7 +13,7 @@ import type { handIndex } from "../core/styles/western/game/closest.ts";
 import type { singaporeHandIndex } from "../core/styles/singapore/hand-index.ts";
 
 export type { Seat } from "../core/kernel/game/state.ts";
-export type { HintTarget } from "../core/kernel/style.ts";
+export type { HintTarget, StyleId } from "../core/kernel/style.ts";
 export type { ReadyView, ReadyWait, WaitValue, WaitWin } from "../core/kernel/ready.ts";
 export type { LedgerEntry, MeldState, Phase, HandResult } from "../core/kernel/game/state.ts";
 export type { Wind, Tile } from "../core/kernel/tiles.ts";

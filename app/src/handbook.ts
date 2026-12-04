@@ -13,7 +13,8 @@ import { chanceBadge, chanceWords, isPinned, onPinsChange, openHandDetail, pinIc
 import { bookPages } from "./pages.ts";
 import { barredInGoulash, exposedBarred, readingBarred } from "./goulash-bar.ts";
 import { gameStyle } from "./game-style.ts";
-import type { ClosestHand, ClosestPayload, HandDetail, HandGroup, HandIndexPayload, Tier } from "engine";
+import type { ClosestHand, ClosestPayload, HandDetail, HandGroup, HandIndexPayload, StyleId, Tier } from "engine";
+import { byStyle } from "./style-ui.ts";
 import { $, faceChip, handSetInForce, request, state } from "./shared.ts";
 import { focusSingaporeHand, searchSingapore, showSingaporeIndex, warmSingaporeIndex } from "./handbook-singapore.ts";
 import { onSingaporeEntry } from "./hints-singapore.ts";
@@ -361,16 +362,33 @@ async function loadCatalogue(): Promise<void> {
   renderList();
 }
 
-/** A Singapore game on the table has its own index (`handbook-singapore.ts`); every other game has this one. */
-function singaporeTable(): boolean {
-  return document.documentElement.dataset.game === "singapore";
+/** A style's own index of all hands (Singapore: `handbook-singapore.ts`), where it has one. */
+interface OwnIndex {
+  /** Build it while the panel is still hidden. */
+  warm(): void;
+  /** Show it; false when it could not be loaded. */
+  show(): Promise<boolean>;
+  /** Filter it by the search box. */
+  search(text: string): void;
+}
+
+/** Each style's own index, or null for the Western catalogue's index (this module). */
+const STYLE_INDEXES: Readonly<Record<StyleId, OwnIndex | null>> = {
+  western: null,
+  singapore: { warm: warmSingaporeIndex, show: showSingaporeIndex, search: searchSingapore },
+};
+
+/** The own index of the game on the table's style; null for the catalogue's. */
+function tableIndex(): OwnIndex | null {
+  return byStyle(STYLE_INDEXES, document.documentElement.dataset.game);
 }
 
 /** Build the index while the panel is still hidden, so the first tap on "All hands" has nothing left to do. */
 export function warmIndex(): void {
   if (state.api === null) return;
-  if (singaporeTable()) {
-    warmSingaporeIndex();
+  const own = tableIndex();
+  if (own !== null) {
+    own.warm();
     return;
   }
   void loadCatalogue().catch(() => {});
@@ -400,9 +418,10 @@ export async function openIndex({ fromGame: inGame = true }: { fromGame?: boolea
   if (state.api === null) return;
   fromGame = inGame;
   // From the start screen the index follows the style picked there, not the game behind it.
-  if (inGame ? singaporeTable() : gameStyle.id === "singapore") {
-    // Singapore's index is a plain list: no chances, no pins, no hand sheet.
-    if (await showSingaporeIndex()) $("#hand-index").hidden = false;
+  const own = inGame ? tableIndex() : byStyle(STYLE_INDEXES, gameStyle.id);
+  if (own !== null) {
+    // A style's own index (Singapore's) is a plain list: no chances, no pins, no hand sheet.
+    if (await own.show()) $("#hand-index").hidden = false;
     return;
   }
   try {
@@ -442,8 +461,9 @@ $("#hand-index").addEventListener("click", (event) => {
 });
 $("#index-search").addEventListener("input", (event) => {
   const text = (event.target as HTMLInputElement).value;
-  if (singaporeTable()) {
-    searchSingapore(text);
+  const own = tableIndex();
+  if (own !== null) {
+    own.search(text);
     return;
   }
   filter.text = text;
