@@ -221,3 +221,77 @@ Bot-only soak, `node scripts/bot-soak.ts 400 --style=singapore --level=<l>`:
 A decision takes about 1.5 ms. Still to measure: how the levels feel to a
 human player; whether Hard should fold harder late in the hand against a
 seat showing three sets.
+
+## 10. Riichi bots: Easy, Medium and Hard (2026-12-04)
+
+Phase E of the Riichi plan replaced the first Riichi bot (it threw for the
+fewest steps from ready and the most tiles that help, never called and always
+declared riichi) with a planner and a defence
+(`src/core/styles/riichi/bot/`, docs/ENGINE.md "Riichi"). Every choice is
+priced in expected points; a ready hand is scored exactly by the engine's
+own scorer.
+
+**How to measure.** A Riichi hand's points vary widely, so a plain duel of
+2,000 hands cannot tell two close bots apart (the error is about ±100 points
+a hand). `bot-duel --duplicate` plays each deal four times with the
+challenger in every seat, so the luck of the deal cancels:
+`node scripts/bot-duel.ts 1000 <a> <b> dup --style=riichi --duplicate`
+(4,000 hands). Against identical bots it gives about -18 points a hand, the
+riichi deposits left on the table at a draw. Points are the seat's change
+with the deposits, not only the ledger.
+
+**What the tuning found** (one new seat against three of the first bot,
+2,000 hands, the seat rotating):
+
+- **Speed first** is the setting that matters. Priced purely by expected
+  points, the planner trades a step towards ready for dora, a yakuhai pair or
+  a flush too often, and lost 387 points a hand to the first bot (16 % of
+  the wins). Requiring a throw that leaves the hand a step further from ready
+  to be worth a quarter more than the best (`speedFirst` 0.25) turned that
+  into +255 (26 %); half and a whole cost a little again (+172, +133).
+- **Defence** at full weight then added about 100 points a hand against the
+  first bot, which declares riichi on every ready hand (+350, feeding 253
+  wins instead of 345); 1.5 was no better. Against a Medium field the weight
+  hardly matters (0.25 to 1 within the error).
+- **Calls** and the riichi choice: shifting the call margin either way, or
+  always declaring riichi, changed nothing measurable.
+- **Ready at the draw** is priced (about 1,500 points for a ready hand at
+  an exhaustive draw, J-081), so late in the hand the bot still plays for
+  ready instead of throwing at random.
+
+Settings (`SKILLS` in `bot.ts`) and the checks:
+
+| Level | Lines | Speed first | Defence | Noise | Riichi |
+| --- | --- | --- | --- | --- | --- |
+| Easy | plain, seven pairs, kokushi | 0 | 0 | 0.25 | always |
+| Medium | all | 0.12 | 0.5 | 0.1 | when worth more |
+| Hard | all | 0.25 | 1 | 0 | when worth more |
+
+| Duel (duplicate, 4,000 hands) | Share of wins | Fed | Points a hand |
+| --- | --- | --- | --- |
+| Hard against three Medium | 28 % | 560 | +40 |
+| Medium against three Easy | 35 % | 405 | +976 |
+
+| Against three of the first bot (2,000 hands) | Share of wins | Fed | Points a hand |
+| --- | --- | --- | --- |
+| Hard | 25 % | 253 | +350 |
+| Medium | 20 % | 290 | -98 |
+| Easy | 14 % | 394 | -902 |
+
+Bot-only soak, `node scripts/bot-soak.ts 400 --style=riichi --level=<l>`,
+rates per seat and hand as player statistics keep them (a strong human on
+Tenhou: about 21 % wins, 12 % deal-ins, 19 % riichi, 33 % calls, 15 %
+drawn hands):
+
+| | Drawn | Win | Deal-in | Riichi | Call | A win pays |
+| --- | --- | --- | --- | --- | --- | --- |
+| First bot | 10 % | 23 % | 17 % | 45 % | 0 % | 6,842 |
+| Easy | 24 % | 19 % | 14 % | 20 % | 56 % | 7,689 |
+| Medium | 19 % | 20 % | 14 % | 22 % | 56 % | 7,338 |
+| Hard | 13 % | 22 % | 15 % | 26 % | 49 % | 7,055 |
+
+A decision takes about 2 ms. Still to measure: how the levels feel to a
+human player; the bots call more often than strong players do (half the
+hands against a third), and a duel never shows the price of that against
+people who read open hands; placement at all last (the bots play every hand
+for points, not for rank).

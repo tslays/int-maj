@@ -291,9 +291,29 @@ not switches follow the base; `resolveRules` reads them all.
   (`stepsFromEvents` rebuilds the three actions from them; a robbed quad is
   still missing from the log in every style). Western and Singapore set
   none of them, and `npm run golden` is unchanged.
-- **Bot** (`bot.ts`): a plain one for now (Phase E brings the real one):
-  wins, shows a ready hand, never calls, throws for the lowest shanten and
-  most acceptance, and declares riichi when it can.
+- **Bot** (`bot.ts`, `bot/plan.ts`, `bot/defence.ts`): prices every choice
+  in expected points from its own view. The planner measures lines of play
+  (a riichi hand, tanyao, yakuhai, honitsu and chinitsu, toitoi, chiitoitsu,
+  kokushi) by the kernel's shanten and acceptance, turns the distance into a
+  chance of finishing before the hand ends (`finishChance`: a race of steps
+  against a per-draw chance that someone else ends it), and pays it by the
+  line's han and the dora it keeps. A ready hand is priced exactly: each
+  winning tile scored by `scoreHand`, by ron and tsumo, so a hand with no
+  yaku or a furiten wait is seen for what it is, and riichi is declared when
+  it is worth more than staying quiet, the deposit counted. The defence
+  rates each tile against each opponent: certain readiness in riichi,
+  otherwise by calls and turn; no danger for its genbutsu (its discards,
+  and every tile let pass since its riichi); the waits a tile could
+  complete, weighed by the unseen tiles they need, so suji, kabe and seen
+  honours come out safer; scaled to the deal-in rates riichi.wiki reports.
+  The discard is the hand's value after it less its danger, so pushing and
+  folding are one sum, with speed first: a throw that leaves the hand further
+  from ready must be clearly worth more, and being ready at an exhaustive
+  draw is priced too. Calls are taken when the hand is worth more after the
+  call and its best discard (kuikae kept) than before. Easy chases value
+  on the plain lines, never defends and slips; Medium defends half as hard
+  and slips a little; Hard plays it all in full.
+  `docs/BALANCE.md` ("Riichi bots") has the measurements.
 
 `test/core/styles/riichi/soak.test.ts` plays whole games under each preset
 and two Custom tables and checks the 136 tiles, the dead wall, the points on
