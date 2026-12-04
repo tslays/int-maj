@@ -7,6 +7,7 @@
  *   npm run smoke -- --part play-western  # only one part (CI runs every part side by side)
  *   npm run smoke -- --part boards        # every part whose name starts so
  *   npm run smoke -- --list               # the parts, as JSON (CI's smoke matrix)
+ *   npm run smoke -- --part boards --dry-run  # which parts it would run, as JSON
  *
  * `npm test` covers the engine, the table service and the app's pure modules,
  * but nothing there runs `main.ts`, `input.ts`, `hints.ts` or `result.ts`.
@@ -2149,13 +2150,23 @@ if (argv.includes("--list")) {
   process.exit(0);
 }
 
-// `--part` takes a part's name, or the start of several (`--part course-singapore`,
-// `--part boards`); with none, every part runs, one after another.
+// `--part` takes a part's name (CI's matrix passes exactly one), or else the
+// start of several (`--part boards`, `--part course-singapore`); with none,
+// every part runs, one after another. A name is never read as a start:
+// `course-western` is that part alone, not the advanced course's too.
 const partOption = option(argv, "--part");
-const parts = [...PARTS.keys()].filter((name) => partOption === undefined || name === partOption || name.startsWith(`${partOption}-`));
+const parts =
+  partOption === undefined ? [...PARTS.keys()]
+  : PARTS.has(partOption) ? [partOption]
+  : [...PARTS.keys()].filter((name) => name.startsWith(`${partOption}-`));
 if (parts.length === 0) {
   console.error(`Unknown --part ${partOption}: one of ${[...PARTS.keys()].join(", ")} (or the start of several).`);
   process.exit(1);
+}
+if (argv.includes("--dry-run")) {
+  // The parts this run would play, as JSON, and nothing played.
+  console.log(JSON.stringify(parts));
+  process.exit(0);
 }
 
 const shotsOption = option(argv, "--shots");
