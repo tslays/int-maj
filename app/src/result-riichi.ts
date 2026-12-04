@@ -131,23 +131,24 @@ export function riichiFace({ outcome, name }: FaceInput): ResultFace {
         ? `${subject(capital(name(first.liable)), "are", "is")} liable for the yakuman: ${name(first.liable) === "You" ? "you" : "they"} fed the third dragon set or the fourth wind set`
         : null;
 
-  const row = (what: string, value: string, tile: string | null = null, quiet = false, cite = ""): SheetRow => ({ what, value, cite, tile, quiet, counters: 0 });
+  // The rule ids (J-nnn) are ours, for the code and the rule document: players never see them, so a row has no citation.
+  const row = (what: string, value: string, tile: string | null = null, quiet = false): SheetRow => ({ what, value, cite: "", tile, quiet, counters: 0 });
   const sections: SheetSection[] = wins.map((win) => ({
     heading: `${capital(name(win.seat))}: ${valueWords(win)}`,
     rows: [
-      ...win.yaku.map((yaku) => row(yaku.name, win.yakuman > 0 ? (yaku.han > 1 ? `${yaku.han}× yakuman` : "yakuman") : han(yaku.han), null, false, yaku.rule)),
-      ...(win.dora > 0 ? [row("Dora", `+${han(win.dora)}`, null, true, "J-060")] : []),
-      ...(win.red > 0 ? [row("Red fives", `+${han(win.red)}`, null, true, "J-061")] : []),
-      ...(win.ura > 0 ? [row("Ura dora", `+${han(win.ura)}`, null, true, "J-060")] : []),
+      ...win.yaku.map((yaku) => row(yaku.name, win.yakuman > 0 ? (yaku.han > 1 ? `${yaku.han}× yakuman` : "yakuman") : han(yaku.han), null, false)),
+      ...(win.dora > 0 ? [row("Dora", `+${han(win.dora)}`, null, true)] : []),
+      ...(win.red > 0 ? [row("Red fives", `+${han(win.red)}`, null, true)] : []),
+      ...(win.ura > 0 ? [row("Ura dora", `+${han(win.ura)}`, null, true)] : []),
       ...(win.yakuman === 0 ? [row("Total", `${han(win.han)}, ${win.fu} fu`, null, true)] : []),
-      row("Basic points", fmt(win.base), null, true, "J-130"),
-      row(outcome.selfDrawn ? "Each pays" : "Discarder pays", outcome.selfDrawn ? (win.tsumo.dealer > 0 ? `${fmt(win.tsumo.dealer)} dealer, ${fmt(win.tsumo.other)}` : fmt(win.tsumo.other)) : fmt(win.ron), null, true, "J-132"),
+      row("Basic points", fmt(win.base), null, true),
+      row(outcome.selfDrawn ? "Each pays" : "Discarder pays", outcome.selfDrawn ? (win.tsumo.dealer > 0 ? `${fmt(win.tsumo.dealer)} dealer, ${fmt(win.tsumo.other)}` : fmt(win.tsumo.other)) : fmt(win.ron), null, true),
     ],
   }));
   const indicators = details.doraIndicators ?? [];
-  if (indicators.length > 0) sections.push({ heading: "Dora indicators", rows: indicators.map((tile) => row("Indicator", "points to the dora", tile, true, "J-060")) });
+  if (indicators.length > 0) sections.push({ heading: "Dora indicators", rows: indicators.map((tile) => row("Indicator", "points to the dora", tile, true)) });
   const ura = details.uraIndicators ?? [];
-  if (ura.length > 0) sections.push({ heading: "Ura indicators (riichi winners)", rows: ura.map((tile) => row("Indicator", "points to the ura dora", tile, true, "J-060")) });
+  if (ura.length > 0) sections.push({ heading: "Ura indicators (riichi winners)", rows: ura.map((tile) => row("Indicator", "points to the ura dora", tile, true)) });
   const sheet: FaceSheet = {
     title: "Score sheet",
     intro: null,
