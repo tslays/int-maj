@@ -741,6 +741,21 @@ const RIICHI_CARDS: Readonly<Record<RiichiCard, GuideCard>> = {
     text: "One tile from winning with nothing called, you can bet 1,000 points and declare riichi. It is a yaku of its own, and from then on your hand is locked.",
     picture: () => row(act("Riichi", "claim")),
   },
+  "differ-furiten": {
+    title: "Furiten",
+    text: "A tile you wait on that lies in your own discards stops you winning on anyone's throw. You can still win by drawing it yourself.",
+    picture: () => row(el("span", "guide-step", "Furiten · Tsumo only")),
+  },
+  "differ-dora": {
+    title: "Dora",
+    text: "Tiles chosen by an indicator on the dead wall, and the red fives, add value to a winning hand. They never make it a winning hand on their own.",
+    picture: () => tiles([["c3", "c4"]], ["indicator → dora"]),
+  },
+  "differ-points": {
+    title: "Points every hand",
+    text: "Everyone starts with 25,000 and pays at once after each win: the thrower pays it all, or on a tsumo the others share it. Highest at the end wins.",
+    picture: () => row(el("span", "guide-step", "25,000 each")),
+  },
   tiles: {
     title: "The tiles",
     text: "136 tiles: three suits, bamboos, circles and characters, 1 to 9 four times each, and the honours, four winds and three dragons. No flowers. In Casual one five of each suit is red, and counts as a dora.",
@@ -804,6 +819,21 @@ const RIICHI_CARDS: Readonly<Record<RiichiCard, GuideCard>> = {
     title: "Dora",
     text: "The indicator shows the dora: it is the next tile after it, a 9 turning to 1. Each dora in your hand, and each red five, adds a han. A hand won in Riichi also turns the ura indicators beneath.",
     picture: () => tiles([["b4", "b5"], ["wN", "wE"]], ["indicator → dora", "indicator → dora"]),
+  },
+  "han-fu": {
+    title: "Han and fu",
+    text: "Han come from the yaku and the dora; fu from how the hand is built and won, rounded up to tens. Each han doubles the value, up to mangan at 5 han and the limits above it.",
+    picture: () => row(el("span", "guide-step", "1 han · 40 fu → 2,000")),
+  },
+  "big-hands": {
+    title: "Big hands",
+    text: "Seven different pairs (chiitoitsu) and the thirteen orphans, one of each 1, 9 and honour plus one more, are the two hands outside four sets and a pair. The orphans are a yakuman, the top value.",
+    picture: () => tiles([["c1", "c9", "o1", "o9", "b1", "b9", "wE"]], ["thirteen orphans (part)"]),
+  },
+  reading: {
+    title: "Reading the table",
+    text: "After someone declares riichi, a tile in their own discards can never win for them: it is safe (genbutsu). Suji is a weaker guide: after a thrown 4, a 1 or 7 of that suit is less likely.",
+    picture: () => row(el("span", "guide-step", "Their discards are safe")),
   },
   points: {
     title: "Points",

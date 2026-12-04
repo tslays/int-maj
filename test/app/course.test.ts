@@ -39,7 +39,7 @@ describe("the course's lessons", () => {
   });
 
   it("give every advanced topic its lesson, in the course's order", () => {
-    for (const [style, count] of [["western", 8], ["singapore", 6]] as const) {
+    for (const [style, count] of [["western", 8], ["singapore", 6], ["riichi", 8]] as const) {
       const advanced = TOPICS[style].topics.filter((topic) => topic.course === "advanced");
       assert.deepEqual(
         advanced.map((topic) => topic.lesson),
@@ -144,9 +144,8 @@ describe("course progress", () => {
     assert.equal(progress.has("western"), true);
     assert.equal(progress.has("singapore"), true);
     assert.equal(progress.hasAdvanced("singapore"), true);
-    // Riichi: its beginner course, and no advanced one yet.
     assert.equal(progress.has("riichi"), true);
-    assert.equal(progress.hasAdvanced("riichi"), false);
+    assert.equal(progress.hasAdvanced("riichi"), true);
   });
 });
 
@@ -264,7 +263,7 @@ describe("the course's hooks", () => {
       assert.match(book.isbn, /^978-0-8641-\d{4}-\d$/);
       assert.match(book.authors, /Thompson .* Maloney/);
     }
-    // No covers, quotations or shop links: the only link is Singapore's rule sheet.
+    // No covers, quotations or shop links: the only link is to the club rule sheets.
     assert.doesNotMatch(app("src/books.ts"), /https?:|<img/);
     assert.equal(app("src/books.ts").match(/href/g)?.length, 1);
   });
@@ -279,6 +278,15 @@ describe("the course's hooks", () => {
       const bytes = readFileSync(new URL(`../../site/booklet/${name}`, import.meta.url)).toString("latin1");
       for (const key of ["/Producer", "/Creator", "/CreationDate", "/ModDate", "<x:xmpmeta"]) assert.ok(!bytes.includes(key), `${name}: ${key}`);
     }
+  });
+
+  it("sends Riichi deeper to its club rule sheet, published the same way", () => {
+    assert.equal(BOOKS.riichi, undefined);
+    assert.equal(RULE_SHEETS.riichi!.url, "https://www.mah-jong.workers.dev/riichi-rules");
+    const pdfs = readdirSync(new URL("../../site/booklet-riichi/", import.meta.url)).filter((name) => name.endsWith(".pdf"));
+    assert.ok(pdfs.length === 1 && /-v\d+\.\d+\.pdf$/.test(pdfs[0]!), pdfs.join(", "));
+    const bytes = readFileSync(new URL(`../../site/booklet-riichi/${pdfs[0]}`, import.meta.url)).toString("latin1");
+    for (const key of ["/Producer", "/Creator", "/CreationDate", "/ModDate", "<x:xmpmeta"]) assert.ok(!bytes.includes(key), key);
   });
 
   it("opens a lesson as a review board", () => {

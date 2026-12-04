@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import { createApiContext, routeApi } from "../../src/table/api.ts";
 import { courseFor } from "../../src/table/course.ts";
-import { call, playLesson } from "../helpers/course-play.ts";
+import { call, playLesson, type Answer } from "../helpers/course-play.ts";
 
 describe("the Western course", () => {
   const course = courseFor("western")!;
@@ -374,5 +374,101 @@ describe("the Riichi course", () => {
 
   it("plays the same way every time", () => {
     assert.deepEqual(playLesson("riichi", 4).played, playLesson("riichi", 4).played);
+    assert.deepEqual(playLesson("riichi", 4, undefined, "advanced").played, playLesson("riichi", 4, undefined, "advanced").played);
+  });
+
+  it("lists the eight lessons of the advanced course", () => {
+    const list = call(createApiContext(), "/api/course?style=riichi") as unknown as { lessons: { id: string }[]; advanced: { id: string }[] };
+    assert.deepEqual(
+      list.advanced.map((lesson) => lesson.id),
+      ["yaku", "dora", "furiten", "han-fu", "payments", "draws", "big-hands", "reading"],
+    );
+    const ids = [...list.lessons, ...list.advanced].map((lesson) => lesson.id);
+    assert.equal(new Set(ids).size, ids.length);
+  });
+
+  for (const [index, lesson] of course.advanced.entries()) {
+    it(`plays the advanced "${lesson.name}" through on the engine, every step in turn`, () => {
+      const { played } = playLesson("riichi", index, undefined, "advanced");
+      const steps = [...new Set(played.map((entry) => entry.step))];
+      for (let step = 0; step < lesson.steps.length; step++) assert.ok(steps.includes(step), `step ${step} of ${lesson.id} was never reached`);
+    });
+  }
+
+  describe("the advanced course says what the engine does", () => {
+    const at = (id: string) => course.advanced.findIndex((lesson) => lesson.id === id);
+    const says = (id: string) => course.advanced[at(id)]!.steps.map((step) => step.say).join(" ");
+    type Win = { seat: string; yaku: { id: string }[]; han: number; fu: number; dora: number; red: number; ura: number; limit: string | null };
+    const played = (id: string) => playLesson("riichi", at(id), undefined, "advanced");
+    const winOf = (last: Answer) => (last.view.result!.details as { wins: Win[] }).wins[0]!;
+    const paid = (last: Answer) => last.view.ledger.map((entry) => [entry.from, entry.to, entry.points]);
+
+    it("Yaku: pinfu, tanyao and menzen tsumo, 3 han, no dora", () => {
+      const { last } = played("yaku");
+      const win = winOf(last);
+      assert.deepEqual(win.yaku.map((yaku) => yaku.id).sort(), ["menzen-tsumo", "pinfu", "tanyao"]);
+      assert.deepEqual([win.han, win.dora + win.red + win.ura], [3, 0]);
+      assert.match(says("yaku"), /three yaku, 3 han/);
+    });
+
+    it("Dora: a dora, a red five and an ura dora make a haneman, 6,000 from each", () => {
+      const { last } = played("dora");
+      const win = winOf(last);
+      assert.deepEqual([win.dora, win.red, win.ura, win.han, win.limit], [1, 1, 1, 6, "haneman"]);
+      const details = last.view.result!.details as { doraIndicators: string[]; uraIndicators: string[] };
+      assert.deepEqual([details.doraIndicators, details.uraIndicators], [["c3"], ["c7"]]);
+      assert.deepEqual(paid(last), [["S", "E", 6000], ["W", "E", 6000], ["N", "E", 6000]]);
+      assert.match(says("dora"), /a 3 character, so your 4 character is dora[\s\S]*a 7 character, so your 8 character[\s\S]*6 han, a haneman\. Each player pays you 6,000/);
+    });
+
+    it("Furiten: no Ron on the 5 circle in your own discards, and Tsumo on the 2 circle", () => {
+      const lines: string[] = [];
+      const { last, answers } = playLesson("riichi", at("furiten"), (line) => lines.push(line.trim()), "advanced");
+      assert.ok(answers.some((answer) => (answer.view.styleTable as { furiten?: boolean } | undefined)?.furiten === true), "the table says Furiten");
+      const thrown = lines.indexOf("W discards o5");
+      assert.ok(thrown >= 0, "West throws the 5 circle");
+      assert.equal(lines[thrown + 1], "N draws a tile", "nobody wins on it: play goes on");
+      assert.equal(last.view.result!.winner, "E");
+      assert.equal(last.view.result!.selfDrawn, true);
+    });
+
+    it("Han and fu: a white dragon pung, 1 han 40 fu, 2,000 from the thrower", () => {
+      const { last } = played("han-fu");
+      const win = winOf(last);
+      assert.deepEqual([win.yaku.map((yaku) => yaku.id), win.han, win.fu, win.dora + win.red + win.ura], [["haku"], 1, 40, 0]);
+      assert.deepEqual(paid(last), [["W", "E", 2000]]);
+      assert.match(says("han-fu"), /38, rounded up to 40[\s\S]*1 han and 40 fu[\s\S]*2,000/);
+    });
+
+    it("Payments and sticks: South's riichi and pinfu on your throw, 2,000, and South's stick back", () => {
+      const { last } = played("payments");
+      const win = winOf(last);
+      assert.equal(win.seat, "S");
+      assert.deepEqual([win.yaku.map((yaku) => yaku.id), win.han, win.fu], [["riichi", "pinfu"], 2, 30]);
+      assert.deepEqual(paid(last), [["E", "S", 2000]]);
+      assert.deepEqual(last.view.deposits?.map((entry) => [entry.seat, entry.direction, entry.points]), [["S", "in", 1000], ["S", "out", 1000]]);
+      assert.match(says("payments"), /2 han and 30 fu, 2,000 points/);
+    });
+
+    it("Rounds, dealer and draws: nine terminals end the hand, nobody pays, you deal again", () => {
+      const { last } = played("draws");
+      const result = last.view.result!.details as { draw: string; why: string; nextDealer: string };
+      assert.deepEqual([result.draw, result.why, result.nextDealer], ["abortive", "nine terminals", "E"]);
+      assert.deepEqual(paid(last), []);
+    });
+
+    it("Big hands: seven pairs with riichi and menzen tsumo, 4 han 25 fu, 3,200 from each", () => {
+      const { last } = played("big-hands");
+      const win = winOf(last);
+      assert.deepEqual([win.yaku.map((yaku) => yaku.id).sort(), win.han, win.fu], [["chiitoitsu", "menzen-tsumo", "riichi"], 4, 25]);
+      assert.deepEqual(paid(last), [["S", "E", 3200], ["W", "E", 3200], ["N", "E", 3200]]);
+    });
+
+    it("Reading the table: West's riichi, and the 8 character it threw is safe", () => {
+      const { last } = played("reading");
+      assert.ok(Object.hasOwn(last.view.styleTable!.riichi as object, "W"), "West is in riichi");
+      assert.equal(last.view.result, null, "nobody won on your throw");
+      assert.ok(last.view.opponents.find((seat) => seat.seat === "W")!.discards.some((tile) => tile === "c8"));
+    });
   });
 });

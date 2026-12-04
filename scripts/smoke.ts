@@ -1815,13 +1815,13 @@ async function riichiGame(browser: Browser, origin: string, shots: string | null
   assert.match((await page.textContent("#start-style-name")) ?? "", /Riichi mahjong/, "riichi: the home names the style");
   assert.equal(await page.locator("#start-practice").isVisible(), true, "riichi: Learn & practice is offered");
   assert.equal(await page.textContent("#start-practice-note"), "New? A 10-minute course", "riichi: Learn & practice leads with its course, no drills yet");
-  // Learn & practice: the beginner course alone, no Practice heading over no drills.
+  // Learn & practice: the two courses, no Practice heading over no drills.
   await page.click("#start-practice");
   await page.waitForSelector("#practice-course .course-card", { timeout: READY_MS });
-  assert.equal(await page.locator("#practice-course .course-lessons li").count(), 6, "riichi: six lessons");
+  assert.equal(await page.locator("#practice-course .course-card:not(.course-advanced) .course-lessons li").count(), 6, "riichi: six beginner lessons");
   assert.match((await page.textContent("#practice-course")) ?? "", /Riichi and winning/, "riichi: the lessons by name");
   assert.equal(await page.locator("#practice-drills-title").isVisible(), false, "riichi: no Practice heading without drills");
-  assert.equal(await page.locator("#course-advanced").count(), 0, "riichi: no advanced course yet");
+  assert.equal(await page.locator("#course-advanced .course-lessons li").count(), 8, "riichi: the advanced course's eight lessons");
   if (shots !== null) await page.screenshot({ path: join(shots, "practice-riichi.png") });
   await page.click("#practice-back");
   await page.waitForSelector("#practice", { state: "hidden", timeout: 5000 });
@@ -2178,7 +2178,16 @@ const advancedLessons =
         await page.evaluate((item) => window.mahjong!.act(item), action);
         continue;
       }
-      // A call, a kong, a Pass, fishing, a Bouquet choice or the Goulash's Pass 3 tiles: its button is lit.
+      if (expect.act === "Riichi") {
+        // The lit Riichi button arms the hand; the tile with the arrow declares it.
+        assert.deepEqual(await page.evaluate(() => window.mahjong!.coached()), [expect.tile], `advanced ${name}: the riichi tile carries the arrow`);
+        await page.locator('#actions .act.coach-target[data-act="Riichi"]').click();
+        const action = now.legal.find((item) => item.type === "Riichi" && item.tile === expect.tile)!;
+        await page.evaluate((item) => window.mahjong!.act(item), action);
+        await page.waitForFunction((step) => window.mahjong!.course()?.step !== step, course.step, { timeout: READY_MS });
+        continue;
+      }
+      // A call, a kong, a Pass, fishing, a Bouquet choice, the Goulash's Pass 3 tiles or Nine terminals: its button is lit.
       const lit = page.locator("#actions .act.coach-target");
       await lit.first().waitFor({ timeout: READY_MS });
       if (shots !== null && style !== "western") await page.screenshot({ path: join(shots, `${shot}-${index + 1}-${course.step}-${expect.act}.png`) });
@@ -2305,10 +2314,11 @@ const singaporeLessons = beginnerLessons("singapore", SINGAPORE_LESSONS, async (
 const RIICHI_LESSONS = ["The tiles", "The aim", "A turn", "Calls", "Riichi and winning", "Your first hand"];
 
 const riichiLessons = beginnerLessons("riichi", RIICHI_LESSONS, async (page) => {
-  // The last card: the first game on Easy; no advanced course yet.
+  // The last card: the first game on Easy, the advanced course, and Go deeper with the club rule sheet.
   const end = (await page.textContent("#lesson-end")) ?? "";
-  assert.match(end, /You know the basics[\s\S]*Play your first game/, "riichi course: the last card");
-  assert.doesNotMatch(end, /Advanced course|ISBN/, "riichi course: no advanced course yet, no books");
+  assert.match(end, /You know the basics[\s\S]*Advanced course[\s\S]*Play your first game[\s\S]*Go deeper[\s\S]*Riichi rules \(PDF\)/, "riichi course: the last card");
+  assert.doesNotMatch(end, /ISBN/, "riichi course: no books");
+  assert.equal(await page.getAttribute("#lesson-end .go-deeper a", "href"), "https://www.mah-jong.workers.dev/riichi-rules", "riichi course: the rule sheet's link");
 });
 
 /*
@@ -2353,6 +2363,7 @@ interface StyleSmoke {
 }
 
 const WESTERN_ADVANCED = ["Fishing", "Special hands", "Scoring", "Payments", "Goulash", "Flowers and the Bouquet", "False Mah Jong", "Reading the table"];
+const RIICHI_ADVANCED = ["Yaku", "Dora", "Furiten", "Han and fu", "Payments and sticks", "Rounds, dealer and draws", "Big hands", "Reading the table"];
 const SINGAPORE_ADVANCED = ["Tai and payment", "Instant payments: kongs", "Instant payments: bites and sets", "Paying for all", "Missed tiles", "The end of the wall"];
 const numbered = (names: readonly string[]): number[] => names.map((_, index) => index + 1);
 
@@ -2376,7 +2387,10 @@ const STYLE_SMOKE: Readonly<Record<PlayableStyleId, StyleSmoke>> = {
     play: {
       game: [["A Riichi game", riichiGame]],
     },
-    courses: [{ id: "riichi", lessons: numbered(RIICHI_LESSONS), title: "The Riichi course", run: riichiLessons }],
+    courses: [
+      { id: "riichi", lessons: numbered(RIICHI_LESSONS), title: "The Riichi course", run: riichiLessons },
+      { id: "riichi-advanced", lessons: numbered(RIICHI_ADVANCED), title: "The Riichi advanced course", run: (lessons) => advancedLessons("riichi", RIICHI_ADVANCED, lessons) },
+    ],
   },
   singapore: {
     play: {

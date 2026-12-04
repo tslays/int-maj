@@ -31,6 +31,13 @@ describe("Riichi hints", () => {
     assert.equal(hints[0]!.away, 1, "nearest first");
   });
 
+  it("keeps naming riichi once the hand has declared it", () => {
+    const state = board({ seats: { S: { hand: "c2 c3 c4 o5 o6 o7 b3 b4 b5 b6 b7 o9 o9" } }, riichi: ["S"], turn: "E" });
+    const plain = riichiHints(viewFor(state, "S"), 7).find((hint) => hint.id === "plain");
+    assert.equal(plain?.entry, "riichi");
+    assert.equal(plain?.name, "Riichi");
+  });
+
   it("says a complete hand on its own turn is complete", () => {
     const state = board({ seats: { E: { hand: "c2 c3 c4 o5 o6 o7 b3 b4 b5 b6 b7 b8 o9 o9" } }, drawn: "b8" });
     const hints = riichiHints(viewFor(state, "E"), 7);

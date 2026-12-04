@@ -110,8 +110,17 @@ const RESULT_STYLES: Readonly<Record<StyleId, ResultStyle>> = {
   riichi: {
     face: riichiFace,
     title: riichiTitle,
-    tip() {
-      showTip("ri-result", "Tap a seat to see who paid what, and why. The score sheet shows each yaku, the dora and the payments.", "The result");
+    tip(outcome) {
+      // A hand that ends with no winner: the ready players' payment and the dealer's repeat, with their lesson.
+      if (outcome.kind !== "win") {
+        const shown = showTip("ri-draw",
+          "No winner this hand. When the wall runs out, the players one tile from winning share 3,000 points from the others, and a ready dealer deals again.",
+          "A drawn hand",
+          { lesson: "draws" },
+        );
+        if (shown) return;
+      }
+      showTip("ri-result", "Tap a seat to see who paid what, and why. The score sheet shows each yaku, the dora and the payments.", "The result", { lesson: "han-fu" });
     },
   },
   singapore: {

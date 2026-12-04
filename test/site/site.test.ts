@@ -10,7 +10,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
-import { BOOKLET_LINK, buildSite, newestBooklet } from "../../scripts/build-site.ts";
+import { BOOKLET_LINK, buildSite, newestBooklet, RIICHI_BOOKLET_DIR, RIICHI_BOOKLET_LINK } from "../../scripts/build-site.ts";
 
 const TESTERS = "https://int.mah-jong.workers.dev";
 
@@ -96,6 +96,18 @@ describe("the landing page", () => {
 
     it("says under which licence it is shared", () => {
       assert.match(page, /CC BY-NC 4\.0/);
+    });
+  });
+
+  describe("the Riichi rule sheet", () => {
+    it("is one PDF in site/booklet-riichi/, with a stable link that redirects to it", async () => {
+      const files = readdirSync(new URL(`../../site/${RIICHI_BOOKLET_DIR}/`, import.meta.url)).filter((name) => name.endsWith(".pdf"));
+      assert.equal(files.length, 1, "publish a new version by replacing the old PDF");
+      assert.match(files[0]!, /^Riichi-Mahjong-Common-Consensus-Rules-v\d+\.\d+\.pdf$/);
+      const booklet = (await newestBooklet(undefined, RIICHI_BOOKLET_DIR))!;
+      const redirects = readFileSync(join(out, "_redirects"), "utf8");
+      assert.match(redirects, new RegExp(`^${RIICHI_BOOKLET_LINK} /${booklet.path.replace(/\./g, "\\.")} 302$`, "m"));
+      assert.equal(readFileSync(join(out, booklet.path)).subarray(0, 5).toString(), "%PDF-");
     });
   });
 
