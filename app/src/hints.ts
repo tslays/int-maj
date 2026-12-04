@@ -14,12 +14,12 @@ import { exposedBarred, readingBarred } from "./goulash-bar.ts";
 import { nearerNote, versionNote } from "./nearer.ts";
 import { barredIcon, barredPill, openBarredNote, type BarredContext } from "./barred-mark.ts";
 import { hintStyle } from "./hint-style.ts";
-import { refreshSingaporeHints } from "./hints-singapore.ts";
+import { refreshTargetHints } from "./hints-targets.ts";
 import { byStyle, styleUi } from "./style-ui.ts";
 import { bookPages } from "./pages.ts";
 import { createPins, MAX_PINS } from "./pins.ts";
 import type { ClosestHand, ClosestPayload, HandDetail, HandReading, HandSample, PageRefs, PinnedHand, StyleId, Tier } from "engine";
-import { $, $maybe, faceChip, onTable, request, showToggle, state, storage } from "./shared.ts";
+import { $, faceChip, onTable, request, showToggle, state, storage } from "./shared.ts";
 
 /* --------------------------------------------------------- closest hands */
 
@@ -76,12 +76,8 @@ export function onHintsChange(listener: (on: boolean) => void): void {
  */
 const STYLE_PANELS: Readonly<Record<StyleId, ((on: boolean, force: boolean) => Promise<void>) | null>> = {
   western: null,
-  singapore: refreshSingaporeHints,
-  // No hints yet (Phase G of the Riichi plan): the button is hidden, the panel stays shut.
-  riichi: async () => {
-    const panel = $maybe("#closest");
-    if (panel !== null) panel.hidden = true;
-  },
+  singapore: refreshTargetHints,
+  riichi: refreshTargetHints,
 };
 
 /**

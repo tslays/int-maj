@@ -11,6 +11,7 @@ import type { practiceQuestion } from "./practice.ts";
 import type { closestForView, houseRulesPayload, StyleHintsPayload } from "./session.ts";
 import type { handIndex } from "../core/styles/western/game/closest.ts";
 import type { singaporeHandIndex } from "../core/styles/singapore/hand-index.ts";
+import type { riichiHandIndex } from "../core/styles/riichi/hand-index.ts";
 
 export type { Seat } from "../core/kernel/game/state.ts";
 export type { HintTarget } from "../core/kernel/style.ts";
@@ -90,6 +91,7 @@ export type ClosestPayload = ReturnType<typeof closestForView>;
 export type StyleHintsAnswer = StyleHintsPayload;
 export type HandIndexPayload = ReturnType<typeof handIndex>;
 export type SingaporeHandIndexPayload = ReturnType<typeof singaporeHandIndex>;
+export type RiichiHandIndexPayload = ReturnType<typeof riichiHandIndex>;
 export type HouseRulesPayload = ReturnType<typeof houseRulesPayload>;
 export type PracticePayload = ReturnType<typeof practiceQuestion>;
 

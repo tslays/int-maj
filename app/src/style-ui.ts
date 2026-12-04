@@ -32,6 +32,8 @@ export interface StyleUi {
   readonly practice: boolean;
   /** The Hints button and its panel are offered. */
   readonly hints: boolean;
+  /** The heading of a style's own Hints panel (`hints-targets.ts`); unused by Western's catalogue panel. */
+  readonly hintsTitle: string;
   /** The index of all hands is offered. */
   readonly allHands: boolean;
 }
@@ -46,6 +48,7 @@ export const STYLE_UI: Readonly<Record<StyleId, StyleUi>> = {
     practiceNote: "Spot hands, winning tiles and the best aim",
     practice: true,
     hints: true,
+    hintsTitle: "Nearest hands",
     allHands: true,
   },
   singapore: {
@@ -57,9 +60,10 @@ export const STYLE_UI: Readonly<Record<StyleId, StyleUi>> = {
     practiceNote: "Count tai, find winning tiles, work out payments",
     practice: true,
     hints: true,
+    hintsTitle: "Nearest scoring hands",
     allHands: true,
   },
-  // Its course, drills, hints and index of yaku come with Learn & practice (Phase G of the Riichi plan).
+  // Its course and drills come with the rest of Learn & practice (Phase G of the Riichi plan).
   riichi: {
     catalogue: false,
     handNames: false,
@@ -68,8 +72,9 @@ export const STYLE_UI: Readonly<Record<StyleId, StyleUi>> = {
     firstTurnTip: "ri-aim",
     practiceNote: "Coming soon",
     practice: false,
-    hints: false,
-    allHands: false,
+    hints: true,
+    hintsTitle: "Yaku in reach",
+    allHands: true,
   },
 };
 

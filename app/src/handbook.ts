@@ -17,7 +17,8 @@ import type { ClosestHand, ClosestPayload, HandDetail, HandGroup, HandIndexPaylo
 import { byStyle } from "./style-ui.ts";
 import { $, faceChip, handSetInForce, request, state } from "./shared.ts";
 import { focusSingaporeHand, searchSingapore, showSingaporeIndex, warmSingaporeIndex } from "./handbook-singapore.ts";
-import { onSingaporeEntry } from "./hints-singapore.ts";
+import { focusRiichiHand, searchRiichi, showRiichiIndex, warmRiichiIndex } from "./handbook-riichi.ts";
+import { onTargetEntry } from "./hints-targets.ts";
 
 /**
  * Where the index was opened: in the game it reads the hand in play (its hand
@@ -366,8 +367,10 @@ async function loadCatalogue(): Promise<void> {
 interface OwnIndex {
   /** Build it while the panel is still hidden. */
   warm(): void;
-  /** Show it; false when it could not be loaded. */
-  show(): Promise<boolean>;
+  /** Show it (`inGame`: for the game on the table, else for the style picked on the start screen); false when it could not be loaded. */
+  show(inGame: boolean): Promise<boolean>;
+  /** Mark one entry, once shown (a hint's "See it in All hands"). */
+  focus(id: string): void;
   /** Filter it by the search box. */
   search(text: string): void;
 }
@@ -375,9 +378,8 @@ interface OwnIndex {
 /** Each style's own index, or null for the Western catalogue's index (this module). */
 const STYLE_INDEXES: Readonly<Record<StyleId, OwnIndex | null>> = {
   western: null,
-  singapore: { warm: warmSingaporeIndex, show: showSingaporeIndex, search: searchSingapore },
-  // No index of yaku yet (Phase G of the Riichi plan): All hands is hidden.
-  riichi: { warm() {}, show: async () => false, search() {} },
+  singapore: { warm: warmSingaporeIndex, show: showSingaporeIndex, search: searchSingapore, focus: focusSingaporeHand },
+  riichi: { warm: warmRiichiIndex, show: showRiichiIndex, search: searchRiichi, focus: focusRiichiHand },
 };
 
 /** The own index of the game on the table's style; null for the catalogue's. */
@@ -422,8 +424,8 @@ export async function openIndex({ fromGame: inGame = true }: { fromGame?: boolea
   // From the start screen the index follows the style picked there, not the game behind it.
   const own = inGame ? tableIndex() : byStyle(STYLE_INDEXES, gameStyle.id);
   if (own !== null) {
-    // A style's own index (Singapore's) is a plain list: no chances, no pins, no hand sheet.
-    if (await own.show()) $("#hand-index").hidden = false;
+    // A style's own index (Singapore's, Riichi's) is a plain list: no chances, no pins, no hand sheet.
+    if (await own.show(inGame)) $("#hand-index").hidden = false;
     return;
   }
   try {
@@ -450,10 +452,10 @@ function closeIndex(): void {
 }
 
 onPinsChange(applyPins);
-// A Singapore hint's sheet links to its entry here.
-onSingaporeEntry((entry) => {
+// A Singapore or Riichi hint's sheet links to its entry here.
+onTargetEntry((entry) => {
   void openIndex().then(() => {
-    if (!$("#hand-index").hidden) focusSingaporeHand(entry);
+    if (!$("#hand-index").hidden) tableIndex()?.focus(entry);
   });
 });
 $("#index-open").addEventListener("click", () => void openIndex({ fromGame: true }));

@@ -2,7 +2,7 @@
  * Small pieces of the hand sheets that name tiles: a chip with a label, the
  * words for a tile, and a fan of tiles with how many copies are left unseen.
  * Shared by the Western sheet (`hints.ts`) and the Singapore one
- * (`hints-singapore.ts`).
+ * (`hints-targets.ts`).
  */
 
 import { faceChip } from "./shared.ts";

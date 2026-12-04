@@ -4481,7 +4481,7 @@ html[data-all-hands="false"] #index-open {
 html[data-pick-catalogue="false"] #start-hands {
   display: none;
 }
-/* A game of a style without the Western catalogue (Singapore) on the table: the Western panels (docs/APP.md, "Western panels") are not shown. The index of all hands is: Singapore has its own list (handbook-singapore.ts). Hints are: the scoring targets nearest to you (hints-singapore.ts). */
+/* A game of a style without the Western catalogue (Singapore) on the table: the Western panels (docs/APP.md, "Western panels") are not shown. The index of all hands is: Singapore has its own list (handbook-singapore.ts). Hints are: the scoring targets nearest to you (hints-targets.ts). */
 html[data-catalogue="false"] #goulash,
 html[data-catalogue="false"] #fish-note {
   display: none !important;
