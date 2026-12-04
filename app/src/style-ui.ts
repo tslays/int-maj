@@ -67,16 +67,16 @@ export const STYLE_UI: Readonly<Record<StyleId, StyleUi>> = {
     hintsTitle: "Nearest scoring hands",
     allHands: true,
   },
-  // Its beginner and advanced courses are in; the drills follow (Phase G of the Riichi plan).
+  // Its beginner and advanced courses and its seven drills (Phase G of the Riichi plan).
   riichi: {
     catalogue: false,
     handNames: false,
     instantPayments: false,
     unit: "points",
     firstTurnTip: "ri-aim",
-    practiceNote: "A beginner and an advanced course on the table; drills coming soon",
+    practiceNote: "Winning tiles, yaku, han and fu, furiten and safe tiles",
     practice: true,
-    drills: false,
+    drills: true,
     hints: true,
     hintsTitle: "Yaku in reach",
     allHands: true,

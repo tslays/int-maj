@@ -59,7 +59,7 @@ describe("the Riichi table", () => {
     assert.deepEqual(payload.view.scores, { E: 30000, S: 30000, W: 30000, N: 30000 }, "the Tournament's 30,000 start");
   });
 
-  it("answers Hints in han and All hands by the table's rules; the drills are not there yet", () => {
+  it("answers Hints in han and All hands by the table's rules, and the drills", () => {
     const call = api();
     const { body } = call("POST", "/api/new", { seed: "ri-new-2", style: "riichi" });
     const game = (body as { game: string }).game;
@@ -79,9 +79,11 @@ describe("the Riichi table", () => {
     assert.equal(home.hands.find((hand) => hand.id === "kokushi")?.double, null);
     assert.equal(call("GET", `/api/hands?style=riichi&rules=${encodeURIComponent('{"preset":"nope"}')}`).status, 400);
 
-    const practice = call("GET", "/api/practice?style=riichi&kind=wait");
-    assert.equal(practice.status, 404);
-    assert.match(String((practice.body as { error?: string }).error), /Riichi has no /);
+    const practice = call("GET", "/api/practice?style=riichi&kind=wait&seed=t1");
+    assert.equal(practice.status, 200);
+    assert.equal((practice.body as { kind?: string }).kind, "wait");
+    assert.equal(call("GET", "/api/practice?style=riichi&kind=tai&seed=t1").status, 400, "a Singapore drill is no Riichi drill");
+    assert.equal(call("GET", "/api/practice?style=riichi&kind=wait").status, 400, "a seed is needed");
   });
 
   it("sends every winner's hand of a double ron, and the net change with the deposits", () => {

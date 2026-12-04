@@ -312,7 +312,7 @@ sits in *A turn*).
   Riichi button arms the hand and the tile with the arrow declares it; a tap
   on the tile first gets "Tap Riichi first, then the tile with the arrow."
 - **Hooks**, as for Singapore: the Learn & practice line (no "then drills"
-  until Riichi has drills; Practice's heading is hidden meanwhile), the
+  until Riichi had drills, PR 4; Practice's heading was hidden meanwhile), the
   one-time offer on the first Riichi Play vs bots, "Play your first game",
   Try it on the Basics cards and two What's different cards (a yaku to win,
   riichi). Go deeper, the advanced course and the drills follow in PRs 3
@@ -348,6 +348,35 @@ sits in *A turn*).
   `site/booklet-riichi/<name>-vN.N.pdf` at `/riichi-rules` on the landing
   page's Worker (`scripts/build-site.ts`).
 - **Review boards**: `/?course=riichi-advanced&lesson=1..8`.
+
+## The Riichi drills (Phase G, PR 4)
+
+- **Seven drills** in Learn & practice, after the two courses, each
+  `src/table/practice-riichi.ts` behind `GET /api/practice?style=riichi`:
+  Winning tile (thirteen tiles in riichi; often more than one tile wins, and
+  any of them is right), Has it a yaku? (a finished hand not in riichi: its
+  yaku, or "No yaku: it can't win"; dragon pairs, guest-wind pungs and open
+  hands with nothing set the traps), Count the hand (han and fu, or the limit,
+  with the dora indicator, red fives and, in riichi, the ura indicator shown
+  after), Pay the win (one player's payment or the winner's whole collection,
+  with honba and riichi sticks), Furiten or not? (a ready hand, its pond and a
+  discard: Ron, furiten, or no winning tile; every way furiten starts and ends
+  is asked), Safe tile (an opponent's riichi: the one tile of yours in their
+  pond; the reveal shows their waits, which choice would have dealt in and
+  which was only suji) and Name the yaku (a finished hand and three
+  lookalike yaku).
+- **Graded by the engine**: a seeded generator builds hands from themes;
+  `scoreHand`, the settlement's `winEntries`, `isFuriten` and
+  `winsOnDiscard` on a real board (`src/core/styles/riichi/board.ts`) grade
+  every answer. Every question is dealt and graded by **Casual**, as the
+  courses teach; the rules line says so.
+- **No rule numbers for players** (owner, 2026-12-04): the words live in
+  `app/src/practice-riichi-words.ts`, and its test reads every prompt,
+  verdict, note and choice of real questions for `J-`/`H-` ids or internal
+  names.
+- **Topics** name their drills (Riichi and winning: Winning tile and Has it a
+  yaku?; Yaku and Big hands: Name the yaku; Dora and Han and fu: Count the
+  hand; Payments: Pay the win; Furiten; Reading the table: Safe tile).
 
 ## Delivery
 

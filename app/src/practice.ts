@@ -19,7 +19,8 @@
  *
  * With Singapore picked the same screen asks Singapore's own drills (Count
  * the tai, Winning tile, Pay the win: `practice-singapore.ts`), graded by the
- * player's house rules, with their own streak, best and missed list.
+ * player's house rules, with their own streak, best and missed list; with
+ * Riichi, Riichi's seven (`practice-riichi.ts`), graded by the Casual rules.
  */
 
 import { chanceBand } from "./chance.ts";
@@ -44,12 +45,37 @@ import {
   sgTiles,
   sgVerdictLine,
 } from "./practice-singapore.ts";
+import {
+  RI_KIND_LABEL,
+  RI_KIND_LINE,
+  RI_KINDS,
+  riContext,
+  riMissId,
+  riNotes,
+  riPath,
+  riPrompt,
+  riReveal,
+  riRulesLine,
+  riTiles,
+  riTileWords,
+  riVerdictLine,
+} from "./practice-riichi.ts";
 import { focusForKeys } from "./start.ts";
 import { tileOrder } from "./tile-order.ts";
-import type { PracticeAim, PracticeHand, PracticeKind, PracticeQuestion, SgPracticeKind, SgPracticeQuestion, StyleId } from "engine";
+import type {
+  PracticeAim,
+  PracticeHand,
+  PracticeKind,
+  PracticeQuestion,
+  RiPracticeKind,
+  RiPracticeQuestion,
+  SgPracticeKind,
+  SgPracticeQuestion,
+  StyleId,
+} from "engine";
 
-type Kind = PracticeKind | SgPracticeKind;
-type Question = PracticeQuestion | SgPracticeQuestion;
+type Kind = PracticeKind | SgPracticeKind | RiPracticeKind;
+type Question = PracticeQuestion | SgPracticeQuestion | RiPracticeQuestion;
 
 const KINDS: readonly PracticeKind[] = ["name", "wait", "aim"];
 const KIND_LABEL: Readonly<Record<PracticeKind, string>> = { name: "Name the hand", wait: "Winning tile", aim: "Best aim" };
@@ -95,26 +121,28 @@ interface Drills<Q extends Question> {
   see: ((question: Q) => void) | null;
 }
 
-/** No drills (Riichi's come later in Phase G of the Riichi plan): Learn & practice shows the course alone. */
-const NO_DRILLS: Drills<never> = {
-  kinds: [],
-  labels: {},
-  lines: {},
-  store: "int-maj.practice-riichi",
-  path: () => "",
-  waiting: () => "",
-  show() {},
-  reveal: () => [],
-  optionNote: () => null,
-  missId: () => null,
-  verdictLine: () => "",
-  notes: () => [],
-  rules: () => null,
-  see: null,
-};
-
-const DRILLS: { readonly [S in StyleId]: Drills<{ western: PracticeQuestion; singapore: SgPracticeQuestion; riichi: never }[S]> } = {
-  riichi: NO_DRILLS,
+const DRILLS: { readonly [S in StyleId]: Drills<{ western: PracticeQuestion; singapore: SgPracticeQuestion; riichi: RiPracticeQuestion }[S]> } = {
+  riichi: {
+    kinds: RI_KINDS,
+    labels: RI_KIND_LABEL,
+    lines: RI_KIND_LINE,
+    store: "int-maj.practice-riichi",
+    path: (of, seed, focus) => riPath(of as RiPracticeKind, seed, focus),
+    waiting: (of) => riPrompt(null, of as RiPracticeKind),
+    show(received) {
+      $("#practice-prompt").textContent = riPrompt(received, received.kind);
+      $("#practice-context").replaceChildren(riContext(received));
+      $("#practice-context").hidden = false;
+      $("#practice-tiles").replaceChildren(...riTiles(received));
+    },
+    reveal: riReveal,
+    optionNote: () => null,
+    missId: riMissId,
+    verdictLine: riVerdictLine,
+    notes: riNotes,
+    rules: () => [riRulesLine()],
+    see: null,
+  },
   western: {
     kinds: KINDS,
     labels: KIND_LABEL,
@@ -263,7 +291,7 @@ function showKinds(): void {
   const group = $("#practice-kind");
   if (group.dataset.style === style) return;
   group.dataset.style = style;
-  // A style with a course but no drills yet (Riichi) shows Learn only.
+  // A style with a course but no drills shows Learn only.
   group.hidden = kinds.length === 0;
   $("#practice-drills-title").hidden = kinds.length === 0;
   group.replaceChildren(
@@ -354,11 +382,12 @@ async function next(): Promise<void> {
     ...received.options.map((option) => {
       const button = document.createElement("button");
       button.type = "button";
-      button.className = `practice-option${received.kind === "wait" ? " practice-tile" : ""}`;
+      const tile = received.kind === "wait" || received.kind === "safe";
+      button.className = `practice-option${tile ? " practice-tile" : ""}`;
       button.dataset.id = option.id;
-      if (received.kind === "wait") {
+      if (tile) {
         button.append(faceChip(option.id));
-        button.setAttribute("aria-label", tileWords(option.id));
+        button.setAttribute("aria-label", style === "riichi" ? riTileWords(option.id) : tileWords(option.id));
       } else {
         const name = document.createElement("span");
         name.textContent = option.label;
@@ -492,7 +521,7 @@ export function openPractice(drill?: string): void {
   // The courses come first, then the drill cards (`course.ts`).
   courseSection($("#practice-course"), style);
   showKinds();
-  // The hand's sheet is in the Western index of all hands: Singapore has none to open.
+  // The hand's sheet is in the Western index of all hands: Singapore and Riichi have none to open.
   $("#practice-see").hidden = drills().see === null;
   showMenu();
   $("#practice").hidden = false;

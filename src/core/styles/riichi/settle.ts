@@ -59,7 +59,7 @@ function liability(state: GameState, seat: Seat, score: RiichiScore): { seat: Se
  * J-132, J-083, J-113: the ledger entries of one win: the hand, and the
  * honba when `honba` is more than 0 for this winner.
  */
-function winEntries(state: GameState, seat: Seat, from: Seat | null, score: RiichiScore, honba: number, rules: RiichiRules): LedgerEntry[] {
+export function winEntries(state: GameState, seat: Seat, from: Seat | null, score: RiichiScore, honba: number, rules: RiichiRules): LedgerEntry[] {
   const dealer = seat === state.dealer;
   const words = handWords(score);
   const out: LedgerEntry[] = [];

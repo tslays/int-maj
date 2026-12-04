@@ -59,6 +59,7 @@ import { riichiHandIndex } from "../core/styles/riichi/hand-index.ts";
 import { checkRiichiOptions, type RiichiOptions } from "../core/styles/riichi/options.ts";
 import { isPracticeKind, practiceQuestion, PRACTICE_KINDS } from "./practice.ts";
 import { isSgPracticeKind, sgPracticeQuestion, SG_PRACTICE_KINDS, type SgPracticeRules } from "./practice-singapore.ts";
+import { isRiPracticeKind, riPracticeQuestion, RI_PRACTICE_KINDS } from "./practice-riichi.ts";
 import { describeForSeat } from "../core/kernel/game/describe.ts";
 import { BOT_LEVELS, DEFAULT_BOT_LEVEL, isBotLevel } from "../core/styles/western/game/bot.ts";
 import type { Action } from "../core/kernel/game/actions.ts";
@@ -322,8 +323,14 @@ const STYLE_ROUTES: Readonly<Record<PlayableStyleId, StyleRoutes>> = {
       }
       return ok(riichiHandIndex(options), query.has("pretty"));
     },
-    // Riichi's drills come with the rest of its Learn & practice (Phase G of the Riichi plan).
-    practice: () => fail(404, "Riichi has no practice drills yet"),
+    practice(query) {
+      const kind = query.get("kind") ?? "wait";
+      if (!isRiPracticeKind(kind)) return fail(400, `kind must be one of ${RI_PRACTICE_KINDS.join(", ")}`);
+      const seed = query.get("seed") ?? "";
+      if (seed.length === 0) return fail(400, "seed is required");
+      // Dealt and graded by the Casual rules, the preset the courses teach.
+      return ok(riPracticeQuestion(seed, kind, practiceFocus(query)), query.has("pretty"));
+    },
   },
 };
 

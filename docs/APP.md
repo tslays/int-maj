@@ -353,7 +353,8 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   which rules grade it and marks a house rule as one, a note says so once for
   each set of house rules, and an answer the house rule changed says what the
   club rules would give; its own streak, best and missed list; no See this
-  hand), `start-note.ts` (the
+  hand); with Riichi, Riichi's seven drills (`practice-riichi.ts`, see The Riichi table),
+  graded by the Casual rules, `start-note.ts` (the
   Continue card's words, pure for Node tests), `options.ts` (the
   Settings sheet: four tabs of settings, Game (Bot level, Pace, Hint style, Singapore hand names, Show waits, Table animations), Table (Sound, Tile numbers, Phone discards Zoom, Large or Off on phones, Discards Rows or Pile, End of the wall Dim, Gap or Off: how the 15 tiles a Singapore hand never draws show, `wall-reserve.ts`, #370), Style (the look, `style-options.ts`) and Rules (the house rules), each ending in its own reset, and a fifth tab, More,
   with How to play, Report a problem, Support, Install app, Licence and notices and Reset all settings; Main menu (Room while in a room) sits in the header, and not over the start screen) and `report.ts` (report a problem). Modules that need the loop (`input`,
@@ -791,9 +792,11 @@ after the flowers and seasons (`bonusTiles` in `tile-order.ts`).
 Riichi is the third style (`riichi`, an **alpha**: its start card carries an
 "Alpha" badge, like Singapore's did; the engine is docs/ENGINE.md, the rules
 are `rules/riichi/RULES.md` in tslays/int-maj-rules). It plays against bots and
-in rooms. Its Learn & practice has the beginner course (six lessons) and the
-advanced course (eight), docs/LEARNING.md; the drills follow, so Practice
-shows no drills yet and the table service answers 404 for them.
+in rooms. Its Learn & practice has the beginner course (six lessons), the
+advanced course (eight) and seven drills (`practice-riichi.ts`,
+`practice-riichi-words.ts`; Winning tile, Has it a yaku?, Count the hand, Pay
+the win, Furiten or not?, Safe tile, Name the yaku), graded by the engine
+under the Casual rules: docs/LEARNING.md.
 
 - **Settings, Rules** (`riichi-rules.ts`, `riichi-panel.ts`, `#rules-riichi`):
   three presets, **Casual** (the default), **Tournament** and **Custom**. Custom
@@ -852,8 +855,8 @@ shows no drills yet and the table service answers 404 for them.
 - **The waits panel** works as in the other styles: the han and fu (or the
   limit) a wait wins, by ron and by tsumo, "No yaku" and furiten noted
   (`src/core/styles/riichi/ready.ts`).
-- **Not yet** (Phase G and later): the drills, 3D
-  riichi sticks on the table, and the riichi discard turned sideways.
+- **Not yet** (later): 3D riichi sticks on the table, and the riichi discard
+  turned sideways.
 
 ## The table service
 
