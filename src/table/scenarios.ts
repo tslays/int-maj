@@ -271,10 +271,16 @@ const TABLE = {
   },
 
   rilocked: {
-    title: "You are in riichi: your hand is locked, you throw what you draw",
-    seed: "ri-locked-7",
+    title: "You are in riichi: a concealed kong to declare, or the drawn tile to throw",
+    // The table throws a drawn tile that cannot win for you; only a kong (or a win) asks.
+    seed: "ri-locked-768",
     style: "riichi",
-    at: (view) => view.phase === "discard" && view.turn === view.seat && view.styleTable?.riichi !== undefined && Object.hasOwn(view.styleTable.riichi as object, view.seat),
+    at: (view) =>
+      view.phase === "discard" &&
+      view.turn === view.seat &&
+      view.styleTable?.riichi !== undefined &&
+      Object.hasOwn(view.styleTable.riichi as object, view.seat) &&
+      view.legalActions.some((action) => action.type === "ConcealedKong"),
   },
 
   riclaim: {
