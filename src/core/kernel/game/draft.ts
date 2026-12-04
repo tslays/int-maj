@@ -7,7 +7,7 @@
  * other game module uses.
  */
 
-import { PLAY_TILE_KEYS } from "../tiles.ts";
+import { PLAY_TILE_KEYS, RED_FIVE_KEYS, kindKey } from "../tiles.ts";
 import type { Event } from "./events.ts";
 import { seatIndex, type GameState, type MeldState, type Seat } from "./state.ts";
 
@@ -41,7 +41,11 @@ type EventInput = WithoutSeq<Event>;
 
 export type Emit = (event: EventInput) => void;
 
-const KEY_ORDER = new Map(PLAY_TILE_KEYS.map((key, index) => [key, index]));
+/** Canonical order; a red five sorts right after the plain fives of its suit. */
+const KEY_ORDER = new Map([
+  ...PLAY_TILE_KEYS.map((key, index): [string, number] => [key, index]),
+  ...RED_FIVE_KEYS.map((key): [string, number] => [key, PLAY_TILE_KEYS.indexOf(kindKey(key)) + 0.5]),
+]);
 
 export function sortKeys(keys: Iterable<string>): string[] {
   return [...keys].sort((a, b) => (KEY_ORDER.get(a) ?? 99) - (KEY_ORDER.get(b) ?? 99));
@@ -51,6 +55,25 @@ export function countOf(keys: readonly string[], key: string): number {
   let count = 0;
   for (const candidate of keys) if (candidate === key) count++;
   return count;
+}
+
+/** Copies of `key`'s kind in `keys`, a red five counted as a five (`b0` with `b5`). */
+export function countKind(keys: readonly string[], key: string): number {
+  const kind = kindKey(key);
+  let count = 0;
+  for (const candidate of keys) if (kindKey(candidate) === kind) count++;
+  return count;
+}
+
+/**
+ * The tiles of `key`'s kind in `keys` (up to `limit`), plain ones first, so a
+ * set made from a hand keeps the exact tiles it took (a red five stays red).
+ */
+export function tilesOfKind(keys: readonly string[], key: string, limit = Infinity): string[] {
+  const kind = kindKey(key);
+  const found = keys.filter((candidate) => kindKey(candidate) === kind);
+  found.sort((a, b) => Number(a !== kind) - Number(b !== kind));
+  return found.slice(0, limit);
 }
 
 export function sameTiles(a: readonly string[], b: readonly string[]): boolean {

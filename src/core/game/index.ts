@@ -23,6 +23,7 @@ export * from "../styles/western/game/extras.ts";
 export * from "../kernel/game/deal.ts";
 export * from "../kernel/game/stack.ts";
 export * from "../kernel/game/reduce.ts";
+export * from "../kernel/game/pot.ts";
 export * from "../kernel/game/view.ts";
 export * from "../kernel/game/replay.ts";
 export * from "../styles/western/game/bot.ts";

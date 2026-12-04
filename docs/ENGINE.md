@@ -61,6 +61,7 @@ is asked in turn order after the konger.
 | Bonus tiles and kongs | `onBonusExposed(…, dealt)`, `onKong(…, kind, from)`, optional `kongWithoutReplacement` | no-ops: paid at the end of the hand; a kong always needs a replacement | instant payments: bites, flower sets, kongs, concealed (dealt) double (S-031-S-041); H-8 kong on the last tile (S-131) |
 | Claims and winning | `claimOptions`, `completesAsChow`, `winsOnDiscard`, `robsConcealedKong`, `isWinningHand`, `waitsOf` | catalogue hands; chow from the right or to win; no hand robs a concealed kong | missed and sacred discards, Thirteen Wonders priority (S-026-S-028); minimum 1 tai (S-051); a Thirteen Wonders robs a concealed kong (S-042) |
 | Settlement and progression | `finishWin`, `finishDrawn` (each sets `result.nextDealer`) | payments, fishing, settlement levels (R94) | tai to payment table, cap 5, shooter rule H-4, paying for all (S-100-S-114); a drawn hand passes the deal only after a kong (S-130) |
+| Several wins, limits, game length (optional) | `severalWins` (`winners`, `finish`), `mayDiscard`, `mayKong`, `endsGame` | none: the nearest winner only; any tile may be thrown; the game ends after the North round | none, as Western |
 | Extras | `afterDiscard`, `extraActions`, `heldActions`, `applyExtra`, `viewExtras` | fishing (announce phase), Goulash (exchange phase), reshuffle, false Mah Jong, the Bouquet choice (`heldActions` holds the table on it: while a Bouquet waits its seat may only decide, `GameState.bouquetPending`) | none planned |
 | Advisory | `bot(view, seat, level)`, optional `hints(view, limit)` | the bot; hints are the catalogue's `closestHands`, not this hook | the bot; `hints` returns the scoring targets nearest to the seat (`HintTarget`: tai, tiles needed, chance) |
 | Waits panel | `readyOf(state, seat, throwing?)` (`ReadyView`, `src/core/kernel/ready.ts`) | each tile that wins the 13 as a catalogue hand, scored as `finishWin` scores it, drawn and off a discard (`game/ready.ts`) | each tile that completes the shape, its tai drawn and off a discard; a tile that completes it for under the minimum tai, or is barred off a discard for now (S-027, S-028), carries a note (`ready.ts`) |
@@ -74,12 +75,50 @@ the panel a throw would leave (`afterThrow`, plus what the style's rules
 change on a throw). The table sends the throw preview per seat
 (`readyAfter` in the state payload); docs/APP.md, "Waits panel".
 
+Riichi (Phase C of the Riichi plan) needs four things neither style did;
+each is an optional hook, so a style without it plays exactly as before and
+`npm run golden` is unchanged:
+
+- **Several wins** (`severalWins`, Riichi J-055, H-5). With the hook, the
+  claim window asks every seat that could win even after one has claimed the
+  win; when two or more claim it (on a discard or a robbed kong),
+  `winners(state, from, tile, claimants)` picks them in turn order (all:
+  double ron; the first: head bump) or returns `{ drawn }` (three rons
+  abort), and `finish` settles a shared win, each winner already holding the
+  tile; `HandResult.winners` lists them. A single winner still goes to
+  `finishWin`. Without the hook the nearest seat wins and the window closes
+  as soon as no seat still waiting can beat a claim made.
+- **Discard and kong limits** (`mayDiscard`, `mayKong`, Riichi J-023, J-042,
+  J-043): what `legalActions` offers and `apply` accepts. A style must not
+  bar every tile in hand (a call that would do so is not offered).
+- **Game length** (`endsGame`, Riichi J-010, J-090): asked for a finished
+  hand only; absent, the game ends after the North round (R-032).
+- **The pot and the running score** (`kernel/game/pot.ts`, Riichi J-011,
+  J-040, J-085): `GameState.scores` is each seat's points before the hand
+  for a style that plays from a stake; `GameState.pot` the points on the
+  table that no seat owns, carried from hand to hand; `GameState.deposits`
+  this hand's payments into and out of it (`payIntoPot`, `payOutOfPot`),
+  cleared at each deal. The ledger stays seat to seat and sums to zero;
+  `handTotals` adds the deposits to it and `scoresNow` to the score, and
+  `nextHand` carries `scores` forward. `viewFor` shows all three (public)
+  when present. Western and Singapore set none of them.
+
 Rounds and the end of the game (`endsRound`, `endsGame`) stay in the kernel:
 a round ends when the deal returns to the seat that opened it, which is true
-of both styles.
+of both styles. A style with its own game length decides the end with `endsGame` (above).
 
 What the shared types leave room for:
 
+- **Red fives** (Riichi J-003): `b0`, `c0`, `o0` (`redFive`,
+  `RED_FIVE_KEYS`) are fives a style tells apart. `kindKey` reads one as
+  the plain five (`b0` -> `b5`), and so do hand shapes, decomposition, meld
+  checks and the bot kit's counts; `sortKeys` puts it after its suit's plain
+  fives. In play a set keeps the exact tiles it is made of: a pung or a
+  claimed kong takes the tiles its claim names (a style's `claimOptions`
+  names a red five when it uses one), a concealed kong is offered once per
+  kind (named by the plain key) and takes the four tiles held, an added kong
+  names the tile it adds. A red five and a plain five are two different
+  discards.
 - **Tiles:** the bonus tiles are flowers, seasons and animals (`a1`-`a4`,
   `BonusTile`); a style's `tileSet` decides which it plays, and the Western set
   has no animals. An animal set out goes to `PlayerState.animals`.

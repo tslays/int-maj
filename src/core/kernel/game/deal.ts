@@ -16,6 +16,7 @@ import { SEATS, type SettlementLevel, type GameState, type Seat } from "./state.
 import { type ApplyOk, type Draft, type Emit, draftOf, draftPlayer, sortKeys } from "./draft.ts";
 import { drawFrom, refillLoose, replaceBonus } from "./draws.ts";
 import { stackWall, type StackedDeal } from "./stack.ts";
+import { scoresNow } from "./pot.ts";
 
 /**
  * Deal one hand into `draft`. Shared by `newGame` and `nextHand` so the
@@ -60,6 +61,8 @@ export function dealHand(
   draft.claimWindow = null;
   style.resetHand(draft);
   draft.ledger = [];
+  // The pot stays on the table; only the record of this hand's deposits clears.
+  delete draft.deposits;
   draft.lastDraw = null;
   delete draft.claimedTurn;
   draft.result = null;
@@ -223,6 +226,9 @@ export function nextHand(state: GameState, options: NextHandOptions = {}): Apply
     draft.prevailingWind = WINDS[WINDS.indexOf(state.prevailingWind) + 1]!;
     draft.roundDealer = dealer;
   }
+  // A running score carries the finished hand's ledger and deposits forward.
+  const scores = scoresNow(state);
+  if (scores !== null) draft.scores = scores;
   styleFor(state).beforeNextDeal(draft, state);
   const events: Event[] = [];
   let seq = state.eventSeq;
@@ -256,11 +262,14 @@ export function endsRound(state: GameState): boolean {
 }
 
 /**
- * R-032: the game is over once each of the four winds has had its round as
- * Wind of the Round - the hand that finishes the North round finishes the
- * game, and no further hand is dealt.
+ * True when no further hand is dealt after this one. A style with its own
+ * game length (`Style.endsGame`) decides for a finished hand; otherwise R-032:
+ * the game is over once each of the four winds has had its round as Wind of
+ * the Round - the hand that finishes the North round finishes the game.
  */
 export function endsGame(state: GameState): boolean {
   if (state.gameOver === true) return true;
+  const own = styleFor(state).endsGame;
+  if (own !== undefined) return state.phase === "finished" && state.result !== null && own(state);
   return endsRound(state) && state.prevailingWind === WINDS[WINDS.length - 1];
 }

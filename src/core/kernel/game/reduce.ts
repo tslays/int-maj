@@ -32,7 +32,8 @@ import {
   type GameState,
   type Seat,
 } from "./state.ts";
-import { type ApplyError, type ApplyResult, type Draft, type Emit, addMeld, countOf, draftOf, draftPlayer, noteFirstDiscardClaim, removeKeys, sameTiles, sortKeys, takeDiscard } from "./draft.ts";
+import { type ApplyError, type ApplyResult, type Draft, type Emit, addMeld, countKind, countOf, draftOf, draftPlayer, noteFirstDiscardClaim, removeKeys, sameTiles, sortKeys, takeDiscard, tilesOfKind } from "./draft.ts";
+import { sameKind } from "../tiles.ts";
 import { drawFrom, replaceBonus } from "./draws.ts";
 import { kongTileAvailable, turnBeganWithClaim } from "./legal.ts";
 
@@ -50,6 +51,21 @@ function claimPriority(state: GameState, claim: ClaimRecord, discarder: Seat, ti
     return style.completesAsChow(state, claim.seat, playerOf(state, claim.seat).hand, claim.tiles, needed) ? 3 : 1;
   }
   return claim.kind === "kong" || claim.kind === "pung" ? 2 : 1;
+}
+
+/** True when the claim wins: a win claimed, or a chow that completes the hand. */
+function isWinClaim(state: GameState, claim: ClaimRecord, tile: string): boolean {
+  if (claim.kind === "mahjong") return true;
+  if (claim.kind !== "chow") return false;
+  const needed = claim.tiles.filter((key) => key !== tile);
+  return styleFor(state).completesAsChow(state, claim.seat, playerOf(state, claim.seat).hand, claim.tiles, needed);
+}
+
+/** True when `seat` could win on the discard `tile`. */
+function couldWin(state: GameState, seat: Seat, tile: string, discarder: Seat): boolean {
+  return styleFor(state)
+    .claimOptions(state, seat, tile, discarder)
+    .some((option) => isWinClaim(state, { ...option, seat }, tile));
 }
 
 /** How far after the discarder a seat sits: the nearer wins a tie of rank. */
@@ -108,6 +124,15 @@ function claimSettled(draft: Draft): boolean {
   if (next === undefined) return true;
   const state = draft as GameState;
   const { discarder, tile } = window;
+  // A style where several seats may win on one discard asks every seat that
+  // could still win too, once a win is claimed (Riichi J-055).
+  if (
+    styleFor(state).severalWins !== undefined &&
+    window.claims.some((claim) => isWinClaim(state, claim, tile)) &&
+    couldWin(state, next, tile, discarder)
+  ) {
+    return false;
+  }
   const best = Math.max(...window.claims.map((claim) => claimPriority(state, claim, discarder, tile)));
   const nearest = Math.min(
     ...window.claims
@@ -116,6 +141,26 @@ function claimSettled(draft: Draft): boolean {
   );
   const rival = potentialOf(state, next, tile, discarder);
   return best > rival || (best === rival && nearest < distanceFrom(discarder, next));
+}
+
+/**
+ * The seats that win when `claimants` (in turn order after `from`) all claim
+ * a win on `tile`: every one of them unless the style plays several wins
+ * otherwise (`Style.severalWins`). Null when the style ends the hand drawn
+ * instead (Riichi: three rons abort); the draw is then already settled.
+ */
+function winnersAmong(draft: Draft, from: Seat, tile: string, claimants: readonly Seat[], emit: Emit): readonly Seat[] | null {
+  const several = styleFor(draft).severalWins;
+  if (claimants.length < 2 || several === undefined) return claimants.slice(0, 1);
+  const decided = several.winners(draft as GameState, from, tile, claimants);
+  if ("drawn" in decided) {
+    styleFor(draft).finishDrawn(draft, decided.drawn, emit);
+    return null;
+  }
+  if (decided.length === 0 || decided.some((seat) => !claimants.includes(seat))) {
+    throw new Error(`severalWins.winners must pick among the claimants ${claimants.join(",")}`);
+  }
+  return [...decided].sort((a, b) => distanceFrom(from, a) - distanceFrom(from, b));
 }
 
 function advanceTurn(draft: Draft, from: Seat, events: Event[], emit: Emit): void {
@@ -158,12 +203,18 @@ function resolveClaims(draft: Draft, events: Event[], emit: Emit): ApplyError | 
       );
     }
     // The robbed kong is never made: the robber takes one of its tiles, and the
-    // konger keeps the rest (the hand ends, and no kong is paid).
+    // konger keeps the rest (the hand ends, and no kong is paid). The seats
+    // were asked in turn order, so the first claim is the nearest robber.
+    const robbers = winnersAmong(draft, kong.seat, kong.tile, claims.map((claim) => claim.seat), emit);
+    if (robbers === null) return null;
     removeKeys(draftPlayer(draft, kong.seat).hand as string[], [kong.tile]);
-    const winner = draftPlayer(draft, claims[0]!.seat);
-    winner.hand.push(kong.tile);
-    winner.hand.splice(0, winner.hand.length, ...sortKeys(winner.hand));
-    return style.finishWin(draft, claims[0]!.seat, kong.seat, false, kong.tile, emit, true);
+    for (const robber of robbers) {
+      const winner = draftPlayer(draft, robber);
+      winner.hand.push(kong.tile);
+      winner.hand.splice(0, winner.hand.length, ...sortKeys(winner.hand));
+    }
+    if (robbers.length > 1) return style.severalWins!.finish(draft, robbers, kong.seat, kong.tile, emit, true);
+    return style.finishWin(draft, robbers[0]!, kong.seat, false, kong.tile, emit, true);
   }
 
   if (claims.length === 0) {
@@ -180,7 +231,32 @@ function resolveClaims(draft: Draft, events: Event[], emit: Emit): ApplyError | 
   };
   const priority = (claim: ClaimRecord): number => claimPriority(draft as GameState, claim, discarder, tile);
   claims.sort((a, b) => priority(b) - priority(a) || distanceFrom(discarder, a.seat) - distanceFrom(discarder, b.seat));
-  const claim = claims[0]!;
+  let claim = claims[0]!;
+
+  // Several wins on one discard: the style says who wins (Riichi J-055, H-5).
+  const wins = claims
+    .filter(winsOnClaim)
+    .sort((a, b) => distanceFrom(discarder, a.seat) - distanceFrom(discarder, b.seat));
+  if (style.severalWins !== undefined && wins.length > 1) {
+    const winners = winnersAmong(draft, discarder, tile, wins.map((win) => win.seat), emit);
+    if (winners === null) return null;
+    if (winners.length > 1) {
+      takeDiscard(draft, discarder, tile);
+      for (const seat of winners) {
+        const win = wins.find((candidate) => candidate.seat === seat)!;
+        const winner = draftPlayer(draft, seat);
+        if (win.kind === "chow") {
+          removeKeys(winner.hand as string[], win.tiles.filter((key) => key !== tile));
+          addMeld(draft, seat, { kind: "chow", tiles: sortKeys(win.tiles), exposed: true });
+        } else {
+          winner.hand.push(tile);
+          winner.hand.splice(0, winner.hand.length, ...sortKeys(winner.hand));
+        }
+      }
+      return style.severalWins.finish(draft, winners, discarder, tile, emit, false);
+    }
+    claim = wins.find((win) => win.seat === winners[0])!;
+  }
   noteFirstDiscardClaim(draft, discarder, claim.seat);
 
   if (claim.kind === "mahjong") {
@@ -206,16 +282,11 @@ function resolveClaims(draft: Draft, events: Event[], emit: Emit): ApplyError | 
 
   takeDiscard(draft, discarder, tile);
   const claimant = draftPlayer(draft, claim.seat);
-  if (claim.kind === "pung") {
-    removeKeys(claimant.hand as string[], [tile, tile]);
-    addMeld(draft, claim.seat, { kind: "pung", tiles: [tile, tile, tile], exposed: true });
-  } else if (claim.kind === "kong") {
-    removeKeys(claimant.hand as string[], [tile, tile, tile]);
-    addMeld(draft, claim.seat, {
-      kind: "kong",
-      tiles: [tile, tile, tile, tile],
-      exposed: true,
-    });
+  // The claim names the whole set, the discard included: the claimant gives up
+  // the other tiles exactly as named (a red five stays a red five).
+  if (claim.kind === "pung" || claim.kind === "kong") {
+    removeKeys(claimant.hand as string[], withoutOne(claim.tiles, tile));
+    addMeld(draft, claim.seat, { kind: claim.kind, tiles: sortKeys(claim.tiles), exposed: true });
   } else {
     const needed = claim.tiles.filter((key) => key !== tile);
     removeKeys(claimant.hand as string[], needed);
@@ -268,6 +339,14 @@ function resolveClaims(draft: Draft, events: Event[], emit: Emit): ApplyError | 
   return null;
 }
 
+/** `keys` with one copy of `key` taken out. */
+function withoutOne(keys: readonly string[], key: string): string[] {
+  const rest = [...keys];
+  const index = rest.indexOf(key);
+  if (index >= 0) rest.splice(index, 1);
+  return rest;
+}
+
 function applyDraw(draft: Draft, seat: Seat, events: Event[], emit: Emit): ApplyError | null {
   if (draft.phase !== "draw") return { error: `cannot draw in phase ${draft.phase}`, state: draft as GameState };
   if (draft.turn !== seat) return { error: `not your turn: ${seat}`, state: draft as GameState };
@@ -305,6 +384,9 @@ function applyDiscard(
   const player = draftPlayer(draft, seat);
   const index = player.hand.indexOf(tile);
   if (index < 0) return { error: `tile not in hand: ${tile}`, state: draft as GameState };
+  if (styleFor(draft).mayDiscard?.(draft as GameState, seat, tile) === false) {
+    return { error: `may not discard ${tile} now`, state: draft as GameState };
+  }
   player.hand.splice(index, 1);
   player.discards.push(tile);
   draft.lastDiscard = { seat, tile };
@@ -383,10 +465,12 @@ function finishKongReplacement(
     removeKeys(player.hand as string[], [tile]);
     const meld = player.melds[meldIndex]!;
     meld.kind = "kong";
-    meld.tiles = [tile, tile, tile, tile];
+    meld.tiles = sortKeys([...meld.tiles, tile]);
   } else {
-    removeKeys(player.hand as string[], [tile, tile, tile, tile]);
-    addMeld(draft, seat, { kind: "kong", tiles: [tile, tile, tile, tile], exposed: false });
+    // Every tile of the kind, exactly as held (a red five among them).
+    const four = tilesOfKind(player.hand, tile, 4);
+    removeKeys(player.hand as string[], four);
+    addMeld(draft, seat, { kind: "kong", tiles: sortKeys(four), exposed: false });
   }
 
   emit({ type: "KongDeclared", seat, kind: added ? "added" : "concealed", tile });
@@ -458,9 +542,12 @@ function applyKong(
   if (!kongTileAvailable(draft as GameState, seat, tile)) {
     return { error: "no replacement tile available for a kong", state: draft as GameState };
   }
+  if (styleFor(draft).mayKong?.(draft as GameState, seat, tile, added ? "added" : "concealed") === false) {
+    return { error: `may not declare a kong of ${tile} now`, state: draft as GameState };
+  }
 
   if (!added) {
-    if (countOf(player.hand, tile) < 4) {
+    if (countKind(player.hand, tile) < 4) {
       return { error: `concealed kong needs four copies: ${tile}`, state: draft as GameState };
     }
     // A concealed kong is robbed only by a hand the style lets rob one
@@ -470,7 +557,7 @@ function applyKong(
   }
 
   const meldIndex = player.melds.findIndex(
-    (candidate) => candidate.kind === "pung" && candidate.tiles[0] === tile,
+    (candidate) => candidate.kind === "pung" && sameKind(candidate.tiles[0]!, tile),
   );
   if (meldIndex < 0) {
     return {

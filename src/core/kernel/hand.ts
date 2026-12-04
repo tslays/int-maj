@@ -9,6 +9,7 @@
 import {
   isBonus,
   isSuited,
+  kindKey,
   parseTile,
   parseTiles,
   tileKey,
@@ -139,14 +140,14 @@ function validateMeldTiles(kind: MeldKind, tiles: readonly PlayTile[]): void {
 
   const expected = kind === "pung" ? 3 : 4;
   if (tiles.length !== expected) throw new Error(`A ${kind} must have ${expected} tiles`);
-  const key = tileKey(tiles[0]!);
-  if (!tiles.every((t) => tileKey(t) === key)) throw new Error(`A ${kind} must use identical tiles`);
+  const key = kindKey(tileKey(tiles[0]!));
+  if (!tiles.every((t) => kindKey(tileKey(t)) === key)) throw new Error(`A ${kind} must use identical tiles`);
 }
 
 function enforceCopyLimit(tiles: readonly PlayTile[]): void {
   const counts = new Map<string, number>();
   for (const tile of tiles) {
-    const key = tileKey(tile);
+    const key = kindKey(tileKey(tile));
     const next = (counts.get(key) ?? 0) + 1;
     if (next > 4) throw new Error(`More than four copies of ${key}`);
     counts.set(key, next);

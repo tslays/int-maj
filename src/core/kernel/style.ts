@@ -101,6 +101,31 @@ export interface HintTarget {
   readonly chance: number;
 }
 
+/** How a style plays two or more wins claimed on one tile (`Style.severalWins`). */
+export interface SeveralWins {
+  /**
+   * The seats that win, given every seat that claimed the win on `tile`, in
+   * turn order after `from` (the discarder, or the seat whose kong is
+   * robbed): all of them (double ron), only the first (head bump), or
+   * `{ drawn }` to end the hand drawn for that reason (three rons abort,
+   * sanchahou), which `finishDrawn` then settles.
+   */
+  winners(state: GameState, from: Seat, tile: string, claimants: readonly Seat[]): readonly Seat[] | { readonly drawn: string };
+  /**
+   * Score and pay a win shared by two or more seats, in turn order after
+   * `from`; each winner already holds the tile. Sets `result` (with
+   * `winners` and `nextDealer`). A single winner goes to `finishWin`.
+   */
+  finish(
+    draft: Draft,
+    winners: readonly Seat[],
+    from: Seat,
+    tile: string,
+    emit: Emit,
+    robbedKong: boolean,
+  ): ApplyError | null;
+}
+
 export interface Style {
   readonly id: StyleId;
 
@@ -163,6 +188,19 @@ export interface Style {
     chow: readonly string[],
     needed: readonly string[],
   ): boolean;
+  /**
+   * True when `seat` may throw `tile` now. Absent: any tile in hand. Riichi:
+   * after riichi only the tile just drawn (J-042), and no swap-calling after
+   * a call (kuikae, J-023). A style must leave the seat something to throw:
+   * a call that would bar every tile in hand is not to be offered.
+   */
+  mayDiscard?(state: GameState, seat: Seat, tile: string): boolean;
+  /**
+   * True when `seat` may declare a concealed or added kong of `tile` now,
+   * beyond what the wall and the turn allow. Absent: always (Riichi: after
+   * riichi only a concealed kong that keeps the waits, J-043).
+   */
+  mayKong?(state: GameState, seat: Seat, tile: string, kind: "concealed" | "added"): boolean;
   /** True when `seat` may win on another player's `tile` (a discard or a robbed kong). */
   winsOnDiscard(state: GameState, seat: Seat, tile: string): boolean;
   /**
@@ -187,6 +225,15 @@ export interface Style {
    */
   readyOf(state: GameState, seat: Seat, throwing?: string): ReadyView | null;
 
+  /**
+   * Several seats may win on one discard or one robbed kong (Riichi J-055,
+   * H-5). Absent: only the nearest seat after the discarder wins (Western,
+   * Singapore), and the claim window closes once a win is claimed that no
+   * seat still waiting could beat. Present: every seat that could win is
+   * asked, and when two or more claim the win the style decides.
+   */
+  readonly severalWins?: SeveralWins;
+
   // Settlement and progression ---------------------------------------------
   /** Score and pay a win; sets `result` (including `nextDealer`). */
   finishWin(
@@ -200,6 +247,14 @@ export interface Style {
   ): ApplyError | null;
   /** End the hand without a winner; sets `result` (including `nextDealer`). */
   finishDrawn(draft: Draft, reason: string, emit: Emit): void;
+  /**
+   * True when the game ends with this finished hand (asked only once it has a
+   * result). Absent: after the North round (R-032). Riichi: after the South
+   * round or East only, a seat below zero, the leading dealer stopping at
+   * all last, the extension round (J-010, J-090). The round wind advances as
+   * ever (`endsRound`), so a style can read it and `scoresNow`.
+   */
+  endsGame?(state: GameState): boolean;
 
   // Extras: the style's own actions and phases ------------------------------
   /** After a discard: true when the style took the turn (no claim window yet). */

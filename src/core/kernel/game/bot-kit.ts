@@ -13,12 +13,16 @@
  *   - `completionChance`: how likely a hand that far away is finished in time
  */
 
-import { PLAY_TILE_KEYS } from "../tiles.ts";
+import { PLAY_TILE_KEYS, RED_FIVE_KEYS, kindKey } from "../tiles.ts";
 import type { GameView } from "./view.ts";
 
 export const KEYS = PLAY_TILE_KEYS;
 export const KINDS = KEYS.length;
-const INDEX: ReadonlyMap<string, number> = new Map(KEYS.map((key, index) => [key, index]));
+/** Index by key; a red five has its five's index (counts are by kind). */
+const INDEX: ReadonlyMap<string, number> = new Map([
+  ...KEYS.map((key, index): [string, number] => [key, index]),
+  ...RED_FIVE_KEYS.map((key): [string, number] => [key, KEYS.indexOf(kindKey(key))]),
+]);
 
 /** Tile counts by `PLAY_TILE_KEYS` index. */
 export type Counts = Int8Array;
