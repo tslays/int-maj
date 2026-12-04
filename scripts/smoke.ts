@@ -1908,8 +1908,10 @@ async function riichiGame(browser: Browser, origin: string, shots: string | null
   await page.waitForSelector("#closest", { state: "hidden", timeout: 5000 });
   await page.click("#hints");
   await page.waitForSelector("#closest:not([hidden])", { timeout: READY_MS });
-  await page.waitForSelector("#riichi-bar:not([hidden])", { timeout: READY_MS });
-  assert.match((await page.textContent("#riichi-bar")) ?? "", /DORA/i, "riichi: the dora bar");
+  // The dora indicator is turned up on the dead wall; the bar over the table says nothing while there is nothing to say.
+  const dora = (await page.evaluate(() => (window.mahjong?.state()?.view as { styleTable?: { doraIndicators?: string[] } } | undefined)?.styleTable?.doraIndicators ?? [])) as string[];
+  assert.ok(dora.length >= 1, "riichi: a dora indicator is turned up");
+  assert.doesNotMatch((await page.textContent("#riichi-bar")) ?? "", /DORA/i, "riichi: no dora chips on the bar");
   assert.doesNotMatch((await page.textContent("body")) ?? "", /16,000/, "riichi: no Western starting score");
   await assertDrawn(page, "riichi-table", shots);
   // The guide at a Riichi table is the Riichi guide alone.
@@ -1930,7 +1932,7 @@ async function riichiGame(browser: Browser, origin: string, shots: string | null
     await page.evaluate((action) => window.mahjong!.act(action), pick);
     payload = await yourMove(page);
   }
-  assert.equal(await page.locator("#riichi-bar").isVisible(), true, "riichi: the bar stays up through the hand");
+  assert.doesNotMatch((await page.textContent("#riichi-bar")) ?? "", /DORA/i, "riichi: still no dora chips on the bar");
   // At the table the Rules tab shows Riichi's rules, with nothing pending.
   await page.click("#options");
   await page.click("#tab-rules");
