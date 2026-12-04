@@ -10,6 +10,8 @@
  *   f1..f4       flowers
  *   s1..s4       seasons
  *   a1..a4       animals (Singapore: cat, mouse, rooster, centipede; S-005)
+ *   b0 c0 o0     red fives (Riichi, J-003): a five of its suit that a style
+ *                tells apart; every hand shape reads it as that suit's five
  *
  * Flowers, seasons and animals are bonus tiles: they are never part of a hand
  * shape. A style picks the tiles it plays with (`Style.tileSet`); the
@@ -32,6 +34,8 @@ export interface SuitedTile {
   readonly kind: "suited";
   readonly suit: Suit;
   readonly rank: Rank;
+  /** A red five (key `b0`, `c0`, `o0`): a five, told apart only where a style scores it. */
+  readonly red?: true;
 }
 
 export interface WindTile {
@@ -96,6 +100,11 @@ export function suited(suit: Suit, rank: number): SuitedTile {
   return { kind: "suited", suit, rank: rank as Rank };
 }
 
+/** The red five of a suit (Riichi, J-003): key `b0`, `c0` or `o0`. */
+export function redFive(suit: Suit): SuitedTile {
+  return { kind: "suited", suit, rank: 5, red: true };
+}
+
 export function wind(value: Wind): WindTile {
   return { kind: "wind", wind: value };
 }
@@ -131,7 +140,7 @@ export function suitTileKey(suit: Suit, rank: number): string {
 export function tileKey(tile: Tile): string {
   switch (tile.kind) {
     case "suited":
-      return `${SUIT_PREFIX[tile.suit]}${tile.rank}`;
+      return `${SUIT_PREFIX[tile.suit]}${tile.red === true ? 0 : tile.rank}`;
     case "wind":
       return `w${tile.wind}`;
     case "dragon":
@@ -148,6 +157,9 @@ export function tileKey(tile: Tile): string {
 export function parseTile(key: string): Tile {
   if (/^[bco][1-9]$/.test(key)) {
     return suited(PREFIX_SUIT[key[0]!]!, Number(key[1]));
+  }
+  if (/^[bco]0$/.test(key)) {
+    return redFive(PREFIX_SUIT[key[0]!]!);
   }
   if (/^w[ESWN]$/.test(key)) {
     return wind(WIND_BY_CODE[key[1]!]!);
@@ -191,8 +203,37 @@ export function isHonour(tile: Tile): tile is HonourTile {
   return tile.kind === "wind" || tile.kind === "dragon";
 }
 
+/** A suit tile's key, a red five (`b0`) included. */
 export function isSuitedKey(key: string): boolean {
-  return /^[bco][1-9]$/.test(key);
+  return /^[bco][0-9]$/.test(key);
+}
+
+/** The three red-five keys, one per suit, in suit order. */
+export const RED_FIVE_KEYS: readonly string[] = Object.freeze(SUITS.map((suit) => `${SUIT_PREFIX[suit]}0`));
+
+/** True for a red five's key (`b0`, `c0`, `o0`). */
+export function isRedFiveKey(key: string): boolean {
+  return /^[bco]0$/.test(key);
+}
+
+/**
+ * The tile's kind: its key with a red five read as the plain five of its
+ * suit (`b0` -> `b5`), every other key as it is. Two tiles of one kind make
+ * a pair, a pung or a kong; a hand shape counts tiles by kind.
+ */
+export function kindKey(key: string): string {
+  return isRedFiveKey(key) ? `${key[0]}5` : key;
+}
+
+/** True when two keys are the same kind of tile (`b0` and `b5` are). */
+export function sameKind(a: string, b: string): boolean {
+  return kindKey(a) === kindKey(b);
+}
+
+/** A suit tile's rank from its key, 5 for a red five; null for any other tile. */
+export function rankOfKey(key: string): number | null {
+  if (isRedFiveKey(key)) return 5;
+  return /^[bco][1-9]$/.test(key) ? Number(key[1]) : null;
 }
 
 export function isHonourKey(key: string): boolean {
@@ -213,7 +254,7 @@ export const PLAY_TILE_KEYS: readonly string[] = Object.freeze([
 export function formatTile(tile: Tile): string {
   switch (tile.kind) {
     case "suited":
-      return `${tile.rank} ${tile.suit}`;
+      return `${tile.red === true ? "red " : ""}${tile.rank} ${tile.suit}`;
     case "wind":
       return `${NAME_OF_WIND[tile.wind]} wind`;
     case "dragon":

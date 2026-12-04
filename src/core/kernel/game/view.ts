@@ -11,6 +11,7 @@
 import type { Tier } from "./result-types.ts";
 import type { Wind } from "../tiles.ts";
 import type {
+  DepositEntry,
   MeldState,
   Phase,
   Seat,
@@ -151,6 +152,12 @@ export interface GameView {
    * all at their defaults.
    */
   readonly styleOptions?: Readonly<Record<string, unknown>>;
+  /** Each seat's points before this hand, for a game with a running score (Riichi); absent otherwise. */
+  readonly scores?: Readonly<Record<Seat, number>>;
+  /** Points on the table that no seat owns (Riichi deposits); absent when the game never had any. */
+  readonly pot?: number;
+  /** This hand's payments into and out of the pot; absent when none. */
+  readonly deposits?: readonly DepositEntry[];
 }
 
 function copyMelds(melds: readonly MeldState[]): MeldState[] {
@@ -237,6 +244,9 @@ export function viewFor(state: GameState, seat: Seat): GameView {
     ...(extras.barredWin === null ? {} : { barredWin: { ...extras.barredWin } }),
     ...(extras.bouquetDecision === null ? {} : { bouquetDecision: { ...extras.bouquetDecision } }),
     ...(state.styleOptions === undefined ? {} : { styleOptions: { ...state.styleOptions } }),
+    ...(state.scores === undefined ? {} : { scores: { ...state.scores } }),
+    ...(state.pot === undefined ? {} : { pot: state.pot }),
+    ...(state.deposits === undefined ? {} : { deposits: state.deposits.map((entry) => ({ ...entry })) }),
   };
 }
 

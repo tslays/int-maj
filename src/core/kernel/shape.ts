@@ -11,6 +11,7 @@ import {
   SUITS,
   WINDS,
   isSuited,
+  kindKey,
   tileKey,
   type Dragon,
   type Suit,
@@ -45,7 +46,8 @@ export function normalizeHand(hand: Hand): HandShape {
   let honoursTotal = 0;
 
   for (const tile of handTiles(hand)) {
-    const key = tileKey(tile);
+    // By kind: a red five counts as a five of its suit.
+    const key = kindKey(tileKey(tile));
     counts[key] = (counts[key] ?? 0) + 1;
     if (isSuited(tile)) {
       suits[tile.suit][tile.rank]! += 1;

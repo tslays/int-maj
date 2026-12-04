@@ -6,7 +6,7 @@
  * with kongs has 14 + kongCount tiles.
  */
 
-import { PLAY_TILE_KEYS, tileKey, type Suit } from "./tiles.ts";
+import { PLAY_TILE_KEYS, kindKey, tileKey, type Suit } from "./tiles.ts";
 import type { HandShape } from "./shape.ts";
 
 export type StandardSet =
@@ -116,7 +116,7 @@ export function decomposeStandard(
   const base = PLAY_TILE_KEYS.map((key) => shape.counts[key] ?? 0);
   for (const meld of shape.melds) {
     for (const tile of meld.tiles) {
-      const index = PLAY_TILE_KEYS.indexOf(tileKey(tile));
+      const index = PLAY_TILE_KEYS.indexOf(kindKey(tileKey(tile)));
       if (index < 0 || base[index]! < 1) return [];
       base[index]! -= 1;
     }
@@ -126,7 +126,7 @@ export function decomposeStandard(
       const start = Math.min(...meld.tiles.map((tile) => (tile.kind === "suited" ? tile.rank : 99)));
       fixed.push({ kind: "chow", suit: first.suit, start });
     } else {
-      fixed.push({ kind: meld.kind, tile: tileKey(first) });
+      fixed.push({ kind: meld.kind, tile: kindKey(tileKey(first)) });
     }
   }
   const setCount = (options.setCount ?? 4) - fixed.length;

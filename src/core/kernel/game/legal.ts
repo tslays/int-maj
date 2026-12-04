@@ -17,6 +17,8 @@
 import { tilesLeft, type GameState, type Seat } from "./state.ts";
 import type { Action } from "./actions.ts";
 import { styleFor } from "../style.ts";
+import { kindKey } from "../tiles.ts";
+import { countKind, tilesOfKind } from "./draft.ts";
 
 /**
  * True when `seat`'s turn began by claiming a discard for a chow or a pung: it
@@ -57,28 +59,32 @@ function sharedActions(state: GameState, seat: Seat): Action[] {
   if (state.phase === "discard") {
     if (state.turn !== seat) return [];
     const player = state.players.find((candidate) => candidate.seat === seat)!;
-    const actions: Action[] = distinct(player.hand).map((tile) => ({
-      type: "Discard",
-      seat,
-      tile,
-    }));
+    const style = styleFor(state);
+    const actions: Action[] = distinct(player.hand)
+      .filter((tile) => style.mayDiscard?.(state, seat, tile) !== false)
+      .map((tile) => ({ type: "Discard", seat, tile }));
 
-    // No kong on a turn begun by claiming a chow or a pung.
+    // No kong on a turn begun by claiming a chow or a pung. A kong is of a
+    // kind of tile (a red five is a five): one concealed kong per kind,
+    // named by its plain key; an added kong names the tile it adds.
     const mayKong = !turnBeganWithClaim(state, seat);
-    for (const tile of mayKong ? distinct(player.hand) : []) {
-      const copies = player.hand.filter((key) => key === tile).length;
-      if (copies === 4 && kongTileAvailable(state, seat, tile)) actions.push({ type: "ConcealedKong", seat, tile });
+    for (const tile of mayKong ? distinct(player.hand.map(kindKey)) : []) {
+      if (countKind(player.hand, tile) === 4 && kongTileAvailable(state, seat, tile) && style.mayKong?.(state, seat, tile, "concealed") !== false) {
+        actions.push({ type: "ConcealedKong", seat, tile });
+      }
     }
     for (const meld of mayKong ? player.melds : []) {
       if (meld.kind !== "pung") continue;
-      const tile = meld.tiles[0]!;
-      if (player.hand.includes(tile) && kongTileAvailable(state, seat, tile)) actions.push({ type: "AddedKong", seat, tile });
+      const tile = tilesOfKind(player.hand, meld.tiles[0]!, 1)[0];
+      if (tile !== undefined && kongTileAvailable(state, seat, tile) && style.mayKong?.(state, seat, tile, "added") !== false) {
+        actions.push({ type: "AddedKong", seat, tile });
+      }
     }
 
     if (
       state.lastDraw !== null &&
       state.lastDraw.seat === seat &&
-      styleFor(state).isWinningHand(state, seat, state.lastDraw.tile)
+      style.isWinningHand(state, seat, state.lastDraw.tile)
     ) {
       actions.push({ type: "Win", seat, kind: "self-drawn" });
     }

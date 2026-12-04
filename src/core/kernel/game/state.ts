@@ -146,9 +146,31 @@ export interface LedgerEntry {
   readonly during?: true;
 }
 
+/**
+ * A payment into or out of the pot: points on the table that no seat owns
+ * until a style hands them out (Riichi: a riichi deposit goes in, J-040; the
+ * next winner takes the pot, J-085). The ledger stays seat to seat and sums
+ * to zero; the pot changes by what goes in less what comes out.
+ */
+export interface DepositEntry {
+  readonly seat: Seat;
+  /** "in": the seat puts points on the table; "out": it takes them from it. */
+  readonly direction: "in" | "out";
+  readonly points: number;
+  readonly reason: string;
+  readonly kind: LedgerKind;
+}
+
 export interface HandResult {
   readonly kind: "win" | "drawn";
+  /** The winner; with several winners (`winners`), the first after the discarder. */
   readonly winner: Seat | null;
+  /**
+   * Every seat that won on the same discard or robbed kong, in turn order
+   * after the discarder, when more than one did (`Style.severalWins`);
+   * absent for a single winner.
+   */
+  readonly winners?: readonly Seat[];
   /** Discarder for an on-discard win, null otherwise. */
   readonly from: Seat | null;
   readonly selfDrawn: boolean;
@@ -238,6 +260,21 @@ export interface GameState {
   readonly drawRepeatUsed?: boolean;
   /** Ground bonus (d), I p. 24: the seat that claimed East's first discard. */
   readonly firstDiscardClaimedBy?: Seat;
+  /**
+   * Each seat's points before this hand, for a style that plays from a
+   * starting stake (Riichi: 25,000 each, J-011). `nextHand` carries it
+   * forward with the hand's ledger and deposits (`scoresNow`). Absent where
+   * the table keeps the score (Western, Singapore).
+   */
+  readonly scores?: Readonly<Record<Seat, number>>;
+  /**
+   * Points on the table that no seat owns, carried from hand to hand (Riichi
+   * deposits, J-047, J-085); `deposits` says how they came and went this
+   * hand. Absent when the game has never had any.
+   */
+  readonly pot?: number;
+  /** This hand's payments into and out of the pot, oldest first; cleared at each deal; absent when none. */
+  readonly deposits?: readonly DepositEntry[];
   /** The style this game is played in (`styleOf`); absent means Western. */
   readonly style?: StyleId;
   /**
