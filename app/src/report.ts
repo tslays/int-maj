@@ -6,7 +6,7 @@
 
 import { BUILD } from "./build-info.ts";
 import { closestHandsOn, pinnedHands } from "./hints.ts";
-import { singaporeHintsShown } from "./hints-singapore.ts";
+import { targetHintsShown } from "./hints-targets.ts";
 import { handNames } from "./hand-names.ts";
 import { hintStyle } from "./hint-style.ts";
 import { discardLayout } from "./discard-layout.ts";
@@ -109,7 +109,7 @@ function settingsNow(): ReportSettings {
     calls: !state.callsOff,
     look: lookNow(),
     pinned: pinnedHands(),
-    hintTargets: singaporeHintsShown(),
+    hintTargets: targetHintsShown(),
     rules: houseRules(),
     styleRules: sgRules.rules,
   };

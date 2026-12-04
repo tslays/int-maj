@@ -1,13 +1,15 @@
 /**
- * Singapore Hints: the panel top right (`#closest`) and the sheet behind each
- * row (`#hand-detail`) in a Singapore game. The rows are the scoring targets
- * nearest to your own tiles (`GET /api/closest`: each with its tai, the tiles
- * still needed and a chance band), worked out by the table from your own view
- * only. There are no pins and no hint styles here: those belong to the
- * Western catalogue (`hints.ts`).
+ * Hints for a style with its own scoring targets (Singapore in tai, Riichi in
+ * han): the panel top right (`#closest`) and the sheet behind each row
+ * (`#hand-detail`). The rows are the targets nearest to your own tiles (`GET
+ * /api/closest`: each with its tai or han, the tiles still needed and a
+ * chance band), worked out by the table from your own view only. There are
+ * no pins and no hint styles here: those belong to the Western catalogue
+ * (`hints.ts`).
  *
- * The sheet links to the target's entry in All hands (`handbook-singapore.ts`),
- * which `handbook.ts` opens through `onSingaporeEntry`.
+ * The sheet links to the target's entry in All hands (`handbook-singapore.ts`,
+ * `handbook-riichi.ts`), which `handbook.ts` opens through `onTargetEntry`.
+ * The words are `sg-hints.ts` (Singapore) and `yaku-words.ts` (Riichi).
  */
 
 import type { HintTarget, StyleHintsAnswer } from "engine";
@@ -16,6 +18,16 @@ import { handNames } from "./hand-names.ts";
 import { factChip, withLeft } from "./hint-tiles.ts";
 import { awayWords, chanceNote, needNote, rowLabel, targetNote, taiWords, trendOf } from "./sg-hints.ts";
 import { $, onTable, request, state } from "./shared.ts";
+import { styleUi } from "./style-ui.ts";
+import { hanWords, yakuTargetNote } from "./yaku-words.ts";
+
+/** The style on the table counts in han (Riichi), not tai. */
+const inHan = (target: HintTarget): boolean => target.han !== undefined;
+
+/** What a target is worth: "2 han", "Yakuman", "4 tai", "Limit". */
+function worth(target: HintTarget): string {
+  return inHan(target) ? hanWords(target) : taiWords(target);
+}
 
 let builtFor: string | null = null; // the position the panel was last built for
 let shown: readonly HintTarget[] = []; // the targets the panel shows now, for a problem report
@@ -24,13 +36,15 @@ let previousChance = new Map<string, number>(); // and at your previous decision
 
 const entryListeners: ((entry: string) => void)[] = [];
 /** Call `listener(entry)` when a sheet's "See it in All hands" is pressed. */
-export function onSingaporeEntry(listener: (entry: string) => void): void {
+export function onTargetEntry(listener: (entry: string) => void): void {
   entryListeners.push(listener);
 }
 
 /** The targets the panel shows right now (none while it is hidden): the report says what the player saw. */
-export function singaporeHintsShown(): { id: string; tai: number; away: number }[] {
-  return $("#closest").hidden ? [] : shown.map((target) => ({ id: target.id, tai: target.tai, away: target.away }));
+export function targetHintsShown(): { id: string; tai: number; han?: number; away: number }[] {
+  return $("#closest").hidden
+    ? []
+    : shown.map((target) => ({ id: target.id, tai: target.tai, ...(target.han === undefined ? {} : { han: target.han }), away: target.away }));
 }
 
 function closeSheet(): void {
@@ -41,7 +55,7 @@ function closeSheet(): void {
 }
 
 /** The panel and its sheet go away (Hints off, the hand over, another game). */
-export function hideSingaporeHints(): void {
+export function hideTargetHints(): void {
   const panel = $("#closest");
   if (!panel.hidden) closeSheet();
   panel.hidden = true;
@@ -49,8 +63,13 @@ export function hideSingaporeHints(): void {
   shown = [];
 }
 
-/** A target under the name the player chose (Settings, Hand names); the engine's English name stays for hands the booklet gives no name. */
+/**
+ * A target under the name the player chose (Settings, Hand names, a style
+ * that has them: Singapore); the engine's English name stays for hands the
+ * booklet gives no name.
+ */
 function named(target: HintTarget): HintTarget {
+  if (!styleUi(onTable().style).handNames) return target;
   return { ...target, name: handNames.label(target.entry ?? target.id, target.name) };
 }
 
@@ -63,7 +82,7 @@ function row(raw: HintTarget): HTMLLIElement {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "closest-item";
-  button.setAttribute("aria-label", rowLabel(target, trend));
+  button.setAttribute("aria-label", rowLabel({ ...target, worth: worth(target) }, trend));
   const name = document.createElement("span");
   name.className = "closest-name";
   if (target.away > 0) name.append(chanceMark(target.chance, trend));
@@ -76,7 +95,7 @@ function row(raw: HintTarget): HTMLLIElement {
     span.textContent = words;
     return span;
   };
-  meta.append(...(target.away === 0 ? [piece("Complete", "closest-done"), piece("·")] : []), piece(taiWords(target)));
+  meta.append(...(target.away === 0 ? [piece("Complete", "closest-done"), piece("·")] : []), piece(worth(target)));
   if (target.away > 0) meta.append(piece("·"), piece(awayWords(target.away)));
   button.append(name, meta);
   button.addEventListener("click", () => openSheet(target));
@@ -89,7 +108,7 @@ function render(targets: readonly HintTarget[]): void {
   shown = targets;
   const title = document.createElement("p");
   title.className = "closest-title";
-  title.textContent = "Nearest scoring hands";
+  title.textContent = styleUi(onTable().style).hintsTitle;
   if (targets.length === 0) {
     const empty = document.createElement("p");
     empty.className = "closest-empty";
@@ -108,10 +127,10 @@ function render(targets: readonly HintTarget[]): void {
  * as it is while the bots play, as the Western panel does. With Hints off, or
  * once the hand is over, there is no panel.
  */
-export async function refreshSingaporeHints(on: boolean, force: boolean): Promise<void> {
+export async function refreshTargetHints(on: boolean, force: boolean): Promise<void> {
   const panel = $("#closest");
   if (!on || state.payload === null || onTable().outcome !== null || onTable().view.phase === "finished") {
-    hideSingaporeHints();
+    hideTargetHints();
     return;
   }
   if (!force && builtFor !== null && !panel.hidden) return;
@@ -162,7 +181,7 @@ function openSheet(raw: HintTarget): void {
   // What it pays, how far it is, and the chance (its band opens a note on what it means).
   const facts = document.createElement("div");
   facts.className = "detail-facts";
-  facts.append(factChip("Pays", taiWords(target)));
+  facts.append(factChip(inHan(target) ? "Worth" : "Pays", worth(target)));
   let note: HTMLElement | null = null;
   if (target.away === 0) {
     const done = factChip(null, "Complete");
@@ -194,7 +213,7 @@ function openSheet(raw: HintTarget): void {
 
   const lede = document.createElement("p");
   lede.className = "detail-lede";
-  lede.textContent = targetNote(target);
+  lede.textContent = inHan(target) ? yakuTargetNote(target) : targetNote(target);
 
   card.append(head, facts);
   if (note !== null) card.append(note);

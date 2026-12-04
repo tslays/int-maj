@@ -731,6 +731,16 @@ const SINGAPORE_CARDS: Readonly<Record<SingaporeCard, GuideCard>> = {
  * J-010, J-011, J-090.
  */
 const RIICHI_CARDS: Readonly<Record<RiichiCard, GuideCard>> = {
+  "differ-yaku": {
+    title: "A yaku to win",
+    text: "Four sets and a pair are not enough: the hand also needs a yaku, a scoring pattern such as riichi, all simples or a dragon pung. Without one you cannot win.",
+    picture: () => tiles([["dR", "dR", "dR"]], ["a yaku"]),
+  },
+  "differ-riichi": {
+    title: "Riichi",
+    text: "One tile from winning with nothing called, you can bet 1,000 points and declare riichi. It is a yaku of its own, and from then on your hand is locked.",
+    picture: () => row(act("Riichi", "claim")),
+  },
   tiles: {
     title: "The tiles",
     text: "136 tiles: three suits, bamboos, circles and characters, 1 to 9 four times each, and the honours, four winds and three dragons. No flowers. In Casual one five of each suit is red, and counts as a dora.",

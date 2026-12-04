@@ -261,8 +261,8 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   table during the three exchanges: which exchange, who your tiles go to, how
   many are picked; what a Goulash is lives in the first-game tip), `hints.ts` (closest-hands panel, the hand
   sheet with the book's own sample hand, and the Hints toggle; `hint-style.ts` and `familiar.ts` are its style and memory;
-  `hints-singapore.ts` is Singapore's panel and sheet, `sg-hints.ts` its words, `chance-ring.ts` and `hint-tiles.ts` the pieces both share), `handbook.ts`
-  (the index of all hands; `handbook-singapore.ts` is Singapore's), `result.ts` (the result card and the final
+  `hints-targets.ts` is the panel and sheet of a style with its own targets (Singapore, Riichi), `sg-hints.ts` and `yaku-words.ts` their words, `chance-ring.ts` and `hint-tiles.ts` the pieces they share), `handbook.ts`
+  (the index of all hands; `handbook-singapore.ts` and `handbook-riichi.ts` are Singapore's and Riichi's), `result.ts` (the result card and the final
   standings; one frame for every style, filled by the style's face, see below), `menu.ts`
   (the Calls and Sort buttons and closing the help sheet), `guide.ts`
   (Help: each style has its own guide in tabs of short cards, each with a
@@ -543,7 +543,7 @@ likeliest hands first.
 
 **Singapore Hints.** In a Singapore game the Hints button and the panel top right
 (`#closest`) show the scoring targets nearest to your own tiles
-(`app/src/hints-singapore.ts`, `GET /api/closest?game=&limit=3`, answered as
+(`app/src/hints-targets.ts`, `GET /api/closest?game=&limit=3`, answered as
 `{ game, style, targets }` by the style's `hints` hook,
 `src/core/styles/singapore/hints.ts`). A target is one of the bot's lines of
 play (`bot/plan.ts`: the plain hand with its value tiles, Triplets, Sequence,
@@ -791,9 +791,9 @@ after the flowers and seasons (`bonusTiles` in `tile-order.ts`).
 Riichi is the third style (`riichi`, an **alpha**: its start card carries an
 "Alpha" badge, like Singapore's did; the engine is docs/ENGINE.md, the rules
 are `rules/riichi/RULES.md` in tslays/int-maj-rules). It plays against bots and
-in rooms; its Learn & practice, Hints and All hands come with Phase G, so the
-start screen hides Practice and All hands, the table hides Hints and the
-closest-hands panel, and the table service answers 404 for those routes.
+in rooms. Its Learn & practice has the beginner course (six lessons,
+docs/LEARNING.md); the advanced course and the drills follow, so Practice
+shows no drills yet and the table service answers 404 for them.
 
 - **Settings, Rules** (`riichi-rules.ts`, `riichi-panel.ts`, `#rules-riichi`):
   three presets, **Casual** (the default), **Tournament** and **Custom**. Custom
@@ -835,9 +835,25 @@ closest-hands panel, and the table service answers 404 for those routes.
 - **Review boards** `/?state=ritable|riichi|rilocked|riclaim|riron|ritsumo|rifuriten|riresult|ridouble|ridraw`.
   The smoke run plays them (`BOARD_CHECKS` in `scripts/smoke.ts`), and a Riichi
   game (`play-riichi-game`) covers the start card, Settings and the table.
-- **Not yet** (Phase G and later): hints and the waits panel, All hands,
-  Learn & practice and the courses, 3D riichi sticks on the table, and the
-  riichi discard turned sideways.
+- **Hints** (`hints-targets.ts`, words in `yaku-words.ts`): the panel is
+  headed "Yaku in reach" and each row is a line of play named by its yaku
+  (Riichi for a closed hand, a value pung for an open one, Tanyao, Honitsu,
+  Chiitoitsu...), with the han it is sure of now ("3 han", "Yakuman"), how
+  far it is and the chance band; the sheet says what it is worth, how the
+  line is counted, the tiles that bring it nearer and links to its entry in
+  All hands (`src/core/styles/riichi/hints.ts`).
+- **All hands** (`handbook-riichi.ts`): every yaku and yakuman with its
+  Japanese and English names, its han (the value in the corner; "Open: 1
+  han" or "Closed hand only" at the foot), a line and example tiles, and a
+  *Not a yaku* group (dora, red fives, ura dora, nagashi mangan). Filters:
+  the han and whether an open hand may score it. It shows the rules of the
+  game on the table (open tanyao, double yakuman forms and the rest follow
+  the preset). The start screen's All hands stays Western's alone.
+- **The waits panel** works as in the other styles: the han and fu (or the
+  limit) a wait wins, by ron and by tsumo, "No yaku" and furiten noted
+  (`src/core/styles/riichi/ready.ts`).
+- **Not yet** (Phase G and later): the advanced course and the drills, 3D
+  riichi sticks on the table, and the riichi discard turned sideways.
 
 ## The table service
 

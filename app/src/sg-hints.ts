@@ -1,7 +1,7 @@
 /**
  * The words of Singapore Hints: what a target pays, how far it is, and the
  * notes the hand sheet adds. Pure, so the wording is tested on its own
- * (`test/app/sg-hints.test.ts`); `hints-singapore.ts` draws them.
+ * (`test/app/sg-hints.test.ts`); `hints-targets.ts` draws them.
  *
  * The chance is a band, never a number, as in the Western panel
  * (`chance.ts`): the figure is the planner's, rough by design.
@@ -31,11 +31,11 @@ export function awayWords(away: number): string {
   return away === 0 ? "Complete" : away === 1 ? "1 tile away" : `${away} tiles away`;
 }
 
-/** A row of the panel for a screen reader. */
-export function rowLabel(target: TargetFacts, trend = 0): string {
+/** A row of the panel for a screen reader; `worth` words a value in another unit (Riichi's han). */
+export function rowLabel(target: TargetFacts & { readonly worth?: string }, trend = 0): string {
   const moved = trend === 0 ? "" : `, ${trend > 0 ? "up" : "down"} since your last move`;
   const near = target.away === 0 ? "complete" : `${awayWords(target.away)}, ${chanceWords(target.chance)}${moved}`;
-  return `${target.name}, ${taiWords(target)}, ${near}. Tap for details.`;
+  return `${target.name}, ${target.worth ?? taiWords(target)}, ${near}. Tap for details.`;
 }
 
 /** How many bands a target moved since the position before: the panel's arrows. */

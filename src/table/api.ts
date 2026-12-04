@@ -55,6 +55,8 @@ import "../core/styles/index.ts";
 import { handDetail, handIndex, HINT_STYLES, type HintStyle } from "../core/styles/western/game/closest.ts";
 import { HAND_SET_EXCLUDED, HAND_SETS } from "../core/styles/western/patterns/table.ts";
 import { singaporeHandIndex } from "../core/styles/singapore/hand-index.ts";
+import { riichiHandIndex } from "../core/styles/riichi/hand-index.ts";
+import { checkRiichiOptions, type RiichiOptions } from "../core/styles/riichi/options.ts";
 import { isPracticeKind, practiceQuestion, PRACTICE_KINDS } from "./practice.ts";
 import { isSgPracticeKind, sgPracticeQuestion, SG_PRACTICE_KINDS, type SgPracticeRules } from "./practice-singapore.ts";
 import { describeForSeat } from "../core/kernel/game/describe.ts";
@@ -304,10 +306,23 @@ const STYLE_ROUTES: Readonly<Record<PlayableStyleId, StyleRoutes>> = {
       return ok(sgPracticeQuestion(seed, kind, rules, practiceFocus(query)), query.has("pretty"));
     },
   },
-  // Riichi's hints, All hands and drills come with its Learn & practice (Phase G of the Riichi plan).
   riichi: {
-    closest: () => fail(404, "Riichi has no hints yet"),
-    hands: () => fail(404, "Riichi has no index of hands yet"),
+    closest: targetHints,
+    hands(query) {
+      // The table's rules (its `styleOptions`, as JSON): the index shows what they play. Casual when absent.
+      const raw = query.get("rules");
+      let options: RiichiOptions | undefined;
+      if (raw !== null && raw.length > 0) {
+        try {
+          options = JSON.parse(raw) as RiichiOptions;
+          checkRiichiOptions(options as Readonly<Record<string, unknown>>);
+        } catch (error) {
+          return fail(400, `rules: ${error instanceof Error ? error.message : "not valid JSON"}`);
+        }
+      }
+      return ok(riichiHandIndex(options), query.has("pretty"));
+    },
+    // Riichi's drills come with the rest of its Learn & practice (Phase G of the Riichi plan).
     practice: () => fail(404, "Riichi has no practice drills yet"),
   },
 };

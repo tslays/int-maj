@@ -28,6 +28,7 @@ import { emptyHand, gameOf, handOf } from "./hand-state.ts";
 import { RIICHI_DEAD_WALL, riichiTileSet } from "./tiles.ts";
 import { chooseRiichiAction } from "./bot.ts";
 import { readyOf } from "./ready.ts";
+import { riichiHints } from "./hints.ts";
 import {
   afterDeal,
   afterDiscard,
@@ -117,4 +118,5 @@ export const riichiStyle: Style = {
   }),
 
   bot: chooseRiichiAction,
+  hints: riichiHints,
 };

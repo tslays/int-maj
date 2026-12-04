@@ -99,7 +99,7 @@ export function showPickedStyle(): void {
   root.dataset.pick = entry.id;
   // CSS hides what only the Western catalogue offers (All hands) for a style without it.
   root.dataset.pickCatalogue = String(styleUi(entry.id).catalogue);
-  // Learn & practice is hidden for a style that has none yet (Riichi, until Phase G).
+  // Learn & practice is hidden for a style that has none yet.
   root.dataset.pickPractice = String(styleUi(entry.id).practice);
   root.style.setProperty("--style-accent", entry.accent);
   const start = $("#start");
@@ -122,7 +122,7 @@ export function showPickedStyle(): void {
   $("#start-practice-note").textContent = courseProgress.readyForMore(entry.id)
     ? "Ready for more? Advanced course"
     : courseProgress.has(entry.id) && !courseProgress.beginnerDone(entry.id)
-      ? "New? A 10-minute course, then drills"
+      ? `New? A 10-minute course${styleUi(entry.id).drills ? ", then drills" : ""}`
       : styleUi(entry.id).practiceNote;
 }
 

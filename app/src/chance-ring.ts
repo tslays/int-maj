@@ -1,7 +1,7 @@
 /**
  * The chance of completing a hand as a small ring (and, with the band's name,
  * a badge): the one mark the closest-hands panel, the hand sheet, the index
- * and the Singapore panel (`hints-singapore.ts`) all draw. A leaf module, so
+ * and the Singapore panel (`hints-targets.ts`) all draw. A leaf module, so
  * each of them can import it without importing the others.
  */
 

@@ -142,8 +142,8 @@ What the shared types leave room for:
 and rooms accept (Western, Singapore and Riichi, which Phase F opened to
 players as an alpha). `PlayableStyleId` keys the table's, the app's and the
 smoke run's per-style maps, so a new style is a type error in each until it
-has its entry. Riichi's hints, All hands and drills have no routes yet (the
-API answers 404 "Riichi has no ... yet"; Phase G).
+has its entry. Riichi's drills have no route yet (the API answers 404
+"Riichi has no practice drills yet"; Phase G); its hints and All hands do.
 
 The kernel never imports a style's code: `src/core/styles/index.ts` registers
 every style with `registerStyle`, the public surfaces import it, and any
@@ -314,6 +314,23 @@ not switches follow the base; `resolveRules` reads them all.
   on the plain lines, never defends and slips; Medium defends half as hard
   and slips a little; Hard plays it all in full.
   `docs/BALANCE.md` ("Riichi bots") has the measurements.
+- **Hints** (`hints.ts`): the bot's planner asked differently, as Singapore's
+  are. `riichiHints(view, limit)` prices the seat's lines with `linesOf(...,
+  true)` on the bot's own table (`riichiPlanTable`), each line naming its
+  yaku (a closed plain hand's riichi, an open one's value pung; an open hand
+  with neither has no plain line) and the han it is sure of now
+  (`Line.sure`: the yaku, value sets held, dora kept; `HintTarget.han`, `tai`
+  0), the thirteen orphans as a yakuman. With 14 tiles a complete line
+  stands and the others are measured after their best discard. It reads a
+  `GameView` only (`test/core/styles/riichi/hints.test.ts`).
+- **Index of all hands** (`hand-index.ts`, `GET /api/hands?style=riichi&rules=`):
+  every yaku and yakuman of `YAKU` and `YAKUMAN` with its han closed and
+  open, an English name, a line and example tiles, and what adds han without
+  being a yaku (dora, red fives, ura dora, nagashi mangan, renhou as a
+  mangan). It follows the table's rules (`rules` is the game's
+  `styleOptions` as JSON; Casual when absent): open tanyao, the double
+  forms, renhou, red fives and nagashi. `hand-index.test.ts` checks it lists
+  exactly what the scorer emits and scores every example hand.
 
 `test/core/styles/riichi/soak.test.ts` plays whole games under each preset
 and two Custom tables and checks the 136 tiles, the dead wall, the points on
