@@ -3,8 +3,8 @@
  *
  * int-maj holds several styles of mahjong (`game-style.ts`), each a different
  * game. The start screen has two steps (`#start[data-step]`):
- * - `styles`: a card for each playable style, with what it is about and who
- *   should pick it. A new player sees this first and no Play button, so
+ * - `styles`: a card for each playable style: its defining idea, why it is fun,
+ *   and its defining tiles. A new player sees this first and no Play button, so
  *   nobody deals one style's game thinking it is another's; Change style
  *   comes back here.
  * - `home`: the picked style's own screen. Its name and colour head it, and
@@ -61,9 +61,9 @@ function card(entry: GameStyleEntry): HTMLButtonElement {
   const line = document.createElement("small");
   line.className = "style-card-line";
   line.textContent = entry.tagline;
-  const pick = document.createElement("small");
-  pick.className = "style-card-pick";
-  pick.textContent = `${entry.pickIf}.`;
+  const why = document.createElement("small");
+  why.className = "style-card-why";
+  why.textContent = entry.why;
   const facts = document.createElement("span");
   facts.className = "style-facts";
   for (const fact of entry.facts) {
@@ -71,7 +71,7 @@ function card(entry: GameStyleEntry): HTMLButtonElement {
     item.textContent = fact;
     facts.append(item);
   }
-  text.append(name, line, pick, facts);
+  text.append(name, line, why, facts);
   button.append(emblem(entry), text);
   return button;
 }

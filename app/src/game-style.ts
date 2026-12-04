@@ -28,15 +28,15 @@ export interface GameStyleEntry {
   readonly name: string;
   /** The room sheet's line for a room in this style. */
   readonly kicker: string;
-  /** What the style is about, in a few words. */
+  /** What the style is about: its one defining idea, in a few words. */
   readonly tagline: string;
-  /** Who should pick it. */
-  readonly pickIf: string;
-  /** Two or three short facts, shown as chips on its card. */
+  /** Why it is fun to play and learn: the draw, in a sentence. */
+  readonly why: string;
+  /** Three of its defining features, shown as chips on its card. */
   readonly facts: readonly string[];
   /** A style still being tested says so ("Alpha"); a finished one has none. */
   readonly status: string | null;
-  /** Three tile faces that stand for the style (`data-face` keys). */
+  /** Three tile faces that only this style has or leans on (`data-face` keys): Riichi's red fives, Singapore's animals, Western's Bouquet and Dragon. */
   readonly emblem: readonly string[];
   /** The style's own colour: its card, badge and table chip. */
   readonly accent: string;
@@ -48,11 +48,11 @@ export const GAME_STYLES: readonly GameStyleEntry[] = [
     label: "Western",
     name: "Western mahjong",
     kicker: "Western mahjong · by the book",
-    tagline: "Special hands, doubles and the Goulash, by the book",
-    pickIf: "You learnt from a boxed set and its rule book",
-    facts: ["144 tiles", "Special hands", "Points"],
+    tagline: "Build one of the famous special hands",
+    why: "Aim for a named hand, fish for the last tile, and pay out in doubles. A drawn game turns into a Goulash.",
+    facts: ["Special hands", "Fishing", "Goulash"],
     status: null,
-    emblem: ["wE", "dR", "f1"],
+    emblem: ["f1", "dR", "s1"],
     accent: "#e5a12f",
   },
   {
@@ -60,11 +60,11 @@ export const GAME_STYLES: readonly GameStyleEntry[] = [
     label: "Singapore",
     name: "Singapore mahjong",
     kicker: "Singapore mahjong · tai and instant payments",
-    tagline: "Tai, animals and instant payments",
-    pickIf: "You play with family and friends in Singapore or Malaysia",
-    facts: ["148 tiles", "4 animals", "Paid on the spot"],
+    tagline: "Bonus tiles that pay you on the spot",
+    why: "Animal pairs, flower sets and kongs pay out the moment they happen, win or not. Fast, loud and social.",
+    facts: ["Animal tiles", "Instant payments", "Tai"],
     status: null,
-    emblem: ["a1", "dG", "f2"],
+    emblem: ["a1", "a3", "a2"],
     accent: "#ef6a55",
   },
   {
@@ -72,11 +72,11 @@ export const GAME_STYLES: readonly GameStyleEntry[] = [
     label: "Riichi",
     name: "Riichi mahjong",
     kicker: "Riichi mahjong · yaku, dora and riichi",
-    tagline: "Riichi, dora and furiten",
-    pickIf: "You play the Japanese game, online or at a club",
-    facts: ["136 tiles", "Needs a yaku", "25,000 points"],
+    tagline: "Declare riichi, then bet it all on one tile",
+    why: "Close your hand, call riichi, and wait. Red fives and dora can turn a small hand into a big one.",
+    facts: ["Riichi", "Red fives and dora", "Furiten"],
     status: "Alpha",
-    emblem: ["dR", "o0", "wE"],
+    emblem: ["b0", "o0", "c0"],
     accent: "#3f9fd8",
   },
 ];
