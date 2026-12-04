@@ -5864,6 +5864,11 @@ html[data-catalogue="false"] #fish-note {
   display: grid;
   gap: 8px;
 }
+/* A style with a course but no drills yet (Riichi) shows Learn only. */
+.practice-drills[hidden],
+.practice-section[hidden] {
+  display: none;
+}
 .course-card,
 .practice-drill-card {
   padding: 10px 12px;

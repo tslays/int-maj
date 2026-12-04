@@ -139,7 +139,8 @@ export function courseShowing(): boolean {
 let moving = false;
 
 /** The moves made with the hand's own tiles: a step asking for one leaves the hand free. */
-const TILE_MOVES: ReadonlySet<string> = new Set(["Discard", "ConcealedKong", "AddedKong", "GoulashExchange"]);
+// Riichi: the Riichi button only arms the hand; the tile tapped after it is the move.
+const TILE_MOVES: ReadonlySet<string> = new Set(["Discard", "ConcealedKong", "AddedKong", "GoulashExchange", "Riichi"]);
 
 /**
  * The hand is locked (owner, 2026-12-03): in a lesson, your tiles lift,
@@ -279,7 +280,7 @@ function markedTiles(lesson: CourseStatus): Set<string> {
   const expect = lesson.expect;
   if (expect === null || lesson.done) return new Set();
   if ("show" in expect) return lesson.ready ? new Set(expect.show) : new Set();
-  if ("act" in expect && lesson.ready && expect.tile !== undefined && (expect.act === "Discard" || expect.act === "ConcealedKong" || expect.act === "AddedKong")) {
+  if ("act" in expect && lesson.ready && expect.tile !== undefined && (expect.act === "Discard" || expect.act === "ConcealedKong" || expect.act === "AddedKong" || expect.act === "Riichi")) {
     return new Set([expect.tile]);
   }
   return new Set();
@@ -379,9 +380,11 @@ function nudge(lesson: CourseStatus): void {
           ? "The others are playing: your move comes next."
           : "act" in expect && expect.act === "Discard"
             ? "Not that one: throw the tile with the arrow."
-            : "act" in expect && !TILE_MOVES.has(expect.act)
-              ? "Tap the lit button."
-              : "Not quite: tap the lit button.";
+            : "act" in expect && expect.act === "Riichi"
+              ? "Tap Riichi first, then the tile with the arrow."
+              : "act" in expect && !TILE_MOVES.has(expect.act)
+                ? "Tap the lit button."
+                : "Not quite: tap the lit button.";
   let line = bubble.querySelector<HTMLElement>(".coach-nudge");
   if (line === null) {
     line = el("p", "coach-nudge");

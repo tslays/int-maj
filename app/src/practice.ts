@@ -95,7 +95,7 @@ interface Drills<Q extends Question> {
   see: ((question: Q) => void) | null;
 }
 
-/** No drills (Riichi's come with its Learn & practice, Phase G of the Riichi plan); the start screen hides Practice. */
+/** No drills (Riichi's come later in Phase G of the Riichi plan): Learn & practice shows the course alone. */
 const NO_DRILLS: Drills<never> = {
   kinds: [],
   labels: {},
@@ -263,6 +263,9 @@ function showKinds(): void {
   const group = $("#practice-kind");
   if (group.dataset.style === style) return;
   group.dataset.style = style;
+  // A style with a course but no drills yet (Riichi) shows Learn only.
+  group.hidden = kinds.length === 0;
+  $("#practice-drills-title").hidden = kinds.length === 0;
   group.replaceChildren(
     ...kinds.map((id) => {
       const button = document.createElement("button");

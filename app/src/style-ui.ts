@@ -30,6 +30,8 @@ export interface StyleUi {
   readonly practiceNote: string;
   /** Learn & practice (the course and the drills) is offered. */
   readonly practice: boolean;
+  /** Its Practice has drills (a style's course may come before them). */
+  readonly drills: boolean;
   /** The Hints button and its panel are offered. */
   readonly hints: boolean;
   /** The heading of a style's own Hints panel (`hints-targets.ts`); unused by Western's catalogue panel. */
@@ -47,6 +49,7 @@ export const STYLE_UI: Readonly<Record<StyleId, StyleUi>> = {
     firstTurnTip: "throw",
     practiceNote: "Spot hands, winning tiles and the best aim",
     practice: true,
+    drills: true,
     hints: true,
     hintsTitle: "Nearest hands",
     allHands: true,
@@ -59,19 +62,21 @@ export const STYLE_UI: Readonly<Record<StyleId, StyleUi>> = {
     firstTurnTip: "sg-aim",
     practiceNote: "Count tai, find winning tiles, work out payments",
     practice: true,
+    drills: true,
     hints: true,
     hintsTitle: "Nearest scoring hands",
     allHands: true,
   },
-  // Its course and drills come with the rest of Learn & practice (Phase G of the Riichi plan).
+  // Its beginner course is in; the advanced course and the drills follow (Phase G of the Riichi plan).
   riichi: {
     catalogue: false,
     handNames: false,
     instantPayments: false,
     unit: "points",
     firstTurnTip: "ri-aim",
-    practiceNote: "Coming soon",
-    practice: false,
+    practiceNote: "Six short lessons on the table; drills coming soon",
+    practice: true,
+    drills: false,
     hints: true,
     hintsTitle: "Yaku in reach",
     allHands: true,

@@ -86,6 +86,8 @@ About 8 to 10 minutes: 6 lessons of 60 to 90 seconds each.
   first hand against Easy bots.
 - **Singapore:** the same frame, plus animals, the minimum tai and a one-line
   note that some payments are made at once.
+- **Riichi:** the same frame, plus the red fives and the dead wall, the need
+  for a yaku, and riichi declared and won by tsumo (Phase G, below).
 
 ## The advanced course
 
@@ -180,9 +182,13 @@ tai to win, the 5-tai limit and the standard payments). How to play only
 says that house rules exist, that they are not official, what the standard
 is and that Settings changes them, in Using the app, with no Try it.
 
-Every line of a lesson stays within `rules/RULES.md` (Western) or
-`rules/singapore/RULES.md` (Singapore), both in the private
-`tslays/int-maj-rules`, and cites the rule number in the code. Each line is
+Every line of a lesson stays within `rules/RULES.md` (Western),
+`rules/singapore/RULES.md` (Singapore) or `rules/riichi/RULES.md` (Riichi),
+all in the private `tslays/int-maj-rules`, and cites the rule number in the
+code. The rule numbers are ours alone: no player ever sees one, in a lesson
+or anywhere else (owner, 2026-12-04), so they live in `cite` and the coach
+never draws it. For Riichi the standard is the **Casual** preset, the
+default: no lesson teaches a Tournament value or a Custom switch. Each line is
 checked against the engine and the pages. Lessons drive the real engine, not
 a separate tutorial path. No book text is copied here or into the app
 (`CLAUDE.md`).
@@ -282,6 +288,34 @@ sits in *A turn*).
   and at the foot of How to play's Rules tabs.
 - **Review boards**: `/?course=singapore&lesson=1..6`.
 
+## How the Riichi beginner course is built (Phase G, PR 2)
+
+- **The lessons** are data on the same frame (`src/table/course-riichi.ts`):
+  the tiles (the suits, a red five, the honours, no flowers, the dead wall
+  and its indicator), the aim (sets and a pair, and a yaku: the dragon pung),
+  a turn (the pond in rows of six), calls (pung, chow from the player before
+  you, no throwing back the tile taken, an open hand cannot declare riichi, a
+  concealed kong and its second indicator), riichi and winning (riichi
+  declared on the second throw, so it is not double riichi; one locked throw,
+  so no ippatsu; a tsumo with a dragon pair, so no pinfu: riichi and menzen
+  tsumo, 2 han, 1,000 from each and the stick back) and a guided first hand,
+  whose last line points at dora and furiten. Every seat's hand is stacked
+  where it matters: no bot near ready, no nine terminals, no four winds
+  thrown. The dora indicator comes from the seed, picked so the winning hand
+  holds no dora or ura dora. Lines cite `rules/riichi/RULES.md` as `J-nnn`;
+  every lesson is dealt at Casual. `test/table/course.test.ts` plays each
+  through and checks the second indicator, the yaku and the payment.
+- **The Riichi move**: a step may ask for `Riichi` with its tile. The lit
+  Riichi button arms the hand and the tile with the arrow declares it; a tap
+  on the tile first gets "Tap Riichi first, then the tile with the arrow."
+- **Hooks**, as for Singapore: the Learn & practice line (no "then drills"
+  until Riichi has drills; Practice's heading is hidden meanwhile), the
+  one-time offer on the first Riichi Play vs bots, "Play your first game",
+  Try it on the Basics cards and two What's different cards (a yaku to win,
+  riichi). Go deeper, the advanced course and the drills follow in PRs 3
+  and 4.
+- **Review boards**: `/?course=riichi&lesson=1..6`.
+
 ## Delivery
 
 | PR | Scope |
@@ -306,6 +340,8 @@ the existing lesson that teaches it (`Difference` in `app/src/topics.ts`:
   each tai doubles (Tai and payment).
 - **Western:** scored in points (Scoring), paid at the end (Who pays,
   Payments), fishing (Fishing).
+- **Riichi:** a yaku to win (The aim), riichi (Riichi and winning); furiten,
+  dora and points come with its advanced course.
 - **Offer:** when the device has played or learnt another style
   (`courseProgress.knowsAnother`), the one-time sheet adds one line pointing
   at those cards. Nothing opens by itself.

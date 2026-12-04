@@ -51,7 +51,7 @@ describe("the course's lessons", () => {
   });
 
   it("link each beginner topic to its lesson, and every lesson but the guided hand to a topic", () => {
-    for (const style of ["western", "singapore"] as const) {
+    for (const style of ["western", "singapore", "riichi"] as const) {
       for (const topic of TOPICS[style].topics.filter((item) => item.course === "beginner")) {
         assert.ok(topic.lesson !== null && COURSE_LESSONS[style].includes(topic.lesson), `${style} ${topic.id} has a lesson`);
       }
@@ -144,6 +144,9 @@ describe("course progress", () => {
     assert.equal(progress.has("western"), true);
     assert.equal(progress.has("singapore"), true);
     assert.equal(progress.hasAdvanced("singapore"), true);
+    // Riichi: its beginner course, and no advanced one yet.
+    assert.equal(progress.has("riichi"), true);
+    assert.equal(progress.hasAdvanced("riichi"), false);
   });
 });
 
@@ -171,7 +174,8 @@ describe("the course's hooks", () => {
 
   it("leads the card's line with the course until it is done, and with the advanced course after a few hands", () => {
     const start = app("src/start-styles.ts");
-    assert.match(start, /!courseProgress\.beginnerDone\(entry\.id\)\s*\? "New\? A 10-minute course, then drills"/);
+    // "then drills" only for a style whose Practice has them (Riichi's course comes first).
+    assert.match(start, /!courseProgress\.beginnerDone\(entry\.id\)\s*\? `New\? A 10-minute course\$\{styleUi\(entry\.id\)\.drills \? ", then drills" : ""\}`/);
     assert.match(start, /courseProgress\.readyForMore\(entry\.id\)\s*\? "Ready for more\? Advanced course"/);
     assert.match(app("src/result.ts"), /if \(onTable\(\)\.course === undefined\) courseProgress\.countHand\(/);
   });
