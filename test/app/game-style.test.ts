@@ -25,11 +25,11 @@ describe("game style", () => {
     assert.deepEqual(GAME_STYLES.map((entry: { id: string }) => entry.id), [...PLAYABLE_STYLES]);
   });
 
-  it("has every style's card: name, line, who should pick it, facts, tiles and colour", () => {
+  it("has every style's card: name, defining idea, why it is fun, facts, tiles and colour", () => {
     for (const entry of GAME_STYLES) {
       assert.match(entry.name, new RegExp(`^${entry.label} mahjong$`));
-      assert.ok(entry.tagline.length > 0 && entry.pickIf.length > 0, entry.id);
-      assert.ok(entry.facts.length >= 2 && entry.facts.length <= 3, entry.id);
+      assert.ok(entry.tagline.length > 0 && entry.why.length > 0, entry.id);
+      assert.equal(entry.facts.length, 3, entry.id);
       assert.equal(entry.emblem.length, 3, entry.id);
       assert.match(entry.accent, /^#[0-9a-f]{6}$/);
     }

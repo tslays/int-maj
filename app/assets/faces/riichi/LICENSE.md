@@ -28,9 +28,12 @@ face, with a corner index, onto it. The app icon (`app/assets/icons/`) is drawn 
 | `Hatsu.svg` | `dG.svg` | green dragon (發) |
 | `Haku.svg` | `dW.svg` | white dragon (白 — the set draws it blank) |
 
-`Front.svg`, `Back.svg`, `Blank.svg` and the red-five dora tiles are not
-used: the 3D table models the body and back, and this variant has no dora
-tiles. `Haku.svg` is blank; the prototype draws the white dragon's frame.
+Three more faces are Riichi's red fives (akadora), vendored 2026-12-04 from
+`Regular/` the same way: `Sou5-Dora.svg` as `b0.svg`, `Man5-Dora.svg` as
+`c0.svg` and `Pin5-Dora.svg` as `o0.svg`.
+
+`Front.svg`, `Back.svg` and `Blank.svg` are not used: the 3D table models the
+body and back. `Haku.svg` is blank; the prototype draws the white dragon's frame.
 
 ## Flowers, seasons and animals
 

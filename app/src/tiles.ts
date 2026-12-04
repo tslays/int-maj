@@ -56,7 +56,7 @@ export function dimTile(tile: TileObject, dim: boolean): void {
 }
 
 /** The face set the art comes from (an entry of FACE_SETS in appearance.js). */
-let faceSet: Pick<FaceSetSwatch, "id" | "winds" | "frame" | "index"> = { id: "riichi", winds: "#141414", frame: "#2a5fa8", index: "#1d2a44" };
+let faceSet: Pick<FaceSetSwatch, "id" | "winds" | "frame" | "index" | "redFives"> = { id: "riichi", winds: "#141414", frame: "#2a5fa8", index: "#1d2a44", redFives: true };
 /** The front's colour: the halo round the corner index, so it reads over the art. */
 let halo = "#f1efe9";
 
@@ -212,8 +212,8 @@ async function paintFace(canvas: HTMLCanvasElement, key: string): Promise<void> 
   const turn = (paintTurns.get(canvas) ?? 0) + 1;
   paintTurns.set(canvas, turn);
   const set = faceSet;
-  // A red five (Riichi) is the plain five's art, tinted red below.
-  const red = /^[bco]0$/.test(key);
+  // A red five (Riichi) is drawn by the Riichi sets; the other set uses the plain five's art, tinted red below.
+  const red = /^[bco]0$/.test(key) && !set.redFives;
   const image = key === "dW" && set.frame !== null ? null : await loadImage(`assets/faces/${set.id}/${red ? `${key[0]}5` : key}.svg`);
   if (paintTurns.get(canvas) !== turn) return;
   const context = canvas.getContext("2d")!;

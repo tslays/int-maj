@@ -20,6 +20,8 @@ const KEYS = [
   "f1", "f2", "f3", "f4", "s1", "s2", "s3", "s4",
   "a1", "a2", "a3", "a4",
 ];
+// The Riichi sets draw Riichi's red fives (akadora) themselves; the Chinese set tints the plain five.
+const RED_FIVES = ["b0", "c0", "o0"];
 // Every set takes its flowers, seasons and Singapore's animals from Cangjie6.
 const BONUS = ["f1", "f2", "f3", "f4", "s1", "s2", "s3", "s4", "a1", "a2", "a3", "a4"];
 
@@ -28,18 +30,19 @@ function face(set: string, key: string): string {
 }
 
 describe("the face sets", () => {
-  it("has a folder of exactly the 46 faces for every set, and no other folder", () => {
+  it("has a folder of exactly the 46 faces (49 with its own red fives) for every set, and no other folder", () => {
     const folders = readdirSync(FACES, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
     assert.deepEqual(folders.sort(), FACE_SETS.map((set: any) => set.id).sort());
     for (const { id } of FACE_SETS) {
       const svgs = readdirSync(new URL(`${id}/`, FACES)).filter((name) => name.endsWith(".svg"));
-      assert.deepEqual(svgs.sort(), KEYS.map((key) => `${key}.svg`).sort(), id);
+      const own = FACE_SETS.find((set: any) => set.id === id)!.redFives ? RED_FIVES : [];
+      assert.deepEqual(svgs.sort(), [...KEYS, ...own].map((key) => `${key}.svg`).sort(), id);
     }
   });
 
   it("draws every face as a vector with no embedded picture, text or script", () => {
     for (const { id } of FACE_SETS) {
-      for (const key of KEYS) {
+      for (const key of [...KEYS, ...(FACE_SETS.find((set: any) => set.id === id)!.redFives ? RED_FIVES : [])]) {
         const svg = face(id, key);
         assert.match(svg, /^<svg[^>]*viewBox="[^"]+"/, `${id}/${key} is an SVG with a view box`);
         assert.doesNotMatch(svg, /<(image|text|script|foreignObject)\b|data:image|href="http/i, `${id}/${key}`);

@@ -117,12 +117,15 @@ export function scores(): Record<Seat, number> {
 
 /** The picture of one face in the chosen face set (Settings, Style). */
 export function faceUrl(key: string): string {
-  return `assets/faces/${appearance.faces.id}/${redFiveBase(key)}.svg`;
+  return `assets/faces/${appearance.faces.id}/${redFiveBase(key, appearance.faces.swatch.redFives)}.svg`;
 }
 
-/** A red five (b0, c0, o0: Riichi) is drawn from the plain five, tinted red (`.chip-red`, and in `tiles.ts` on the table). */
+/**
+ * A red five (b0, c0, o0: Riichi) has its own art in the Riichi sets; the other
+ * set draws it from the plain five, tinted red (`.chip-red`, and in `tiles.ts` on the table).
+ */
 export const isRedFace = (key: string): boolean => /^[bco]0$/.test(key);
-const redFiveBase = (key: string): string => (isRedFace(key) ? `${key[0]}5` : key);
+const redFiveBase = (key: string, own: boolean): string => (isRedFace(key) && !own ? `${key[0]}5` : key);
 
 /**
  * Point a face picture at the chosen set: its `data-face` names the tile. A
@@ -132,7 +135,7 @@ export function dressFace(image: HTMLImageElement): void {
   const key = image.dataset.face ?? "";
   image.src = faceUrl(key);
   image.parentElement?.classList.toggle("chip-white", key === "dW" && appearance.faces.swatch.frame !== null);
-  image.parentElement?.classList.toggle("chip-red", isRedFace(key));
+  image.parentElement?.classList.toggle("chip-red", isRedFace(key) && !appearance.faces.swatch.redFives);
 }
 
 /** Every face picture on the page follows a change of face set. */

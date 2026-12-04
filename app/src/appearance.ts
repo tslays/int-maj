@@ -42,6 +42,8 @@ export interface FaceSetSwatch extends Swatch {
   readonly winds: string | null;
   readonly frame: string | null;
   readonly index: string;
+  /** True where the set draws its own red fives (b0, c0, o0); otherwise the plain five is tinted red. */
+  readonly redFives: boolean;
 }
 
 export interface RoomSwatch extends Swatch {
@@ -98,13 +100,14 @@ export const FRONTS: readonly FrontSwatch[] = [
  * `assets/faces/` with all 46 faces (credits in each folder's LICENSE.md).
  * `ground` is the kind of front the ink needs; `winds` repaints the winds in
  * that ink (the riichi art draws them blue), or null to keep the art's own;
+ * `redFives` marks a set that draws its own red fives (the others tint the plain five red);
  * `frame` is the ink of the white dragon's frame where the art leaves it
  * blank, or null where the art draws it; `index` the ink of the corner number.
  */
 export const FACE_SETS: readonly FaceSetSwatch[] = [
-  { id: "riichi", name: "Riichi", ground: "light", winds: "#141414", frame: "#2a5fa8", index: "#1d2a44" },
-  { id: "riichi-dark", name: "Riichi Dark", ground: "dark", winds: null, frame: "#f0a023", index: "#ffffff" },
-  { id: "chinese", name: "Classic Chinese", ground: "light", winds: null, frame: null, index: "#1d2a44" },
+  { id: "riichi", name: "Riichi", ground: "light", winds: "#141414", frame: "#2a5fa8", index: "#1d2a44", redFives: true },
+  { id: "riichi-dark", name: "Riichi Dark", ground: "dark", winds: null, frame: "#f0a023", index: "#ffffff", redFives: true },
+  { id: "chinese", name: "Classic Chinese", ground: "light", winds: null, frame: null, index: "#1d2a44", redFives: false },
 ];
 
 /** The room: the table's rail, and the floor and backdrop around it (the page behind the menus too). */

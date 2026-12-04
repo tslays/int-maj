@@ -316,8 +316,8 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   course once), `start.ts`
   (the start screen over the dimmed table on every visit, in two steps,
   `start-styles.ts`: first "Which mahjong do you play?", a card per playable
-  style made from `GAME_STYLES`, alphabetical by name (its tiles, name, line, who should pick it, a
-  few facts, an Alpha badge while it is in testing), shown until the player
+  style made from `GAME_STYLES`, alphabetical by name (its defining tiles, name, defining idea, why it is fun, a
+  three defining features, an Alpha badge while it is in testing), shown until the player
   picks one (nothing is picked for a new player, so there is no Play button
   yet) and again from Change style; then the picked style's home, headed by
   its name and colour, with Continue when a
