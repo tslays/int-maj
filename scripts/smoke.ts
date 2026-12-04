@@ -4,7 +4,9 @@
  *
  *   npm run smoke
  *   npm run smoke -- --shots some/dir     # also save a screenshot per board
- *   npm run smoke -- --part play          # only one part (CI runs the seven side by side)
+ *   npm run smoke -- --part play-western  # only one part (CI runs every part side by side)
+ *   npm run smoke -- --part boards        # every part whose name starts so
+ *   npm run smoke -- --list               # the parts, as JSON (CI's smoke matrix)
  *
  * `npm test` covers the engine, the table service and the app's pure modules,
  * but nothing there runs `main.ts`, `input.ts`, `hints.ts` or `result.ts`.
@@ -21,14 +23,14 @@
  *    the hints and the help sheet open, some turns are played against the
  *    bots, and a reload resumes the same hand from the save.
  *
- * The run is in seven parts, each a few minutes, which CI runs as seven jobs
- * side by side: `boards` (1), `play` (3, the Western game with the auto
- * zoom), `play-singapore` (a Singapore game and a two-phone room), `screens`
- * (2, the opening of a hand and the first visit on a phone), and the courses,
- * every lesson played by its coach, in three: `courses-western`,
- * `courses-singapore` and `courses-singapore-advanced`. Each part runs its
+ * The run is in parts of a few minutes each, which CI runs as one job each,
+ * side by side: the shared screens (2, the opening of a hand and the first
+ * visit on a phone), and per style its review boards (1), its games (3, with
+ * the auto zoom and a two-phone room) and its courses, every lesson played by
+ * its coach. The parts are built from the style list (see STYLE_SMOKE below),
+ * so a new style, board or lesson needs no change to CI. Each part runs its
  * steps one after another: pages side by side in one job starve the runner's
- * software renderer. With no `--part`, all seven run one after another.
+ * software renderer. With no `--part`, every part runs one after another.
  *
  * It needs Playwright (a dev dependency: `npm ci`) and a Chromium for it
  * (`npx playwright install chromium`; cloud sessions have one already). It is
@@ -45,7 +47,8 @@ import type { Browser, BrowserContext, BrowserContextOptions, Page } from "playw
 
 import { newGame } from "../src/core/game/index.ts";
 import type { Seat } from "../src/core/game/index.ts";
-import { SCENARIO_NAMES, type ScenarioName } from "../src/table/scenarios.ts";
+import { SCENARIO_NAMES, SCENARIOS, type ScenarioName } from "../src/table/scenarios.ts";
+import { STYLES, type StyleId } from "../src/core/kernel/style.ts";
 import { build } from "./build.ts";
 import type { TablePayload } from "../src/table/app-types.ts";
 import { serve } from "./preview.ts";
@@ -496,8 +499,8 @@ async function assertNoTooltips(page: Page, name: string): Promise<void> {
 
 const myDiscards = (payload: Payload) => payload.table.find((entry) => entry.seat === payload.seat)!.discards.length;
 
-async function reviewBoards(browser: Browser, origin: string, shots: string | null): Promise<void> {
-  for (const name of SCENARIO_NAMES) {
+const reviewBoards = (names: readonly ScenarioName[]) => async (browser: Browser, origin: string, shots: string | null): Promise<void> => {
+  for (const name of names) {
     const errors: string[] = [];
     const page = await openPage(browser, errors);
     await page.goto(`${origin}/?state=${name}`);
@@ -511,7 +514,7 @@ async function reviewBoards(browser: Browser, origin: string, shots: string | nu
     await page.context().close();
     console.log(`  ok  review board ${name}`);
   }
-}
+};
 
 /**
  * Auto zoom (Phone discards: Zoom, opt-in): your throw swings the view down onto the
@@ -1878,13 +1881,14 @@ async function courseLesson(browser: Browser, origin: string, shots: string | nu
  * each lit or marked as asked, to the end card.
  */
 const advancedLessons =
-  (style: "western" | "singapore", names: readonly string[]) =>
+  (style: StyleId, names: readonly string[], lessons: readonly number[]) =>
   async (browser: Browser, origin: string, shots: string | null): Promise<void> => {
   const errors: string[] = [];
   const page = await openPage(browser, errors);
   const shot = style === "western" ? "advanced" : `${style}-advanced`;
   let lockTried = false;
-  for (const [index, name] of names.entries()) {
+  for (const index of lessons.map((lesson) => lesson - 1)) {
+    const name = names[index]!;
     await page.goto(`${origin}/?course=${style}-advanced&lesson=${index + 1}`);
     await page.waitForSelector("#coach", { timeout: READY_MS });
     assert.match((await page.textContent("#coach .coach-where")) ?? "", new RegExp(`Advanced ${index + 1} of ${names.length} · ${name}`), `advanced: the coach names ${name}`);
@@ -1946,11 +1950,13 @@ const advancedLessons =
     if (shots !== null) await page.screenshot({ path: join(shots, `${shot}-${index + 1}.png`) });
   }
   // The last lesson's card has Back only.
-  assert.doesNotMatch((await page.textContent("#lesson-end")) ?? "", /Next lesson/, `advanced ${style}: the last card has no Next lesson`);
+  if (lessons.includes(names.length)) {
+    assert.doesNotMatch((await page.textContent("#lesson-end")) ?? "", /Next lesson/, `advanced ${style}: the last card has no Next lesson`);
+  }
   await assertNoTooltips(page, `advanced ${style}`);
   assert.deepEqual(errors, [], `advanced ${style}: no errors`);
   await page.context().close();
-  console.log(`  ok  the ${style} advanced course, every lesson played by its coach`);
+  console.log(`  ok  the ${style} advanced course, lessons ${lessons.join(", ")} played by its coach`);
 };
 
 /**
@@ -1960,11 +1966,13 @@ const advancedLessons =
  * Jong, each marked or lit as asked; the guided hand played to its end, and
  * the last card with the first game and the club rule sheet.
  */
-async function singaporeLessons(browser: Browser, origin: string, shots: string | null): Promise<void> {
+const SINGAPORE_LESSONS = ["The tiles", "The aim", "A turn", "Calls", "Winning", "Your first hand"];
+const singaporeLessons = (lessons: readonly number[]) => async (browser: Browser, origin: string, shots: string | null): Promise<void> => {
   const errors: string[] = [];
   const page = await openPage(browser, errors);
-  const names = ["The tiles", "The aim", "A turn", "Calls", "Winning", "Your first hand"];
-  for (const [index, name] of names.entries()) {
+  const names = SINGAPORE_LESSONS;
+  for (const index of lessons.map((lesson) => lesson - 1)) {
+    const name = names[index]!;
     await page.goto(`${origin}/?course=singapore&lesson=${index + 1}`);
     await page.waitForSelector("#coach", { timeout: READY_MS });
     assert.match((await page.textContent("#coach .coach-where")) ?? "", new RegExp(`Lesson ${index + 1} of 6 · ${name}`), `singapore course: the coach names ${name}`);
@@ -2018,57 +2026,139 @@ async function singaporeLessons(browser: Browser, origin: string, shots: string 
     if (shots !== null) await page.screenshot({ path: join(shots, `singapore-${index + 1}.png`) });
   }
   // The last card: the first game on Easy, and Go deeper with the club rule sheet (no books).
-  const end = (await page.textContent("#lesson-end")) ?? "";
-  assert.match(end, /You know the basics[\s\S]*Advanced course[\s\S]*Play your first game[\s\S]*Go deeper[\s\S]*Singapore rules \(PDF\)/, "singapore course: the last card, with the way on to the advanced course");
-  assert.doesNotMatch(end, /ISBN/, "singapore course: no books");
-  assert.equal(await page.getAttribute("#lesson-end .go-deeper a", "href"), "https://www.mah-jong.workers.dev/singapore-rules", "singapore course: the rule sheet's link");
+  if (lessons.includes(names.length)) {
+    const end = (await page.textContent("#lesson-end")) ?? "";
+    assert.match(end, /You know the basics[\s\S]*Advanced course[\s\S]*Play your first game[\s\S]*Go deeper[\s\S]*Singapore rules \(PDF\)/, "singapore course: the last card, with the way on to the advanced course");
+    assert.doesNotMatch(end, /ISBN/, "singapore course: no books");
+    assert.equal(await page.getAttribute("#lesson-end .go-deeper a", "href"), "https://www.mah-jong.workers.dev/singapore-rules", "singapore course: the rule sheet's link");
+  }
   await assertNoTooltips(page, "singapore course");
   assert.deepEqual(errors, [], "singapore course: no errors");
   await page.context().close();
-  console.log("  ok  the Singapore course, every lesson played by its coach");
+  console.log(`  ok  the Singapore course, lessons ${lessons.join(", ")} played by its coach`);
+};
+
+/*
+ * The parts of the run. Each part is one CI job (`.github/workflows/test.yml`
+ * reads the list from `--list`), so the jobs run side by side; within a part
+ * the steps run one after another, as several software-rendered pages side by
+ * side in one job starve the runner. The list is built, not written out:
+ *
+ * - the shared screens, in two parts (`screens-opening`, `screens-start`);
+ * - per style, from STYLE_SMOKE: its review boards (every board of
+ *   `src/table/scenarios.ts` played in that style), its games (`play-<style>`)
+ *   and each of its courses (`course-<course>`);
+ * - boards and lessons are cut into parts of at most BOARDS_PER_PART and
+ *   LESSONS_PER_PART, as evenly as they go (`boards-western-1`, `-2`, ...),
+ *   so a part stays at about 2 to 4 minutes as the boards and courses grow.
+ *
+ * A new style in `STYLES` (`src/core/kernel/style.ts`) is a type error here
+ * until it has its STYLE_SMOKE entry, and its boards get their own part by
+ * themselves; CI picks every new part up with no change to the workflow.
+ */
+const BOARDS_PER_PART = 9;
+const LESSONS_PER_PART = 4;
+
+type Run = Step[1];
+
+/** A course and the lessons the run plays, each part a slice of them. */
+interface CourseSmoke {
+  /** The course's id, as `?course=` takes it. */
+  readonly id: string;
+  /** The lessons played, numbered from 1. */
+  readonly lessons: readonly number[];
+  readonly title: string;
+  readonly run: (lessons: readonly number[]) => Run;
 }
 
-/** The seven parts of the run, each one CI job (`.github/workflows/test.yml`). */
-const PARTS = {
-  boards: [["Review boards", reviewBoards]],
-  play: [
-    ["A game, as a player", playThrough],
-    ["Auto zoom", (browser, origin) => autoZoomCheck(browser, origin)],
-  ],
-  "play-singapore": [
-    ["A Singapore game", singaporeGame],
-    ["A Singapore room, two phones", singaporeRoom],
-  ],
-  screens: [
-    ["Loading", (browser, origin) => loadTiming(browser, origin)],
-    ["The opening of a hand", opening],
-    ["The first visit on a phone", startScreen],
-    ["The guide of every style", guideLayout],
-  ],
-  "courses-western": [
-    ["A lesson of the course", courseLesson],
-    ["The advanced course", advancedLessons("western", ["Fishing", "Special hands", "Scoring", "Payments", "Goulash", "Flowers and the Bouquet", "False Mah Jong", "Reading the table"])],
-  ],
-  "courses-singapore": [
-    ["The Singapore course", singaporeLessons],
-  ],
-  "courses-singapore-advanced": [
-    [
-      "The Singapore advanced course",
-      advancedLessons("singapore", ["Tai and payment", "Instant payments: kongs", "Instant payments: bites and sets", "Paying for all", "Missed tiles", "The end of the wall"]),
-    ],
-  ],
-} satisfies Record<string, readonly Step[]>;
-type PartName = keyof typeof PARTS;
+/** What the run covers of one style, beyond its review boards. */
+interface StyleSmoke {
+  /** Games played against the bots, one part. */
+  readonly play: readonly Step[];
+  readonly courses: readonly CourseSmoke[];
+}
 
-const partOption = option(process.argv.slice(2), "--part");
-if (partOption !== undefined && !Object.hasOwn(PARTS, partOption)) {
-  console.error(`Unknown --part ${partOption}: one of ${Object.keys(PARTS).join(", ")}.`);
+const WESTERN_ADVANCED = ["Fishing", "Special hands", "Scoring", "Payments", "Goulash", "Flowers and the Bouquet", "False Mah Jong", "Reading the table"];
+const SINGAPORE_ADVANCED = ["Tai and payment", "Instant payments: kongs", "Instant payments: bites and sets", "Paying for all", "Missed tiles", "The end of the wall"];
+const numbered = (names: readonly string[]): number[] => names.map((_, index) => index + 1);
+
+const STYLE_SMOKE: Readonly<Record<StyleId, StyleSmoke>> = {
+  western: {
+    play: [
+      ["A game, as a player", playThrough],
+      ["Auto zoom", (browser, origin) => autoZoomCheck(browser, origin)],
+    ],
+    courses: [
+      // One lesson of the beginner course, with a wrong throw refused.
+      { id: "western", lessons: [4], title: "A lesson of the course", run: () => courseLesson },
+      { id: "western-advanced", lessons: numbered(WESTERN_ADVANCED), title: "The advanced course", run: (lessons) => advancedLessons("western", WESTERN_ADVANCED, lessons) },
+    ],
+  },
+  singapore: {
+    play: [
+      ["A Singapore game", singaporeGame],
+      ["A Singapore room, two phones", singaporeRoom],
+    ],
+    courses: [
+      { id: "singapore", lessons: numbered(SINGAPORE_LESSONS), title: "The Singapore course", run: singaporeLessons },
+      { id: "singapore-advanced", lessons: numbered(SINGAPORE_ADVANCED), title: "The Singapore advanced course", run: (lessons) => advancedLessons("singapore", SINGAPORE_ADVANCED, lessons) },
+    ],
+  },
+};
+
+/** `items` cut into the fewest slices of at most `most`, as even as they go. */
+function slices<T>(items: readonly T[], most: number): T[][] {
+  const count = Math.ceil(items.length / most);
+  return Array.from({ length: count }, (_, index) => items.slice(Math.floor((index * items.length) / count), Math.floor(((index + 1) * items.length) / count)));
+}
+
+/** Named parts `<name>-1`, `<name>-2`, ..., or just `<name>` when there is one. */
+function numberedParts<T>(name: string, groups: readonly T[][], steps: (group: T[]) => Step[]): [string, Step[]][] {
+  return groups.map((group, index) => [groups.length === 1 ? name : `${name}-${index + 1}`, steps(group)]);
+}
+
+function buildParts(): Map<string, readonly Step[]> {
+  const parts = new Map<string, readonly Step[]>([
+    ["screens-opening", [
+      ["Loading", (browser, origin) => loadTiming(browser, origin)],
+      ["The opening of a hand", opening],
+    ]],
+    ["screens-start", [
+      ["The first visit on a phone", startScreen],
+      ["The guide of every style", guideLayout],
+    ]],
+  ]);
+  for (const style of STYLES) {
+    const boards = SCENARIO_NAMES.filter((name) => (SCENARIOS[name].style ?? "western") === style);
+    for (const [name, steps] of numberedParts(`boards-${style}`, slices(boards, BOARDS_PER_PART), (group) => [["Review boards", reviewBoards(group)]])) parts.set(name, steps);
+    const smoke = STYLE_SMOKE[style];
+    if (smoke.play.length > 0) parts.set(`play-${style}`, smoke.play);
+    for (const course of smoke.courses) {
+      for (const [name, steps] of numberedParts(`course-${course.id}`, slices(course.lessons, LESSONS_PER_PART), (group) => [[course.title, course.run(group)]])) parts.set(name, steps);
+    }
+  }
+  return parts;
+}
+
+const PARTS = buildParts();
+
+const argv = process.argv.slice(2);
+if (argv.includes("--list")) {
+  // The parts as a JSON array: CI's smoke matrix.
+  console.log(JSON.stringify([...PARTS.keys()]));
+  process.exit(0);
+}
+
+// `--part` takes a part's name, or the start of several (`--part course-singapore`,
+// `--part boards`); with none, every part runs, one after another.
+const partOption = option(argv, "--part");
+const parts = [...PARTS.keys()].filter((name) => partOption === undefined || name === partOption || name.startsWith(`${partOption}-`));
+if (parts.length === 0) {
+  console.error(`Unknown --part ${partOption}: one of ${[...PARTS.keys()].join(", ")} (or the start of several).`);
   process.exit(1);
 }
-const parts: readonly PartName[] = partOption === undefined ? (Object.keys(PARTS) as PartName[]) : [partOption as PartName];
 
-const shotsOption = option(process.argv.slice(2), "--shots");
+const shotsOption = option(argv, "--shots");
 const shots = shotsOption === undefined ? null : resolve(shotsOption);
 if (shots !== null) await mkdir(shots, { recursive: true });
 
@@ -2088,7 +2178,7 @@ const browser = await chromium.launch();
 let failed = false;
 try {
   for (const name of parts) {
-    for (const [title, run] of PARTS[name]) {
+    for (const [title, run] of PARTS.get(name)!) {
       console.log(title);
       await run(browser, origin, shots);
     }
