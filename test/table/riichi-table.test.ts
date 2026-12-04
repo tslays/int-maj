@@ -59,15 +59,29 @@ describe("the Riichi table", () => {
     assert.deepEqual(payload.view.scores, { E: 30000, S: 30000, W: 30000, N: 30000 }, "the Tournament's 30,000 start");
   });
 
-  it("has no Hints, All hands or practice drills yet, and says so", () => {
+  it("answers Hints in han and All hands by the table's rules; the drills are not there yet", () => {
     const call = api();
     const { body } = call("POST", "/api/new", { seed: "ri-new-2", style: "riichi" });
     const game = (body as { game: string }).game;
-    for (const path of [`/api/closest?game=${game}`, "/api/hands?style=riichi", "/api/practice?style=riichi&kind=wait"]) {
-      const response = call("GET", path);
-      assert.equal(response.status, 404, path);
-      assert.match(String((response.body as { error?: string }).error), /Riichi has no /, path);
-    }
+    const hints = call("GET", `/api/closest?game=${game}&limit=3`);
+    assert.equal(hints.status, 200);
+    const targets = (hints.body as { style: string; targets: { han?: number; tai: number }[] }).targets;
+    assert.ok(targets.length > 0 && targets.length <= 3);
+    for (const target of targets) assert.ok(target.han !== undefined && target.han >= 1 && target.tai === 0, JSON.stringify(target));
+
+    const casual = call("GET", "/api/hands?style=riichi").body as { preset: string; hands: { id: string; open: number | null; double: string | null }[] };
+    assert.equal(casual.preset, "casual");
+    assert.equal(casual.hands.find((hand) => hand.id === "tanyao")?.open, 1, "open tanyao (H-2)");
+    assert.ok(casual.hands.find((hand) => hand.id === "kokushi")?.double, "Casual's double forms (H-6)");
+    const custom = encodeURIComponent(JSON.stringify({ preset: "custom", openTanyao: false, doubleYakuman: false }));
+    const home = call("GET", `/api/hands?style=riichi&rules=${custom}`).body as typeof casual;
+    assert.equal(home.hands.find((hand) => hand.id === "tanyao")?.open, null);
+    assert.equal(home.hands.find((hand) => hand.id === "kokushi")?.double, null);
+    assert.equal(call("GET", `/api/hands?style=riichi&rules=${encodeURIComponent('{"preset":"nope"}')}`).status, 400);
+
+    const practice = call("GET", "/api/practice?style=riichi&kind=wait");
+    assert.equal(practice.status, 404);
+    assert.match(String((practice.body as { error?: string }).error), /Riichi has no /);
   });
 
   it("sends every winner's hand of a double ron, and the net change with the deposits", () => {

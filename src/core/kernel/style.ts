@@ -85,7 +85,7 @@ export interface StyleViewExtras {
 export type KongKind = "concealed" | "added" | "claimed";
 
 /**
- * One scoring target in a hint, for a style that scores in tai (Singapore):
+ * One scoring target in a hint, for a style with its own hints (Singapore in tai, Riichi in han):
  * what the seat could build, what it would pay, and what is still missing. Only lines that reach the
  * table's minimum tai are offered: a hand that cannot be declared is no target.
  * Worked out from the seat's own view alone, so it never shows another
@@ -98,8 +98,14 @@ export interface HintTarget {
   readonly name: string;
   /** The id of this line's entry in the style's index of all hands, or null when it has none. */
   readonly entry: string | null;
-  /** Tai the hand would score as it stands, rounded; the cap for a limit hand. */
+  /** Tai the hand would score as it stands, rounded; the cap for a limit hand. 0 for a style that counts in han. */
   readonly tai: number;
+  /**
+   * A style that counts in han (Riichi): the han the line is sure of as the
+   * hand stands (its yaku, the value sets held, the dora kept), in place of
+   * `tai`; 13 for a yakuman. Absent for a style that counts in tai.
+   */
+  readonly han?: number;
   /** A limit hand: it pays the cap by itself. */
   readonly limit: boolean;
   /** Tiles still to collect; 0 means the hand in front of you is already complete in this line. */

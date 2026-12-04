@@ -29,7 +29,7 @@
  * only; `score.ts` stays the one place a real hand is scored.
  */
 
-import { ANY_SETS, acceptance, shanten, wondersShanten, type Counts, type ShapeRules } from "../../../kernel/game/bot-kit.ts";
+import { ANY_SETS, acceptance, acceptedTiles, shanten, wondersShanten, type Counts, type ShapeRules } from "../../../kernel/game/bot-kit.ts";
 import type { MeldState } from "../../../kernel/game/state.ts";
 import { isRedFiveKey } from "../../../kernel/tiles.ts";
 import type { RiichiRules } from "../options.ts";
@@ -81,10 +81,19 @@ export interface PlanTune {
 export interface Line {
   readonly id: string;
   readonly han: number;
+  /**
+   * Han the finished line is sure of as the hand stands, for a hint to show:
+   * its yaku (a closed plain hand's riichi), the value sets held and the dora
+   * it keeps; no ura dora, no chance of a value pair turning into a set. 13
+   * for the thirteen orphans (a yakuman).
+   */
+  readonly sure: number;
   readonly shanten: number;
   readonly chance: number;
   /** Expected points. */
   readonly value: number;
+  /** The unseen tiles that bring the line nearer, by key, with their copies (only when asked: `linesOf(..., true)`). */
+  readonly helpful?: readonly { readonly key: string; readonly left: number }[];
 }
 
 /** What a closed hand adds on average beyond its riichi: menzen tsumo, ura dora and ippatsu now and then. */
@@ -195,6 +204,8 @@ interface LineSpec {
   readonly keep?: (index: number) => boolean;
   /** Han once the line is finished (with its yaku). */
   readonly han: number;
+  /** Han the finished line is sure of as the hand stands (`Line.sure`). */
+  readonly sure: number;
   /** The chance the finished line has a yaku at all (an open hand waiting on a value pair). */
   readonly yaku: number;
   readonly fu: number;
@@ -240,21 +251,22 @@ function specs(hand: PlanHand, table: PlanTable, tune: PlanTune): LineSpec[] {
       id: "plain",
       measure: plain,
       han: closedHan + held + pairs.han + dora,
+      sure: 1 + held + dora,
       yaku: 1,
       fu: 35,
       open: held > 0,
       ...(held > 0 ? { openHan: held + pairs.han + dora } : {}),
     });
   } else if (held > 0) {
-    out.push({ id: "plain", measure: plain, han: held + pairs.han + doraHan(hand, table), yaku: 1, fu: 30, open: true });
+    out.push({ id: "plain", measure: plain, han: held + pairs.han + doraHan(hand, table), sure: held + doraHan(hand, table), yaku: 1, fu: 30, open: true });
   } else if (pairs.chance > 0) {
-    out.push({ id: "plain", measure: plain, han: 1 + doraHan(hand, table), yaku: pairs.chance, fu: 30, open: true });
+    out.push({ id: "plain", measure: plain, han: 1 + doraHan(hand, table), sure: 1 + doraHan(hand, table), yaku: pairs.chance, fu: 30, open: true });
   }
   if (hand.melds.length === 0) {
-    out.push({ id: "chiitoitsu", measure: pairsShanten, han: 2 + closedHan + doraHan(hand, table), yaku: 1, fu: 25, open: false });
+    out.push({ id: "chiitoitsu", measure: pairsShanten, han: 2 + closedHan + doraHan(hand, table), sure: 2 + doraHan(hand, table), yaku: 1, fu: 25, open: false });
     const orphans = wondersShanten(hand.concealed);
     if (orphans <= 4) {
-      out.push({ id: "kokushi", measure: wondersShanten, han: 13, yaku: 1, fu: 0, open: false, points: payments(8000, table.dealer).ron + table.bonus });
+      out.push({ id: "kokushi", measure: wondersShanten, han: 13, sure: 13, yaku: 1, fu: 0, open: false, points: payments(8000, table.dealer).ron + table.bonus });
     }
   }
   if (tune.simple) return out;
@@ -267,6 +279,7 @@ function specs(hand: PlanHand, table: PlanTable, tune: PlanTune): LineSpec[] {
       measure: (counts) => shanten(counts, need, ANY_SETS, isSimple),
       keep: isSimple,
       han: 1 + closedHan + (open ? 0 : 0.3) + doraHan(hand, table, isSimple),
+      sure: 1 + doraHan(hand, table, isSimple),
       yaku: 1,
       fu: open ? 30 : 35,
       open: open || table.rules.openTanyao,
@@ -282,6 +295,7 @@ function specs(hand: PlanHand, table: PlanTable, tune: PlanTune): LineSpec[] {
       measure: (counts) => shanten(counts, need, ANY_SETS, withHonours),
       keep: withHonours,
       han: (open ? 2 : 3) + closedHan + held + pairs.han + doraHan(hand, table, withHonours),
+      sure: (open ? 2 : 3) + held + doraHan(hand, table, withHonours),
       yaku: 1,
       fu: 30,
       open: true,
@@ -294,6 +308,7 @@ function specs(hand: PlanHand, table: PlanTable, tune: PlanTune): LineSpec[] {
       measure: (counts) => shanten(counts, need, ANY_SETS, inSuit),
       keep: inSuit,
       han: (open ? 5 : 6) + closedHan + doraHan(hand, table, inSuit),
+      sure: (open ? 5 : 6) + doraHan(hand, table, inSuit),
       yaku: 1,
       fu: 30,
       open: true,
@@ -310,6 +325,7 @@ function specs(hand: PlanHand, table: PlanTable, tune: PlanTune): LineSpec[] {
         id: "toitoi",
         measure: (counts) => shanten(counts, need, PUNGS),
         han: 2 + (open ? 0 : 1.5) + held + valuePairHan + doraHan(hand, table),
+        sure: 2 + held + doraHan(hand, table),
         yaku: 1,
         fu: 40,
         open: true,
@@ -375,8 +391,8 @@ export function finishChance(distance: number, accepted: number, open: boolean, 
   return done;
 }
 
-/** Every line the hand can play for, priced. */
-export function linesOf(hand: PlanHand, table: PlanTable, tune: PlanTune): Line[] {
+/** Every line the hand can play for, priced; with `withTiles`, each names the tiles that bring it nearer (for Hints). */
+export function linesOf(hand: PlanHand, table: PlanTable, tune: PlanTune, withTiles = false): Line[] {
   const counts = new Int8Array(hand.concealed) as Counts;
   const lines: Line[] = [];
   for (const spec of specs(hand, table, tune)) {
@@ -390,7 +406,11 @@ export function linesOf(hand: PlanHand, table: PlanTable, tune: PlanTune): Line[
     let value = price(spec.han, spec.open && isOpen(hand.melds));
     if (spec.open && !isOpen(hand.melds) && spec.openHan !== undefined) value = Math.max(value, price(spec.openHan, true));
     const chance = distance < 0 ? 1 : finishChance(distance, accepted, false, table.pool, table.draws, table.hazard);
-    lines.push({ id: spec.id, han: spec.han, shanten: distance, chance, value });
+    const helpful =
+      withTiles && distance >= 0
+        ? acceptedTiles(counts, table.unseen, spec.measure, spec.keep).map((tile) => ({ key: keyOf(tile.index), left: tile.left }))
+        : undefined;
+    lines.push({ id: spec.id, han: spec.han, sure: spec.sure, shanten: distance, chance, value, ...(helpful === undefined ? {} : { helpful }) });
   }
   return lines;
 }

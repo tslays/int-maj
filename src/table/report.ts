@@ -68,7 +68,7 @@ export interface ReportSettings {
    * empty when it shows none or Hints is off. What the player saw, which the
    * replay (the hand's end) cannot say.
    */
-  readonly hintTargets?: readonly { readonly id: string; readonly tai: number; readonly away: number }[];
+  readonly hintTargets?: readonly { readonly id: string; readonly tai: number; readonly han?: number; readonly away: number }[];
   /** The house rules chosen for the next deal; they differ from the hand's in force when pending. */
   readonly rules: HouseRules;
   /**
@@ -229,7 +229,7 @@ function settingsLines(settings: ReportSettings, inForce: HouseRules, state: Gam
 /** The Hints line of a Singapore report: the toggle, and the targets the panel showed. */
 function hintsLine(settings: ReportSettings): string {
   if (!settings.hints) return "Hints: off";
-  const shown = (settings.hintTargets ?? []).slice(0, MAX_HINT_TARGETS).map((target) => `${oneLine(target.id, 30)} (${target.tai} tai, ${target.away} away)`);
+  const shown = (settings.hintTargets ?? []).slice(0, MAX_HINT_TARGETS).map((target) => `${oneLine(target.id, 30)} (${target.han !== undefined ? `${target.han} han` : `${target.tai} tai`}, ${target.away} away)`);
   return `Hints: on, showing ${shown.length === 0 ? "nothing" : shown.join(", ")}`;
 }
 

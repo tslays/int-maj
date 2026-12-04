@@ -257,11 +257,12 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
   ritable: async (payload, page) => {
     assert.equal(payload.style, "riichi");
     assert.equal(payload.view.phase, "discard");
-    // The dora bar over the table, the red five tinted red in the hand, no Western Hints or All hands.
+    // The dora bar over the table, the red five tinted red in the hand, Riichi's own Hints and All hands.
     await page.waitForSelector("#riichi-bar:not([hidden]) .riichi-dora", { timeout: READY_MS });
     assert.ok((await page.locator("#riichi-bar .riichi-dora .chip").count()) >= 1, "riichi: the dora indicator is on the bar");
-    assert.equal(await page.locator("#closest").isVisible(), false, "riichi: no Western hints panel");
-    assert.equal(await page.locator("#index-open").isVisible(), false, "riichi: no All hands yet");
+    await page.waitForSelector("#closest:not([hidden])", { timeout: READY_MS });
+    assert.equal(await page.textContent("#closest .closest-title"), "Yaku in reach", "riichi: Hints is Riichi's, in han");
+    assert.equal(await page.locator("#index-open").isVisible(), true, "riichi: All hands is offered");
     assert.equal(await page.locator("#goulash").isVisible(), false, "riichi: no Goulash bar");
     assert.equal(await page.textContent("#style-chip"), "Riichi", "riichi: the table names its style");
   },
@@ -1840,9 +1841,37 @@ async function riichiGame(browser: Browser, origin: string, shots: string | null
   assert.equal(payload.wall.size, 136, "riichi: 136 tiles");
   assert.equal(await page.evaluate(() => document.documentElement.dataset.game), "riichi");
   assert.equal(await page.textContent("#style-chip"), "Riichi", "riichi: the table names its style");
-  assert.equal(await page.locator("#hints").isVisible(), false, "riichi: no Hints yet");
-  assert.equal(await page.locator("#index-open").isVisible(), false, "riichi: no All hands yet");
+  assert.equal(await page.locator("#hints").isVisible(), true, "riichi: the Hints button is offered");
+  assert.equal(await page.locator("#index-open").isVisible(), true, "riichi: the index of all hands is offered");
   assert.equal(await page.locator("#goulash").isVisible(), false, "riichi: no Goulash bar");
+  // Hints: the yaku in reach, in han, a sheet behind each, a link to its entry in All hands.
+  await page.waitForSelector("#closest:not([hidden])", { timeout: READY_MS });
+  assert.equal(await page.textContent("#closest .closest-title"), "Yaku in reach", "riichi hints: the panel is Riichi's");
+  const targets = await page.locator("#closest .closest-item").count();
+  assert.ok(targets >= 1 && targets <= 3, "riichi hints: one to three lines");
+  assert.match((await page.textContent("#closest .closest-item .closest-meta")) ?? "", /\d+ han|Yakuman/, "riichi hints: a row says its han");
+  if (shots !== null) await page.screenshot({ path: join(shots, "hints-riichi.png") });
+  await page.click("#closest .closest-item >> nth=0");
+  await page.waitForSelector("#hand-detail:not([hidden]) .detail-yours", { timeout: 5000 });
+  assert.match((await page.textContent("#hand-detail .detail-facts")) ?? "", /Worth/, "riichi hints: the sheet says what it is worth");
+  if (shots !== null) await page.screenshot({ path: join(shots, "hints-riichi-sheet.png") });
+  await page.click("#hand-detail .detail-link");
+  await page.waitForSelector("#hand-index:not([hidden]) .index-card.index-card-focus", { timeout: READY_MS });
+  // All hands: the yaku by han, with Casual's double yakuman forms and open tanyao.
+  assert.match((await page.textContent("#index-filters")) ?? "", /1 han.*2 han.*3 and 6 han.*Yakuman.*Not a yaku/s, "riichi all hands: filtered by han");
+  assert.match((await page.textContent('#index-list [data-pattern="kokushi"]')) ?? "", /double yakuman/, "riichi all hands: Casual's double forms");
+  assert.match((await page.textContent('#index-list [data-pattern="tanyao"]')) ?? "", /Open or closed/, "riichi all hands: open tanyao in Casual");
+  if (shots !== null) await page.screenshot({ path: join(shots, "all-hands-riichi.png") });
+  await page.fill("#index-search", "flush");
+  assert.equal(await page.locator("#index-list .index-card").count(), 2, "riichi all hands: the search finds the two flushes");
+  await page.fill("#index-search", "");
+  await page.click("#index-close");
+  await page.waitForSelector("#hand-index", { state: "hidden", timeout: 5000 });
+  // Hints off hides the panel; on brings it back.
+  await page.click("#hints");
+  await page.waitForSelector("#closest", { state: "hidden", timeout: 5000 });
+  await page.click("#hints");
+  await page.waitForSelector("#closest:not([hidden])", { timeout: READY_MS });
   await page.waitForSelector("#riichi-bar:not([hidden])", { timeout: READY_MS });
   assert.match((await page.textContent("#riichi-bar")) ?? "", /DORA/i, "riichi: the dora bar");
   assert.doesNotMatch((await page.textContent("body")) ?? "", /16,000/, "riichi: no Western starting score");

@@ -2,7 +2,7 @@
  * The index of all hands in a Singapore game: every element a win can show,
  * with its tai, a short line and example tiles. It fills the same panel as the
  * Western index (`handbook.ts` picks which to open) and is read-only: there is
- * no hand sheet and no pinning. Singapore Hints (`hints-singapore.ts`) link
+ * no hand sheet and no pinning. Singapore Hints (`hints-targets.ts`) link
  * here, to one entry (`focusSingaporeHand`). The list comes from `GET /api/hands?style=singapore`, built from
  * the elements the scorer can emit (`src/core/styles/singapore/hand-index.ts`).
  *
