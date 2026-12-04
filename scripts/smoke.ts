@@ -1516,7 +1516,7 @@ async function singaporeGame(browser: Browser, origin: string, shots: string | n
   assert.equal(await page.getAttribute("#start", "data-step"), "styles", "singapore: a first visit asks which mahjong");
   assert.equal(await page.locator("#start-play").isVisible(), false, "singapore: no Western game by default");
   assert.equal(await page.locator("#start-style-list [data-style]").count(), 2, "singapore: a card for each style");
-  assert.match((await page.textContent('#start-style-list [data-style="singapore"]')) ?? "", /Singapore mahjong.*Alpha/, "singapore: its card says Alpha");
+  assert.doesNotMatch((await page.textContent('#start-style-list [data-style="singapore"]')) ?? "", /Alpha/, "singapore: its card has no Alpha badge");
   if (shots !== null) await page.screenshot({ path: join(shots, "start-styles.png") });
   await page.click('#start-style-list [data-style="singapore"]');
   assert.equal(await page.getAttribute("#start", "data-step"), "home");

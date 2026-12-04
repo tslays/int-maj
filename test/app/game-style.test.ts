@@ -33,7 +33,7 @@ describe("game style", () => {
       assert.equal(entry.emblem.length, 3, entry.id);
       assert.match(entry.accent, /^#[0-9a-f]{6}$/);
     }
-    assert.equal(rulesEntry("singapore").status, "Alpha");
+    assert.equal(rulesEntry("singapore").status, null);
   });
 
   it("lists the styles on the start screen alphabetically: Singapore before Western", () => {

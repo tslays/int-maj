@@ -84,7 +84,9 @@ Restore `.claude/skills/release/SKILL.md` from `846ca74^` and adapt it to int-de
 | 12 | **`/release` → sg-alpha.3** (release candidate) |
 | 13–14 | Launch prep (below) |
 
-**Launch (public), around day 14:** tag `v0.2.0` (or the next beta) on `main` so Singapore reaches `int`. Add Singapore to the landing page (`site/index.html`: screenshots, the Play button, the rule sheet link). Drop the Alpha badge. Remove `noindex` or retire `/alpha`. Tell testers to install from the public link. The exit criteria: no open `report` issue that is blocking, two release cycles without a crash report, and the owner has played rooms with the group.
+**Launched (4 December 2026, tag `v0.2.0-beta.1`):** the Alpha badge is off the Singapore card, the landing page names Singapore as playable, and `/alpha` tells testers the alpha is over and where to install the public game. Still to do after the tag, in an `internal` PR: retire the alpha tooling (the `sg-alpha.N` build label in `scripts/build.ts`, `scripts/tester-guide.ts` and its test, the alpha parts of `/release`, `CLAUDE.md` and `docs/WORKFLOW.md`), and new screenshots of a Singapore table for the landing page.
+
+**Launch (public), around day 14 (the plan):** tag `v0.2.0` (or the next beta) on `main` so Singapore reaches `int`. Add Singapore to the landing page (`site/index.html`: screenshots, the Play button, the rule sheet link). Drop the Alpha badge. Remove `noindex` or retire `/alpha`. Tell testers to install from the public link. The exit criteria: no open `report` issue that is blocking, two release cycles without a crash report, and the owner has played rooms with the group.
 
 ## Critical files
 
