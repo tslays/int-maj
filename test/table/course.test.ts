@@ -120,7 +120,7 @@ describe("the Western course", () => {
 // Owner, 2026-12-03: a tap is asked for only to make a move; a set to recognise is shown.
 // Every style's lessons, beginner and advanced.
 describe("every course", () => {
-  for (const style of ["western", "singapore"]) {
+  for (const style of ["western", "singapore", "riichi"]) {
     const course = courseFor(style)!;
     it(`${style}: shows a set to recognise without asking for a tap on it, and only tiles of the hand`, () => {
       for (const lesson of [...course.lessons, ...course.advanced]) {
@@ -304,5 +304,75 @@ describe("the Singapore course", () => {
         for (const step of lesson.steps) assert.doesNotMatch(step.say, /house rule|stricter|half scale|10-tai|Settings/i, `${lesson.id}: ${step.say}`);
       }
     });
+  });
+});
+
+describe("the Riichi course", () => {
+  const course = courseFor("riichi")!;
+
+  it("lists its six lessons", () => {
+    const list = call(createApiContext(), "/api/course?style=riichi") as unknown as { lessons: { id: string }[]; advanced: { id: string }[] };
+    assert.deepEqual(
+      list.lessons.map((lesson) => lesson.id),
+      ["tiles", "aim", "turn", "calls", "winning", "first-hand"],
+    );
+  });
+
+  for (const [index, lesson] of course.lessons.entries()) {
+    it(`plays "${lesson.name}" through on the engine, every step in turn`, () => {
+      const { played } = playLesson("riichi", index);
+      const steps = [...new Set(played.map((entry) => entry.step))];
+      for (let step = 0; step < lesson.steps.length; step++) assert.ok(steps.includes(step), `step ${step} of ${lesson.id} was never reached`);
+    });
+  }
+
+  it("cites rules/riichi/RULES.md for every line, in one short sentence or two, and never a house rule", () => {
+    // J-nnn: a rule of Parts I-II. No H-n: the courses teach the Casual preset only (owner, 2026-12-04).
+    const cites = /^J-\d{3}$/;
+    for (const lesson of [...course.lessons, ...course.advanced]) {
+      for (const step of lesson.steps) {
+        assert.ok(step.cite.length > 0 && step.cite.every((cite) => cites.test(cite)), `${lesson.id}: ${step.say}`);
+        assert.ok(step.say.length <= 140, `${lesson.id}: too long: ${step.say}`);
+        // The rule numbers are ours: the player never sees one (owner, 2026-12-04).
+        assert.doesNotMatch(step.say, /\b[JHRS]-\d/, `${lesson.id}: ${step.say}`);
+      }
+    }
+  });
+
+  it("deals at Casual, whatever the player has set, with a red five among your tiles (The tiles)", () => {
+    const opened = call(createApiContext(), "/api/course/start", { style: "riichi", lesson: 0 });
+    assert.equal(opened.view.styleOptions, undefined, "the default table: Casual");
+    assert.ok(opened.view.player.hand.includes("b0"));
+    assert.equal(opened.view.player.hand.length, 14);
+  });
+
+  it("turns a second dora indicator for the concealed kong (Calls)", () => {
+    const { last } = playLesson("riichi", 3);
+    const table = last.view.styleTable as { doraIndicators: string[] };
+    assert.equal(table.doraIndicators.length, 2);
+    assert.ok(last.view.player.melds.some((meld) => meld.kind === "kong" && meld.tiles.every((tile) => tile === "b9")));
+  });
+
+  it("says the yaku and the payment the engine scores (Riichi and winning)", () => {
+    const { last } = playLesson("riichi", 4);
+    const result = last.view.result!;
+    assert.equal(result.winner, "E");
+    assert.equal(result.selfDrawn, true);
+    const win = (result.details as { wins: { yaku: { id: string }[]; han: number; fu: number; dora: number; red: number; ura: number }[] }).wins[0]!;
+    assert.deepEqual(win.yaku.map((yaku) => yaku.id), ["riichi", "menzen-tsumo"], "no ippatsu, no pinfu, no double riichi");
+    assert.deepEqual([win.han, win.dora + win.red + win.ura], [2, 0]);
+    assert.deepEqual(
+      last.view.ledger.map((entry) => [entry.from, entry.to, entry.points]),
+      [["S", "E", 1000], ["W", "E", 1000], ["N", "E", 1000]],
+    );
+    // Your own stick back from the table.
+    assert.deepEqual(last.view.deposits?.map((entry) => [entry.seat, entry.direction, entry.points]), [["E", "in", 1000], ["E", "out", 1000]]);
+    const says = course.lessons[4]!.steps.map((step) => step.say).join(" ");
+    assert.match(says, /two yaku, 2 han/);
+    assert.match(says, /take 1,000 from each player, and your riichi stick comes back/);
+  });
+
+  it("plays the same way every time", () => {
+    assert.deepEqual(playLesson("riichi", 4).played, playLesson("riichi", 4).played);
   });
 });

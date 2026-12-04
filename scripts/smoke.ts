@@ -1813,7 +1813,18 @@ async function riichiGame(browser: Browser, origin: string, shots: string | null
   assert.equal(await page.getAttribute("#start", "data-step"), "home");
   assert.equal(await page.textContent("#start-play-label"), "Play Riichi vs bots", "riichi: Play names the style");
   assert.match((await page.textContent("#start-style-name")) ?? "", /Riichi mahjong/, "riichi: the home names the style");
-  assert.equal(await page.locator("#start-practice").isVisible(), false, "riichi: no Learn & practice yet");
+  assert.equal(await page.locator("#start-practice").isVisible(), true, "riichi: Learn & practice is offered");
+  assert.equal(await page.textContent("#start-practice-note"), "New? A 10-minute course", "riichi: Learn & practice leads with its course, no drills yet");
+  // Learn & practice: the beginner course alone, no Practice heading over no drills.
+  await page.click("#start-practice");
+  await page.waitForSelector("#practice-course .course-card", { timeout: READY_MS });
+  assert.equal(await page.locator("#practice-course .course-lessons li").count(), 6, "riichi: six lessons");
+  assert.match((await page.textContent("#practice-course")) ?? "", /Riichi and winning/, "riichi: the lessons by name");
+  assert.equal(await page.locator("#practice-drills-title").isVisible(), false, "riichi: no Practice heading without drills");
+  assert.equal(await page.locator("#course-advanced").count(), 0, "riichi: no advanced course yet");
+  if (shots !== null) await page.screenshot({ path: join(shots, "practice-riichi.png") });
+  await page.click("#practice-back");
+  await page.waitForSelector("#practice", { state: "hidden", timeout: 5000 });
   assert.equal(await page.locator("#start-hands").isVisible(), false, "riichi: no All hands yet");
   if (shots !== null) await page.screenshot({ path: join(shots, "start-riichi.png") });
   // Settings, Rules: the three presets, Casual the default; Custom opens its switches in three groups.
@@ -1833,8 +1844,11 @@ async function riichiGame(browser: Browser, origin: string, shots: string | null
   assert.match((await page.textContent("#riichi-preset-note")) ?? "", /European Mahjong Association/, "riichi: the Tournament note");
   await page.click('#riichi-preset [data-riichi-preset="casual"]');
   await page.click("#options-close");
-  // No course for Riichi yet: Play deals at once.
+  // The first Play offers the course once; skipping it deals at once.
   await page.click("#start-play");
+  await page.waitForSelector("#start-course-offer:not([hidden])", { timeout: READY_MS });
+  assert.equal(await page.textContent("#start-offer-q"), "New to Riichi mahjong?", "riichi: the offer names the style");
+  await page.click("#start-offer-skip");
   await page.waitForSelector("#start", { state: "hidden", timeout: READY_MS });
   let payload = await yourMove(page);
   assert.equal(payload.style, "riichi", "riichi: the game is dealt in Riichi");
@@ -2198,15 +2212,20 @@ const advancedLessons =
  * the last card with the first game and the club rule sheet.
  */
 const SINGAPORE_LESSONS = ["The tiles", "The aim", "A turn", "Calls", "Winning", "Your first hand"];
-const singaporeLessons = (lessons: readonly number[]) => async (browser: Browser, origin: string, shots: string | null): Promise<void> => {
+/**
+ * A style's beginner course played by its coach, as a player follows it: Next,
+ * a tap while a set is shown, the throw with the arrow, the lit button (Riichi:
+ * the lit Riichi button, then the tile), and the guided hand to its end.
+ * `lastCard` checks the end card after the last lesson.
+ */
+const beginnerLessons = (style: "singapore" | "riichi", names: readonly string[], lastCard: (page: Page) => Promise<void>) => (lessons: readonly number[]) => async (browser: Browser, origin: string, shots: string | null): Promise<void> => {
   const errors: string[] = [];
   const page = await openPage(browser, errors);
-  const names = SINGAPORE_LESSONS;
   for (const index of lessons.map((lesson) => lesson - 1)) {
     const name = names[index]!;
-    await page.goto(`${origin}/?course=singapore&lesson=${index + 1}`);
+    await page.goto(`${origin}/?course=${style}&lesson=${index + 1}`);
     await page.waitForSelector("#coach", { timeout: READY_MS });
-    assert.match((await page.textContent("#coach .coach-where")) ?? "", new RegExp(`Lesson ${index + 1} of 6 · ${name}`), `singapore course: the coach names ${name}`);
+    assert.match((await page.textContent("#coach .coach-where")) ?? "", new RegExp(`Lesson ${index + 1} of 6 · ${name}`), `${style} course: the coach names ${name}`);
     for (let guard = 0; guard < 600; guard++) {
       if ((await page.locator("#lesson-end").count()) > 0) break;
       await page.waitForTimeout(200);
@@ -2220,12 +2239,12 @@ const singaporeLessons = (lessons: readonly number[]) => async (browser: Browser
       }
       if ("show" in expect) {
         await page.waitForFunction((keys) => [...new Set(window.mahjong!.coached())].sort().join() === [...keys].sort().join(), expect.show, { timeout: READY_MS });
-        if (shots !== null) await page.screenshot({ path: join(shots, `singapore-${index + 1}-${course.step}-show.png`) });
+        if (shots !== null) await page.screenshot({ path: join(shots, `${style}-${index + 1}-${course.step}-show.png`) });
         const before = await page.evaluate(() => window.mahjong!.hand().length);
         const view = page.viewportSize()!;
         await page.mouse.click(view.width / 2, view.height / 2);
         await page.waitForFunction((step) => window.mahjong!.course()?.step !== step, course.step, { timeout: READY_MS });
-        assert.equal(await page.evaluate(() => window.mahjong!.hand().length), before, `singapore ${name}: the tap that went on threw nothing`);
+        assert.equal(await page.evaluate(() => window.mahjong!.hand().length), before, `${style} ${name}: the tap that went on threw nothing`);
         continue;
       }
       if ("play" in expect) {
@@ -2233,41 +2252,64 @@ const singaporeLessons = (lessons: readonly number[]) => async (browser: Browser
         const choice =
           now.legal.find((item) => item.type === "Win") ??
           now.legal.find((item) => item.type === "Pass") ??
-          [...now.legal].reverse().find((item) => item.type === "Discard");
+          [...now.legal].reverse().find((item) => item.type === "Discard") ??
+          now.legal.find((item) => item.type === "ShowTenpai");
         if (choice !== undefined) await page.evaluate((item) => window.mahjong!.act(item), choice);
         continue;
       }
       if (!("act" in expect)) continue;
       if (expect.act === "Discard") {
-        assert.deepEqual(await page.evaluate(() => window.mahjong!.coached()), [expect.tile], `singapore ${name}: the tile asked for carries the arrow`);
+        assert.deepEqual(await page.evaluate(() => window.mahjong!.coached()), [expect.tile], `${style} ${name}: the tile asked for carries the arrow`);
         const action = now.legal.find((item) => item.type === "Discard" && item.tile === expect.tile)!;
         await page.evaluate((item) => window.mahjong!.act(item), action);
         continue;
       }
-      // A call, a kong or Mah Jong: its button is lit.
+      if (expect.act === "Riichi") {
+        // The lit Riichi button arms the hand; the tile with the arrow declares it.
+        assert.deepEqual(await page.evaluate(() => window.mahjong!.coached()), [expect.tile], `${style} ${name}: the riichi tile carries the arrow`);
+        await page.locator('#actions .act.coach-target[data-act="Riichi"]').click();
+        if (shots !== null) await page.screenshot({ path: join(shots, `${style}-${index + 1}-${course.step}-riichi.png`) });
+        const action = now.legal.find((item) => item.type === "Riichi" && item.tile === expect.tile)!;
+        await page.evaluate((item) => window.mahjong!.act(item), action);
+        await page.waitForFunction((step) => window.mahjong!.course()?.step !== step, course.step, { timeout: READY_MS });
+        continue;
+      }
+      // A call, a kong or a win: its button is lit.
       const lit = page.locator("#actions .act.coach-target");
       await lit.first().waitFor({ timeout: READY_MS });
-      if (shots !== null) await page.screenshot({ path: join(shots, `singapore-${index + 1}-${course.step}-${expect.act}.png`) });
+      if (shots !== null) await page.screenshot({ path: join(shots, `${style}-${index + 1}-${course.step}-${expect.act}.png`) });
       await lit.first().click();
       await page.waitForFunction((step) => window.mahjong!.course()?.step !== step, course.step, { timeout: READY_MS });
     }
     await page.waitForSelector("#lesson-end", { timeout: READY_MS });
     const end = (await page.textContent("#lesson-end")) ?? "";
-    if (index < names.length - 1) assert.match(end, new RegExp(`Lesson done: ${name}[\\s\\S]*Next lesson`), `singapore course: ${name} leads on`);
-    if (shots !== null) await page.screenshot({ path: join(shots, `singapore-${index + 1}.png`) });
+    if (index < names.length - 1) assert.match(end, new RegExp(`Lesson done: ${name}[\\s\\S]*Next lesson`), `${style} course: ${name} leads on`);
+    if (shots !== null) await page.screenshot({ path: join(shots, `${style}-${index + 1}.png`) });
   }
-  // The last card: the first game on Easy, and Go deeper with the club rule sheet (no books).
-  if (lessons.includes(names.length)) {
-    const end = (await page.textContent("#lesson-end")) ?? "";
-    assert.match(end, /You know the basics[\s\S]*Advanced course[\s\S]*Play your first game[\s\S]*Go deeper[\s\S]*Singapore rules \(PDF\)/, "singapore course: the last card, with the way on to the advanced course");
-    assert.doesNotMatch(end, /ISBN/, "singapore course: no books");
-    assert.equal(await page.getAttribute("#lesson-end .go-deeper a", "href"), "https://www.mah-jong.workers.dev/singapore-rules", "singapore course: the rule sheet's link");
-  }
-  await assertNoTooltips(page, "singapore course");
-  assert.deepEqual(errors, [], "singapore course: no errors");
+  if (lessons.includes(names.length)) await lastCard(page);
+  await assertNoTooltips(page, `${style} course`);
+  assert.deepEqual(errors, [], `${style} course: no errors`);
   await page.context().close();
-  console.log(`  ok  the Singapore course, lessons ${lessons.join(", ")} played by its coach`);
+  console.log(`  ok  the ${style} course, lessons ${lessons.join(", ")} played by its coach`);
 };
+
+
+const singaporeLessons = beginnerLessons("singapore", SINGAPORE_LESSONS, async (page) => {
+  // The last card: the first game on Easy, and Go deeper with the club rule sheet (no books).
+  const end = (await page.textContent("#lesson-end")) ?? "";
+  assert.match(end, /You know the basics[\s\S]*Advanced course[\s\S]*Play your first game[\s\S]*Go deeper[\s\S]*Singapore rules \(PDF\)/, "singapore course: the last card, with the way on to the advanced course");
+  assert.doesNotMatch(end, /ISBN/, "singapore course: no books");
+  assert.equal(await page.getAttribute("#lesson-end .go-deeper a", "href"), "https://www.mah-jong.workers.dev/singapore-rules", "singapore course: the rule sheet's link");
+});
+
+const RIICHI_LESSONS = ["The tiles", "The aim", "A turn", "Calls", "Riichi and winning", "Your first hand"];
+
+const riichiLessons = beginnerLessons("riichi", RIICHI_LESSONS, async (page) => {
+  // The last card: the first game on Easy; no advanced course yet.
+  const end = (await page.textContent("#lesson-end")) ?? "";
+  assert.match(end, /You know the basics[\s\S]*Play your first game/, "riichi course: the last card");
+  assert.doesNotMatch(end, /Advanced course|ISBN/, "riichi course: no advanced course yet, no books");
+});
 
 /*
  * The parts of the run. Each part is one CI job (`.github/workflows/test.yml`
@@ -2330,12 +2372,11 @@ const STYLE_SMOKE: Readonly<Record<PlayableStyleId, StyleSmoke>> = {
       { id: "western-advanced", lessons: numbered(WESTERN_ADVANCED), title: "The advanced course", run: (lessons) => advancedLessons("western", WESTERN_ADVANCED, lessons) },
     ],
   },
-  // Riichi has no course yet (Phase G).
   riichi: {
     play: {
       game: [["A Riichi game", riichiGame]],
     },
-    courses: [],
+    courses: [{ id: "riichi", lessons: numbered(RIICHI_LESSONS), title: "The Riichi course", run: riichiLessons }],
   },
   singapore: {
     play: {

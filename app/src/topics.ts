@@ -147,18 +147,22 @@ export const SINGAPORE_TOPICS = {
 /* --------------------------------------------------------- Riichi */
 
 /**
- * Riichi's guide (Phase F of the Riichi plan). It has no course yet (Phase G),
- * so its topics name no lesson, no drill and no What's different card.
+ * Riichi's guide and beginner course (Phases F and G of the Riichi plan).
+ * Its advanced course and drills come next, so the advanced topics name no
+ * lesson and no drill yet.
  */
 export const RIICHI_TOPICS = {
-  differences: [],
+  differences: [
+    { card: "differ-yaku", lesson: "aim" },
+    { card: "differ-riichi", lesson: "winning" },
+  ],
   topics: [
-    { id: "tiles", course: "beginner", name: "The tiles", cards: ["tiles"], drills: [], tips: [], lesson: null },
-    { id: "aim", course: "beginner", name: "The aim", cards: ["aim", "sets"], drills: [], tips: ["ri-aim"], lesson: null },
-    { id: "turn", course: "beginner", name: "A turn", cards: ["table", "turn", "throw"], drills: [], tips: ["throw"], lesson: null },
-    { id: "calls", course: "beginner", name: "Calls", cards: ["take", "let-go", "kong"], drills: [], tips: ["claim", "kong"], lesson: null },
-    { id: "winning", course: "beginner", name: "Winning", cards: ["yaku", "ron-tsumo"], drills: [], tips: ["win"], lesson: null },
-    { id: "riichi", course: "advanced", name: "Riichi and furiten", cards: ["riichi", "furiten"], drills: [], tips: ["ri-riichi", "ri-furiten"], lesson: null },
+    { id: "tiles", course: "beginner", name: "The tiles", cards: ["tiles"], drills: [], tips: [], lesson: "tiles" },
+    { id: "aim", course: "beginner", name: "The aim", cards: ["aim", "sets", "yaku"], drills: [], tips: ["ri-aim"], lesson: "aim" },
+    { id: "turn", course: "beginner", name: "A turn", cards: ["table", "turn", "throw"], drills: [], tips: ["throw"], lesson: "turn" },
+    { id: "calls", course: "beginner", name: "Calls", cards: ["take", "let-go", "kong"], drills: [], tips: ["claim", "kong"], lesson: "calls" },
+    { id: "winning", course: "beginner", name: "Riichi and winning", cards: ["riichi", "ron-tsumo"], drills: [], tips: ["win", "ri-riichi"], lesson: "winning" },
+    { id: "furiten", course: "advanced", name: "Furiten", cards: ["furiten"], drills: [], tips: ["ri-furiten"], lesson: null },
     { id: "points", course: "advanced", name: "Dora and points", cards: ["dora", "points", "draws"], drills: [], tips: [], lesson: null },
   ],
   app: [
@@ -198,7 +202,7 @@ export const TOPICS: Readonly<Record<GameStyleEntry["id"], StyleTopics>> = {
 export const COURSE_LESSONS: Readonly<Record<GameStyleEntry["id"], readonly string[]>> = {
   western: ["tiles", "aim", "turn", "calls", "winning", "first-hand"],
   singapore: ["tiles", "aim", "turn", "calls", "winning", "first-hand"],
-  riichi: [],
+  riichi: ["tiles", "aim", "turn", "calls", "winning", "first-hand"],
 };
 
 /**

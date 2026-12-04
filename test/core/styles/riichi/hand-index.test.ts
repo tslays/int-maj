@@ -97,5 +97,9 @@ describe("Riichi's index of all hands", () => {
     const open = yakuIds("c2 c2 c2 o7 o7 o7 b4 b4 b4 o1 o1", { melds: [pon("wN wN wN")], win: "o1" });
     assert.ok(open?.includes("toitoi"), JSON.stringify(open));
     assert.ok(riichiHands(resolveRules(undefined)).every((hand) => hand.text.length > 0 && hand.english.length > 0));
+    // What a player reads names no rule number (owner, 2026-12-04): those stay in \`rule\`.
+    for (const hand of [...riichiHandIndex().hands, ...riichiHandIndex({ preset: "tournament" }).hands]) {
+      assert.doesNotMatch(`${hand.name} ${hand.english} ${hand.text} ${hand.double ?? ""}`, /\b[JH]-\d/, hand.id);
+    }
   });
 });

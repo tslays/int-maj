@@ -5,7 +5,8 @@
  * sentence the coach says, the one thing the player must do, and the rules it
  * stays within (`cite`, the rule numbers of the style's rules, as the guide
  * cites them: R-numbers of `rules/RULES.md` for Western, S- and H-numbers of
- * `rules/singapore/RULES.md` for Singapore).
+ * `rules/singapore/RULES.md` for Singapore, J-numbers of
+ * `rules/riichi/RULES.md` for Riichi).
  *
  * A lesson is played like any game: the same `apply`, `viewFor` and bots as
  * the table and the review boards (`scenarios.ts`). The course only keeps
@@ -33,6 +34,7 @@ import type { StackedDeal } from "../core/kernel/game/stack.ts";
 import type { Seat } from "../core/kernel/game/state.ts";
 import { viewFor } from "../core/kernel/game/view.ts";
 import type { StyleId } from "../core/kernel/style.ts";
+import { RIICHI_COURSE } from "./course-riichi.ts";
 import { SINGAPORE_COURSE } from "./course-singapore.ts";
 import { WESTERN_COURSE } from "./course-western.ts";
 import { ZERO_SCORES, type SeatChoice, type WebSession } from "./session.ts";
@@ -40,7 +42,7 @@ import { ZERO_SCORES, type SeatChoice, type WebSession } from "./session.ts";
 /** The moves a lesson may ask for. */
 export type CourseMove = Extract<
   ActionType,
-  "Discard" | "Claim" | "ConcealedKong" | "AddedKong" | "Pass" | "Win" | "DeclareFishing" | "GoulashExchange" | "BouquetChoice"
+  "Discard" | "Claim" | "ConcealedKong" | "AddedKong" | "Pass" | "Win" | "DeclareFishing" | "GoulashExchange" | "BouquetChoice" | "Riichi"
 >;
 
 /** A style's two courses: the beginner course in order, and the advanced topics, each on its own. */
@@ -94,6 +96,7 @@ export interface StyleCourse {
 const COURSES: Partial<Record<StyleId, StyleCourse>> = {
   western: WESTERN_COURSE,
   singapore: SINGAPORE_COURSE,
+  riichi: RIICHI_COURSE,
 };
 
 /** The style's course, or null when it has none yet. */
@@ -163,7 +166,7 @@ export function expectMatches(expect: Expect, action: Action): boolean {
   if (action.type !== expect.act) return false;
   if (expect.kind !== undefined && (action.type !== "Claim" || action.kind !== expect.kind)) return false;
   if (expect.tile !== undefined) {
-    const tile = action.type === "Discard" || action.type === "ConcealedKong" || action.type === "AddedKong" ? action.tile : null;
+    const tile = action.type === "Discard" || action.type === "ConcealedKong" || action.type === "AddedKong" || action.type === "Riichi" ? action.tile : null;
     if (action.type === "Claim" || action.type === "GoulashExchange") return action.tiles.includes(expect.tile);
     if (tile !== expect.tile) return false;
   }
