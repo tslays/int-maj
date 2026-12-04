@@ -131,6 +131,7 @@ export function riichiFace({ outcome, name }: FaceInput): ResultFace {
         ? `${subject(capital(name(first.liable)), "are", "is")} liable for the yakuman: ${name(first.liable) === "You" ? "you" : "they"} fed the third dragon set or the fourth wind set`
         : null;
 
+  // The rule ids (J-nnn) are ours, for the code and the rule document: players never see them, so a row has no citation.
   const row = (what: string, value: string, tile: string | null = null, quiet = false): SheetRow => ({ what, value, cite: "", tile, quiet, counters: 0 });
   const sections: SheetSection[] = wins.map((win) => ({
     heading: `${capital(name(win.seat))}: ${valueWords(win)}`,

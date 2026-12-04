@@ -123,6 +123,17 @@ describe("the Riichi result card", () => {
     assert.ok((outcome.hands ?? []).length > 0, "the shown ready hands come with the result");
   });
 
+  it("shows players no rule ids or other internal names, on the card or in the sheet", () => {
+    for (const scenario of ["riresult", "ridouble", "ridraw"] as const) {
+      const outcome = board(scenario).outcome!;
+      const face = riichiFace({ outcome, dealer: "E", name, cite: true, pages: "" });
+      const words = JSON.stringify(face);
+      assert.doesNotMatch(words, /\b[JHRS]-\d{2,3}\b/, `${scenario}: no rule ids`);
+      assert.doesNotMatch(words, /riichi:|singapore:|undefined|\[object/, `${scenario}: no technical names`);
+      for (const section of face.sheet?.sections ?? []) for (const row of section.rows) assert.equal(row.cite, "", `${scenario}: ${row.what} carries no citation`);
+    }
+  });
+
   it("speaks to the player as \"you\"", () => {
     const outcome = board("riresult").outcome!;
     const face = riichiFace({ outcome, dealer: "E", name: (seat) => (seat === "E" ? "You" : NAME[seat]), cite: false, pages: "" });
