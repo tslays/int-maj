@@ -199,20 +199,25 @@ deleting branches or history, changing the Cloudflare token or secrets).
 - One build per run: the `Tests and build` job type-checks, tests, builds
   `dist/` and uploads it; the deploy and preview jobs publish exactly that
   folder through `.github/actions/deploy`.
-- `Smoke (boards)`, `Smoke (play)`, `Smoke (play-singapore)`, `Smoke (screens)`,
-  `Smoke (courses-western)`, `Smoke (courses-singapore)` and
-  `Smoke (courses-singapore-advanced)` run `npm run smoke`
+- The `Smoke (...)` jobs run `npm run smoke`
   beside it on every push to `main` and on release tags, and on a pull
   request only when it changes `app/`, `src/`, `scripts/build.ts`,
   `scripts/smoke.ts`, `scripts/preview.ts`, `package.json`,
   `package-lock.json` or `.nvmrc` (the `Changes` job; a change to the
   workflow files alone is exercised by the push to `main`), one part each
-  (`npm run smoke -- --part boards|play|play-singapore|screens|courses-western|courses-singapore|courses-singapore-advanced`;
-  with no `--part`, all seven in a row), so the parts run side by side instead of one long run.
+  (`npm run smoke -- --part <name>`; with no `--part`, every part in a row),
+  so the parts run side by side instead of one long run. `scripts/smoke.ts`
+  builds the parts and the `Changes` job reads them (`npm run smoke -- --list`)
+  into the job matrix: the shared screens (`screens-*`), and per style its
+  review boards (`boards-<style>`), its games (`play-<style>-<name>`) and its courses
+  (`course-<course>`), boards and lessons cut into parts of a few minutes
+  (`BOARDS_PER_PART`, `LESSONS_PER_PART`). A new style is a type error in
+  `STYLE_SMOKE` until it has its entry; a new board or lesson joins its
+  style's parts by itself. Nothing in the workflow changes.
   They are not required checks on pull requests (auto-merge does not wait
   for them, so the run on `main` is the one that catches a broken app); look
-  at them after changing `app/`. On a tag, the tester deploy waits for all
-  five. The Chromium download is cached per Playwright version.
+  at them after changing `app/`. On a tag, the tester deploy waits for every
+  part. The Chromium download is cached per Playwright version.
 - `No book text` (`.github/workflows/book-text.yml`) runs `check-quotes.py`
   from `tslays/int-maj-rules` on the code and docs of every pull request and
   push to `main`, and on the issues, pull requests and comments too weekly
