@@ -17,6 +17,7 @@ const { TENBOU, counterSet, countersFor, exchangePlan, startingPoints, stickColo
 const { tileOrder } = await import("../../app/src/tile-order.ts");
 const { barFacts } = await import("../../app/src/riichi-facts.ts");
 const { lockedThrow } = await import("../../app/src/riichi-lock.ts");
+const { sidewaysAt } = await import("../../app/src/riichi-facts.ts");
 const { riichiFace, riichiTitle, valueWords } = await import("../../app/src/result-riichi.ts");
 
 const NAME: Record<Seat, string> = { E: "East", S: "South", W: "West", N: "North" };
@@ -159,5 +160,27 @@ describe("the locked hand", () => {
     assert.equal(lockedThrow(table, table.legalActions.filter((action) => action.type === "Discard")), null, "not in riichi: you choose the throw");
     const western = { ...board("rilocked"), style: "western" } as Board;
     assert.equal(lockedThrow(western, western.legalActions.filter((action) => action.type === "Discard")), null);
+  });
+});
+
+describe("the riichi tile turned sideways", () => {
+  it("is the discard the engine recorded for each seat in riichi", () => {
+    const locked = board("rilocked");
+    const at = sidewaysAt(locked);
+    const mine = locked.table.find((entry) => entry.seat === locked.seat)!;
+    assert.ok(typeof at[locked.seat] === "number" && at[locked.seat]! < mine.discards.length, "your riichi discard is one of your discards");
+    for (const entry of locked.table) {
+      if (at[entry.seat] !== undefined) assert.ok(at[entry.seat]! < entry.discards.length);
+    }
+  });
+
+  it("is the last discard while the declaration has not stood, and none at another table", () => {
+    const locked = board("rilocked");
+    const table = (locked.view.styleTable ?? {}) as { riichi?: Record<string, unknown> };
+    const declaring = { ...locked, view: { ...locked.view, styleTable: { ...table, riichi: {}, declaring: locked.seat } } } as Board;
+    const mine = declaring.table.find((entry) => entry.seat === locked.seat)!;
+    assert.equal(sidewaysAt(declaring)[locked.seat], mine.discards.length - 1);
+    assert.deepEqual(sidewaysAt({ ...locked, style: "western" } as Board), {});
+    assert.deepEqual(sidewaysAt(board("ritable")), {}, "nobody in riichi: nothing turned");
   });
 });

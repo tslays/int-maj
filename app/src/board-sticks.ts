@@ -1,0 +1,150 @@
+/**
+ * The riichi stick on the 3D table: a seat in riichi has put its 1,000-point
+ * stick (a tenbou: ivory, one red dot) in the slot on its edge of the console
+ * (`stage.ts` paints the four slots at a Riichi table). It is set down once
+ * the declaring discard has stood: it arcs in from the seat's hand over the
+ * table, turning flat as it falls, lands with a clack, a bounce and a ring of
+ * light spreading across the console. Methods of `Board` (see board.ts),
+ * which installs them on its prototype; `this` is the board.
+ */
+
+import * as THREE from "three";
+import { RIICHI_STICK, CONSOLE_TOP, STICK_SLOT } from "./layout.ts";
+import { TABLE, roundedRect } from "./tiles.ts";
+import { animate, easeInOutCubic, easeOutCubic, requestRender, sleep, tween } from "./stage.ts";
+import { pace } from "./pace.ts";
+import { sound } from "./sound.ts";
+import type { Seat, StatePayload } from "engine";
+import type { Board } from "./board.ts";
+
+const SEATS: readonly Seat[] = ["E", "S", "W", "N"];
+
+const body = new THREE.MeshStandardMaterial({ color: 0xf6f2e6, roughness: 0.34, metalness: 0.02 });
+const dot = new THREE.MeshStandardMaterial({ color: 0xd9282a, roughness: 0.4, emissive: 0x4a0707 });
+const stripe = new THREE.MeshStandardMaterial({ color: 0xc9c3b2, roughness: 0.5 });
+let geometry: { body: THREE.ExtrudeGeometry; dot: THREE.CircleGeometry; stripe: THREE.PlaneGeometry } | null = null;
+
+/** The stick itself, lying along x (the console edge) with its centre at the origin and its underside on y = 0: an ivory bar, rounded, one red dot in the middle and a pale line across each end. */
+export function makeStick(): THREE.Group {
+  const { length, width, thick } = RIICHI_STICK;
+  geometry ??= {
+    body: new THREE.ExtrudeGeometry(roundedRect(length, width, width * 0.34), {
+      depth: thick - 0.04,
+      bevelEnabled: true,
+      bevelThickness: 0.02,
+      bevelSize: 0.02,
+      bevelSegments: 3,
+      curveSegments: 6,
+    }),
+    dot: new THREE.CircleGeometry(width * 0.3, 28),
+    stripe: new THREE.PlaneGeometry(0.035, width * 0.78),
+  };
+  const group = new THREE.Group();
+  // The extrusion runs along +z from the shape's plane; laid flat it rises along y, the shape's y running along -z (its width).
+  const bar = new THREE.Mesh(geometry.body, body);
+  bar.rotation.x = -Math.PI / 2;
+  bar.position.y = 0.02;
+  bar.castShadow = true;
+  bar.receiveShadow = true;
+  const top = thick + 0.003;
+  const centre = new THREE.Mesh(geometry.dot, dot);
+  centre.rotation.x = -Math.PI / 2;
+  centre.position.y = top;
+  for (const end of [-1, 1]) {
+    const line = new THREE.Mesh(geometry.stripe, stripe);
+    line.rotation.x = -Math.PI / 2;
+    line.position.set(end * (length / 2 - 0.2), top, 0);
+    group.add(line);
+  }
+  group.add(bar, centre);
+  return group;
+}
+
+const rippleMaterial = () => new THREE.MeshBasicMaterial({ color: 0xffc94a, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide });
+
+export const stickMethods = {
+  /**
+   * Put each seat's stick in its slot: a seat in riichi has one, as the engine
+   * says (`styleTable.riichi`, once the declaring discard has stood). A new
+   * one flies in (`animated`); the others are already there.
+   */
+  placeSticks(payload: StatePayload, animated: boolean): Promise<void>[] {
+    if (payload.style !== "riichi") return [];
+    const inRiichi = new Set(Object.keys((payload.view.styleTable?.riichi ?? {}) as object));
+    const work: Promise<void>[] = [];
+    for (const seat of SEATS) {
+      const have = this.sticks.get(seat);
+      if (!inRiichi.has(seat)) {
+        if (have !== undefined) {
+          have.removeFromParent();
+          this.sticks.delete(seat);
+        }
+        continue;
+      }
+      if (have !== undefined) continue;
+      const stick = makeStick();
+      const rest = new THREE.Vector3(0, CONSOLE_TOP, STICK_SLOT.z);
+      stick.position.copy(rest);
+      this.sticks.set(seat, stick);
+      const frame = this.frameOf(seat);
+      if (!animated) {
+        frame.add(stick);
+        continue;
+      }
+      stick.visible = false;
+      frame.add(stick);
+      work.push(this.dropStick(seat, stick, rest));
+    }
+    return work;
+  },
+
+  /** The declaration's moment: the stick comes in from the seat's hand, over the table, and settles in its slot. */
+  async dropStick(seat: Seat, stick: THREE.Group, rest: THREE.Vector3): Promise<void> {
+    // The discard it came with lands first.
+    await sleep(pace.scale(460));
+    if (stick.parent === null) return;
+    const mine = seat === this.me;
+    const from = new THREE.Vector3(mine ? 1.2 : 0.6, 2.6, TABLE.HAND_Z - 2.2);
+    stick.visible = true;
+    stick.position.copy(from);
+    stick.rotation.set(0.55, mine ? -0.5 : 0.4, 0.25);
+    requestRender();
+    const start = stick.rotation.clone();
+    await animate(560, (t) => {
+      const k = easeOutCubic(t);
+      stick.position.lerpVectors(from, rest, k);
+      // Over the pond and the rows' tiles: up and over, then down onto the console.
+      stick.position.y += Math.sin(Math.PI * Math.min(1, t * 1.05)) * 3.6;
+      const turn = easeInOutCubic(t);
+      stick.rotation.set(start.x * (1 - turn), start.y * (1 - turn), start.z * (1 - turn));
+    });
+    stick.position.copy(rest);
+    stick.rotation.set(0, 0, 0);
+    sound.cue("clack", { intensity: 1, ...this.ear(seat) });
+    await tween(stick.position, { y: rest.y + 0.14 }, 70, easeOutCubic);
+    const settle = tween(stick.position, { y: rest.y }, 110, easeOutCubic);
+    this.stickRipple(seat, rest);
+    await settle;
+  },
+
+  /** A ring of light that spreads from the stick across the console and fades, once. */
+  stickRipple(seat: Seat, at: THREE.Vector3): void {
+    const material = rippleMaterial();
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 48), material);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(at.x, CONSOLE_TOP + 0.02, at.z);
+    ring.renderOrder = 4;
+    this.frameOf(seat).add(ring);
+    void animate(620, (t) => {
+      const k = easeOutCubic(t);
+      const scale = 0.5 + k * 3.4;
+      ring.scale.set(scale, scale, 1);
+      material.opacity = 0.8 * (1 - t);
+      if (t >= 1) {
+        ring.removeFromParent();
+        ring.geometry.dispose();
+        material.dispose();
+      }
+    });
+  },
+} satisfies ThisType<Board>;

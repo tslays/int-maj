@@ -14,17 +14,18 @@
 
 import * as THREE from "three";
 import { D, H, W, fishTexture, makeTile, roundedRect, markTile, markMaterial, markFillMaterial, markHaloMaterial, poseFaceUp, poseFaceDown, TABLE } from "./tiles.ts";
-import { discardSlot, EVEN_WALLS, handTiles, latestPlate, LATEST_MARGIN, meldLayout, pondPad, wallTileCount } from "./layout.ts";
+import { discardPlace, EVEN_WALLS, handTiles, latestPlate, LATEST_MARGIN, meldLayout, pondPad, wallTileCount } from "./layout.ts";
 import { bonusTiles } from "./tile-order.ts";
 import { createPile, PILE, pileReach } from "./pile.ts";
 import { discardLayout } from "./discard-layout.ts";
 import { wallReserve } from "./wall-reserve.ts";
-import { barFacts } from "./riichi-facts.ts";
+import { barFacts, sidewaysAt } from "./riichi-facts.ts";
 import { pace } from "./pace.ts";
 import { sound } from "./sound.ts";
 import { animate, easeInOutCubic, easeOutBack, easeOutCubic, handScene, handLeftOf, onViewChange, requestRender, setPondCounts, setPondReach, tableScene, tween } from "./stage.ts";
 import { handMethods } from "./board-hand.ts";
 import { wallMethods } from "./board-wall.ts";
+import { stickMethods } from "./board-sticks.ts";
 import { roundMethods } from "./board-round.ts";
 import { claimMethods } from "./board-claim.ts";
 import { phoneDiscards } from "./phone-discards.ts";
@@ -155,9 +156,6 @@ function meldTiles(meld: MeldState, scale: number): GroupPiece[] {
 const padMaterials = { dealer: new THREE.MeshBasicMaterial({ color: 0xff6b5e, transparent: true, opacity: 0.13, depthWrite: false }),
   other: new THREE.MeshBasicMaterial({ color: 0xcfe8e6, transparent: true, opacity: 0.07, depthWrite: false }) };
 const plateMaterial = new THREE.MeshBasicMaterial({ color: 0x62f2ea, transparent: true, opacity: 0.55, depthWrite: false });
-/** Under the tile a seat declared riichi with (Riichi): the tile that stands sideways on a real table. */
-const riichiMaterial = new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.95, depthWrite: false });
-const RIICHI_MARGIN = LATEST_MARGIN * 1.8;
 
 function flatPlate<M extends THREE.Material>(box: Box, material: M, radius: number, y: number): THREE.Mesh<THREE.ShapeGeometry, M> {
   const mesh = new THREE.Mesh(new THREE.ShapeGeometry(roundedRect(box.width, box.depth, radius), 6), material);
@@ -199,8 +197,10 @@ export class Board {
   declare pilePoses: Map<Seat, SettledTile[]> | null;
   declare lastPayload: StatePayload | null;
   declare plate: THREE.Mesh | null;
-  /** The red plates under the riichi discards (Riichi), one per seat in riichi. */
-  declare riichiPlates: THREE.Mesh[];
+  /** Riichi: each seat's 1,000 stick lying in its slot of the console (`board-sticks.ts`). */
+  declare sticks: Map<Seat, THREE.Group>;
+  /** Riichi: which discard of each seat lies sideways (its index among the seat's discards). */
+  declare sideways: Partial<Record<Seat, number>>;
   /** Told the hand a lifted tile would fish for, or null, and the lifted tile's key (main.ts shows them). */
   declare onLiftNote: ((hand: string | null, key: string | null) => void) | undefined;
 
@@ -245,6 +245,8 @@ export class Board {
     // The centre pile (#122): where each discard lies, per seat, in the seat's own frame.
     this.pileSim = null;
     this.pilePoses = null;
+    this.sideways = {};
+    this.sticks = new Map();
     this.lastPayload = null;
     discardLayout.onChange(() => this.relayDiscards());
     wallReserve.onChange(() => this.markReserve(true));
@@ -262,7 +264,12 @@ export class Board {
     if (!discardLayout.pile) return null;
     const seed = `${payload.seed}:${payload.view.handNumber}`;
     if (this.pileSim?.seed !== seed) this.pileSim = createPile(seed);
-    const pond = payload.pond.map((entry) => ({ rel: this.rel(entry.seat), key: entry.tile, taken: entry.taken }));
+    // The riichi tile is the seat's discard at `sideways` among those still on the table.
+    const placed: Partial<Record<Seat, number>> = {};
+    const pond = payload.pond.map((entry) => {
+      const at = entry.taken ? -1 : (placed[entry.seat] = (placed[entry.seat] ?? -1) + 1);
+      return { rel: this.rel(entry.seat), key: entry.tile, taken: entry.taken, sideways: at >= 0 && at === this.sideways[entry.seat] };
+    });
     const poses = this.pileSim.settle(pond);
     const bySeat = new Map<Seat, SettledTile[]>(SEATS.map((seat) => [seat, []]));
     payload.pond.forEach((entry, index) => {
@@ -291,8 +298,10 @@ export class Board {
     const rest = new THREE.Object3D();
     const pose = this.pilePoses?.get(seat)?.[index];
     if (pose === undefined) {
-      const slot = discardSlot(index);
+      const slot = discardPlace(index, this.sideways[seat] ?? null);
       poseFaceUp(rest as TileObject, slot.x, slot.z, index * 7 + SEATS.indexOf(seat), DISCARD_SCALE);
+      // The riichi tile lies a quarter turn, its top to the left.
+      if (slot.sideways) rest.rotation.z += Math.PI / 2;
       return { rest, land: null };
     }
     const local = this.pileLocal(seat, pose);
@@ -300,6 +309,28 @@ export class Board {
     rest.position.set(local.x, rest.position.y, local.z);
     rest.rotation.z = local.yaw;
     return { rest, land: { x: local.fromX, z: local.fromZ } };
+  }
+
+  /** In rows: tiles of a row move on (or back) when a riichi tile turns sideways in it; each slides to its place. */
+  restRows(fresh: ReadonlySet<DiscardItem>, animated: boolean): Promise<void>[] {
+    if (this.pilePoses !== null) return [];
+    const work: Promise<void>[] = [];
+    for (const seat of SEATS) {
+      this.seat(seat).discards.forEach((item, index) => {
+        if (fresh.has(item)) return;
+        const { rest } = this.discardRest(seat, index);
+        const tile = item.tile;
+        const turn = rest.rotation.z - tile.rotation.z;
+        if (Math.hypot(tile.position.x - rest.position.x, tile.position.z - rest.position.z) < 1e-3 && Math.abs(turn) < 1e-3) return;
+        if (!animated) {
+          tile.position.copy(rest.position);
+          tile.rotation.z = rest.rotation.z;
+          return;
+        }
+        work.push(tween(tile.position, { x: rest.position.x, z: rest.position.z }, 260, easeOutCubic), tween(tile.rotation, { z: rest.rotation.z }, 260, easeOutCubic));
+      });
+    }
+    return work;
   }
 
   /** The pile settled under every discard: tiles a throw knocked slide to their new places. */
@@ -362,6 +393,7 @@ export class Board {
       }
       state.discards = [];
     }
+    this.sideways = sidewaysAt(payload);
     this.pilePoses = this.layoutPile(payload);
     for (const entry of payload.table) {
       entry.discards.forEach((key, index) => void this.addDiscard(entry.seat, key, index, false));
@@ -429,7 +461,8 @@ export class Board {
       this.frameOf(seat).add(state.pad, state.row, state.melds);
     }
     this.plate = null;
-    this.riichiPlates = [];
+    this.sideways = {};
+    this.sticks = new Map();
     this.wall = null;
   }
 
@@ -485,12 +518,17 @@ export class Board {
     work.push(...this.setWall(w.front, used, riichi ? 0 : w.loose, animated, reserve));
     if (riichi) work.push(...this.turnIndicators(barFacts(payload)?.indicators ?? [], animated));
     this.lastPayload = payload;
+    // Riichi's tile turned sideways takes more of its row: the rest of the row moves on.
+    const turned = JSON.stringify(this.sideways);
+    this.sideways = sidewaysAt(payload);
     this.pilePoses = this.layoutPile(payload);
     const fresh = new Set<DiscardItem>();
     for (const entry of payload.table) {
       work.push(...this.reconcileDiscards(entry, meldsGrew, animated, fresh));
     }
     work.push(...this.nudgePile(fresh, animated));
+    if (JSON.stringify(this.sideways) !== turned) work.push(...this.restRows(fresh, animated));
+    work.push(...this.placeSticks(payload, animated));
     // The zoomed view frames every pond, however far a fourth row has run (or the pile spreads).
     this.showPond(payload);
     for (const entry of payload.table) {
@@ -529,7 +567,7 @@ export class Board {
       const index = state.discards.length - 1;
       const pose = this.pilePoses?.get(last.seat)?.[index];
       if (pose === undefined) {
-        this.plate = flatPlate(latestPlate(index), plateMaterial, 0.2, 0.012);
+        this.plate = flatPlate(latestPlate(index, this.sideways[last.seat] ?? null), plateMaterial, 0.2, 0.012);
       } else {
         // Under the pile's latest tile, turned with it, so a claim can still find it.
         const local = this.pileLocal(last.seat, pose);
@@ -541,37 +579,7 @@ export class Board {
       // Opened mid-hand (a reload, a review board): the latest discard, if not yours, gets its large face.
       if (this.round.length === 0 && last.seat !== this.me) this.addRoundLayer(state.discards[state.discards.length - 1]!, last.seat);
     }
-    this.markRiichi(payload);
     requestRender();
-  }
-
-  /**
-   * Riichi: a red plate under the tile each seat in riichi declared with
-   * (`styleTable.riichi[seat].sideways`, its index among the seat's discards).
-   * A real table turns that tile sideways; here it would overlap its row, so it
-   * is marked instead.
-   */
-  markRiichi(payload: StatePayload): void {
-    for (const plate of this.riichiPlates) plate.removeFromParent();
-    this.riichiPlates = [];
-    const riichi = (payload.view.styleTable?.riichi ?? {}) as Record<string, { sideways?: number | null }>;
-    for (const [who, entry] of Object.entries(riichi)) {
-      const seat = who as Seat;
-      const index = entry.sideways;
-      if (index === null || index === undefined || index >= (this.seats[seat]?.discards.length ?? 0)) continue;
-      const pose = this.pilePoses?.get(seat)?.[index];
-      let plate: THREE.Mesh;
-      if (pose === undefined) {
-        const base = latestPlate(index);
-        plate = flatPlate({ ...base, width: base.width - LATEST_MARGIN * 2 + RIICHI_MARGIN * 2, depth: base.depth - LATEST_MARGIN * 2 + RIICHI_MARGIN * 2 }, riichiMaterial, 0.2, 0.006);
-      } else {
-        const local = this.pileLocal(seat, pose);
-        plate = flatPlate({ x: local.x, z: local.z, width: W * DISCARD_SCALE + RIICHI_MARGIN * 2, depth: H * DISCARD_SCALE + RIICHI_MARGIN * 2 }, riichiMaterial, 0.2, 0.006);
-        plate.rotation.z = local.yaw;
-      }
-      this.frameOf(seat).add(plate);
-      this.riichiPlates.push(plate);
-    }
   }
 
   reconcileDiscards(
@@ -904,10 +912,11 @@ export class Board {
 }
 
 /** The board's wall, hand and round-layer methods live in their own modules. */
-export interface Board extends WallMethods, HandMethods, RoundMethods, ClaimMethods {}
+export interface Board extends StickMethods, WallMethods, HandMethods, RoundMethods, ClaimMethods {}
 type WallMethods = typeof wallMethods;
+type StickMethods = typeof stickMethods;
 type HandMethods = typeof handMethods;
 type RoundMethods = typeof roundMethods;
 type ClaimMethods = typeof claimMethods;
 
-Object.assign(Board.prototype, wallMethods, handMethods, roundMethods, claimMethods);
+Object.assign(Board.prototype, stickMethods, wallMethods, handMethods, roundMethods, claimMethods);

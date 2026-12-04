@@ -825,6 +825,23 @@ under the Casual rules: docs/LEARNING.md.
   staircase). Both moves animate: the tile lifts, slides over and sets down;
   an indicator flips end over end. Each quad lets the live wall give up its
   last tile to the dead wall, so the gap moves one tile along.
+- **The riichi stick and the sideways tile** (`board-sticks.ts`, `layout.ts`
+  `STICK_SLOT`, `discardPlace`; `test/app/layout.test.ts`): the Riichi console
+  is painted with a recessed slot along each seat's edge, and a seat that is in
+  riichi has its 1,000 stick lying in its slot (ivory, one red dot). It comes in
+  from the seat's hand over the table once the declaring discard has stood,
+  lands with a clack and a bounce, and a ring of light spreads across the
+  console. The declaring tile lies a quarter turn in its row (as it does on a
+  real table): the tiles after it in that row move on by `SIDEWAYS_EXTRA`, the
+  latest-discard plate follows it, and in the centre pile it is thrown a
+  quarter turn off (`PondThrow.sideways`). Which discard it is comes from
+  `sidewaysAt` in `riichi-facts.ts`: the last one while the declaration has not
+  stood, the engine's index after. The old red plate is gone. In the centre
+  pile the console is put away, so no stick shows there.
+- **After riichi nothing needs pressing** (`riichi-lock.ts`): the drawn tile is
+  thrown for you after a beat unless a win (Tsumo, Ron) or a concealed kong is
+  on offer; then "Throw drawn tile" is the button to decline with. Lessons keep
+  their own pace.
 - **Declaring riichi:** the **Riichi** button (with the tiles that may be
   thrown), then the tile to throw; the button then reads "Tap the tile to
   throw" and a second tap takes it back. Keys: Riichi, ↓ to the hand, ← → and

@@ -11,7 +11,7 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "../vendor/three/RoomEnvironment.js";
 import { HAND_FOV, fitHandCamera, fitPondCamera, fitTableCamera, handLeftAtLane } from "./camera.ts";
-import { HAND_LIFT, WALL_INNER, pondExtent } from "./layout.ts";
+import { HAND_LIFT, STICK_SLOT, WALL_INNER, pondExtent } from "./layout.ts";
 import { FELTS, ROOMS, type FeltSwatch, type RoomSwatch } from "./appearance.ts";
 import { pace } from "./pace.ts";
 import { D, H, TABLE } from "./tiles.ts";
@@ -432,6 +432,8 @@ export interface ConsoleInfo {
   wall: number;
   goulash?: boolean;
   goulashBarred?: boolean;
+  /** Riichi: each seat's edge of the console has a slot for its 1,000 stick (`board-sticks.ts`). */
+  slots?: boolean;
   seats: { rel: number; wind: string; score: number; dealer: boolean; fishing: boolean; turn: boolean }[];
 }
 
@@ -453,6 +455,26 @@ export function updateConsole(info: ConsoleInfo): void {
     under.roundRect(14, 14, size - 28, size - 28, 36);
     under.stroke();
 
+    if (info.slots) {
+      // A recessed slot along each seat's edge, under its score: the seat's riichi stick lies in it.
+      const unit = size / 2 / CENTER_HALF;
+      for (let rel = 0; rel < 4; rel++) {
+        under.save();
+        under.translate(size / 2, size / 2);
+        under.rotate((-rel * Math.PI) / 2);
+        const length = STICK_SLOT.length * unit;
+        const width = STICK_SLOT.width * unit;
+        const y = STICK_SLOT.z * unit - width / 2;
+        under.fillStyle = "#0c1113";
+        under.beginPath();
+        under.roundRect(-length / 2, y, length, width, width / 2);
+        under.fill();
+        under.strokeStyle = "rgba(150, 170, 180, 0.35)";
+        under.lineWidth = 2;
+        under.stroke();
+        under.restore();
+      }
+    }
     const context = textLayer.getContext("2d")!;
     context.clearRect(0, 0, size, size);
     context.textAlign = "center";
@@ -483,10 +505,12 @@ export function updateConsole(info: ConsoleInfo): void {
       context.rotate((-seat.rel * Math.PI) / 2);
       context.fillStyle = seat.dealer ? "#ff6b5e" : "#cfd6d8";
       context.font = `700 64px -apple-system, "Helvetica Neue", Arial, sans-serif`;
-      context.fillText(seat.wind, -92, size / 2 - 34);
+      // With the stick slot under it, the score sits a little further in.
+      const lift = info.slots ? 36 : 0;
+      context.fillText(seat.wind, -92, size / 2 - 34 - lift);
       context.fillStyle = "#f2d36b";
       context.font = `600 52px -apple-system, "Helvetica Neue", Arial, sans-serif`;
-      context.fillText(seat.score.toLocaleString("en"), 46, size / 2 - 36);
+      context.fillText(seat.score.toLocaleString("en"), 46, size / 2 - 36 - lift);
       if (seat.fishing) drawFish(context, -176, size / 2 - 54);
       context.restore();
     }

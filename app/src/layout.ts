@@ -73,12 +73,36 @@ export const TABLE = Object.freeze({
 
 /** Where discard `index` lies in its seat's frame (the tile's centre). */
 export function discardSlot(index: number): Point {
+  return discardPlace(index, null);
+}
+
+/** What a riichi tile turned sideways takes of its row beyond a plain tile's width. */
+export const SIDEWAYS_EXTRA = (H - W) * DISCARD_SCALE;
+
+/** A discard's place: the tile's centre, and whether it lies sideways (the riichi tile). */
+export interface DiscardPlace extends Point {
+  sideways: boolean;
+}
+
+/**
+ * Where discard `index` lies, with the riichi tile at `sidewaysAt` (an index
+ * among the seat's discards, null for none) turned a quarter. As on a real
+ * table it keeps its row's edge towards the console and takes more room along
+ * the row, so the tiles after it in that row each move on by `SIDEWAYS_EXTRA`.
+ */
+export function discardPlace(index: number, sidewaysAt: number | null = null): DiscardPlace {
   const row = Math.min(Math.floor(index / ROW), FULL_ROWS);
   const column = row < FULL_ROWS ? index % ROW : index - FULL_ROWS * ROW;
-  return {
-    x: -ROW_HALF + STEP_X * (column + 0.5),
-    z: TABLE.DISCARD_Z + STEP_Z * (row + 0.5),
-  };
+  let x = -ROW_HALF + STEP_X * (column + 0.5);
+  let z = TABLE.DISCARD_Z + STEP_Z * (row + 0.5);
+  const sameRow = sidewaysAt !== null && Math.min(Math.floor(sidewaysAt / ROW), FULL_ROWS) === row;
+  const sideways = sameRow && index === sidewaysAt;
+  if (sameRow && index > sidewaysAt!) x += SIDEWAYS_EXTRA;
+  if (sideways) {
+    x += SIDEWAYS_EXTRA / 2;
+    z -= SIDEWAYS_EXTRA / 2;
+  }
+  return { x, z, sideways };
 }
 
 /**
@@ -100,13 +124,14 @@ export function pondPad(): Box {
 
 /** The plate under the latest discard: its tile's footprint and a margin all round. */
 export const LATEST_MARGIN = 0.12;
-export function latestPlate(index: number): Box {
-  const slot = discardSlot(index);
+export function latestPlate(index: number, sidewaysAt: number | null = null): Box {
+  const slot = discardPlace(index, sidewaysAt);
+  const [across, along] = slot.sideways ? [H, W] : [W, H];
   return {
     x: slot.x,
     z: slot.z,
-    width: W * DISCARD_SCALE + LATEST_MARGIN * 2,
-    depth: H * DISCARD_SCALE + LATEST_MARGIN * 2,
+    width: across * DISCARD_SCALE + LATEST_MARGIN * 2,
+    depth: along * DISCARD_SCALE + LATEST_MARGIN * 2,
   };
 }
 
@@ -126,11 +151,11 @@ export function toTable(rel: Rel, x: number, z: number): Point {
 }
 
 /** The table-space rectangle a discard covers: { minX, maxX, minZ, maxZ }. */
-export function discardRect(rel: Rel, index: number): Rect {
-  const slot = discardSlot(index);
+export function discardRect(rel: Rel, index: number, sidewaysAt: number | null = null): Rect {
+  const slot = discardPlace(index, sidewaysAt);
   const centre = toTable(rel, slot.x, slot.z);
-  const across = (W * DISCARD_SCALE) / 2;
-  const along = (H * DISCARD_SCALE) / 2;
+  const across = ((slot.sideways ? H : W) * DISCARD_SCALE) / 2;
+  const along = ((slot.sideways ? W : H) * DISCARD_SCALE) / 2;
   // A quarter turn swaps the tile's width and height on the table.
   const [halfX, halfZ] = rel % 2 === 0 ? [across, along] : [along, across];
   return { minX: centre.x - halfX, maxX: centre.x + halfX, minZ: centre.z - halfZ, maxZ: centre.z + halfZ };
@@ -792,3 +817,16 @@ export function riichiDrop(plan: WallPlan, up: readonly boolean[]): WallStack | 
   const head = plan.tiles[0]!;
   return { rel: head.rel, slot: head.slot };
 }
+
+/**
+ * The slot in each seat's edge of the console where a Riichi seat's 1,000
+ * stick lies once it has declared (the console is painted with the four
+ * slots at a Riichi table, `stage.ts`; each is empty until its seat is in
+ * riichi). In the seat's frame: `z` is the slot's centre towards the seat, the
+ * slot runs along x and is `length` by `width`; the stick lies in it, on the
+ * console's top, `top` above the felt. Between the score and the console's
+ * rim, clear of the discard rows beyond it.
+ */
+export const CONSOLE_TOP = 0.24;
+export const STICK_SLOT = Object.freeze({ z: 2.78, length: 3.05, width: 0.33 });
+export const RIICHI_STICK = Object.freeze({ length: 2.8, width: 0.24, thick: 0.16 });

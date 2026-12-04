@@ -48,6 +48,8 @@ export interface PondThrow {
   key: string;
   rel: number;
   taken?: boolean;
+  /** The riichi tile: it is thrown a quarter turn off, as it lies on a real table. */
+  sideways?: boolean;
 }
 /** Where a discard ends up, where it came down, and whether it is still on the felt. */
 export interface SettledTile extends Pose {
@@ -200,7 +202,8 @@ export function createPile(seed: unknown) {
         keep < pond.length &&
         done[keep]!.entry.key === pond[keep]!.key &&
         done[keep]!.entry.rel === pond[keep]!.rel &&
-        done[keep]!.entry.taken === Boolean(pond[keep]!.taken)
+        done[keep]!.entry.taken === Boolean(pond[keep]!.taken) &&
+        done[keep]!.entry.sideways === Boolean(pond[keep]!.sideways)
       ) {
         keep += 1;
       }
@@ -208,7 +211,7 @@ export function createPile(seed: unknown) {
       let live = keep === 0 ? [] : done[keep - 1]!.live;
       for (let index = keep; index < pond.length; index++) {
         const throwing = pond[index]!;
-        const entry = { key: throwing.key, rel: throwing.rel, taken: Boolean(throwing.taken) };
+        const entry = { key: throwing.key, rel: throwing.rel, taken: Boolean(throwing.taken), sideways: Boolean(throwing.sideways) };
         const step = throwTile(entry, index, seed, live);
         live = step.live;
         done.push({ entry, live, tile: step.tile });
@@ -239,7 +242,7 @@ function throwTile(
   const tag = `${seed}|${index}|${entry.key}`;
   const facing = (entry.rel * Math.PI) / 2;
   // Square to the thrower or a quarter turn off, then a little askew: it lands as it fell.
-  const angle = facing + (unit(`${tag}|quarter`) < 0.3 ? Math.PI / 2 : 0) + (unit(`${tag}|turn`) - 0.5) * 0.6;
+  const angle = facing + (entry.sideways || unit(`${tag}|quarter`) < 0.3 ? Math.PI / 2 : 0) + (unit(`${tag}|turn`) - 0.5) * (entry.sideways ? 0.2 : 0.6);
   // Players keep the pile round in the middle of the table: of a few seeded throws, the one
   // that ends nearest the table's centre. Gaps nearer the middle fill first, the diagonals
   // as much as the arms, so the pile grows as a disc, never out towards a seat.

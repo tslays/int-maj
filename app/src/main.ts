@@ -87,6 +87,7 @@ function refreshConsole(litView: GameView = onTable().view): void {
     wall: onTable().wall.draws,
     goulash: isGoulashView(view),
     goulashBarred: halfLimitBarred(view.excludedHands),
+    slots: onTable().style === "riichi",
     seats: onTable().table.map((entry) => ({
       rel: board.rel(entry.seat),
       wind: entry.wind,
