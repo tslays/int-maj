@@ -23,18 +23,23 @@ import type { BarredWinView, GameView } from "./game/view.ts";
 import type { BotLevel } from "./game/bot-level.ts";
 import type { ReadyView } from "./ready.ts";
 
-export const STYLES = ["western", "singapore"] as const;
+export const STYLES = ["western", "singapore", "riichi"] as const;
 export type StyleId = (typeof STYLES)[number];
 
 export const DEFAULT_STYLE: StyleId = "western";
 
 /**
  * The styles a player may choose (the API and rooms accept only these). A
- * style joins once its engine and its table are both ready.
+ * style joins once its engine and its table are both ready. The app's and
+ * the table's per-style maps are keyed by these (`PlayableStyleId`), so
+ * adding a style here makes the compiler list every map that still needs
+ * its entry. Riichi has its engine (`src/core/styles/riichi/`) but no table
+ * yet, so it is in `STYLES` and not here.
  */
-export const PLAYABLE_STYLES: readonly StyleId[] = ["western", "singapore"];
+export const PLAYABLE_STYLES = ["western", "singapore"] as const satisfies readonly StyleId[];
+export type PlayableStyleId = (typeof PLAYABLE_STYLES)[number];
 
-export function isPlayableStyle(value: unknown): value is StyleId {
+export function isPlayableStyle(value: unknown): value is PlayableStyleId {
   return typeof value === "string" && (PLAYABLE_STYLES as readonly string[]).includes(value);
 }
 
@@ -69,6 +74,12 @@ export interface StyleViewExtras {
   readonly barredWin: BarredWinView | null;
   /** The Bouquet decision the table is waiting on (public: the tiles are face up); null when none. */
   readonly bouquetDecision: BouquetRef | null;
+  /**
+   * The style's own facts of the table as this seat may see them (Riichi:
+   * the dora indicators, who is in riichi, the honba); absent for a style
+   * with none. It goes to the view as `styleTable`.
+   */
+  readonly table?: Readonly<Record<string, unknown>>;
 }
 
 export type KongKind = "concealed" | "added" | "claimed";
@@ -171,6 +182,15 @@ export interface Style {
   onClaimed(draft: Draft, seat: Seat, claim: ClaimRecord, from: Seat, tile: string, emit: Emit): void;
   /** `seat` let a discard (or a kong to rob) pass that it could have claimed. */
   onPass(draft: Draft, seat: Seat, tile: string, emit: Emit): void;
+  /**
+   * The discard `tile` of `discarder` stood: nobody won on it. It was left
+   * (`claimedBy` null), or claimed for a set (after `onClaimed`). Called
+   * before the next turn, so a style may end the hand here (Riichi: a riichi
+   * is paid for once its discard stands, J-040; the abortive draws of four
+   * winds, four riichi and four quads, J-080; a passed winning tile makes a
+   * seat furiten, J-051). Absent: nothing happens.
+   */
+  discardStands?(draft: Draft, discarder: Seat, tile: string, claimedBy: Seat | null, emit: Emit): void;
 
   // Claims and winning ------------------------------------------------------
   /**

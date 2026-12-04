@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { STYLES } from "../../src/core/kernel/style.ts";
+import { PLAYABLE_STYLES } from "../../src/core/kernel/style.ts";
 import { SCENARIO_NAMES, SCENARIOS } from "../../src/table/scenarios.ts";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -33,7 +33,7 @@ describe("smoke parts", () => {
   });
 
   it("give every style its games, and its boards when it has any", () => {
-    for (const style of STYLES) {
+    for (const style of PLAYABLE_STYLES) {
       assert.ok(parts.some((part) => part.startsWith(`play-${style}-`)), `play-${style}-*`);
       const boards = SCENARIO_NAMES.some((name) => (SCENARIOS[name].style ?? "western") === style);
       assert.equal(parts.some((part) => part === `boards-${style}` || part.startsWith(`boards-${style}-`)), boards, `boards-${style}`);

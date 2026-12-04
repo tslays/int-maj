@@ -1,18 +1,18 @@
 /**
- * The app's per-style registry (`app/src/style-ui.ts`): every style the engine
- * knows has its facts, and an unknown or missing id reads as Western, the
+ * The app's per-style registry (`app/src/style-ui.ts`): every style a player
+ * may choose has its facts, and an unknown or missing id reads as Western, the
  * table's default, as the two-way checks it replaced did.
  */
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { STYLES } from "../../src/core/kernel/style.ts";
+import { PLAYABLE_STYLES } from "../../src/core/kernel/style.ts";
 import { byStyle, knownStyle, STYLE_UI, styleUi } from "../../app/src/style-ui.ts";
 
 describe("the app's style registry", () => {
-  it("has an entry for every style the engine knows, and no other", () => {
-    assert.deepEqual(Object.keys(STYLE_UI).sort(), [...STYLES].sort());
+  it("has an entry for every playable style, and no other", () => {
+    assert.deepEqual(Object.keys(STYLE_UI).sort(), [...PLAYABLE_STYLES].sort());
   });
 
   it("reads an unknown or missing id as Western", () => {

@@ -61,7 +61,7 @@ import { describeForSeat } from "../core/kernel/game/describe.ts";
 import { BOT_LEVELS, DEFAULT_BOT_LEVEL, isBotLevel } from "../core/styles/western/game/bot.ts";
 import type { Action } from "../core/kernel/game/actions.ts";
 import { viewFor, type GameView } from "../core/kernel/game/view.ts";
-import { DEFAULT_STYLE, isPlayableStyle, isStyleId, PLAYABLE_STYLES, STYLES, styleOf, type StyleId } from "../core/kernel/style.ts";
+import { DEFAULT_STYLE, isPlayableStyle, PLAYABLE_STYLES, styleOf, type PlayableStyleId, type StyleId } from "../core/kernel/style.ts";
 import {
   checkStyleOptions,
   closestForView,
@@ -255,7 +255,7 @@ const practiceFocus = (query: URLSearchParams) => (query.get("focus") ?? "").spl
 /** A style whose hints are its own scoring targets (`Style.hints`), not the Western catalogue's hands. */
 const targetHints: StyleRoutes["closest"] = (game, style, view, query) => ok(targetsForView(game, style, view, positiveLimit(query)), query.has("pretty"));
 
-const STYLE_ROUTES: Readonly<Record<StyleId, StyleRoutes>> = {
+const STYLE_ROUTES: Readonly<Record<PlayableStyleId, StyleRoutes>> = {
   western: {
     closest(game, _style, view, query) {
       const style = query.get("style") ?? "likeliest";
@@ -346,6 +346,7 @@ function routeGet(context: ApiContext, request: ApiRequest): ApiResponse | null 
     // The player's own view only, from the game here or the room's latest.
     const view = session === undefined ? remote! : viewFor(session.state, session.seat);
     const gameStyle = session === undefined ? (context.viewStyles.get(id) ?? DEFAULT_STYLE) : styleOf(session.state);
+    if (!isPlayableStyle(gameStyle)) return fail(400, `no hints for a ${gameStyle} game`);
     return STYLE_ROUTES[gameStyle].closest(id, gameStyle, view, request.query);
   }
 
@@ -354,13 +355,13 @@ function routeGet(context: ApiContext, request: ApiRequest): ApiResponse | null 
   }
   if (request.path === "/api/hands") {
     const style = request.query.get("style") ?? DEFAULT_STYLE;
-    if (!isStyleId(style)) return fail(400, `style must be ${STYLES.join(" or ")}`);
+    if (!isPlayableStyle(style)) return fail(400, `style must be ${PLAYABLE_STYLES.join(" or ")}`);
     return STYLE_ROUTES[style].hands(request.query);
   }
 
   if (request.path === "/api/practice") {
     const style = request.query.get("style") ?? DEFAULT_STYLE;
-    if (!isStyleId(style)) return fail(400, `style must be ${STYLES.join(" or ")}`);
+    if (!isPlayableStyle(style)) return fail(400, `style must be ${PLAYABLE_STYLES.join(" or ")}`);
     return STYLE_ROUTES[style].practice(request.query);
   }
 

@@ -45,4 +45,12 @@ export const TABLE_STYLES: Readonly<Record<StyleId, TableStyle>> = {
     scoreUnit: "units; every stack started at 200",
     optionDefaults: { ...SINGAPORE_DEFAULTS },
   },
+  // Not playable yet (no table until Phase F of the Riichi plan); its facts are known already.
+  riichi: {
+    name: "Riichi",
+    catalogue: false,
+    animals: false,
+    scoreUnit: "points; every player started at 25,000 (30,000 in Tournament)",
+    optionDefaults: { preset: "casual" },
+  },
 };

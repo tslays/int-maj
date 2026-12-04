@@ -284,6 +284,12 @@ export interface GameState {
    */
   readonly styleOptions?: Readonly<Record<string, unknown>>;
   /**
+   * A style's own record of the game, carried from hand to hand (Riichi: the
+   * honba count, J-083); the style changes it in `beforeNextDeal`. Absent
+   * for a style without one.
+   */
+  readonly styleGame?: Readonly<Record<string, unknown>>;
+  /**
    * A style's own record of the hand in play (Singapore: instant payments
    * made, kongs declared, discards a seat may not claim), shaped by that
    * style and cleared by it at each deal; absent for Western.

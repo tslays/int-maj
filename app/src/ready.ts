@@ -51,6 +51,10 @@ export function valueWords(value: WaitValue): string {
     case "points":
       // Points as the hints panel shows them ("500"); a tier without a figure by its name.
       return value.points !== null ? value.points.toLocaleString("en") : TIER_WORDS[value.tier];
+    case "han":
+      // Riichi (no table yet): "3 han 30 fu", "Mangan", "Yakuman".
+      if (value.limit !== null) return value.limit.charAt(0).toUpperCase() + value.limit.slice(1);
+      return `${value.han} han ${value.fu} fu`;
   }
 }
 

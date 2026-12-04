@@ -13,7 +13,7 @@
     "test:verbose": "node --test \"test/**/*.test.ts\"",
     "typecheck": "tsc -p .",
     "smoke": "node --disable-warning=ExperimentalWarning scripts/smoke.ts",
-    "soak": "SOAK_SEEDS=300 node --test test/core/kernel/soak.test.ts test/core/styles/singapore/soak.test.ts",
+    "soak": "SOAK_SEEDS=300 SOAK_GAMES=30 node --test test/core/kernel/soak.test.ts test/core/styles/singapore/soak.test.ts test/core/styles/riichi/soak.test.ts",
     "golden": "GOLDEN_ALL=1 node --test test/core/kernel/golden-traces.test.ts",
     "bot-soak": "node scripts/bot-soak.ts",
     "bot-duel": "node scripts/bot-duel.ts",

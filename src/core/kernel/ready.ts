@@ -19,7 +19,20 @@ export type WaitValue =
   /** Singapore: tai, and whether the hand reaches the cap. */
   | { readonly kind: "tai"; readonly tai: number; readonly limit: boolean }
   /** Western: the hand's tier and its points (ground x doubles, or the printed figure). */
-  | { readonly kind: "points"; readonly tier: Tier; readonly points: number | null };
+  | { readonly kind: "points"; readonly tier: Tier; readonly points: number | null }
+  /**
+   * Riichi: han and fu, the limit's name ("mangan", ...) or null, the yakuman
+   * count (0 for none), and the points the win collects before honba and
+   * deposits (a ron from the discarder, or a tsumo's total).
+   */
+  | {
+      readonly kind: "han";
+      readonly han: number;
+      readonly fu: number;
+      readonly limit: string | null;
+      readonly yakuman: number;
+      readonly points: number;
+    };
 
 /** One way a wait wins: the hand it makes and its worth. */
 export interface WaitWin {

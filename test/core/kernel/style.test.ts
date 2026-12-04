@@ -12,15 +12,18 @@ import { DEFAULT_STYLE, isPlayableStyle, isStyleId, PLAYABLE_STYLES, STYLES, sty
 import { deserialize, newGame, serialize, type GameState, type NewGameOptions } from "../../../src/core/game/index.ts";
 
 describe("styles", () => {
-  it("knows Western and Singapore, and offers both to players", () => {
-    assert.deepEqual([...STYLES], ["western", "singapore"]);
+  it("knows Western, Singapore and Riichi, and offers players the first two", () => {
+    assert.deepEqual([...STYLES], ["western", "singapore", "riichi"]);
     assert.equal(DEFAULT_STYLE, "western");
     assert.ok(isStyleId("western"));
     assert.ok(isStyleId("singapore"));
+    assert.ok(isStyleId("riichi"));
     for (const other of ["chinese", "", null, undefined, 1]) assert.ok(!isStyleId(other));
+    // Riichi has its engine but no table yet (Phase F of the Riichi plan).
     assert.deepEqual([...PLAYABLE_STYLES], ["western", "singapore"]);
     assert.ok(isPlayableStyle("western"));
     assert.ok(isPlayableStyle("singapore"));
+    assert.ok(!isPlayableStyle("riichi"));
     assert.ok(!isPlayableStyle("chinese"));
   });
 

@@ -109,6 +109,9 @@ src/core/     the rules engine: pure and deterministic; index.ts and
                 (`singaporeStyle`), options (house rules), hand-state, tai,
                 play (claims, wins, settlement), payments (instant),
                 liability (paying for all), bot and bot/ (plan, defence)
+    riichi/     the Riichi style (engine only, not yet on the start screen):
+                index.ts (`riichiStyle`), options (presets), tiles, shape,
+                yaku, score, hand-state, play, settle, ready, bot
 src/table/    the table service: sessions, bots, saving, `routeApi`
 src/worker/   the Cloudflare Workers: files a problem report as a GitHub issue,
               hosts online rooms (room-object, in its own Worker), and keeps
