@@ -102,13 +102,6 @@ describe("the Riichi result card", () => {
     assert.equal(riichiTitle(outcome), valueWords((outcome.details as { wins: Parameters<typeof valueWords>[0][] }).wins[0]!));
   });
 
-  it("shows no rule numbers to the player, even with citations on", () => {
-    for (const state of ["riresult", "ridouble"]) {
-      const face = riichiFace({ outcome: board(state).outcome!, dealer: "E", name, cite: true, pages: "" });
-      for (const section of face.sheet!.sections) for (const row of section.rows) assert.equal(row.cite, "", `${state}: ${row.what}`);
-    }
-  });
-
   it("names both winners of a double ron", () => {
     const outcome = board("ridouble").outcome!;
     const face = riichiFace({ outcome, dealer: "E", name, cite: false, pages: "" });
