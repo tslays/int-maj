@@ -1,7 +1,6 @@
 /**
- * What the Riichi bar says, as plain data (`riichi-bar.ts` draws it): the dora
- * indicators, the honba, the riichi deposits on the table, who is in riichi
- * and your own furiten. Pure, so Node tests can load it.
+ * What the Riichi bar says, as plain data (`riichi-bar.ts` draws it): the honba, the riichi deposits on the table, who is in riichi
+ * and your own furiten. The dora indicators are in it too, for the wall to turn up. Pure, so Node tests can load it.
  */
 
 import type { Seat, StatePayload } from "engine";
@@ -13,9 +12,6 @@ interface RiichiTable {
   readonly riichi?: Readonly<Record<string, { readonly double?: boolean }>>;
   readonly furiten?: boolean;
 }
-
-/** Five indicators at most (the first and four kan dora): one tile each, face down until turned. */
-export const MAX_INDICATORS = 5;
 
 /** The words for what the bar shows, pure so a test can read them. */
 export function barFacts(payload: StatePayload): {

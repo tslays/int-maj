@@ -1,14 +1,15 @@
 /**
- * The Riichi table's own facts, in a slim bar over the table: the dora
- * indicators (with a face-down tile for each still to turn), the honba and the
+ * The Riichi table's own facts, in a slim bar over the table: the honba and the
  * riichi deposits on the table, who is in riichi, and your own furiten. All of
  * it comes from the view's `styleTable` and `pot` (`Style.viewExtras`,
- * `src/core/styles/riichi/index.ts`); other styles leave the bar hidden.
+ * `src/core/styles/riichi/index.ts`); other styles leave the bar hidden, and so
+ * does a hand with nothing to say. The dora indicators are not here: they are
+ * turned up on the dead wall itself (`board-wall.ts`).
  */
 
 import type { StatePayload } from "engine";
-import { barFacts, MAX_INDICATORS } from "./riichi-facts.ts";
-import { $maybe, faceChip, seatName } from "./shared.ts";
+import { barFacts } from "./riichi-facts.ts";
+import { $maybe, seatName } from "./shared.ts";
 
 let shownKey = "";
 
@@ -22,8 +23,8 @@ export function showRiichiBar(payload: StatePayload | null): void {
     shownKey = "";
     return;
   }
-  const key = JSON.stringify([facts, payload!.seat]);
-  bar.hidden = false;
+  // The indicators are on the wall, so a new one does not redraw the bar.
+  const key = JSON.stringify([{ ...facts, indicators: [] }, payload!.seat]);
   if (key === shownKey) return;
   shownKey = key;
   const part = (className: string, ...children: (Node | string)[]) => {
@@ -32,12 +33,11 @@ export function showRiichiBar(payload: StatePayload | null): void {
     span.append(...children);
     return span;
   };
-  const dora = part("riichi-dora", part("riichi-label", "Dora"));
-  for (let at = 0; at < MAX_INDICATORS; at++) dora.append(faceChip(facts.indicators[at] ?? null));
-  const parts: HTMLElement[] = [dora];
+  const parts: HTMLElement[] = [];
   if (facts.honba > 0) parts.push(part("riichi-pill", `${facts.honba} honba`));
   if (facts.deposits > 0) parts.push(part("riichi-pill riichi-sticks", `${facts.deposits} riichi`));
   for (const seat of facts.riichi) parts.push(part("riichi-pill riichi-in", `${seatName(seat)} in riichi`));
   if (facts.furiten) parts.push(part("riichi-pill riichi-furiten", "Furiten"));
+  bar.hidden = parts.length === 0;
   bar.replaceChildren(...parts);
 }

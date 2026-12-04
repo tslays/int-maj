@@ -743,3 +743,52 @@ export function wallReserve(
 
 /** How far a gap sets the reserve apart along its wall, towards higher slots. */
 export const RESERVE_GAP = 0.3 * W;
+
+/**
+ * Riichi's dead wall (J-014): the last 14 tiles of the wall, seven stacks
+ * running from the break. Counting stacks from the end (the one touching the
+ * break), the first two hold the four replacement tiles for quads, the third
+ * shows the first dora indicator face up on top of its ura indicator, and
+ * the next four hold the kan dora, each the same way. Within a stack the top
+ * tile comes first: `wallStanding` takes the tail's tiles in that order, and
+ * the engine hands out replacements and indicators in the same one
+ * (`indicatorIndex` in the Riichi style: engine tile `e` of a wall of
+ * `total` tiles is `deadWallTile(plan, e)` of the plan).
+ */
+export const DEAD_WALL_STACKS = 7;
+
+/** The index in `plan.tiles` of the engine's tile `engine` (one of the dead wall's last 14); the top of a stack first, then its bottom. */
+export function deadWallTile(plan: WallPlan, engine: number): number {
+  const total = plan.tiles.length;
+  const back = total - 1 - engine;
+  return total - 2 - 2 * Math.floor(back / 2) + (back % 2);
+}
+
+/** The tiles of Riichi's dead wall in `plan.tiles` (`deadWallTile`), by job. */
+export function deadWall(plan: WallPlan): { rinshan: number[]; indicators: number[]; ura: number[]; first: number } {
+  const total = plan.tiles.length;
+  const top = (stack: number) => total - 2 - 2 * stack;
+  return {
+    // Replacements: the end stack's top and bottom, then the next stack's.
+    rinshan: [top(0), top(0) + 1, top(1), top(1) + 1],
+    // Dora indicators on the third to seventh stack, each over its ura indicator.
+    indicators: [2, 3, 4, 5, 6].map(top),
+    ura: [2, 3, 4, 5, 6].map((stack) => top(stack) + 1),
+    first: top(0),
+  };
+}
+
+/**
+ * Where the first replacement tile is set down once the break is open (the
+ * traditional staircase): on the ground in the place of the first stack of
+ * the live wall, beside the dead wall's end stack, which is left one tile
+ * high. It waits on its stack until that first live stack has been dealt
+ * (`up` says which tiles of `plan.tiles` still stand); null while it waits,
+ * and once it has been used.
+ */
+export function riichiDrop(plan: WallPlan, up: readonly boolean[]): WallStack | null {
+  const first = deadWall(plan).first;
+  if (!up[first] || up[0] || up[1]) return null;
+  const head = plan.tiles[0]!;
+  return { rel: head.rel, slot: head.slot };
+}
