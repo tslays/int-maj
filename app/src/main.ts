@@ -64,16 +64,31 @@ import { courseProgress } from "./course-progress.ts";
 import { hidePractice } from "./practice.ts";
 import { tipSeen } from "./tips.ts";
 import { styleUi } from "./style-ui.ts";
-import { showRiichiBar } from "./riichi-bar.ts";
+import { showFuriten } from "./riichi-furiten.ts";
 import { lockedThrow } from "./riichi-lock.ts";
+import { barFacts } from "./riichi-facts.ts";
+import { inRiichi, newDeclarations, riichiOffered } from "./riichi-moments.ts";
+import { setAura, showDeclaration, showWin } from "./riichi-show.ts";
 
 const CALL_WORD: Readonly<Record<string, string>> = { pung: "Pung", kong: "Kong", chow: "Chow", mahjong: "Mah Jong" };
 const BEAT_AFTER_THROW = 320;
 const BEAT_AFTER_DRAW = 140;
 /** The pause on a tile drawn in riichi before it is thrown for you. */
 const BEAT_LOCKED_THROW = 520;
+/** Riichi: the declaring tile has landed sideways, and the word and the hit come (the stick flies in a moment later). */
+const BEAT_DECLARE = 380;
 /** Auto zoom: how long the last throw before your turn (or a call offered to you) stays seen from above. */
 const ZOOM_HOLD = 900;
+
+/** Riichi's honba and riichi deposits on the table, as the console says them: "1 honba · 2,000 in the pot". Empty when there are none. */
+function potWords(table: StatePayload): string {
+  const facts = barFacts(table);
+  if (facts === null) return "";
+  const parts: string[] = [];
+  if (facts.honba > 0) parts.push(`${facts.honba} honba`);
+  if (facts.deposits > 0) parts.push(`${(facts.deposits * 1000).toLocaleString("en")} in the pot`);
+  return parts.join(" · ");
+}
 
 /** `litView`: the view whose turn the light shows (kept back while a move still animates). */
 function refreshConsole(litView: GameView = onTable().view): void {
@@ -88,6 +103,8 @@ function refreshConsole(litView: GameView = onTable().view): void {
     goulash: isGoulashView(view),
     goulashBarred: halfLimitBarred(view.excludedHands),
     slots: onTable().style === "riichi",
+    // Riichi: the honba and the deposits lying on the table, under the round.
+    pot: potWords(onTable()),
     seats: onTable().table.map((entry) => ({
       rel: board.rel(entry.seat),
       wind: entry.wind,
@@ -110,6 +127,13 @@ discardLayout.onChange(() => {
   if (state.payload !== null) refreshConsole();
 });
 
+/** The screen's edge for Riichi: gold while you pick the tile to declare with, red once your hand is locked, nothing otherwise. */
+function refreshAura(): void {
+  const payload = state.payload;
+  if (payload === null || payload.style !== "riichi" || payload.outcome !== null) return setAura("");
+  setAura(riichiMode() && riichiOffered(payload) ? "arming" : inRiichi(payload) ? "locked" : "");
+}
+
 /* --------------------------------------------------------- call-outs */
 
 /**
@@ -122,6 +146,10 @@ function seatScreenPoint(seat: Seat): { x: number; y: number } {
 }
 
 async function callOut(seat: Seat, word: string, hold = 700): Promise<void> {
+  // Riichi's Tsumo and Ron are shouted in its own gold band or bubble.
+  if ((word === "Tsumo" || word === "Ron") && state.payload?.style === "riichi") {
+    return showWin({ mine: seat === state.payload.seat, word, who: seatName(seat), at: seatScreenPoint(seat), rel: board.rel(seat), scale: (ms) => pace.scale(ms) });
+  }
   const element = document.createElement("div");
   element.className = `callout${word === "Mah Jong" ? " callout-win" : ""}`;
   element.textContent = word;
@@ -300,15 +328,32 @@ async function apply(
   // been seen from above; down onto the ponds once a throw's claim window has closed.
   const zoomTo = autoZoomWanted() ? autoZoom.step(before, next) : null;
   if (zoomTo === "out") setPondZoom(false);
+  // Riichi declared (yours or a bot's): the hit and the word come as the tile lands sideways, and the stick follows
+  // into its slot (`board-sticks.ts`) a moment later.
+  const declared = animated && !open ? newDeclarations(before, next) : [];
+  const early = declared.map((one) =>
+    sleep(pace.scale(BEAT_DECLARE)).then(() => {
+      const mine = one.seat === next.seat;
+      sound.cue(mine ? "riichiCall" : "riichiOther", mine ? {} : board.ear(one.seat));
+      return showDeclaration({
+        mine,
+        double: one.double,
+        who: seatName(one.seat),
+        at: seatScreenPoint(one.seat),
+        rel: board.rel(one.seat),
+        scale: (ms) => pace.scale(ms),
+      });
+    }),
+  );
   const calls = open ? await playOpening(next, { onSeated: () => refreshConsole() }) : await board.reconcile(next, { animated });
   refreshConsole();
-  showRiichiBar(next);
+  showFuriten(next);
   refreshClaims();
   refreshGoulash();
   markReceivedTiles(before, next);
   markFishingTiles();
   showWaitsPanel();
-  const announcements: Promise<void>[] = [];
+  const announcements: Promise<void>[] = [...early];
   for (const call of calls) {
     announcements.push(callOut(call.seat, CALL_WORD[call.kind] ?? call.kind));
     if (call.seat !== next.seat) sound.cue("notice", board.ear(call.seat));
@@ -327,6 +372,7 @@ async function apply(
       sound.cue("bonus", { ...board.ear(decided.seat), own: decided.seat === next.seat });
     }
   }
+  refreshAura();
   // Singapore's instant payments (bites, sets, kongs) and bonus tiles worth a moment: celebrated at the seat that gets each.
   announcements.push(...instantNotices(before, next, { animated, opening, after: calls.length > 0 }));
   // A throw that left a shown fish waiting on nothing takes it down. Only on
@@ -578,7 +624,8 @@ function alertFor(legal: readonly Action[]): void {
   );
   if (!canWin && !canCall) return;
   alertedFor = state.payload;
-  sound.cue(canWin ? "alertWin" : "alert");
+  // Riichi on offer is its own moment: your hand is ready.
+  sound.cue(canWin ? "alertWin" : riichiOffered(state.payload) ? "tenpai" : "alert");
 }
 
 /** The actions of one type, as that type. */
@@ -695,6 +742,8 @@ function showRiichiChoices(legal: readonly Action[], bar: HTMLElement): void {
     const tiles = [...new Set(riichi.map((action) => action.tile))];
     const element = button("Riichi", "claim", () => {
       setRiichiMode(!riichiMode());
+      if (riichiMode()) sound.cue("riichiArm");
+      refreshAura();
       element.classList.toggle("act-on", riichiMode());
       element.querySelector("span")!.textContent = riichiMode() ? "Tap the tile to throw" : "Riichi";
       element.setAttribute("aria-pressed", String(riichiMode()));

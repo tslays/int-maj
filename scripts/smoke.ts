@@ -260,7 +260,7 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     // The dora indicator is turned up on the dead wall, not on a bar; the red five is tinted red in the hand, Riichi's own Hints and All hands.
     const table = payload.view.styleTable as { doraIndicators?: string[] } | undefined;
     assert.ok((table?.doraIndicators?.length ?? 0) >= 1, "riichi: a dora indicator is turned up");
-    assert.equal(await page.locator("#riichi-bar").isVisible(), false, "riichi: no bar while there is nothing to say");
+    assert.equal(await page.locator("#furiten-tag").isVisible(), false, "riichi: no furiten tag while you are not furiten");
     await page.waitForSelector("#closest:not([hidden])", { timeout: READY_MS });
     assert.equal(await page.textContent("#closest .closest-title"), "Yaku in reach", "riichi: Hints is Riichi's, in han");
     assert.equal(await page.locator("#index-open").isVisible(), true, "riichi: All hands is offered");
@@ -298,7 +298,7 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     const labels = await buttons(page);
     assert.ok(labels.includes("Kong"), `the concealed kong asks: ${labels.join(", ")}`);
     assert.ok(labels.includes("Throw drawn tile"), "the hand is locked: the drawn tile is the one throw, to decline with");
-    assert.ok((await page.locator("#riichi-bar .riichi-pill").count()) >= 1, "the bar names who is in riichi");
+    assert.equal(await page.locator("#riichi-bar").count(), 0, "riichi: nothing is put over the top of the table");
   },
   riclaim: async (payload, page) => {
     assert.equal(payload.view.phase, "claim");
@@ -317,7 +317,7 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
   },
   rifuriten: async (payload, page) => {
     assert.equal((payload.view as { styleTable?: { furiten?: boolean } }).styleTable?.furiten, true);
-    await page.waitForSelector("#riichi-bar .riichi-furiten", { timeout: READY_MS });
+    await page.waitForSelector("#furiten-tag:not([hidden])", { timeout: READY_MS });
     assert.ok(!payload.legalActions.some((action) => (action.type === "Claim" && action.kind === "mahjong") || action.type === "Win"), "no Ron while furiten");
   },
   riresult: async (payload, page) => {
@@ -1914,7 +1914,7 @@ async function riichiGame(browser: Browser, origin: string, shots: string | null
   // The dora indicator is turned up on the dead wall; the bar over the table says nothing while there is nothing to say.
   const dora = (await page.evaluate(() => (window.mahjong?.state()?.view as { styleTable?: { doraIndicators?: string[] } } | undefined)?.styleTable?.doraIndicators ?? [])) as string[];
   assert.ok(dora.length >= 1, "riichi: a dora indicator is turned up");
-  assert.doesNotMatch((await page.textContent("#riichi-bar")) ?? "", /DORA/i, "riichi: no dora chips on the bar");
+  assert.equal(await page.locator("#riichi-bar").count(), 0, "riichi: no bar, so no dora chips over the table");
   assert.doesNotMatch((await page.textContent("body")) ?? "", /16,000/, "riichi: no Western starting score");
   await assertDrawn(page, "riichi-table", shots);
   // The guide at a Riichi table is the Riichi guide alone.
@@ -1935,7 +1935,7 @@ async function riichiGame(browser: Browser, origin: string, shots: string | null
     await page.evaluate((action) => window.mahjong!.act(action), pick);
     payload = await yourMove(page);
   }
-  assert.doesNotMatch((await page.textContent("#riichi-bar")) ?? "", /DORA/i, "riichi: still no dora chips on the bar");
+  assert.equal(await page.locator("#riichi-bar").count(), 0, "riichi: still no bar over the table");
   // At the table the Rules tab shows Riichi's rules, with nothing pending.
   await page.click("#options");
   await page.click("#tab-rules");

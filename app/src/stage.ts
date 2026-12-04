@@ -434,6 +434,8 @@ export interface ConsoleInfo {
   goulashBarred?: boolean;
   /** Riichi: each seat's edge of the console has a slot for its 1,000 stick (`board-sticks.ts`). */
   slots?: boolean;
+  /** Riichi: the honba and the deposits on the table, one quiet line under the round ("" for none). */
+  pot?: string;
   seats: { rel: number; wind: string; score: number; dealer: boolean; fishing: boolean; turn: boolean }[];
 }
 
@@ -494,6 +496,11 @@ export function updateConsole(info: ConsoleInfo): void {
       context.fillStyle = "#2a1a05";
       context.fillText("GOULASH", size / 2, size / 2 - 88);
       context.fillStyle = "#e8e2cf";
+    }
+    if (info.pot) {
+      context.fillStyle = "#b9c3c6";
+      context.font = `600 30px -apple-system, "Helvetica Neue", Arial, sans-serif`;
+      context.fillText(info.pot, size / 2, size / 2 + 122);
     }
     context.fillStyle = "#62f2ea";
     context.font = `700 104px -apple-system, "Helvetica Neue", Arial, sans-serif`;

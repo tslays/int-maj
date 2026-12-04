@@ -670,6 +670,11 @@ shut:
 | `tick` | a hand tile under the mouse, or your first tap on it (pitch follows its place in the hand); `swap` when a dragged tile trades places with one it passes | very quiet click |
 | `lift` | the moment you throw a tile | short low pluck, before the clack |
 | `alert` / `alertWin` | the game asks you to decide: chow, pung, kong, fishing, the Goulash exchange / Mah Jong is on offer | bright rising two- or three-note bell |
+| `tenpai` | Riichi: your hand is ready and riichi is on offer | three climbing bells over a soft pad |
+| `riichiArm` | Riichi: you chose to declare | a short rising charge |
+| `riichiCall` / `riichiOther` | Riichi: you declare / another seat does | a taiko hit and a rising shimmer / a lighter hit and two low bells from its side |
+| `riichiLand` | Riichi: the stick lands in its slot | a bright ring over the clack |
+| `riichiWin` | Riichi: you win by Tsumo or Ron | two taiko hits, then the win fanfare |
 | `notice`, `fishing` | an opponent calls / declares fishing | soft bell |
 | `bite` / `biteOther` | Singapore: you collect an instant payment (bite, set, kong) / another seat does | bright rising fanfare with a shower of chips / a shorter, softer flourish from their side |
 | `chip` | a poker chip landing on a pile (Singapore) | bright clay click and a small settle |
@@ -809,11 +814,28 @@ under the Casual rules: docs/LEARNING.md.
   each new game and room; the game keeps them for all its hands, so a change
   shows from the next new game. `test/app/riichi-rules.test.ts` checks the
   app's copy of the choices and the two presets against the engine's.
-- **The bar over the table** (`riichi-bar.ts`, facts in `riichi-facts.ts`):
-  the honba, the riichi deposits on the table, who is in riichi and your own
-  furiten; hidden while there is nothing to say. It is read from the view's
-  `styleTable` and `pot`. The dora indicators are not on it: they are turned
-  up on the dead wall (below).
+- **Nothing over the top of the table.** The honba and the riichi deposits on
+  the table are one quiet line on the console under the round ("1 honba · 2,000
+  in the pot", `stage.ts`); who is in riichi is the stick lying in that seat's
+  slot, with a soft glow that stays lit (`board-sticks.ts`); your furiten is a
+  small red tag at the left end of your hand (`riichi-furiten.ts`, facts in
+  `riichi-facts.ts`, read from the view's `styleTable` and `pot`). The dora
+  indicators are turned up on the dead wall (below).
+- **The riichi moments** (`riichi-moments.ts` reads them from the answers,
+  `riichi-show.ts` draws them, the sounds are in `sound.ts`; test:
+  `test/app/riichi-moments.test.ts`). Your hand is ready and riichi is on offer:
+  the `tenpai` chime and the Riichi button breathes gold. You tap Riichi: the
+  `riichiArm` charge and a gold glow round the screen's edge while you pick the
+  tile. The declaring tile lands sideways, then the `riichiCall` taiko hit
+  and a red band with RIICHI! (DOUBLE RIICHI! for a first-go-round declaration)
+  slam across the table with sparks and a red flush; a bot's declaration is
+  `riichiOther` and a bubble over its seat. A moment later the stick arcs into
+  its slot (`riichiLand` ring over the clack). While you are in riichi the
+  screen's edge breathes red. Tsumo or Ron (yours: `riichiWin`, two hits and the
+  win fanfare, in a gold band; another seat's in a gold bubble, with `lose`).
+  Reduced motion keeps the words and drops the bursts, the flush and the
+  breathing. It is shown only for play as it happens, never for a resumed or
+  replayed hand.
 - **The dead wall** (`board-wall.ts`, geometry in `layout.ts` `deadWall`,
   `riichiDrop`; `test/app/riichi-wall.test.ts`): the last 14 tiles of the wall,
   seven stacks running from the break, always set apart from the live wall by

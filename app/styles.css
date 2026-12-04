@@ -450,44 +450,297 @@ html.pond-zoom .act-claim {
   }
 }
 
-/* The Goulash banner: a quiet note over the middle of the table while tiles are exchanged. */
-/* The Riichi table's facts: honba, deposits, who is in riichi, your furiten. */
-.riichi-bar {
+
+/*
+ * Riichi's core loop (`riichi-show.ts`): the Riichi button breathes when your
+ * hand is ready; a gold glow rises round the screen while you pick the tile; a
+ * red band slams across the table when riichi is declared (another seat's is
+ * a bubble over its seat); a slow red breath at the screen's edge says your
+ * hand is locked; Tsumo and Ron come in gold.
+ */
+.riichi-layer {
   position: fixed;
-  z-index: 4;
-  left: 50%;
-  top: 6px;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  max-width: calc(100% - 300px);
-  padding: 3px 8px;
-  border-radius: 10px;
-  background: rgba(17, 25, 28, 0.82);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
-  font-size: 11px;
-  font-weight: 700;
+  inset: 0;
+  z-index: 6;
+  overflow: hidden;
   pointer-events: none;
+}
+.riichi-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 40%, rgba(255, 60, 40, 0) 35%, rgba(255, 60, 40, 0.42) 100%);
+  animation: glow-pulse 1400ms ease-out both;
+}
+.riichi-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 24%;
+  translate: 0 -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 18px 0 16px;
+  background: linear-gradient(90deg, rgba(110, 10, 10, 0), rgba(110, 10, 10, 0.9) 16%, rgba(58, 4, 4, 0.94) 50%, rgba(110, 10, 10, 0.9) 84%, rgba(110, 10, 10, 0));
+  animation: riichi-band-in 360ms cubic-bezier(0.2, 1, 0.3, 1) both;
+}
+.riichi-band::before,
+.riichi-band::after {
+  content: "";
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(255, 214, 110, 0), var(--gold-1) 30%, #fff3c4 50%, var(--gold-1) 70%, rgba(255, 214, 110, 0));
+  transform-origin: 50% 50%;
+  animation: riichi-line 520ms 120ms cubic-bezier(0.2, 1, 0.3, 1) both;
+}
+.riichi-band::before {
+  top: 0;
+}
+.riichi-band::after {
+  bottom: 0;
+}
+.riichi-band.is-win {
+  background: linear-gradient(90deg, rgba(74, 46, 6, 0), rgba(74, 46, 6, 0.94) 16%, rgba(26, 16, 2, 0.95) 50%, rgba(74, 46, 6, 0.94) 84%, rgba(74, 46, 6, 0));
+}
+.riichi-band.is-out {
+  transition: opacity 340ms ease, scale 340ms ease;
+  opacity: 0;
+  scale: 1 0.8;
+}
+.riichi-word {
+  font-style: italic;
+  font-weight: 900;
+  font-size: clamp(44px, 9vw, 84px);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  background: linear-gradient(180deg, #fff6c8 0%, var(--gold-1) 45%, #ff7a52 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 0 #5e0d0d) drop-shadow(0 8px 16px rgba(0, 0, 0, 0.55));
+  animation: riichi-slam 520ms cubic-bezier(0.2, 1.2, 0.3, 1) both;
+}
+.is-win .riichi-word {
+  background-image: linear-gradient(180deg, #fff6c8 0%, var(--gold-1) 40%, var(--gold-2) 100%);
+  filter: drop-shadow(0 3px 0 #7a4304) drop-shadow(0 8px 16px rgba(0, 0, 0, 0.55));
+}
+.riichi-sub {
+  font-weight: 800;
+  font-size: clamp(12px, 1.6vw, 16px);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ffe6b0;
+  opacity: 0.92;
+  animation: riichi-sub-in 400ms 260ms ease-out both;
+}
+@keyframes riichi-band-in {
+  from {
+    opacity: 0;
+    scale: 1 0.2;
+  }
+}
+@keyframes riichi-line {
+  from {
+    opacity: 0;
+    scale: 0.1 1;
+  }
+}
+@keyframes riichi-slam {
+  0% {
+    opacity: 0;
+    scale: 2.1;
+  }
+  55% {
+    opacity: 1;
+    scale: 0.94;
+  }
+  75% {
+    scale: 1.04;
+  }
+  100% {
+    scale: 1;
+  }
+}
+@keyframes riichi-sub-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+/* Another seat's: a bubble over its seat, red for riichi and gold for a win, with a tail toward the seat. */
+.riichi-bubble {
+  position: absolute;
+  translate: -50% -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 6px 16px 8px;
+  border-radius: 14px;
+  background: rgba(58, 6, 6, 0.92);
+  border: 1.5px solid #ff8a6a;
+  box-shadow: 0 0 24px rgba(255, 80, 50, 0.45), 0 8px 22px rgba(0, 0, 0, 0.5);
+  animation: riichi-bubble-in 420ms cubic-bezier(0.2, 1.5, 0.35, 1) both;
   white-space: nowrap;
 }
-.riichi-bar[hidden] {
+.riichi-bubble.is-win {
+  background: rgba(40, 26, 4, 0.92);
+  border-color: var(--gold-2);
+  box-shadow: 0 0 24px rgba(255, 190, 60, 0.5), 0 8px 22px rgba(0, 0, 0, 0.5);
+}
+.riichi-bubble.is-out {
+  transition: opacity 280ms ease, translate 280ms ease;
+  opacity: 0;
+  translate: -50% calc(-50% - 12px);
+}
+.riichi-who {
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffd0c4;
+}
+.riichi-bubble.is-win .riichi-who {
+  color: var(--gold-1);
+}
+.riichi-bubble-word {
+  font-style: italic;
+  font-weight: 900;
+  font-size: 30px;
+  line-height: 1.05;
+  letter-spacing: 0.03em;
+  background: linear-gradient(180deg, #fff6c8, var(--gold-1) 55%, #ff7a52);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 0 #5e0d0d);
+}
+.riichi-bubble.is-win .riichi-bubble-word {
+  background-image: linear-gradient(180deg, #fff6c8, var(--gold-1) 40%, var(--gold-2));
+  filter: drop-shadow(0 2px 0 #7a4304);
+}
+.riichi-bubble::after {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: rgba(58, 6, 6, 0.92);
+  border: 1.5px solid #ff8a6a;
+  border-width: 0 1.5px 1.5px 0;
+}
+.riichi-bubble.is-win::after {
+  background: rgba(40, 26, 4, 0.92);
+  border-color: var(--gold-2);
+}
+.riichi-bubble[data-rel="2"]::after {
+  top: -7px;
+  left: calc(50% - 6px);
+  rotate: 225deg;
+}
+.riichi-bubble[data-rel="1"]::after {
+  right: -7px;
+  top: calc(50% - 6px);
+  rotate: -45deg;
+}
+.riichi-bubble[data-rel="3"]::after {
+  left: -7px;
+  top: calc(50% - 6px);
+  rotate: 135deg;
+}
+@keyframes riichi-bubble-in {
+  0% {
+    opacity: 0;
+    scale: 0.4;
+  }
+  60% {
+    opacity: 1;
+  }
+}
+/* The screen's edge: gold while you pick the riichi tile, a slow red breath while your hand is locked. */
+.riichi-aura {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 500ms ease;
+}
+.riichi-aura[data-state="arming"] {
+  opacity: 1;
+  box-shadow: inset 0 0 110px 6px rgba(255, 196, 64, 0.34);
+  animation: riichi-arming 900ms ease-in-out infinite alternate;
+}
+.riichi-aura[data-state="locked"] {
+  opacity: 1;
+  box-shadow: inset 0 0 90px 4px rgba(255, 70, 50, 0.3);
+  animation: riichi-breath 3600ms ease-in-out infinite alternate;
+}
+@keyframes riichi-arming {
+  from {
+    filter: brightness(0.75);
+  }
+  to {
+    filter: brightness(1.25);
+  }
+}
+@keyframes riichi-breath {
+  from {
+    filter: brightness(0.6);
+  }
+  to {
+    filter: brightness(1.1);
+  }
+}
+/* Your hand is ready: the Riichi button breathes gold until you choose. */
+.act[data-act="Riichi"]:not(.act-on) {
+  animation: act-in 180ms ease-out both, riichi-ready 1500ms 400ms ease-in-out infinite;
+}
+@keyframes riichi-ready {
+  0%,
+  100% {
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 0 0 rgba(255, 196, 64, 0);
+  }
+  50% {
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 0 22px 4px rgba(255, 196, 64, 0.7);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .riichi-flash,
+  .riichi-band::before,
+  .riichi-band::after,
+  .riichi-word,
+  .riichi-sub,
+  .riichi-aura,
+  .act[data-act="Riichi"] {
+    animation: none !important;
+  }
+}
+
+/* Riichi: your furiten, a small red tag at the left end of your hand. */
+.furiten-tag {
+  position: fixed;
+  z-index: 4;
+  left: 12px;
+  bottom: calc(var(--hand-top, var(--strip)) + 10px);
+  margin: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #c9433a;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.furiten-tag[hidden] {
   display: none;
 }
-.riichi-pill {
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  color: #e8e2cf;
-}
-.riichi-in {
-  background: rgba(255, 90, 79, 0.28);
-  color: #ffd3cf;
-}
-.riichi-furiten {
-  background: #c9433a;
-  color: #fff;
-}
+/* The Goulash banner: a quiet note over the middle of the table while tiles are exchanged. */
 .goulash {
   position: fixed;
   z-index: 4;

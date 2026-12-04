@@ -60,6 +60,36 @@ export function makeStick(): THREE.Group {
   return group;
 }
 
+/** A soft pool of gold light, one texture for every stick's halo. */
+let haloTexture: THREE.CanvasTexture | null = null;
+function halo(): THREE.Mesh {
+  if (haloTexture === null) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 32;
+    const context = canvas.getContext("2d")!;
+    const gradient = context.createRadialGradient(64, 16, 2, 64, 16, 60);
+    gradient.addColorStop(0, "rgba(255, 214, 110, 0.95)");
+    gradient.addColorStop(0.45, "rgba(255, 150, 70, 0.4)");
+    gradient.addColorStop(1, "rgba(255, 120, 60, 0)");
+    context.save();
+    context.scale(1, 0.26);
+    context.fillStyle = gradient;
+    context.fillRect(0, -40, 128, 160);
+    context.restore();
+    haloTexture = new THREE.CanvasTexture(canvas);
+  }
+  const material = new THREE.MeshBasicMaterial({ map: haloTexture, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(RIICHI_STICK.length * 1.5, RIICHI_STICK.width * 4.5), material);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.y = 0.012;
+  mesh.renderOrder = 3;
+  return mesh;
+}
+
+/** How strongly a stick in its slot glows: the seat is in riichi. */
+const HALO_OPACITY = 0.55;
+
 const rippleMaterial = () => new THREE.MeshBasicMaterial({ color: 0xffc94a, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide });
 
 export const stickMethods = {
@@ -83,11 +113,14 @@ export const stickMethods = {
       }
       if (have !== undefined) continue;
       const stick = makeStick();
+      const glow = halo();
+      stick.add(glow);
       const rest = new THREE.Vector3(0, CONSOLE_TOP, STICK_SLOT.z);
       stick.position.copy(rest);
       this.sticks.set(seat, stick);
       const frame = this.frameOf(seat);
       if (!animated) {
+        (glow.material as THREE.MeshBasicMaterial).opacity = HALO_OPACITY;
         frame.add(stick);
         continue;
       }
@@ -121,9 +154,13 @@ export const stickMethods = {
     stick.position.copy(rest);
     stick.rotation.set(0, 0, 0);
     sound.cue("clack", { intensity: 1, ...this.ear(seat) });
+    sound.cue("riichiLand", { own: mine, ...this.ear(seat) });
     await tween(stick.position, { y: rest.y + 0.14 }, 70, easeOutCubic);
     const settle = tween(stick.position, { y: rest.y }, 110, easeOutCubic);
     this.stickRipple(seat, rest);
+    // The slot lights as the stick settles, and stays lit: this seat is in riichi.
+    const glow = stick.children.find((child): child is THREE.Mesh => child instanceof THREE.Mesh && (child.material as THREE.Material).transparent === true);
+    if (glow !== undefined) void tween(glow.material as unknown as Record<string, number>, { opacity: HALO_OPACITY }, 420, easeOutCubic);
     await settle;
   },
 

@@ -68,7 +68,7 @@ export async function showOutcome(): Promise<void> {
     hands: onTable().view.handNumber,
   });
   if (outcome.kind === "win" && outcome.winner !== null) {
-    sound.cue(outcome.winner === onTable().seat ? "win" : "lose");
+    sound.cue(outcome.winner === onTable().seat ? (onTable().style === "riichi" ? "riichiWin" : "win") : "lose");
     // Riichi calls the win by how it was made: Tsumo from the wall, Ron on a discard.
     await callOut(outcome.winner, onTable().style === "riichi" ? (outcome.selfDrawn ? "Tsumo" : "Ron") : "Mah Jong", 1100);
   } else {
