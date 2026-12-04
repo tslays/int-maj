@@ -34,7 +34,7 @@ describe("smoke parts", () => {
 
   it("give every style its games, and its boards when it has any", () => {
     for (const style of STYLES) {
-      assert.ok(parts.includes(`play-${style}`), `play-${style}`);
+      assert.ok(parts.some((part) => part.startsWith(`play-${style}-`)), `play-${style}-*`);
       const boards = SCENARIO_NAMES.some((name) => (SCENARIOS[name].style ?? "western") === style);
       assert.equal(parts.some((part) => part === `boards-${style}` || part.startsWith(`boards-${style}-`)), boards, `boards-${style}`);
     }

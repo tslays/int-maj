@@ -4,7 +4,7 @@
  *
  *   npm run smoke
  *   npm run smoke -- --shots some/dir     # also save a screenshot per board
- *   npm run smoke -- --part play-western  # only one part (CI runs every part side by side)
+ *   npm run smoke -- --part play-western-touch  # only one part (CI runs every part side by side)
  *   npm run smoke -- --part boards        # every part whose name starts so
  *   npm run smoke -- --list               # the parts, as JSON (CI's smoke matrix)
  *   npm run smoke -- --part boards --dry-run  # which parts it would run, as JSON
@@ -580,12 +580,22 @@ async function loadTiming(browser: Browser, origin: string): Promise<void> {
   await page.context().close();
 }
 
-async function playThrough(browser: Browser, origin: string, shots: string | null): Promise<void> {
-  const errors: string[] = [];
+/**
+ * A fresh Western game on a phone, at your first throw. The dice decide who is
+ * East; these walk-throughs need the first throw to be yours.
+ */
+async function newWesternGame(browser: Browser, origin: string, errors: string[]): Promise<{ page: Page; payload: Payload }> {
   const page = await openPage(browser, errors);
-  // The dice decide who is East; this walk-through needs the first throw to be yours.
   await page.goto(`${origin}/?seed=${seedWithDealer("E")}`);
-  let payload = await yourMove(page);
+  return { page, payload: await yourMove(page) };
+}
+
+/** A Western game by touch: drag, tap, hover and swipe while the bots play, and the pond zoom. */
+async function playTouch(browser: Browser, origin: string): Promise<void> {
+  const errors: string[] = [];
+  const game = await newWesternGame(browser, origin, errors);
+  const page = game.page;
+  let payload = game.payload;
   assert.equal(payload.view.handNumber, 1);
   assert.equal(payload.view.phase, "discard", "a new game starts with your throw");
   assert.equal(payload.view.player.hand.length, 14);
@@ -717,8 +727,15 @@ async function playThrough(browser: Browser, origin: string, shots: string | nul
   assert.ok(myDiscards(await settled(page)) <= 1, "the zoom taps throw nothing");
   console.log("  ok  tap the ponds to zoom, tap to go back");
 
+  assert.deepEqual(errors, [], "play by touch: no errors");
+  await page.context().close();
+}
+
+/** A Western game's sheets: the hints, the settings and their tabs, the guide, the index of all hands. */
+async function playSheets(browser: Browser, origin: string): Promise<void> {
+  const errors: string[] = [];
+  const { page } = await newWesternGame(browser, origin, errors);
   // The hints panel lists hands; its toggle hides it. The help sheet opens and closes.
-  payload = await yourMove(page);
   await page.waitForSelector("#closest:not([hidden])", { timeout: READY_MS });
   await page.click("#hints");
   await page.waitForSelector("#closest", { state: "hidden", timeout: 5000 });
@@ -959,6 +976,16 @@ async function playThrough(browser: Browser, origin: string, shots: string | nul
   await assertNoTooltips(page, "the hints and the hand sheet");
   console.log("  ok  index of all hands, pinning to the hints");
 
+  assert.deepEqual(errors, [], "the sheets: no errors");
+  await page.context().close();
+}
+
+/** A Western game played on against the bots, and a reload that resumes it. */
+async function playOn(browser: Browser, origin: string, shots: string | null): Promise<void> {
+  const errors: string[] = [];
+  const game = await newWesternGame(browser, origin, errors);
+  const page = game.page;
+  let payload = game.payload;
   // Play on against the bots through the same door the buttons use.
   const wallAtStart = payload.wall.remaining;
   for (let decisions = 0; decisions < 5 && payload.view.phase !== "finished"; decisions++) {
@@ -2047,8 +2074,9 @@ const singaporeLessons = (lessons: readonly number[]) => async (browser: Browser
  *
  * - the shared screens, in two parts (`screens-opening`, `screens-start`);
  * - per style, from STYLE_SMOKE: its review boards (every board of
- *   `src/table/scenarios.ts` played in that style), its games (`play-<style>`)
- *   and each of its courses (`course-<course>`);
+ *   `src/table/scenarios.ts` played in that style), its games
+ *   (`play-<style>-<name>`, each a few minutes) and each of its courses
+ *   (`course-<course>`);
  * - boards and lessons are cut into parts of at most BOARDS_PER_PART and
  *   LESSONS_PER_PART, as evenly as they go (`boards-western-1`, `-2`, ...),
  *   so a part stays at about 2 to 4 minutes as the boards and courses grow.
@@ -2074,8 +2102,8 @@ interface CourseSmoke {
 
 /** What the run covers of one style, beyond its review boards. */
 interface StyleSmoke {
-  /** Games played against the bots, one part. */
-  readonly play: readonly Step[];
+  /** Games played against the bots: each entry its own part, `play-<style>-<name>`. */
+  readonly play: Readonly<Record<string, readonly Step[]>>;
   readonly courses: readonly CourseSmoke[];
 }
 
@@ -2085,10 +2113,14 @@ const numbered = (names: readonly string[]): number[] => names.map((_, index) =>
 
 const STYLE_SMOKE: Readonly<Record<StyleId, StyleSmoke>> = {
   western: {
-    play: [
-      ["A game, as a player", playThrough],
-      ["Auto zoom", (browser, origin) => autoZoomCheck(browser, origin)],
-    ],
+    play: {
+      touch: [["A game by touch", (browser, origin) => playTouch(browser, origin)]],
+      sheets: [["A game's sheets", (browser, origin) => playSheets(browser, origin)]],
+      game: [
+        ["A game played on", playOn],
+        ["Auto zoom", (browser, origin) => autoZoomCheck(browser, origin)],
+      ],
+    },
     courses: [
       // One lesson of the beginner course, with a wrong throw refused.
       { id: "western", lessons: [4], title: "A lesson of the course", run: () => courseLesson },
@@ -2096,10 +2128,10 @@ const STYLE_SMOKE: Readonly<Record<StyleId, StyleSmoke>> = {
     ],
   },
   singapore: {
-    play: [
-      ["A Singapore game", singaporeGame],
-      ["A Singapore room, two phones", singaporeRoom],
-    ],
+    play: {
+      game: [["A Singapore game", singaporeGame]],
+      room: [["A Singapore room, two phones", singaporeRoom]],
+    },
     courses: [
       { id: "singapore", lessons: numbered(SINGAPORE_LESSONS), title: "The Singapore course", run: singaporeLessons },
       { id: "singapore-advanced", lessons: numbered(SINGAPORE_ADVANCED), title: "The Singapore advanced course", run: (lessons) => advancedLessons("singapore", SINGAPORE_ADVANCED, lessons) },
@@ -2133,7 +2165,7 @@ function buildParts(): Map<string, readonly Step[]> {
     const boards = SCENARIO_NAMES.filter((name) => (SCENARIOS[name].style ?? "western") === style);
     for (const [name, steps] of numberedParts(`boards-${style}`, slices(boards, BOARDS_PER_PART), (group) => [["Review boards", reviewBoards(group)]])) parts.set(name, steps);
     const smoke = STYLE_SMOKE[style];
-    if (smoke.play.length > 0) parts.set(`play-${style}`, smoke.play);
+    for (const [name, steps] of Object.entries(smoke.play)) parts.set(`play-${style}-${name}`, steps);
     for (const course of smoke.courses) {
       for (const [name, steps] of numberedParts(`course-${course.id}`, slices(course.lessons, LESSONS_PER_PART), (group) => [[course.title, course.run(group)]])) parts.set(name, steps);
     }

@@ -209,7 +209,7 @@ deleting branches or history, changing the Cloudflare token or secrets).
   so the parts run side by side instead of one long run. `scripts/smoke.ts`
   builds the parts and the `Changes` job reads them (`npm run smoke -- --list`)
   into the job matrix: the shared screens (`screens-*`), and per style its
-  review boards (`boards-<style>`), its games (`play-<style>`) and its courses
+  review boards (`boards-<style>`), its games (`play-<style>-<name>`) and its courses
   (`course-<course>`), boards and lessons cut into parts of a few minutes
   (`BOARDS_PER_PART`, `LESSONS_PER_PART`). A new style is a type error in
   `STYLE_SMOKE` until it has its entry; a new board or lesson joins its
