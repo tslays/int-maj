@@ -55,6 +55,7 @@
       document.getElementById("build-label").textContent = BUILD_LABEL;
     </script>
     <div class="goulash" id="goulash" role="status" aria-live="polite" hidden></div>
+    <div class="riichi-bar" id="riichi-bar" role="status" aria-label="Riichi table" hidden></div>
     <div class="actions" id="actions"></div>
     <p class="fish-note" id="fish-note" role="status" aria-live="polite" hidden></p>
     <section class="waits" id="waits" role="status" aria-label="Your waits" hidden></section>
@@ -236,6 +237,7 @@
           <section class="options-panel" id="panel-rules" role="tabpanel" aria-labelledby="tab-rules" hidden>
             <p class="rules-pending" id="hand-set-pending" hidden>Changes start next hand</p>
             <p class="rules-pending" id="sg-rules-pending" hidden>Changes start with the next new game</p>
+            <p class="rules-pending" id="riichi-rules-pending" hidden>Changes start with the next new game</p>
             <p class="option-note" id="rules-none" hidden>Pick your mahjong first. Each style has its own house rules.</p>
             <div class="rules-style" id="rules-singapore" hidden>
               <div class="option-group">
@@ -264,6 +266,18 @@
                 </div>
                 <p class="option-note" id="sg-rules-note"></p>
               </div>
+            </div>
+            <div class="rules-style" id="rules-riichi" hidden>
+              <div class="option-group">
+                <h3 id="riichi-preset-label">Riichi rules</h3>
+                <div class="seg seg-steps" id="riichi-preset" role="radiogroup" aria-labelledby="riichi-preset-label">
+                  <button type="button" role="radio" aria-checked="true" data-riichi-preset="casual">Casual</button>
+                  <button type="button" role="radio" aria-checked="false" data-riichi-preset="tournament">Tournament</button>
+                  <button type="button" role="radio" aria-checked="false" data-riichi-preset="custom">Custom</button>
+                </div>
+                <p class="option-note" id="riichi-preset-note"></p>
+              </div>
+              <div id="riichi-custom" hidden></div>
             </div>
             <div class="rules-style" id="rules-western">
             <div class="option-group">

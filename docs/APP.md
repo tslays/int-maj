@@ -690,7 +690,7 @@ Two URL options help when testing:
 
 | URL | Opens |
 | --- | --- |
-| `/?state=turn\|claim\|wait\|fishing\|announce\|selfdraw\|bouquet\|ron\|win\|special\|limit\|drawn\|result\|goulash\|claims\|sgresult\|sgkong\|sgbite\|sgthrow` | one fixed review board, replayed from a seed (`claims` opens on the claims sheet) |
+| `/?state=turn\|claim\|wait\|fishing\|announce\|selfdraw\|bouquet\|ron\|win\|special\|limit\|drawn\|result\|goulash\|claims\|sgresult\|sgkong\|sgbite\|sgthrow\|ritable\|riichi\|rilocked\|riclaim\|riron\|ritsumo\|rifuriten\|riresult\|ridouble\|ridraw` | one fixed review board, replayed from a seed (`claims` opens on the claims sheet) |
 | `/?course=western&lesson=1..6` | that lesson of the course at its first step (`course.ts`), keeping no progress and sending no statistics |
 | `/?course=western-advanced&lesson=1..8` | that lesson of the advanced course, the same way |
 | `/?course=singapore&lesson=1..6` | that lesson of the Singapore beginner course, the same way |
@@ -785,6 +785,59 @@ after the flowers and seasons (`bonusTiles` in `tile-order.ts`).
 
 `stats.ts` sends the style with each game, hand and finish
 (docs/ANALYTICS.md).
+
+## The Riichi table
+
+Riichi is the third style (`riichi`, an **alpha**: its start card carries an
+"Alpha" badge, like Singapore's did; the engine is docs/ENGINE.md, the rules
+are `rules/riichi/RULES.md` in tslays/int-maj-rules). It plays against bots and
+in rooms; its Learn & practice, Hints and All hands come with Phase G, so the
+start screen hides Practice and All hands, the table hides Hints and the
+closest-hands panel, and the table service answers 404 for those routes.
+
+- **Settings, Rules** (`riichi-rules.ts`, `riichi-panel.ts`, `#rules-riichi`):
+  three presets, **Casual** (the default), **Tournament** and **Custom**. Custom
+  starts from Casual or Tournament and shows ten switches in three groups:
+  Table (game length, scoring table), Hands (red fives, open tanyao, kiriage
+  mangan, double yakuman) and Events (several rons, abortive draws, nagashi
+  mangan, ending early). Kept on the device and sent as `styleOptions` with
+  each new game and room; the game keeps them for all its hands, so a change
+  shows from the next new game. `test/app/riichi-rules.test.ts` checks the
+  app's copy of the choices and the two presets against the engine's.
+- **The bar over the table** (`riichi-bar.ts`, facts in `riichi-facts.ts`):
+  the dora indicators (a face-down tile for each still to turn), the honba, the
+  riichi deposits on the table, who is in riichi and your own furiten. It is
+  read from the view's `styleTable` and `pot`.
+- **Declaring riichi:** the **Riichi** button (with the tiles that may be
+  thrown), then the tile to throw; the button then reads "Tap the tile to
+  throw" and a second tap takes it back. Keys: Riichi, ↓ to the hand, ← → and
+  Enter. In riichi your hand is locked: the one throw is the drawn tile ("Throw
+  drawn tile"), or Tsumo. **Nine terminals** (the abort) and **Show hand** or
+  **Don't show** (a ready hand at an exhausted wall) are buttons too. A win
+  says **Tsumo** from your own draw and **Ron** on a discard, never "Mah Jong".
+- **Riichi discards** cannot lie sideways in the fixed six-per-row ponds, so a
+  red plate lies under the tile a seat declared riichi with
+  (`Board.markRiichi`).
+- **Red fives** (`b0`, `c0`, `o0`) have no art of their own: the plain five is
+  drawn with a red tint (`tiles.ts` on the table, `.chip-red` on chips), and a
+  red five sorts just before the plain five (`tile-order.ts`).
+- **Counters:** the tenbou, 10,000 purple, 5,000 red, 1,000 blue, 500 green
+  and 100 yellow (`TENBOU` in `sticks.ts`; the 500 is ours so a payment stays a
+  few sticks). A payment is a picture; the scores come from the engine's
+  running score (`view.scores`) plus the ledger and the riichi deposits
+  (`scores()` in `shared.ts`, `handTotals` in `kernel/game/pot.ts`).
+- **The result card** (`result-riichi.ts`): the points the winner took as the
+  figure, han and fu or the limit under it, a chip for each yaku, dora, red
+  five and ura dora, who paid whom, the dora and ura indicators and every
+  winner's score behind the sheet. A double ron shows both hands; a drawn hand
+  shows the ready hands that were shown; the end of a game shows the
+  standings with uma and oka (`details.final`).
+- **Review boards** `/?state=ritable|riichi|rilocked|riclaim|riron|ritsumo|rifuriten|riresult|ridouble|ridraw`.
+  The smoke run plays them (`BOARD_CHECKS` in `scripts/smoke.ts`), and a Riichi
+  game (`play-riichi-game`) covers the start card, Settings and the table.
+- **Not yet** (Phase G and later): hints and the waits panel, All hands,
+  Learn & practice and the courses, 3D riichi sticks on the table, and the
+  riichi discard turned sideways.
 
 ## The table service
 

@@ -376,6 +376,8 @@ interface OwnIndex {
 const STYLE_INDEXES: Readonly<Record<StyleId, OwnIndex | null>> = {
   western: null,
   singapore: { warm: warmSingaporeIndex, show: showSingaporeIndex, search: searchSingapore },
+  // No index of yaku yet (Phase G of the Riichi plan): All hands is hidden.
+  riichi: { warm() {}, show: async () => false, search() {} },
 };
 
 /** The own index of the game on the table's style; null for the catalogue's. */

@@ -95,7 +95,26 @@ interface Drills<Q extends Question> {
   see: ((question: Q) => void) | null;
 }
 
-const DRILLS: { readonly [S in StyleId]: Drills<{ western: PracticeQuestion; singapore: SgPracticeQuestion }[S]> } = {
+/** No drills (Riichi's come with its Learn & practice, Phase G of the Riichi plan); the start screen hides Practice. */
+const NO_DRILLS: Drills<never> = {
+  kinds: [],
+  labels: {},
+  lines: {},
+  store: "int-maj.practice-riichi",
+  path: () => "",
+  waiting: () => "",
+  show() {},
+  reveal: () => [],
+  optionNote: () => null,
+  missId: () => null,
+  verdictLine: () => "",
+  notes: () => [],
+  rules: () => null,
+  see: null,
+};
+
+const DRILLS: { readonly [S in StyleId]: Drills<{ western: PracticeQuestion; singapore: SgPracticeQuestion; riichi: never }[S]> } = {
+  riichi: NO_DRILLS,
   western: {
     kinds: KINDS,
     labels: KIND_LABEL,

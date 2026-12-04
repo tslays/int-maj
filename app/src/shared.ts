@@ -100,6 +100,14 @@ export function scores(): Record<Seat, number> {
   const table = onTable();
   const current = ledgerTotals(table.view.ledger);
   const result = { E: 0, S: 0, W: 0, N: 0 } as Record<Seat, number>;
+  // A style that plays from a running score (Riichi) sends it: the points before this hand,
+  // and the riichi deposits paid in and taken out this hand join the ledger's change.
+  const running = table.view.scores;
+  if (running !== undefined) {
+    for (const entry of table.view.deposits ?? []) current[entry.seat] += entry.direction === "in" ? -entry.points : entry.points;
+    for (const seat of SEATS) result[seat] = running[seat] + current[seat];
+    return result;
+  }
   // The engine and saved games hold only what each seat has won or lost; the stack the style
   // starts from (the Western book's 16,000, Singapore's 200 u) is added here.
   const start = startingPoints(table.style);
@@ -109,8 +117,12 @@ export function scores(): Record<Seat, number> {
 
 /** The picture of one face in the chosen face set (Settings, Style). */
 export function faceUrl(key: string): string {
-  return `assets/faces/${appearance.faces.id}/${key}.svg`;
+  return `assets/faces/${appearance.faces.id}/${redFiveBase(key)}.svg`;
 }
+
+/** A red five (b0, c0, o0: Riichi) is drawn from the plain five, tinted red (`.chip-red`, and in `tiles.ts` on the table). */
+export const isRedFace = (key: string): boolean => /^[bco]0$/.test(key);
+const redFiveBase = (key: string): string => (isRedFace(key) ? `${key[0]}5` : key);
 
 /**
  * Point a face picture at the chosen set: its `data-face` names the tile. A
@@ -120,6 +132,7 @@ export function dressFace(image: HTMLImageElement): void {
   const key = image.dataset.face ?? "";
   image.src = faceUrl(key);
   image.parentElement?.classList.toggle("chip-white", key === "dW" && appearance.faces.swatch.frame !== null);
+  image.parentElement?.classList.toggle("chip-red", isRedFace(key));
 }
 
 /** Every face picture on the page follows a change of face set. */

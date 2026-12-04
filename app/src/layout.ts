@@ -226,6 +226,8 @@ const WALLS: Readonly<Record<StyleId, (dealerRel: Rel) => WallStacks>> = {
     const long = (rel: number) => (rel === dealerRel || rel === (dealerRel + 2) % 4 ? 19 : 18);
     return [long(0), long(1), long(2), long(3)];
   },
+  // 136 tiles: four walls of 17 stacks (J-001).
+  riichi: () => [17, 17, 17, 17],
 };
 
 /** Tiles in a set of walls (two to a stack). */
@@ -517,6 +519,8 @@ export function breakStyle(style: string): { dice: number; lift: boolean } {
 const BREAKS: Readonly<Record<StyleId, { readonly dice: number; readonly lift: boolean }>> = {
   western: { dice: 2, lift: true },
   singapore: { dice: 3, lift: false },
+  // Two dice break the wall between stacks; the 14 tiles of the dead wall run on from the break (J-013, J-014).
+  riichi: { dice: 2, lift: false },
 };
 
 /**

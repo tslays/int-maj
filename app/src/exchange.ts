@@ -161,7 +161,7 @@ export function playExchange({
       element.style.height = `${CHIP_SIZE}px`;
       element.style.fontSize = `${Math.round(CHIP_SIZE * 0.36)}px`;
     } else {
-      element.className = `stick stick-${stickColor(stick.value)}`;
+      element.className = `stick stick-${stickColor(stick.value, set)}`;
       element.style.width = `${stick.length}px`;
       element.style.height = `${STICK_THICKNESS}px`;
     }

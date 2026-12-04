@@ -144,15 +144,51 @@ export const SINGAPORE_TOPICS = {
   ],
 } as const satisfies StyleTopics;
 
+/* --------------------------------------------------------- Riichi */
+
+/**
+ * Riichi's guide (Phase F of the Riichi plan). It has no course yet (Phase G),
+ * so its topics name no lesson, no drill and no What's different card.
+ */
+export const RIICHI_TOPICS = {
+  differences: [],
+  topics: [
+    { id: "tiles", course: "beginner", name: "The tiles", cards: ["tiles"], drills: [], tips: [], lesson: null },
+    { id: "aim", course: "beginner", name: "The aim", cards: ["aim", "sets"], drills: [], tips: ["ri-aim"], lesson: null },
+    { id: "turn", course: "beginner", name: "A turn", cards: ["table", "turn", "throw"], drills: [], tips: ["throw"], lesson: null },
+    { id: "calls", course: "beginner", name: "Calls", cards: ["take", "let-go", "kong"], drills: [], tips: ["claim", "kong"], lesson: null },
+    { id: "winning", course: "beginner", name: "Winning", cards: ["yaku", "ron-tsumo"], drills: [], tips: ["win"], lesson: null },
+    { id: "riichi", course: "advanced", name: "Riichi and furiten", cards: ["riichi", "furiten"], drills: [], tips: ["ri-riichi", "ri-furiten"], lesson: null },
+    { id: "points", course: "advanced", name: "Dora and points", cards: ["dora", "points", "draws"], drills: [], tips: [], lesson: null },
+  ],
+  app: [
+    "start",
+    "friends",
+    "arrange",
+    "keyboard",
+    "after",
+    "menu",
+    "presets",
+    "table-settings",
+    "look",
+    "saving",
+    "phone",
+    "report",
+    "tips",
+  ],
+} as const satisfies StyleTopics;
+
 /** Every card id of a style's topic list: its topics' cards and its app cards. */
 export type CardsOf<T extends StyleTopics> = T["topics"][number]["cards"][number] | T["app"][number] | T["differences"][number]["card"];
 export type WesternCard = CardsOf<typeof WESTERN_TOPICS>;
 export type SingaporeCard = CardsOf<typeof SINGAPORE_TOPICS>;
+export type RiichiCard = CardsOf<typeof RIICHI_TOPICS>;
 
 /** Each style's topic list, keyed by the style's id: a new style does not compile until it has one. */
 export const TOPICS: Readonly<Record<GameStyleEntry["id"], StyleTopics>> = {
   western: WESTERN_TOPICS,
   singapore: SINGAPORE_TOPICS,
+  riichi: RIICHI_TOPICS,
 };
 
 /**
@@ -162,6 +198,7 @@ export const TOPICS: Readonly<Record<GameStyleEntry["id"], StyleTopics>> = {
 export const COURSE_LESSONS: Readonly<Record<GameStyleEntry["id"], readonly string[]>> = {
   western: ["tiles", "aim", "turn", "calls", "winning", "first-hand"],
   singapore: ["tiles", "aim", "turn", "calls", "winning", "first-hand"],
+  riichi: [],
 };
 
 /**
@@ -172,6 +209,7 @@ export const COURSE_LESSONS: Readonly<Record<GameStyleEntry["id"], readonly stri
 export const ADVANCED_LESSONS: Readonly<Record<GameStyleEntry["id"], readonly string[]>> = {
   western: ["fishing", "special", "scoring", "payments", "goulash", "bouquet", "false-mahjong", "reading"],
   singapore: ["tai", "kongs", "bites", "pay-all", "missed", "dead-wall"],
+  riichi: [],
 };
 
 /** The topic a lesson teaches, or null (the guided first hand has none). */

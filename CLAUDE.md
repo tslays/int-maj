@@ -109,7 +109,7 @@ src/core/     the rules engine: pure and deterministic; index.ts and
                 (`singaporeStyle`), options (house rules), hand-state, tai,
                 play (claims, wins, settlement), payments (instant),
                 liability (paying for all), bot and bot/ (plan, defence)
-    riichi/     the Riichi style (engine only, not yet on the start screen):
+    riichi/     the Riichi style (on the start screen as an alpha, with its table: docs/APP.md "The Riichi table"):
                 index.ts (`riichiStyle`), options (presets), tiles, shape,
                 yaku, score, hand-state, play, settle, ready, bot
 src/table/    the table service: sessions, bots, saving, `routeApi`
@@ -164,7 +164,7 @@ The full workflow is `docs/WORKFLOW.md`. The rules every session follows:
   unchanged. After changing anything under `app/`, also run `npm run smoke`
   (the built app in headless Chromium, a few minutes). `npm run dev` builds
   and serves the app; review boards
-  (`/?state=turn|claim|wait|fishing|botfishing|announce|selfdraw|bouquet|ron|win|special|limit|drawn|result|goulash|claims|sgresult|sgkong|sgbite|sgthrow`,
+  (`/?state=turn|claim|wait|fishing|botfishing|announce|selfdraw|bouquet|ron|win|special|limit|drawn|result|goulash|claims|sgresult|sgkong|sgbite|sgthrow|ritable|riichi|rilocked|riclaim|riron|ritsumo|rifuriten|riresult|ridouble|ridraw`,
   and a lesson of the course, `/?course=western&lesson=1..6`) and
   `/?phone` show a screen without playing to it.
 - **Deliver autonomously** (owner-authorized, `docs/WORKFLOW.md` "Autonomous

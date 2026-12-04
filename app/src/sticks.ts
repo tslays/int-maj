@@ -59,12 +59,27 @@ export const CHIPS: readonly Counter[] = Object.freeze([
   Object.freeze({ value: 1, color: "white", count: 20 }),
 ]);
 
-/** The counters a style pays with: chips for Singapore, the Western sticks otherwise. */
+/**
+ * Riichi's point sticks (tenbou), largest first: 10,000, 5,000, 1,000, 500
+ * and 100. A real set has 100, 1,000, 5,000 and 10,000 sticks; the 500 is
+ * ours, so the fewest sticks stay few (a payment is a picture, never the
+ * score). 25,000 in all, a Casual player's start; the Tournament's 30,000 is
+ * the engine's (`startPoints`), the table reads the running score from the view.
+ */
+export const TENBOU: readonly Counter[] = Object.freeze([
+  Object.freeze({ value: 10000, color: "purple", count: 1 }),
+  Object.freeze({ value: 5000, color: "red", count: 1 }),
+  Object.freeze({ value: 1000, color: "blue", count: 4 }),
+  Object.freeze({ value: 500, color: "green", count: 8 }),
+  Object.freeze({ value: 100, color: "yellow", count: 20 }),
+]);
+
+/** The counters a style pays with: chips for Singapore, tenbou for Riichi, the Western sticks otherwise. */
 export function counterSet(style: string): readonly Counter[] {
   return byStyle(COUNTERS, style);
 }
 
-const COUNTERS: Readonly<Record<StyleId, readonly Counter[]>> = { western: STICKS, singapore: CHIPS };
+const COUNTERS: Readonly<Record<StyleId, readonly Counter[]>> = { western: STICKS, singapore: CHIPS, riichi: TENBOU };
 
 /** What a player starts with: the value of a style's counters, 16,000 in the Western game and 200 u in Singapore (S-104). */
 export function startingPoints(style: string): number {

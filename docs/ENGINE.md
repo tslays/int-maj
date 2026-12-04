@@ -139,11 +139,11 @@ What the shared types leave room for:
 - **View:** `viewFor` shows a seat's animals (`animals`, only when it has any).
 
 `STYLES` lists every style the engine knows; `PLAYABLE_STYLES` the ones the API
-and rooms accept (Western and Singapore). Riichi is in `STYLES` only, until
-its table and app work (Phase F) opens it to players: `PlayableStyleId` keys
-the table's, the app's and the smoke run's per-style maps, and the app's
-`StyleId` is that type, so no screen can name Riichi yet. Tests and the
-console play it through the engine.
+and rooms accept (Western, Singapore and Riichi, which Phase F opened to
+players as an alpha). `PlayableStyleId` keys the table's, the app's and the
+smoke run's per-style maps, so a new style is a type error in each until it
+has its entry. Riichi's hints, All hands and drills have no routes yet (the
+API answers 404 "Riichi has no ... yet"; Phase G).
 
 The kernel never imports a style's code: `src/core/styles/index.ts` registers
 every style with `registerStyle`, the public surfaces import it, and any

@@ -22,15 +22,16 @@ describe("the app's style registry", () => {
     assert.equal(knownStyle("toString"), null);
     assert.equal(styleUi(null), STYLE_UI.western);
     assert.equal(styleUi("mahjong"), STYLE_UI.western);
-    assert.equal(byStyle({ western: 1, singapore: 2 }, "singapore"), 2);
-    assert.equal(byStyle({ western: 1, singapore: 2 }, "other"), 1);
+    assert.equal(byStyle({ western: 1, singapore: 2, riichi: 3 }, "singapore"), 2);
+    assert.equal(byStyle({ western: 1, singapore: 2, riichi: 3 }, "riichi"), 3);
+    assert.equal(byStyle({ western: 1, singapore: 2, riichi: 3 }, "other"), 1);
   });
 
   it("keeps the facts the two-way checks had", () => {
     // Only the Western game plays by the books' catalogue; only Singapore names its hands and pays on the spot.
     assert.deepEqual(
       Object.fromEntries(Object.entries(STYLE_UI).map(([id, ui]) => [id, [ui.catalogue, ui.handNames, ui.instantPayments, ui.unit, ui.firstTurnTip]])),
-      { western: [true, false, false, "points", "throw"], singapore: [false, true, true, "units", "sg-aim"] },
+      { western: [true, false, false, "points", "throw"], singapore: [false, true, true, "units", "sg-aim"], riichi: [false, false, false, "points", "ri-aim"] },
     );
   });
 });

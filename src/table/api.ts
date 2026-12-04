@@ -304,6 +304,12 @@ const STYLE_ROUTES: Readonly<Record<PlayableStyleId, StyleRoutes>> = {
       return ok(sgPracticeQuestion(seed, kind, rules, practiceFocus(query)), query.has("pretty"));
     },
   },
+  // Riichi's hints, All hands and drills come with its Learn & practice (Phase G of the Riichi plan).
+  riichi: {
+    closest: () => fail(404, "Riichi has no hints yet"),
+    hands: () => fail(404, "Riichi has no index of hands yet"),
+    practice: () => fail(404, "Riichi has no practice drills yet"),
+  },
 };
 
 function routeGet(context: ApiContext, request: ApiRequest): ApiResponse | null {

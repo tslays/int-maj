@@ -34,10 +34,11 @@ describe("game style", () => {
       assert.match(entry.accent, /^#[0-9a-f]{6}$/);
     }
     assert.equal(rulesEntry("singapore").status, null);
+    assert.equal(rulesEntry("riichi").status, "Alpha");
   });
 
-  it("lists the styles on the start screen alphabetically: Singapore before Western", () => {
-    assert.deepEqual(stylesByName().map((entry: { id: string }) => entry.id), ["singapore", "western"]);
+  it("lists the styles on the start screen alphabetically: Riichi, Singapore, Western", () => {
+    assert.deepEqual(stylesByName().map((entry: { id: string }) => entry.id), ["riichi", "singapore", "western"]);
   });
 
   it("chooses nothing for a new player, then remembers the choice", () => {

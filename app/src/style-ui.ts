@@ -28,6 +28,12 @@ export interface StyleUi {
   readonly firstTurnTip: string;
   /** The start screen's line under Learn & practice, once the course is behind the player. */
   readonly practiceNote: string;
+  /** Learn & practice (the course and the drills) is offered. */
+  readonly practice: boolean;
+  /** The Hints button and its panel are offered. */
+  readonly hints: boolean;
+  /** The index of all hands is offered. */
+  readonly allHands: boolean;
 }
 
 export const STYLE_UI: Readonly<Record<StyleId, StyleUi>> = {
@@ -38,6 +44,9 @@ export const STYLE_UI: Readonly<Record<StyleId, StyleUi>> = {
     unit: "points",
     firstTurnTip: "throw",
     practiceNote: "Spot hands, winning tiles and the best aim",
+    practice: true,
+    hints: true,
+    allHands: true,
   },
   singapore: {
     catalogue: false,
@@ -46,6 +55,21 @@ export const STYLE_UI: Readonly<Record<StyleId, StyleUi>> = {
     unit: "units",
     firstTurnTip: "sg-aim",
     practiceNote: "Count tai, find winning tiles, work out payments",
+    practice: true,
+    hints: true,
+    allHands: true,
+  },
+  // Its course, drills, hints and index of yaku come with Learn & practice (Phase G of the Riichi plan).
+  riichi: {
+    catalogue: false,
+    handNames: false,
+    instantPayments: false,
+    unit: "points",
+    firstTurnTip: "ri-aim",
+    practiceNote: "Coming soon",
+    practice: false,
+    hints: false,
+    allHands: false,
   },
 };
 

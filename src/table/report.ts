@@ -17,6 +17,7 @@ import { replaySteps, type ApplyOk, type ReplayOptions, type ReplayStep } from "
 import { SEATS, seatWindOf, type GameState, type Seat } from "../core/kernel/game/state.ts";
 import type { Event } from "../core/kernel/game/events.ts";
 import { ledgerTotals } from "../core/styles/western/game/settle.ts";
+import { handTotals } from "../core/kernel/game/pot.ts";
 import { DEFAULT_STYLE, isStyleId, styleOf, type StyleId } from "../core/kernel/style.ts";
 import { TABLE_STYLES } from "./style-table.ts";
 import { houseRulesOf, type HouseRules, type WebSession } from "./session.ts";
@@ -196,7 +197,8 @@ function styleRulesText(state: GameState, defaults: Readonly<Record<string, unkn
 function rulesLines(state: GameState, inForce: HouseRules): string[] {
   const table = TABLE_STYLES[styleOf(state)];
   if (table.optionDefaults === null) return [`Goulash: ${goulashWord(state)}`, `House rules: ${rulesText(inForce)}`];
-  return [`Style: ${table.name}`, `House rules: ${styleRulesText(state, table.optionDefaults)}`];
+  const rules = table.rulesWords === undefined ? styleRulesText(state, table.optionDefaults) : table.rulesWords(state.styleOptions);
+  return [`Style: ${table.name}`, `House rules: ${rules}`];
 }
 
 /**
@@ -296,7 +298,9 @@ function signed(value: number): string {
 
 /** Each seat's change since the deal of hand 1: the hands before this one, and this hand's ledger. */
 function scoresLine(session: WebSession): string {
-  const { totals, unknown } = ledgerTotals(session.state);
+  const { unknown } = ledgerTotals(session.state);
+  // With the deposits of a style that has a pot (Riichi); the same as the ledger for the others.
+  const totals = handTotals(session.state);
   const before = session.handStart.scoresBefore;
   const seats = SEATS.map((seat) => `${seat} ${signed(before[seat] + totals[seat])}${seat === session.seat ? " (you)" : ""}`);
   const unit = TABLE_STYLES[styleOf(session.state)].scoreUnit;

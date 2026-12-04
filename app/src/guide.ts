@@ -41,9 +41,11 @@ import { KEY_NOTES, SHORTCUTS } from "./keymap.ts";
 import {
   COURSE_LESSONS,
   courseCards,
+  RIICHI_TOPICS,
   SINGAPORE_TOPICS,
   TOPICS,
   WESTERN_TOPICS,
+  type RiichiCard,
   type SingaporeCard,
   type StyleTopics,
   type WesternCard,
@@ -719,6 +721,121 @@ const SINGAPORE_CARDS: Readonly<Record<SingaporeCard, GuideCard>> = {
   tips: TIPS,
 };
 
+/* --------------------------------------------------------- Riichi */
+
+/**
+ * Every Riichi card, by its id in the topic list (`RIICHI_TOPICS`). Written in
+ * our own words and kept to the Casual preset of `rules/riichi/RULES.md`
+ * (tslays/int-maj-rules): the aim J-020, J-030; riichi J-040-J-045; furiten
+ * J-051; dora J-060; ron and tsumo J-050; the draws J-080-J-082; the points
+ * J-010, J-011, J-090.
+ */
+const RIICHI_CARDS: Readonly<Record<RiichiCard, GuideCard>> = {
+  tiles: {
+    title: "The tiles",
+    text: "136 tiles: three suits, bamboos, circles and characters, 1 to 9 four times each, and the honours, four winds and three dragons. No flowers. In Casual one five of each suit is red, and counts as a dora.",
+    picture: () =>
+      tiles(
+        [
+          ["b5", "o0", "c5"],
+          ["wE", "dR"],
+        ],
+        ["suits, red five", "honours"],
+      ),
+  },
+  aim: {
+    title: "The aim",
+    text: "Complete 14 tiles: four sets and a pair, in any suits, or seven pairs, or the thirteen orphans. And the hand needs a yaku, a scoring pattern: a complete hand with none cannot win.",
+    picture: () =>
+      tiles(
+        [
+          ["c2", "c3", "c4"],
+          ["o6", "o6", "o6"],
+          ["b7", "b8", "b9"],
+          ["dR", "dR", "dR"],
+          ["wE", "wE"],
+        ],
+        ["chow", "pung", "chow", "pung", "pair"],
+      ),
+    wide: true,
+  },
+  sets: SETS,
+  table: TABLE,
+  turn: TURN,
+  throw: THROW,
+  take: TAKE,
+  "let-go": LET_GO,
+  kong: {
+    title: "Kong",
+    text: "Four alike: declare it from your hand or add the fourth tile to a pung. You draw a replacement and a new dora turns up. At most four kongs a hand.",
+    picture: () => act("Kong", "claim", ["b7"]),
+  },
+  yaku: {
+    title: "Yaku",
+    text: "Riichi, all simples (no 1s, 9s or honours), a dragon pung, your own wind or the round wind, seven pairs and many more. Dora add value but are never a yaku. Open hands have fewer to choose from.",
+    picture: () => tiles([["dR", "dR", "dR"], ["wE", "wE", "wE"]], ["dragon pung", "round wind"]),
+  },
+  "ron-tsumo": {
+    title: "Ron and Tsumo",
+    text: "Ron wins on another player's discard, Tsumo on your own draw. More than one player may win on the same discard. Pass lets it go.",
+    picture: () => row(act("Ron", "win"), act("Tsumo", "win")),
+  },
+  riichi: {
+    title: "Riichi",
+    text: "One tile from winning with a closed hand: tap Riichi, then the tile to throw. It costs a 1,000 deposit and turns the tile sideways. After that your hand is locked: you draw and throw the drawn tile, until you win. The winner of the hand takes the deposits.",
+    picture: () => row(act("Riichi", "claim"), tiles([["c9"]], ["sideways"])),
+  },
+  furiten: {
+    title: "Furiten",
+    text: "You may not win on a discard, only by drawing, while a tile that would complete your hand lies in your own discards. Letting a winning tile pass has the same effect: until your next throw, or for good in Riichi. The table says Furiten when it holds.",
+    picture: () => row(el("span", "guide-step", "Furiten · Tsumo only")),
+  },
+  dora: {
+    title: "Dora",
+    text: "The indicator shows the dora: it is the next tile after it, a 9 turning to 1. Each dora in your hand, and each red five, adds a han. A hand won in Riichi also turns the ura indicators beneath.",
+    picture: () => tiles([["b4", "b5"], ["wN", "wE"]], ["indicator → dora", "indicator → dora"]),
+  },
+  points: {
+    title: "Points",
+    text: "Everyone starts with 25,000. A hand's han and fu make its value; the dealer wins and pays more. A dealer who wins or draws ready deals again and a honba is added, worth 300 to the winner. The deposits on the table go to the winner.",
+    picture: () => row(el("span", "guide-step", "han · fu → points")),
+  },
+  draws: {
+    title: "Draws",
+    text: "When the wall runs out the ready players share 3,000 from the others: you may show your hand or not. A few hands end at once, such as nine different terminals and honours on your first turn, four kongs, four winds thrown, or four riichi.",
+    picture: () => row(act("Show hand", "claim"), act("Don't show", "pass")),
+  },
+  start: {
+    title: "Start screen",
+    text: "Continue a saved game, play vs bots or with friends and Settings. Change style picks another mahjong; Menu, Main menu brings it back.",
+    picture: () => row(act("Continue", "win"), act("Play", "claim")),
+  },
+  friends: FRIENDS,
+  arrange: ARRANGE,
+  keyboard: KEYBOARD,
+  after: {
+    title: "After a hand",
+    text: "The result shows the winning hand with its yaku, han and fu, and every seat's change. A game ends after the South round, or at once if someone drops below zero.",
+    picture: () => act("Next hand", "win"),
+  },
+  menu: {
+    title: "The menu",
+    text: "Calls and Sort switch on and off; a green light is on. Settings has everything else.",
+    picture: () => row(ghost("Calls", true), ghost("Sort", true), ghost("Settings")),
+  },
+  presets: {
+    title: "The rules: Casual or Tournament",
+    text: "Settings, Rules: Casual is the default, Tournament follows the European tournament rules, and Custom starts from either and changes ten switches. A game keeps its rules; a change starts with the next new game.",
+    picture: () => row(ghost("Casual", true), ghost("Tournament"), ghost("Custom")),
+  },
+  "table-settings": TABLE_SETTINGS,
+  look: LOOK,
+  saving: SAVING,
+  phone: PHONE,
+  report: REPORT,
+  tips: TIPS,
+};
+
 /* --------------------------------------------------------- the tabs */
 
 /** The tab names: the Rules tabs, in course order, then Using the app. */
@@ -748,6 +865,7 @@ function tabsOf<Card extends string>(list: StyleTopics<Card>, cards: Readonly<Re
 const GUIDES: Readonly<Record<GameStyleEntry["id"], readonly GuideTab[]>> = {
   western: tabsOf(WESTERN_TOPICS, WESTERN_CARDS),
   singapore: tabsOf(SINGAPORE_TOPICS, SINGAPORE_CARDS),
+  riichi: tabsOf(RIICHI_TOPICS, RIICHI_CARDS),
 };
 
 /** The guide's tabs for a style, or none for a style that has no guide. */

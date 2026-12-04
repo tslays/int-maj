@@ -306,6 +306,11 @@ html.phone-frame .actions {
 html.pond-zoom .act-claim {
   display: none;
 }
+/* Riichi tapped: the next tile thrown declares it. */
+.act.act-on {
+  outline: 3px solid var(--gold-1);
+  outline-offset: 2px;
+}
 .act-pass {
   background: linear-gradient(180deg, var(--silver-1), var(--silver-2));
   color: #26323a;
@@ -395,6 +400,10 @@ html.pond-zoom .act-claim {
 .chip-white img {
   visibility: hidden;
 }
+/* A red five (Riichi) is the plain five's art, tinted red as on the table (tiles.ts). */
+.chip-red img {
+  filter: sepia(1) saturate(5.5) hue-rotate(-38deg) brightness(0.95);
+}
 .chip-white {
   position: relative;
 }
@@ -442,6 +451,59 @@ html.pond-zoom .act-claim {
 }
 
 /* The Goulash banner: a quiet note over the middle of the table while tiles are exchanged. */
+/* The Riichi table's facts: dora indicators, honba, deposits, who is in riichi, your furiten. */
+.riichi-bar {
+  position: fixed;
+  z-index: 4;
+  left: 50%;
+  top: 6px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 300px);
+  padding: 3px 8px;
+  border-radius: 10px;
+  background: rgba(17, 25, 28, 0.82);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+  font-size: 11px;
+  font-weight: 700;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.riichi-bar[hidden] {
+  display: none;
+}
+.riichi-dora {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.riichi-dora .chip {
+  width: 17px;
+  height: 23px;
+  border-radius: 3px;
+}
+.riichi-label {
+  margin-right: 3px;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.riichi-pill {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #e8e2cf;
+}
+.riichi-in {
+  background: rgba(255, 90, 79, 0.28);
+  color: #ffd3cf;
+}
+.riichi-furiten {
+  background: #c9433a;
+  color: #fff;
+}
 .goulash {
   position: fixed;
   z-index: 4;
@@ -584,6 +646,15 @@ html.pond-zoom .act-claim {
 .standings-row.is-winner {
   background: rgba(255, 224, 138, 0.12);
 }
+/* Riichi: the final score with the uma and oka, after the points. */
+.standings-row[data-final] {
+  grid-template-columns: 28px 1fr auto auto;
+}
+.standings-final {
+  min-width: 52px;
+  text-align: right;
+  color: var(--muted);
+}
 .standings-rank {
   color: var(--muted);
 }
@@ -609,6 +680,24 @@ html.pond-zoom .act-claim {
   font-size: 14px;
   line-height: 1.4;
   color: var(--ink);
+}
+/* Another winner's hand, or a ready hand shown at a draw (Riichi), under the first. */
+.result-other {
+  display: grid;
+  gap: 2px;
+}
+.result-other > small {
+  color: var(--muted);
+  font-size: 12px;
+}
+/* Smaller than the winner's hand, so three ready hands and the card's note fit a phone on its side. */
+.result-other .result-tiles {
+  margin: 2px 0 6px;
+  padding-top: 2px;
+}
+.result-other .result-tiles .chip {
+  flex-basis: 24px;
+  width: 24px;
 }
 .result-tiles {
   display: flex;
@@ -662,6 +751,10 @@ html.pond-zoom .act-claim {
   max-width: 130px;
   padding-right: 18px;
   border-right: 1px solid rgba(233, 228, 214, 0.14);
+}
+/* Riichi's figures run to six digits (96,000): the column takes the width its number needs. */
+html[data-game="riichi"] .result-figure {
+  max-width: none;
 }
 .result-face:not(:has(.result-facts)) .result-figure {
   max-width: none;
@@ -1036,6 +1129,13 @@ html.pond-zoom .act-claim {
   --stick: #c9433a;
   --stick-hi: #ff9f92;
   --stick-lo: #82221c;
+}
+.stick-purple {
+  --stick-ink: #fff;
+  --stick-glow: rgba(0, 0, 0, 0.45);
+  --stick: #7a55c4;
+  --stick-hi: #c4adf5;
+  --stick-lo: #43287f;
 }
 .stick-chips {
   display: flex;
@@ -4372,6 +4472,12 @@ button.start-card:active,
   display: none;
 }
 /* The index of all hands is the Western catalogue's: not offered while a style without it (Singapore) is picked. */
+html[data-pick-practice="false"] #start-practice,
+html[data-hints="false"] #hints,
+html[data-hints="false"] #closest,
+html[data-all-hands="false"] #index-open {
+  display: none;
+}
 html[data-pick-catalogue="false"] #start-hands {
   display: none;
 }

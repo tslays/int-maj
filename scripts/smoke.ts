@@ -254,6 +254,82 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     await page.mouse.click(20, 20);
     await page.waitForSelector(".claims-sheet", { state: "hidden", timeout: READY_MS });
   },
+  ritable: async (payload, page) => {
+    assert.equal(payload.style, "riichi");
+    assert.equal(payload.view.phase, "discard");
+    // The dora bar over the table, the red five tinted red in the hand, no Western Hints or All hands.
+    await page.waitForSelector("#riichi-bar:not([hidden]) .riichi-dora", { timeout: READY_MS });
+    assert.ok((await page.locator("#riichi-bar .riichi-dora .chip").count()) >= 1, "riichi: the dora indicator is on the bar");
+    assert.equal(await page.locator("#closest").isVisible(), false, "riichi: no Western hints panel");
+    assert.equal(await page.locator("#index-open").isVisible(), false, "riichi: no All hands yet");
+    assert.equal(await page.locator("#goulash").isVisible(), false, "riichi: no Goulash bar");
+    assert.equal(await page.textContent("#style-chip"), "Riichi", "riichi: the table names its style");
+  },
+  riichi: async (payload, page) => {
+    assert.ok(payload.legalActions.some((action) => action.type === "Riichi"), "you may declare riichi");
+    assert.ok((await buttons(page)).includes("Riichi"), "the Riichi button is offered");
+    // Riichi then a tile: the button waits for the tile to throw.
+    await page.click('#actions .act[data-act="Riichi"]');
+    assert.match((await page.textContent('#actions .act[data-act="Riichi"]')) ?? "", /Tap the tile to throw/);
+    await page.click('#actions .act[data-act="Riichi"]');
+    assert.match((await page.textContent('#actions .act[data-act="Riichi"]')) ?? "", /^\s*Riichi/);
+    // Declare: Riichi, then lift a tile you may declare with (keys walk the hand) and press Enter.
+    const tiles = new Set(payload.legalActions.filter((action) => action.type === "Riichi").map((action) => (action as { tile: string }).tile));
+    await page.click('#actions .act[data-act="Riichi"]');
+    // The click chose the button: back to the hand (↓), where ← → lift tiles.
+    await page.keyboard.press("ArrowDown");
+    for (let walk = 0; walk < 20 && !tiles.has((await page.evaluate(() => window.mahjong!.lifted())) ?? ""); walk++) await page.keyboard.press("ArrowRight");
+    assert.ok(tiles.has((await page.evaluate(() => window.mahjong!.lifted())) ?? ""), "a tile you may declare with is lifted");
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => {
+      const view = window.mahjong?.state()?.view as { styleTable?: { riichi?: Record<string, unknown> } } | undefined;
+      return view?.styleTable?.riichi !== undefined && Object.keys(view.styleTable.riichi).length > 0 && !window.mahjong!.busy();
+    }, null, { timeout: READY_MS });
+    const after = (await page.evaluate(() => window.mahjong!.state())) as Payload;
+    assert.ok(payload.seat in ((after.view as unknown as { styleTable: { riichi: Record<string, unknown> } }).styleTable.riichi), "you are in riichi");
+    assert.ok(((after.view as { deposits?: unknown[] }).deposits ?? []).length >= 1, "the 1,000 deposit is on the table");
+  },
+  rilocked: async (payload, page) => {
+    const mine = (payload.view as { styleTable?: { riichi?: Record<string, unknown> } }).styleTable?.riichi ?? {};
+    assert.ok(payload.seat in mine, "you are in riichi");
+    assert.deepEqual(await buttons(page), ["Throw drawn tile"], "the hand is locked: the drawn tile is the one throw");
+    assert.ok((await page.locator("#riichi-bar .riichi-pill").count()) >= 1, "the bar names who is in riichi");
+  },
+  riclaim: async (payload, page) => {
+    assert.equal(payload.view.phase, "claim");
+    const labels = await buttons(page);
+    assert.ok(labels.includes("Pass") && labels.includes("Pung") && labels.includes("Chow"), `pass, pung and chow are offered: ${labels.join(", ")}`);
+  },
+  riron: async (payload, page) => {
+    assert.equal(payload.view.phase, "claim");
+    const labels = await buttons(page);
+    assert.ok(labels.includes("Ron"), `the winning claim says Ron: ${labels.join(", ")}`);
+    assert.ok(!labels.includes("Mah Jong"), "riichi never says Mah Jong for a win");
+  },
+  ritsumo: async (payload, page) => {
+    assert.ok(payload.legalActions.some((action) => action.type === "Win"));
+    assert.ok((await buttons(page)).includes("Tsumo"), "the win on your own draw says Tsumo");
+  },
+  rifuriten: async (payload, page) => {
+    assert.equal((payload.view as { styleTable?: { furiten?: boolean } }).styleTable?.furiten, true);
+    await page.waitForSelector("#riichi-bar .riichi-furiten", { timeout: READY_MS });
+    assert.ok(!payload.legalActions.some((action) => (action.type === "Claim" && action.kind === "mahjong") || action.type === "Win"), "no Ron while furiten");
+  },
+  riresult: async (payload, page) => {
+    assert.equal(payload.outcome?.kind, "win");
+    await riichiResultCard(page, payload);
+    assert.ok((await page.locator(".result-chips .chip, .result-facts li").count()) >= 1, "the yaku are listed");
+  },
+  ridouble: async (payload, page) => {
+    assert.equal(payload.outcome?.kind, "win");
+    assert.ok((payload.outcome?.winners?.length ?? 0) > 1, "two players won");
+    await riichiResultCard(page, payload);
+    assert.ok((await page.locator(".result-other").count()) >= 1, "the other winner's hand is shown");
+  },
+  ridraw: async (payload, page) => {
+    assert.equal(payload.outcome?.kind, "drawn");
+    await riichiResultCard(page, payload);
+  },
   goulash: async (payload, page) => {
     assert.equal(payload.view.phase, "exchange");
     assert.deepEqual(await buttons(page), ["Pass 3 tiles"]);
@@ -312,6 +388,20 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     await page.click("#index-close");
   },
 };
+
+
+/** A Riichi result card: the rows end on the scores the table sent (the running scores, riichi sticks and all). */
+async function riichiResultCard(page: Page, payload: Payload): Promise<void> {
+  await page.waitForSelector("#result:not([hidden])", { timeout: READY_MS });
+  assert.ok(((await page.textContent("#result")) ?? "").trim().length > 0, "the result card has text");
+  assert.doesNotMatch((await page.textContent("#result")) ?? "", /Mah Jong|Ground score|\btai\b/, "riichi: no other style's words on the card");
+  await page.click(".result-kicker");
+  assert.equal(await page.locator(".stick-throw").count(), 0, "a tap ends the exchange of counters");
+  const shown = await page.$$eval(".result-row .total", (list) => list.map((cell) => Number((cell.textContent ?? "").replace(/[^0-9-]/g, ""))));
+  const totals = payload.outcome!.totals as Record<string, number>;
+  const running = (payload.view as { scores: Record<string, number> }).scores;
+  assert.deepEqual(shown, payload.table.map((entry) => running[entry.seat]! + (totals[entry.seat] ?? 0)), "the result rows end on the running scores plus this hand's change");
+}
 
 /** The waits panel is on screen and covers no action button or tab. */
 async function clearOfButtons(page: Page): Promise<void> {
@@ -1515,7 +1605,7 @@ async function singaporeGame(browser: Browser, origin: string, shots: string | n
   // Nothing is picked for a new player: the styles, each a card, and no Play button.
   assert.equal(await page.getAttribute("#start", "data-step"), "styles", "singapore: a first visit asks which mahjong");
   assert.equal(await page.locator("#start-play").isVisible(), false, "singapore: no Western game by default");
-  assert.equal(await page.locator("#start-style-list [data-style]").count(), 2, "singapore: a card for each style");
+  assert.equal(await page.locator("#start-style-list [data-style]").count(), 3, "singapore: a card for each style");
   assert.doesNotMatch((await page.textContent('#start-style-list [data-style="singapore"]')) ?? "", /Alpha/, "singapore: its card has no Alpha badge");
   if (shots !== null) await page.screenshot({ path: join(shots, "start-styles.png") });
   await page.click('#start-style-list [data-style="singapore"]');
@@ -1702,6 +1792,90 @@ async function singaporeGame(browser: Browser, origin: string, shots: string | n
   if (shots !== null) await page.screenshot({ path: join(shots, "start-switch.png") });
   await page.click("#start-new-keep");
   assert.deepEqual(errors, [], "singapore: no errors");
+  await page.context().close();
+}
+
+/** A Riichi game: the start card (Alpha), Settings, then a few turns of play and a riichi declared by the buttons and keys. */
+async function riichiGame(browser: Browser, origin: string, shots: string | null): Promise<void> {
+  const errors: string[] = [];
+  const page = await openPage(browser, errors);
+  await page.addInitScript(() => {
+    localStorage.setItem("int-maj.pace", "faster");
+    localStorage.setItem("int-maj.opening", "off");
+  });
+  await page.goto(`${origin}/`);
+  await page.waitForSelector("#start", { state: "visible", timeout: READY_MS });
+  assert.equal(await page.locator("#start-style-list [data-style]").count(), 3, "riichi: a card for each style");
+  assert.match((await page.textContent('#start-style-list [data-style="riichi"]')) ?? "", /Alpha/, "riichi: its card has the Alpha badge");
+  if (shots !== null) await page.screenshot({ path: join(shots, "start-styles-riichi.png") });
+  await page.click('#start-style-list [data-style="riichi"]');
+  assert.equal(await page.getAttribute("#start", "data-step"), "home");
+  assert.equal(await page.textContent("#start-play-label"), "Play Riichi vs bots", "riichi: Play names the style");
+  assert.match((await page.textContent("#start-style-name")) ?? "", /Riichi mahjong/, "riichi: the home names the style");
+  assert.equal(await page.locator("#start-practice").isVisible(), false, "riichi: no Learn & practice yet");
+  assert.equal(await page.locator("#start-hands").isVisible(), false, "riichi: no All hands yet");
+  if (shots !== null) await page.screenshot({ path: join(shots, "start-riichi.png") });
+  // Settings, Rules: the three presets, Casual the default; Custom opens its switches in three groups.
+  await page.click("#start-settings");
+  await page.click("#tab-rules");
+  await page.waitForSelector("#rules-riichi", { state: "visible", timeout: 5000 });
+  assert.equal(await page.locator("#rules-western").isVisible(), false, "riichi: no Western house rules");
+  assert.equal(await page.locator("#rules-singapore").isVisible(), false, "riichi: no Singapore house rules");
+  assert.equal(await page.getAttribute('#riichi-preset [data-riichi-preset="casual"]', "aria-checked"), "true", "riichi: Casual is the default");
+  assert.equal(await page.locator("#riichi-custom").isVisible(), false, "riichi: the switches are Custom's");
+  await page.click('#riichi-preset [data-riichi-preset="custom"]');
+  await page.waitForSelector("#riichi-custom", { state: "visible", timeout: 5000 });
+  assert.deepEqual(await page.locator("#riichi-custom h3").allTextContents(), ["Table", "Hands", "Events"], "riichi: three groups of switches");
+  assert.equal(await page.locator("#riichi-custom .setting [data-riichi-value]").evaluateAll((list) => list.length > 0), true);
+  if (shots !== null) await page.screenshot({ path: join(shots, "rules-riichi-custom.png") });
+  await page.click('#riichi-preset [data-riichi-preset="tournament"]');
+  assert.match((await page.textContent("#riichi-preset-note")) ?? "", /European Mahjong Association/, "riichi: the Tournament note");
+  await page.click('#riichi-preset [data-riichi-preset="casual"]');
+  await page.click("#options-close");
+  // No course for Riichi yet: Play deals at once.
+  await page.click("#start-play");
+  await page.waitForSelector("#start", { state: "hidden", timeout: READY_MS });
+  let payload = await yourMove(page);
+  assert.equal(payload.style, "riichi", "riichi: the game is dealt in Riichi");
+  assert.equal(payload.wall.size, 136, "riichi: 136 tiles");
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.game), "riichi");
+  assert.equal(await page.textContent("#style-chip"), "Riichi", "riichi: the table names its style");
+  assert.equal(await page.locator("#hints").isVisible(), false, "riichi: no Hints yet");
+  assert.equal(await page.locator("#index-open").isVisible(), false, "riichi: no All hands yet");
+  assert.equal(await page.locator("#goulash").isVisible(), false, "riichi: no Goulash bar");
+  await page.waitForSelector("#riichi-bar:not([hidden])", { timeout: READY_MS });
+  assert.match((await page.textContent("#riichi-bar")) ?? "", /DORA/i, "riichi: the dora bar");
+  assert.doesNotMatch((await page.textContent("body")) ?? "", /16,000/, "riichi: no Western starting score");
+  await assertDrawn(page, "riichi-table", shots);
+  // The guide at a Riichi table is the Riichi guide alone.
+  await page.click("#options");
+  await page.click("#tab-more");
+  await page.click("#help");
+  await page.waitForSelector("#guide-body .guide-card-item", { timeout: 5000 });
+  const guide = await guideText(page);
+  assert.deepEqual(guide.tabs, ["Basics", "Advanced", "Using the app"], "riichi: the guide's own tabs");
+  assert.doesNotMatch(guide.text, /Goulash|Fishing|Companion|Western|Singapore/, "riichi: nothing from another style in its guide");
+  assert.match(guide.text, /furiten/i, "riichi: the guide explains furiten");
+  await page.click("#help-close");
+  await page.click("#options-close");
+  // A few decisions: passing and throwing.
+  for (let step = 0; step < 5 && payload.view.phase !== "finished"; step++) {
+    const actions = payload.legalActions;
+    const pick = actions.find((action) => action.type === "Pass") ?? actions.find((action) => action.type === "Discard") ?? actions[0]!;
+    await page.evaluate((action) => window.mahjong!.act(action), pick);
+    payload = await yourMove(page);
+  }
+  assert.equal(await page.locator("#riichi-bar").isVisible(), true, "riichi: the bar stays up through the hand");
+  // At the table the Rules tab shows Riichi's rules, with nothing pending.
+  await page.click("#options");
+  await page.click("#tab-rules");
+  await page.waitForSelector("#rules-riichi", { state: "visible", timeout: 5000 });
+  assert.equal(await page.locator("#riichi-rules-pending").isVisible(), false, "riichi: the rules on the table are the ones chosen");
+  await page.click('#riichi-preset [data-riichi-preset="tournament"]');
+  await page.waitForSelector("#riichi-rules-pending", { state: "visible", timeout: 5000 });
+  await page.click('#riichi-preset [data-riichi-preset="casual"]');
+  await page.click("#options-close");
+  assert.deepEqual(errors, [], "riichi: no errors");
   await page.context().close();
 }
 
@@ -2126,6 +2300,13 @@ const STYLE_SMOKE: Readonly<Record<PlayableStyleId, StyleSmoke>> = {
       { id: "western", lessons: [4], title: "A lesson of the course", run: () => courseLesson },
       { id: "western-advanced", lessons: numbered(WESTERN_ADVANCED), title: "The advanced course", run: (lessons) => advancedLessons("western", WESTERN_ADVANCED, lessons) },
     ],
+  },
+  // Riichi has no course yet (Phase G).
+  riichi: {
+    play: {
+      game: [["A Riichi game", riichiGame]],
+    },
+    courses: [],
   },
   singapore: {
     play: {

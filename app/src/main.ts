@@ -15,7 +15,7 @@ import { watchErrors } from "./diagnostics.ts";
 import type { Action, ActionType, GameView, Seat, StatePayload, StepDone, TablePayload } from "engine";
 import { playOpening } from "./ceremony.ts";
 import { openingPref } from "./opening.ts";
-import { clearSelection, goulashKeys, installInput, resetGoulash } from "./input.ts";
+import { clearSelection, goulashKeys, installInput, resetGoulash, riichiMode, setRiichiMode } from "./input.ts";
 import { keysOnChoices } from "./keys.ts";
 import { refreshGoulash } from "./goulash.ts";
 import { receivedPlan } from "./received.ts";
@@ -64,6 +64,7 @@ import { courseProgress } from "./course-progress.ts";
 import { hidePractice } from "./practice.ts";
 import { tipSeen } from "./tips.ts";
 import { styleUi } from "./style-ui.ts";
+import { showRiichiBar } from "./riichi-bar.ts";
 
 const CALL_WORD: Readonly<Record<string, string>> = { pung: "Pung", kong: "Kong", chow: "Chow", mahjong: "Mah Jong" };
 const BEAT_AFTER_THROW = 320;
@@ -281,6 +282,8 @@ async function apply(
   // The style on the table: CSS hides the Western panels in another style's game.
   document.documentElement.dataset.game = next.style;
   document.documentElement.dataset.catalogue = String(styleUi(next.style).catalogue);
+  document.documentElement.dataset.hints = String(styleUi(next.style).hints);
+  document.documentElement.dataset.allHands = String(styleUi(next.style).allHands);
   showStyleChip(next.style);
   // A hand's opening (dice, break, deal) is shown when the player wants it;
   // its winds appear once East is known, not before.
@@ -293,6 +296,7 @@ async function apply(
   if (zoomTo === "out") setPondZoom(false);
   const calls = open ? await playOpening(next, { onSeated: () => refreshConsole() }) : await board.reconcile(next, { animated });
   refreshConsole();
+  showRiichiBar(next);
   refreshClaims();
   refreshGoulash();
   markReceivedTiles(before, next);
@@ -553,6 +557,7 @@ function alertFor(legal: readonly Action[]): void {
       (a.type === "Claim" && a.kind !== "mahjong" && !state.callsOff) ||
       ((a.type === "ConcealedKong" || a.type === "AddedKong") && !state.callsOff) ||
       a.type === "DeclareFishing" ||
+      a.type === "Riichi" ||
       a.type === "BouquetChoice" ||
       a.type === "GoulashExchange",
   );
@@ -645,7 +650,10 @@ function showChoices({ chime = true }: { chime?: boolean } = {}): void {
   for (const kong of kongs) bar.append(tagged(button("Kong", "claim", () => void act(kong), [kong.tile]), kong));
   if (fishing) bar.append(tagged(button("Fishing", "claim", () => void act(fishing), fishing.wait.slice(0, 4), onTable().view.fishingDrawOnly ?? [], fishing.hand ?? ""), fishing));
   const win = wins[0] ?? mahjongClaim;
-  if (win) bar.append(tagged(button("Mah Jong", "win", () => void act(win)), win));
+  // Riichi names the win by how it is made: Tsumo from your own draw, Ron on a discard.
+  const winWord = onTable().style === "riichi" ? (win?.type === "Win" && win.kind === "self-drawn" ? "Tsumo" : "Ron") : "Mah Jong";
+  if (win) bar.append(tagged(button(winWord, "win", () => void act(win)), win));
+  showRiichiChoices(legal, bar);
   // Your tiles make a hand only the Goulash bar leaves out: Mah Jong, struck, says why instead of winning (#393).
   const barredWin = onTable().view.barredWin;
   if (!win && barredWin) {
@@ -657,6 +665,41 @@ function showChoices({ chime = true }: { chime?: boolean } = {}): void {
   tipForChoices(legal, { callsOff });
   keysOnChoices();
   courseDecorate();
+}
+
+/**
+ * Riichi's own choices beside the usual ones: Riichi (then the tile to throw,
+ * `input.ts`), the nine-terminals abort, showing a ready hand at a drawn hand,
+ * and, once in riichi, the drawn tile as one button (your hand is locked).
+ */
+function showRiichiChoices(legal: readonly Action[], bar: HTMLElement): void {
+  setRiichiMode(false);
+  const riichi = ofType(legal, "Riichi");
+  if (riichi.length > 0) {
+    const tiles = [...new Set(riichi.map((action) => action.tile))];
+    const element = button("Riichi", "claim", () => {
+      setRiichiMode(!riichiMode());
+      element.classList.toggle("act-on", riichiMode());
+      element.querySelector("span")!.textContent = riichiMode() ? "Tap the tile to throw" : "Riichi";
+      element.setAttribute("aria-pressed", String(riichiMode()));
+    }, tiles);
+    element.dataset.act = "Riichi";
+    element.setAttribute("aria-pressed", "false");
+    bar.append(element);
+  }
+  for (const action of ofType(legal, "NineTerminals")) bar.append(tagged(button("Nine terminals", "pass", () => void act(action), [], [], "redeal"), action));
+  for (const action of ofType(legal, "ShowTenpai")) {
+    bar.append(tagged(button(action.show ? "Show hand" : "Don't show", action.show ? "claim" : "pass", () => void act(action)), action));
+  }
+  // In riichi the hand is locked: the only throw is the drawn tile, one tap for it.
+  const table = onTable();
+  const locked = Object.hasOwn((table.view.styleTable?.riichi ?? {}) as object, table.seat);
+  const drawn = table.view.lastDraw?.tile;
+  const throws = ofType(legal, "Discard");
+  if (locked && drawn !== undefined && throws.length > 0) {
+    const discard = throws.find((action) => action.tile === drawn) ?? throws[0]!;
+    bar.append(tagged(button("Throw drawn tile", "pass", () => void act(discard), [discard.tile]), discard));
+  }
 }
 
 /** A button names the move it sends, so a lesson can light the one it asks for (`course.ts`). */

@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { ADVANCED_LESSONS, COURSE_LESSONS, courseCards, SINGAPORE_TOPICS, TOPICS, topicsOf, WESTERN_TOPICS, type StyleTopics } from "../../app/src/topics.ts";
+import { ADVANCED_LESSONS, COURSE_LESSONS, courseCards, RIICHI_TOPICS, SINGAPORE_TOPICS, TOPICS, topicsOf, WESTERN_TOPICS, type StyleTopics } from "../../app/src/topics.ts";
 
 const read = (path: string) => readFileSync(new URL(`../../app/${path}`, import.meta.url), "utf8");
 const guide = read("src/guide.ts");
@@ -37,11 +37,14 @@ const listed = (source: string, name: string) => {
 const DRILLS: Record<keyof typeof TOPICS, string[]> = {
   western: listed(read("src/practice.ts"), "KINDS"),
   singapore: listed(read("src/practice-singapore.ts"), "SG_KINDS"),
+  // No drills until its Learn & practice (Phase G of the Riichi plan).
+  riichi: [],
 };
 
 const STYLES: [keyof typeof TOPICS, StyleTopics, string][] = [
   ["western", WESTERN_TOPICS, "WESTERN_CARDS"],
   ["singapore", SINGAPORE_TOPICS, "SINGAPORE_CARDS"],
+  ["riichi", RIICHI_TOPICS, "RIICHI_CARDS"],
 ];
 
 describe("the topic lists", () => {
@@ -60,7 +63,9 @@ describe("the topic lists", () => {
           assert.ok(lessons.includes(item.lesson), `${style}: ${item.card} links to a lesson that exists (${item.lesson})`);
           assert.ok(defined.includes(item.card), `${style}: the guide has ${item.card}`);
         }
-        assert.ok(list.differences.length >= 1 && list.differences.length <= 5, `${style}: three to five differences`);
+        // A style with no course yet (Riichi, until Phase G) has no lesson to link a difference to.
+        const course = COURSE_LESSONS[style].length > 0;
+        assert.ok(course ? list.differences.length >= 1 && list.differences.length <= 5 : list.differences.length === 0, `${style}: three to five differences, or none without a course`);
       });
 
       it("gives every topic a How to play card, and the card exists in the guide", () => {
@@ -106,5 +111,6 @@ describe("the topic lists", () => {
     assert.match(guide, /TAB_NAMES = \{ beginner: "Basics", advanced: "Advanced", app: "Using the app" \}/);
     assert.match(guide, /western: tabsOf\(WESTERN_TOPICS, WESTERN_CARDS\)/);
     assert.match(guide, /singapore: tabsOf\(SINGAPORE_TOPICS, SINGAPORE_CARDS\)/);
+    assert.match(guide, /riichi: tabsOf\(RIICHI_TOPICS, RIICHI_CARDS\)/);
   });
 });

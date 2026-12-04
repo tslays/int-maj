@@ -252,6 +252,88 @@ const TABLE = {
       [...new Set(view.player.hand)].filter((tile) => styleFor(state).readyOf(state, view.seat, tile) !== null).length >= 2,
   },
 
+  ritable: {
+    title: "A Riichi turn: the dora indicator, a red five in your hand",
+    seed: "ri-table-1",
+    style: "riichi",
+    at: (view) =>
+      view.phase === "discard" &&
+      view.turn === view.seat &&
+      view.player.hand.some((tile) => /^[bco]0$/.test(tile)) &&
+      view.legalActions.some((action) => action.type === "Discard"),
+  },
+
+  riichi: {
+    title: "A Riichi turn where you may declare riichi",
+    seed: "ri-riichi-2",
+    style: "riichi",
+    at: (view) => view.phase === "discard" && view.turn === view.seat && view.legalActions.filter((action) => action.type === "Riichi").length >= 2,
+  },
+
+  rilocked: {
+    title: "You are in riichi: your hand is locked, you throw what you draw",
+    seed: "ri-locked-7",
+    style: "riichi",
+    at: (view) => view.phase === "discard" && view.turn === view.seat && view.styleTable?.riichi !== undefined && Object.hasOwn(view.styleTable.riichi as object, view.seat),
+  },
+
+  riclaim: {
+    title: "A Riichi claim window: Pung, Chow or let it go",
+    seed: "ri-claim-12",
+    style: "riichi",
+    at: (view) =>
+      view.phase === "claim" &&
+      view.turn === view.seat &&
+      view.legalActions.some((action) => action.type === "Claim" && action.kind === "pung") &&
+      view.legalActions.some((action) => action.type === "Claim" && action.kind === "chow"),
+  },
+
+  riron: {
+    title: "A Riichi discard you may win on: Ron",
+    seed: "ri-ron-4",
+    style: "riichi",
+    at: (view) => view.phase === "claim" && view.legalActions.some((action) => action.type === "Claim" && action.kind === "mahjong"),
+  },
+
+  ritsumo: {
+    title: "A Riichi hand complete on your draw: Tsumo",
+    seed: "ri-tsumo-0",
+    style: "riichi",
+    at: (view) => view.phase === "discard" && view.legalActions.some((action) => action.type === "Win"),
+  },
+
+  rifuriten: {
+    title: "Furiten: you wait on a tile you have thrown",
+    seed: "ri-furiten-87",
+    style: "riichi",
+    at: (view) => view.phase === "claim" && view.turn !== view.seat && view.styleTable?.furiten === true,
+  },
+
+  riresult: {
+    title: "A Riichi win: yaku, dora, ura dora and who paid",
+    seed: "ri-result-33",
+    style: "riichi",
+    at: (_view, state) => {
+      const win = (state.result?.details as { wins?: { yaku: { id: string }[]; ura: number }[] } | undefined)?.wins?.[0];
+      return state.result !== null && state.result.kind === "win" && state.result.winner === "E" && win !== undefined && win.ura > 0;
+    },
+  },
+
+  ridouble: {
+    title: "Two players win on one discard",
+    seed: "ri-double-105",
+    style: "riichi",
+    at: (_view, state) => state.result !== null && state.result.kind === "win" && (state.result.winners?.length ?? 0) > 1,
+  },
+
+  ridraw: {
+    title: "The wall runs out: ready hands are shown",
+    seed: "ri-draw-6",
+    style: "riichi",
+    at: (_view, state) =>
+      state.result !== null && (state.result.details as { draw?: string; tenpai?: string[] } | undefined)?.draw === "exhaustive" && ((state.result.details as { tenpai?: string[] }).tenpai?.length ?? 0) > 0,
+  },
+
   goulash: {
     title: "The first Goulash exchange",
     seed: "goulash-0",
