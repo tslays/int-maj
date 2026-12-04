@@ -62,7 +62,9 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   touches a wall, a hand, a discard or another player's melds.
 - `app/src/pile.ts` is the other discard layout, the **centre pile** (Settings,
   Discards: Rows or Pile, a device preference `int-maj.discard-layout`,
-  `discard-layout.ts`; #122). Every discard is thrown into one heap in the
+  `discard-layout.ts`; #122; Riichi lays its discards in ordered rows by its
+  rules, so `StyleUi.discardPile` is false there: the layout is locked to rows
+  and Settings hides the row, the choice kept for the other styles). Every discard is thrown into one heap in the
   middle: it meets the felt in the lane just inside the thrower's wall
   (anywhere along it, so throws come in from the corners too) and
   slides in a straight line at the pile, stopping just short of the first

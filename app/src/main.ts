@@ -289,6 +289,8 @@ async function apply(
   document.documentElement.dataset.hints = String(styleUi(next.style).hints);
   document.documentElement.dataset.allHands = String(styleUi(next.style).allHands);
   showStyleChip(next.style);
+  // Riichi lays its discards in ordered rows by the rules: no pile, whatever Settings says for the other styles.
+  discardLayout.lock(!styleUi(next.style).discardPile);
   // A hand's opening (dice, break, deal) is shown when the player wants it;
   // its winds appear once East is known, not before.
   const open = opening && openingPref.enabled;

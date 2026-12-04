@@ -38,6 +38,8 @@ export interface StyleUi {
   readonly hintsTitle: string;
   /** The index of all hands is offered. */
   readonly allHands: boolean;
+  /** The discard pile is a choice in Settings; where not, discards lie in ordered rows by the rules (Riichi). */
+  readonly discardPile: boolean;
 }
 
 export const STYLE_UI: Readonly<Record<StyleId, StyleUi>> = {
@@ -53,6 +55,7 @@ export const STYLE_UI: Readonly<Record<StyleId, StyleUi>> = {
     hints: true,
     hintsTitle: "Nearest hands",
     allHands: true,
+    discardPile: true,
   },
   singapore: {
     catalogue: false,
@@ -66,6 +69,7 @@ export const STYLE_UI: Readonly<Record<StyleId, StyleUi>> = {
     hints: true,
     hintsTitle: "Nearest scoring hands",
     allHands: true,
+    discardPile: true,
   },
   // Its beginner and advanced courses and its seven drills (Phase G of the Riichi plan).
   riichi: {
@@ -80,6 +84,7 @@ export const STYLE_UI: Readonly<Record<StyleId, StyleUi>> = {
     hints: true,
     hintsTitle: "Yaku in reach",
     allHands: true,
+    discardPile: false,
   },
 };
 

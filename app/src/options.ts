@@ -390,6 +390,8 @@ function showPhoneDiscards() {
 }
 
 function showDiscardLayout() {
+  // Riichi lies its discards in rows by the rules: the choice is not offered at its table.
+  $("#discard-layout").closest<HTMLElement>(".setting")!.hidden = discardLayout.locked;
   for (const button of document.querySelectorAll<HTMLElement>("#discard-layout [data-layout]")) {
     button.setAttribute("aria-checked", String(button.dataset.layout === discardLayout.id));
   }
