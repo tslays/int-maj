@@ -3,7 +3,8 @@ const SUIT_ORDER: Readonly<Record<string, number>> = { c: 0, o: 1, b: 2, w: 3, d
 
 export function tileOrder(key: string): number {
   const suit = SUIT_ORDER[key[0] ?? ""] ?? 7;
-  const rank = "123456789ESWNRGW".indexOf(key[1] ?? "");
+  // A red five (b0, c0, o0, Riichi) sorts beside the plain five, just before it.
+  const rank = key[1] === "0" ? 3.5 : "123456789ESWNRGW".indexOf(key[1] ?? "");
   return suit * 20 + rank;
 }
 

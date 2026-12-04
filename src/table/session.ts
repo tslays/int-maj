@@ -28,6 +28,7 @@ import type { Event } from "../core/kernel/game/events.ts";
 import { isApplyError } from "../core/kernel/game/draft.ts";
 import { ledgerTotals } from "../core/styles/western/game/settle.ts";
 import { endsGame, newGame, nextHand } from "../core/kernel/game/deal.ts";
+import { handTotals } from "../core/kernel/game/pot.ts";
 import { apply } from "../core/kernel/game/reduce.ts";
 import { replayFrom, replaySteps, type ReplayStep } from "../core/kernel/game/replay.ts";
 import {
@@ -36,6 +37,7 @@ import {
   SEATS,
   seatWindOf,
   type GameState,
+  type DepositEntry,
   type LedgerEntry,
   type MeldState,
   type Seat,
@@ -344,6 +346,25 @@ export interface OutcomePayload {
    * Western game.
    */
   readonly details?: Readonly<Record<string, unknown>>;
+  /**
+   * Hands the result shows besides the winner's `hand`: every other winner of
+   * a discard won on by several (`winners`), or the ready hands shown at an
+   * exhaustive draw (Riichi). All public once the hand is over. Absent when none.
+   */
+  readonly hands?: readonly OutcomeHand[];
+  /** Every seat that won, in turn order after the discarder, when several did (Riichi). */
+  readonly winners?: readonly Seat[];
+  /** The points paid into and out of the pot this hand, for a style with one (Riichi deposits). */
+  readonly deposits?: readonly DepositEntry[];
+}
+
+/** One seat's tiles at the end of a hand. */
+export interface OutcomeHand {
+  readonly seat: Seat;
+  readonly tiles: readonly string[];
+  readonly melds: readonly MeldState[];
+  /** The tile that completed it; null for a ready hand shown at a draw. */
+  readonly winningTile: string | null;
 }
 
 export interface PondEntry {
@@ -736,10 +757,40 @@ function outcomeFor(session: WebSession, view: GameView): OutcomePayload | null 
     patternPages: western ? (PATTERN_BY_ID.get(result.patternId ?? "")?.pages ?? null) : null,
     ledger: state.ledger,
     fishing: state.ledger.filter((entry) => entry.reason.startsWith("fishing")),
-    totals: totals.totals,
+    // With the deposits of a style that has a pot (Riichi); the ledger's alone for the others.
+    totals: handTotals(state),
     unknown: totals.unknown,
     ...(western || result.details === undefined ? {} : { details: result.details }),
+    ...extraHands(state, result, handEvents),
+    ...(state.deposits === undefined || state.deposits.length === 0 ? {} : { deposits: state.deposits.map((entry) => ({ ...entry })) }),
   };
+}
+
+/**
+ * The hands a result shows besides the winner's own (`OutcomePayload.hands`):
+ * all winners when several won on one discard, or the ready hands shown at an
+ * exhaustive draw. Public once the hand is over.
+ */
+function extraHands(state: GameState, result: NonNullable<GameState["result"]>, events: readonly Event[]): { hands?: OutcomeHand[]; winners?: readonly Seat[] } {
+  const holder = (seat: Seat) => state.players.find((entry) => entry.seat === seat);
+  if (result.kind === "win" && result.winners !== undefined && result.winners.length > 1) {
+    const tile = [...events].reverse().find((event) => event.type === "WinDeclared");
+    const winningTile = tile?.type === "WinDeclared" ? tile.tile : null;
+    const hands = result.winners.flatMap((seat) => {
+      const player = holder(seat);
+      return player === undefined ? [] : [{ seat, tiles: [...player.hand], melds: player.melds.map((meld) => ({ ...meld, tiles: [...meld.tiles] })), winningTile }];
+    });
+    return { hands, winners: [...result.winners] };
+  }
+  if (result.kind === "drawn") {
+    const hands = events.flatMap((event) => {
+      if (event.type !== "TenpaiShown" || !event.tenpai) return [];
+      const player = holder(event.seat);
+      return player === undefined ? [] : [{ seat: event.seat, tiles: [...event.hand], melds: player.melds.map((meld) => ({ ...meld, tiles: [...meld.tiles] })), winningTile: null }];
+    });
+    return hands.length === 0 ? {} : { hands };
+  }
+  return {};
 }
 
 /**
@@ -1189,7 +1240,8 @@ export class GameStore {
     const wanted = rules === undefined ? current : excludedHandsFor(rules);
     const changed = wanted.length !== current.length || wanted.some((hand) => !current.includes(hand));
     const dealt = nextHand(session.state, changed ? { excludedHands: wanted } : {});
-    const finished = ledgerTotals(session.state).totals;
+    // The ledger and, for a style with a pot (Riichi), the deposits paid in and taken out.
+    const finished = handTotals(session.state);
     const scores = { ...session.handStart.scoresBefore };
     for (const seat of SEATS) scores[seat] += finished[seat];
     const steps: ReplayStep[] = [

@@ -110,10 +110,23 @@ export function goulashKeys(): string[] {
   return goulashPicks.map((entry) => entry.key);
 }
 
-/** The Discard action for this tile, if you may throw it now: only on your own turn, never while the table runs. */
+/** Riichi: Riichi was tapped, so the next tile thrown declares it (the Riichi action, not a Discard). */
+let riichiOn = false;
+export const riichiMode = (): boolean => riichiOn;
+export function setRiichiMode(on: boolean): void {
+  riichiOn = on;
+}
+
+/**
+ * The action that throws this tile, if you may throw it now: only on your own
+ * turn, never while the table runs. With Riichi tapped, only a tile that can
+ * declare it throws, and as the Riichi action.
+ */
 export function legalDiscard(key: string): Action | null {
   if (state.busy || state.payload === null) return null;
-  return onTable().legalActions.find((action) => action.type === "Discard" && action.tile === key) ?? null;
+  const legal = onTable().legalActions;
+  if (riichiOn) return legal.find((action) => action.type === "Riichi" && action.tile === key) ?? null;
+  return legal.find((action) => action.type === "Discard" && action.tile === key) ?? null;
 }
 
 /** The quiet click of a hand tile, pitched by where it sits along the hand. */

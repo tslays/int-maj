@@ -97,6 +97,8 @@ export function showPickedStyle(): void {
   root.dataset.pick = entry.id;
   // CSS hides what only the Western catalogue offers (All hands) for a style without it.
   root.dataset.pickCatalogue = String(styleUi(entry.id).catalogue);
+  // Learn & practice is hidden for a style that has none yet (Riichi, until Phase G).
+  root.dataset.pickPractice = String(styleUi(entry.id).practice);
   root.style.setProperty("--style-accent", entry.accent);
   const start = $("#start");
   start.dataset.step = startStep();

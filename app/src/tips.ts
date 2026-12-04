@@ -175,7 +175,8 @@ export function tipForChoices(legal: readonly Action[], { callsOff }: { callsOff
   const has = (test: (action: Action) => boolean) => legal.some(test);
   const candidates: [string, string, string, TipExtra?][] = [];
   if (has((a) => a.type === "Win" || (a.type === "Claim" && a.kind === "mahjong"))) {
-    candidates.push(["win", "Your hand is complete. Tap Mah Jong to win it!", "You can win"]);
+    const word = state.payload?.style === "riichi" ? "Tsumo or Ron" : "Mah Jong";
+    candidates.push(["win", `Your hand is complete. Tap ${word} to win it!`, "You can win"]);
   }
   if (has((a) => a.type === "BouquetChoice")) {
     candidates.push([
@@ -250,7 +251,43 @@ export function tipForChoices(legal: readonly Action[], { callsOff }: { callsOff
 const STYLE_TIPS: Readonly<Record<StyleId, (legal: readonly Action[]) => [string, string, string, TipExtra][]>> = {
   western: () => [],
   singapore: singaporeTips,
+  riichi: riichiTips,
 };
+
+/**
+ * The Riichi tips: what a hand needs, on your first turn; riichi once you may
+ * declare it; furiten once it holds. Each opens its card in the guide.
+ */
+function riichiTips(legal: readonly Action[]): [string, string, string, TipExtra][] {
+  const payload = state.payload;
+  if (payload === null) return [];
+  const tips: [string, string, string, TipExtra][] = [];
+  if (legal.some((action) => action.type === "Discard")) {
+    tips.push([
+      "ri-aim",
+      "Four sets and a pair, any suits, chows welcome. A complete hand still needs a yaku to win: a closed hand ready to win can call Riichi for one.",
+      "Riichi rules",
+      { guide: "aim" },
+    ]);
+  }
+  if (legal.some((action) => action.type === "Riichi")) {
+    tips.push([
+      "ri-riichi",
+      "You are one tile from winning with a closed hand: Riichi costs 1,000 and locks your hand, but it is a yaku and doubles the dora below.",
+      "Riichi",
+      { guide: "riichi" },
+    ]);
+  }
+  if (payload.view.styleTable?.furiten === true) {
+    tips.push([
+      "ri-furiten",
+      "Furiten: a tile you wait on is in your own discards, or you let one go by. You can win only by drawing it yourself.",
+      "Furiten",
+      { guide: "furiten" },
+    ]);
+  }
+  return tips;
+}
 
 /**
  * The Singapore tips, for a decision at a Singapore table: what a hand needs

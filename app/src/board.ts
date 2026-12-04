@@ -149,6 +149,9 @@ function meldTiles(meld: MeldState, scale: number): GroupPiece[] {
 const padMaterials = { dealer: new THREE.MeshBasicMaterial({ color: 0xff6b5e, transparent: true, opacity: 0.13, depthWrite: false }),
   other: new THREE.MeshBasicMaterial({ color: 0xcfe8e6, transparent: true, opacity: 0.07, depthWrite: false }) };
 const plateMaterial = new THREE.MeshBasicMaterial({ color: 0x62f2ea, transparent: true, opacity: 0.55, depthWrite: false });
+/** Under the tile a seat declared riichi with (Riichi): the tile that stands sideways on a real table. */
+const riichiMaterial = new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.95, depthWrite: false });
+const RIICHI_MARGIN = LATEST_MARGIN * 1.8;
 
 function flatPlate<M extends THREE.Material>(box: Box, material: M, radius: number, y: number): THREE.Mesh<THREE.ShapeGeometry, M> {
   const mesh = new THREE.Mesh(new THREE.ShapeGeometry(roundedRect(box.width, box.depth, radius), 6), material);
@@ -190,6 +193,8 @@ export class Board {
   declare pilePoses: Map<Seat, SettledTile[]> | null;
   declare lastPayload: StatePayload | null;
   declare plate: THREE.Mesh | null;
+  /** The red plates under the riichi discards (Riichi), one per seat in riichi. */
+  declare riichiPlates: THREE.Mesh[];
   /** Told the hand a lifted tile would fish for, or null, and the lifted tile's key (main.ts shows them). */
   declare onLiftNote: ((hand: string | null, key: string | null) => void) | undefined;
 
@@ -418,6 +423,7 @@ export class Board {
       this.frameOf(seat).add(state.pad, state.row, state.melds);
     }
     this.plate = null;
+    this.riichiPlates = [];
     this.wall = null;
   }
 
@@ -526,7 +532,37 @@ export class Board {
       // Opened mid-hand (a reload, a review board): the latest discard, if not yours, gets its large face.
       if (this.round.length === 0 && last.seat !== this.me) this.addRoundLayer(state.discards[state.discards.length - 1]!, last.seat);
     }
+    this.markRiichi(payload);
     requestRender();
+  }
+
+  /**
+   * Riichi: a red plate under the tile each seat in riichi declared with
+   * (`styleTable.riichi[seat].sideways`, its index among the seat's discards).
+   * A real table turns that tile sideways; here it would overlap its row, so it
+   * is marked instead.
+   */
+  markRiichi(payload: StatePayload): void {
+    for (const plate of this.riichiPlates) plate.removeFromParent();
+    this.riichiPlates = [];
+    const riichi = (payload.view.styleTable?.riichi ?? {}) as Record<string, { sideways?: number | null }>;
+    for (const [who, entry] of Object.entries(riichi)) {
+      const seat = who as Seat;
+      const index = entry.sideways;
+      if (index === null || index === undefined || index >= (this.seats[seat]?.discards.length ?? 0)) continue;
+      const pose = this.pilePoses?.get(seat)?.[index];
+      let plate: THREE.Mesh;
+      if (pose === undefined) {
+        const base = latestPlate(index);
+        plate = flatPlate({ ...base, width: base.width - LATEST_MARGIN * 2 + RIICHI_MARGIN * 2, depth: base.depth - LATEST_MARGIN * 2 + RIICHI_MARGIN * 2 }, riichiMaterial, 0.2, 0.006);
+      } else {
+        const local = this.pileLocal(seat, pose);
+        plate = flatPlate({ x: local.x, z: local.z, width: W * DISCARD_SCALE + RIICHI_MARGIN * 2, depth: H * DISCARD_SCALE + RIICHI_MARGIN * 2 }, riichiMaterial, 0.2, 0.006);
+        plate.rotation.z = local.yaw;
+      }
+      this.frameOf(seat).add(plate);
+      this.riichiPlates.push(plate);
+    }
   }
 
   reconcileDiscards(

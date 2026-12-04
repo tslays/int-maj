@@ -176,6 +176,7 @@ export function initTiles(renderer: THREE.WebGLRenderer, painted: () => void): v
 function indexFor(key: string): { text: string; colour: string } | null {
   if (!tileNumbers.on) return null;
   if (/^[bco][1-9]$/.test(key)) return { text: key[1]!, colour: faceSet.index };
+  if (/^[bco]0$/.test(key)) return { text: "5", colour: "#c8201c" };
   if (key.startsWith("w")) return { text: key[1]!, colour: faceSet.winds ?? faceSet.index };
   if (/^d[RGW]$/.test(key)) return { text: key[1]!, colour: faceSet.index };
   return null;
@@ -211,7 +212,9 @@ async function paintFace(canvas: HTMLCanvasElement, key: string): Promise<void> 
   const turn = (paintTurns.get(canvas) ?? 0) + 1;
   paintTurns.set(canvas, turn);
   const set = faceSet;
-  const image = key === "dW" && set.frame !== null ? null : await loadImage(`assets/faces/${set.id}/${key}.svg`);
+  // A red five (Riichi) is the plain five's art, tinted red below.
+  const red = /^[bco]0$/.test(key);
+  const image = key === "dW" && set.frame !== null ? null : await loadImage(`assets/faces/${set.id}/${red ? `${key[0]}5` : key}.svg`);
   if (paintTurns.get(canvas) !== turn) return;
   const context = canvas.getContext("2d")!;
   context.setTransform(faceScale, 0, 0, faceScale, 0, 0);
@@ -235,6 +238,13 @@ async function paintFace(canvas: HTMLCanvasElement, key: string): Promise<void> 
     context.stroke();
   } else {
     context.drawImage(image, box.x, box.y, box.w, box.h);
+    if (red) {
+      // Only the drawn ink takes the colour: the tint lands where the art already is.
+      context.globalCompositeOperation = "source-atop";
+      context.fillStyle = "rgba(214, 28, 24, 0.62)";
+      context.fillRect(0, 0, FACE_W, FACE_H);
+      context.globalCompositeOperation = "source-over";
+    }
     if (key.startsWith("w") && set.winds !== null) {
       // Winds print in black ink, like a real set; the riichi art draws them blue.
       context.globalCompositeOperation = "source-in";
@@ -636,4 +646,6 @@ export const ALL_FACES: readonly string[] = [
   "f1", "f2", "f3", "f4", "s1", "s2", "s3", "s4",
   // Singapore's animals: cat, mouse, rooster, centipede.
   "a1", "a2", "a3", "a4",
+  // Riichi's red fives: the five of each suit, tinted red.
+  "b0", "c0", "o0",
 ];

@@ -8,6 +8,14 @@
 
 import type { StyleId } from "../core/kernel/style.ts";
 import { DEFAULT_OPTIONS as SINGAPORE_DEFAULTS } from "../core/styles/singapore/options.ts";
+import { resolveRules, SWITCHES, type RiichiOptions } from "../core/styles/riichi/options.ts";
+
+/** Riichi's rules in force: the preset, and the ten switches as they resolve. */
+function riichiRulesWords(options: Readonly<Record<string, unknown>> | undefined): string {
+  const rules = resolveRules(options as RiichiOptions | undefined);
+  const base = rules.preset === "custom" ? ` (base ${rules.base})` : "";
+  return `preset ${rules.preset}${base}, ${SWITCHES.map((key) => `${key} ${String(rules[key])}`).join(", ")}`;
+}
 
 export interface TableStyle {
   /** The style's name as the report's Style line prints it: "Singapore". */
@@ -28,6 +36,12 @@ export interface TableStyle {
    * rules are the Rules tab, `HouseRules`).
    */
   readonly optionDefaults: Readonly<Record<string, unknown>> | null;
+  /**
+   * The rules in force in words, for a style whose options resolve to more
+   * than they list (Riichi's preset); the report prints it in place of the
+   * option list.
+   */
+  readonly rulesWords?: (options: Readonly<Record<string, unknown>> | undefined) => string;
 }
 
 export const TABLE_STYLES: Readonly<Record<StyleId, TableStyle>> = {
@@ -45,12 +59,12 @@ export const TABLE_STYLES: Readonly<Record<StyleId, TableStyle>> = {
     scoreUnit: "units; every stack started at 200",
     optionDefaults: { ...SINGAPORE_DEFAULTS },
   },
-  // Not playable yet (no table until Phase F of the Riichi plan); its facts are known already.
   riichi: {
     name: "Riichi",
     catalogue: false,
     animals: false,
     scoreUnit: "points; every player started at 25,000 (30,000 in Tournament)",
     optionDefaults: { preset: "casual" },
+    rulesWords: riichiRulesWords,
   },
 };

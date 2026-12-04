@@ -102,6 +102,8 @@ Development: https://int-dev.mah-jong.workers.dev (every green push to `main`).
 
 **The Singapore alpha** (2026-11-26, about two weeks): close the gaps, onboard the WhatsApp tester group with a web page, run `/release` cycles on int-dev, then launch Singapore publicly. The plan and its progress: `docs/SG-ALPHA.md`.
 
+**Riichi** (the third style): rules, engine and bots are merged; Phase F, the playable table as an alpha (start card, Settings > Rules presets, the bar, riichi declaration, results, review boards), is described in `docs/APP.md` "The Riichi table". Next, Phase G: Learn & practice, hints and All hands.
+
 **The learning journey** (approved 2026-12-02): a beginner and an advanced
 course per style, taught on the real table, sharing one topic list with How to
 play, the drills and the first-game tips. Five pull requests, groundwork first:

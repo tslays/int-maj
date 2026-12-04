@@ -67,6 +67,18 @@ export const GAME_STYLES: readonly GameStyleEntry[] = [
     emblem: ["a1", "dG", "f2"],
     accent: "#ef6a55",
   },
+  {
+    id: "riichi",
+    label: "Riichi",
+    name: "Riichi mahjong",
+    kicker: "Riichi mahjong · yaku, dora and riichi",
+    tagline: "Riichi, dora and furiten",
+    pickIf: "You play the Japanese game, online or at a club",
+    facts: ["136 tiles", "Needs a yaku", "25,000 points"],
+    status: "Alpha",
+    emblem: ["dR", "o0", "wE"],
+    accent: "#3f9fd8",
+  },
 ];
 
 /** The start screen's order of the styles: alphabetical by name, so a new style takes its place. */

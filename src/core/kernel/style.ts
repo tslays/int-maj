@@ -33,10 +33,10 @@ export const DEFAULT_STYLE: StyleId = "western";
  * style joins once its engine and its table are both ready. The app's and
  * the table's per-style maps are keyed by these (`PlayableStyleId`), so
  * adding a style here makes the compiler list every map that still needs
- * its entry. Riichi has its engine (`src/core/styles/riichi/`) but no table
- * yet, so it is in `STYLES` and not here.
+ * its entry. Riichi joined with its table (Phase F of the Riichi plan), a
+ * closed alpha: its start card says so.
  */
-export const PLAYABLE_STYLES = ["western", "singapore"] as const satisfies readonly StyleId[];
+export const PLAYABLE_STYLES = ["western", "singapore", "riichi"] as const satisfies readonly StyleId[];
 export type PlayableStyleId = (typeof PLAYABLE_STYLES)[number];
 
 export function isPlayableStyle(value: unknown): value is PlayableStyleId {

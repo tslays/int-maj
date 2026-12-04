@@ -12,6 +12,7 @@ import { openingPref } from "./opening.ts";
 import { pace } from "./pace.ts";
 import { explainSettlement } from "./settlement.ts";
 import { singaporeFace } from "./result-singapore.ts";
+import { riichiFace, riichiTitle } from "./result-riichi.ts";
 import { westernFace, type FaceInput, type FaceSheet, type ResultFace } from "./result-face.ts";
 import { byStyle, styleUi } from "./style-ui.ts";
 import { sound } from "./sound.ts";
@@ -68,7 +69,8 @@ export async function showOutcome(): Promise<void> {
   });
   if (outcome.kind === "win" && outcome.winner !== null) {
     sound.cue(outcome.winner === onTable().seat ? "win" : "lose");
-    await callOut(outcome.winner, "Mah Jong", 1100);
+    // Riichi calls the win by how it was made: Tsumo from the wall, Ron on a discard.
+    await callOut(outcome.winner, onTable().style === "riichi" ? (outcome.selfDrawn ? "Tsumo" : "Ron") : "Mah Jong", 1100);
   } else {
     sound.cue("drawn");
     await callOut(onTable().view.dealer, "Drawn", 900);
@@ -85,6 +87,8 @@ interface ResultStyle {
   face(input: FaceInput): ResultFace;
   /** The first-results tip for the style. */
   tip(outcome: OutcomePayload): void;
+  /** The card's title for a win, when the hand has no name of its own (Riichi: its limit, or han and fu). */
+  title?(outcome: OutcomePayload): string | null;
 }
 
 const RESULT_STYLES: Readonly<Record<StyleId, ResultStyle>> = {
@@ -101,6 +105,13 @@ const RESULT_STYLES: Readonly<Record<StyleId, ResultStyle>> = {
         if (shown) return;
       }
       showTip("result", "Tap a seat to see who paid what, and why.", "The result");
+    },
+  },
+  riichi: {
+    face: riichiFace,
+    title: riichiTitle,
+    tip() {
+      showTip("ri-result", "Tap a seat to see who paid what, and why. The score sheet shows each yaku, the dora and the payments.", "The result");
     },
   },
   singapore: {
@@ -135,7 +146,7 @@ function renderOutcome(outcome: OutcomePayload): void {
     : `Hand ${onTable().view.handNumber} · drawn`;
   const title = document.createElement("h2");
   // A style with hand names (Singapore): the hand by the name the player chose (Settings, Hand names).
-  const handTitle = outcome.patternName ?? "Mah Jong";
+  const handTitle = byStyle(RESULT_STYLES, onTable().style).title?.(outcome) ?? outcome.patternName ?? "Mah Jong";
   title.textContent = win ? (styleUi(onTable().style).handNames ? handNames.label(outcome.patternId, handTitle) : handTitle) : "Drawn hand";
   main.append(head, title);
   if (!win) {
@@ -145,6 +156,7 @@ function renderOutcome(outcome: OutcomePayload): void {
     main.append(reason);
   }
   if (win) main.append(winningTiles(outcome));
+  main.append(...otherHands(outcome));
   // You held a complete hand the Goulash bar left out: say so here, the question "why no Mah Jong?" answered (#393).
   const heldBarred = win && outcome.winner === onTable().seat ? null : heldBarredWin(`${state.payload?.game ?? ""}:${onTable().view.handNumber}`);
   if (heldBarred !== null) {
@@ -411,6 +423,40 @@ function winningTiles(outcome: OutcomePayload): HTMLElement {
   return tiles;
 }
 
+/**
+ * The hands the result shows besides the winner's: the other winners of a
+ * discard won on by several, or the ready hands shown at a drawn hand
+ * (Riichi). Each is labelled with its seat.
+ */
+function otherHands(outcome: OutcomePayload): HTMLElement[] {
+  const shown = (outcome.hands ?? []).filter((hand) => outcome.kind !== "win" || hand.seat !== outcome.winner);
+  return shown.map((hand) => {
+    const box = document.createElement("div");
+    box.className = "result-other";
+    box.append(Object.assign(document.createElement("small"), { textContent: outcome.kind === "win" ? `${seatName(hand.seat)} also ${hand.seat === onTable().seat ? "win" : "wins"}` : `${seatName(hand.seat)} ${hand.seat === onTable().seat ? "show" : "shows"} a ready hand` }));
+    const tiles = document.createElement("div");
+    tiles.className = "result-tiles";
+    const group = (keys: readonly string[], winning: string | null) => {
+      const span = document.createElement("span");
+      span.className = "result-group";
+      let marked = false;
+      for (const key of keys) {
+        const chip = faceChip(key);
+        if (!marked && key === winning) {
+          chip.classList.add("is-winning-tile");
+          marked = true;
+        }
+        span.append(chip);
+      }
+      tiles.append(span);
+    };
+    group([...hand.tiles].sort((a, b) => tileOrder(a) - tileOrder(b)), hand.winningTile);
+    for (const meld of hand.melds) group(meld.tiles, null);
+    box.append(tiles);
+    return box;
+  });
+}
+
 /** The big figure and its chips, side by side. */
 function faceRow(face: ResultFace): HTMLElement {
   const row = document.createElement("div");
@@ -507,7 +553,7 @@ function stickChips(points: number): HTMLElement {
   // A long run of chips is cut short: the number beside it says the rest.
   for (const value of round ? counters.slice(0, 12) : counters) {
     const chip = document.createElement("span");
-    chip.className = round ? `pchip-mini pchip-${stickColor(value, set)}` : `stick-chip stick-${stickColor(value)}`;
+    chip.className = round ? `pchip-mini pchip-${stickColor(value, set)}` : `stick-chip stick-${stickColor(value, set)}`;
     // A mini stick is too thin for a number; the payment's total stands beside it.
     if (round) chip.dataset.value = counterLabel(value, set);
     chips.append(chip);
@@ -564,10 +610,18 @@ function standingsOpen(handId?: string | null): string | null {
   return null;
 }
 
+/** Riichi's final standings with the uma and oka, from the result's details; null for any other game. */
+function finalOf(outcome: OutcomePayload | null): { seat: Seat; rank: number; points: number; final: number }[] | null {
+  const final = (outcome?.details as { final?: unknown } | undefined)?.final;
+  return Array.isArray(final) ? (final as { seat: Seat; rank: number; points: number; final: number }[]) : null;
+}
+
 function renderStandings(): void {
   const panel = $("#result");
   const totals = scores();
-  const ranking = rankSeats(totals);
+  // Riichi ends with the uma and oka: the engine's own standings (`details.final`) rank the seats and give each its final score.
+  const final = finalOf(onTable().outcome);
+  const ranking = final !== null ? final.map((entry) => ({ seat: entry.seat, total: entry.points, rank: entry.rank, tied: final.filter((other) => other.rank === entry.rank).length > 1, winner: entry.rank === 1 })) : rankSeats(totals);
   const windOf = Object.fromEntries(onTable().table.map((entry) => [entry.seat, entry.wind])) as Partial<Record<Seat, Wind>>;
   const windName = (seat: Seat) => WIND_NAME[windOf[seat] ?? ""] ?? seat;
   const name = (seat: Seat) => (seat === onTable().seat ? "You" : windName(seat));
@@ -594,6 +648,11 @@ function renderStandings(): void {
     total.className = "total";
     total.textContent = entry.total.toLocaleString("en");
     row.append(rank, who, total);
+    const score = final?.find((item) => item.seat === entry.seat)?.final;
+    if (score !== undefined) {
+      row.append(Object.assign(document.createElement("span"), { className: "standings-final", textContent: `${score > 0 ? "+" : score < 0 ? "−" : ""}${Math.abs(score).toFixed(1)}` }));
+      row.dataset.final = "";
+    }
     list.append(row);
   }
   const again = document.createElement("button");

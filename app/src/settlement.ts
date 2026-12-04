@@ -55,7 +55,7 @@ export function explainSettlement({
   cite = true,
   style = "western",
 }: {
-  outcome: Pick<OutcomePayload, "ledger" | "kind" | "winner">;
+  outcome: Pick<OutcomePayload, "ledger" | "kind" | "winner" | "deposits">;
   you: Seat;
   dealer: Seat;
   name: (seat: Seat) => string;
@@ -121,6 +121,15 @@ export function explainSettlement({
     const why = plain([reasonOf(entry), doubleNote(entry)].filter(Boolean).join(" "));
     seats[entry.from].push({ dir: "pay", text: `Pays ${who(entry.to)} ${fmt(entry.points)}`, why, points: entry.points });
     seats[entry.to].push({ dir: "get", text: `Receives ${fmt(entry.points)} from ${who(entry.from)}`, why, points: entry.points });
+  }
+
+  // Riichi: the deposits put on the table and taken from it are payments too, though to no seat.
+  for (const entry of outcome.deposits ?? []) {
+    seats[entry.seat].push(
+      entry.direction === "in"
+        ? { dir: "pay", text: `Puts ${fmt(entry.points)} on the table`, why: entry.reason, points: entry.points }
+        : { dir: "get", text: `Takes ${fmt(entry.points)} from the table`, why: entry.reason, points: entry.points },
+    );
   }
 
   const winner = outcome.kind === "win" ? outcome.winner : null;

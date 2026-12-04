@@ -364,3 +364,29 @@ describe("Singapore rooms", () => {
     assert.deepEqual(copy.payloadFor("S").state, room.payloadFor("S").state);
   });
 });
+
+describe("Riichi rooms", () => {
+  function riichi(options?: Record<string, unknown>): Room {
+    const room = new Room("RIIC", { style: "riichi", ...(options === undefined ? {} : { styleOptions: options }) });
+    ["Ann", "Bo"].forEach((name, index) => ok(room.join(name, `token-${index}`)));
+    ok(room.start("ri-room"));
+    return room;
+  }
+
+  it("deals in Riichi with the preset the starter chose, and no seat sees another's tiles", () => {
+    const room = riichi({ preset: "tournament" });
+    assert.equal(room.lobby().settings.style, "riichi");
+    for (const seat of SEATS) {
+      const payload = room.payloadFor(seat);
+      assert.equal(payload.state!.style, "riichi");
+      assert.deepEqual(payload.state!.view.scores, { E: 30000, S: 30000, W: 30000, N: 30000 });
+      assertNoLeak(room, seat, payload);
+    }
+  });
+
+  it("refuses a preset Riichi does not offer, before the deal", () => {
+    const room = new Room("RIIX", { style: "riichi" });
+    assert.ok(isRoomError(room.configure({ styleOptions: { preset: "wrc" } } as unknown as Partial<RoomSettings>)));
+    assert.ok(!isRoomError(room.configure({ styleOptions: { preset: "custom", base: "tournament", redFives: true } } as unknown as Partial<RoomSettings>)));
+  });
+});

@@ -30,6 +30,8 @@ import { roundLayersWanted } from "./layout.ts";
 import { level } from "./level.ts";
 import { gameStyle, rulesEntry } from "./game-style.ts";
 import { SG_CHOICES, sameSgRules, sgRules, sgRulesOf, type SgRules } from "./sg-rules.ts";
+import { riichiRules, riichiRulesOf, sameRiichiRules, type RiichiOptionsWire } from "./riichi-rules.ts";
+import { installRiichiRules, showRiichiRules } from "./riichi-panel.ts";
 import { openingPref } from "./opening.ts";
 import { showWaits } from "./show-waits.ts";
 import { pace } from "./pace.ts";
@@ -160,7 +162,7 @@ interface RulesPanel {
 }
 
 /** What a new game or a room is sent as `styleOptions`: one style's own house rules (a union as styles add theirs). */
-type StyleOptionsWire = SgRules;
+type StyleOptionsWire = SgRules | RiichiOptionsWire;
 
 const RULES_PANELS: Readonly<Record<StyleId, RulesPanel>> = {
   western: {
@@ -181,6 +183,19 @@ const RULES_PANELS: Readonly<Record<StyleId, RulesPanel>> = {
     isDefault: () => sgRules.isDefault,
     reset: () => sgRules.reset(),
     styleOptions: () => sgRules.styleOptions(),
+  },
+  riichi: {
+    panel: "#rules-riichi",
+    pendingNote: "#riichi-rules-pending",
+    show: () => {
+      showRiichiRules(riichiRules);
+      // Pending: the Riichi game on the table was dealt with other rules.
+      const payload = state.payload;
+      return payload?.style === "riichi" && !sameRiichiRules(riichiRulesOf(payload.view.styleOptions), riichiRules.rules);
+    },
+    isDefault: () => riichiRules.isDefault,
+    reset: () => riichiRules.reset(),
+    styleOptions: () => riichiRules.styleOptions(),
   },
 };
 
@@ -636,6 +651,9 @@ export function installOptions({ mainMenu }: { mainMenu: () => void }): void {
       showRules();
     });
   }
+
+  /* Riichi: the preset, and Custom's ten switches, for the next new Riichi game. */
+  installRiichiRules(riichiRules, showRules);
 
   /* Singapore: minimum tai, tai limit and payment scale, for the next new Singapore game. */
   for (const { id, key } of SG_GROUPS) {
