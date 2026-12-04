@@ -285,7 +285,8 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     await page.keyboard.press("Enter");
     await page.waitForFunction(() => {
       const view = window.mahjong?.state()?.view as { styleTable?: { riichi?: Record<string, unknown> } } | undefined;
-      return view?.styleTable?.riichi !== undefined && Object.keys(view.styleTable.riichi).length > 0 && !window.mahjong!.busy();
+      // Not waiting for the table to go quiet: in riichi the table plays your throws for you, so it may run on for a while.
+      return view?.styleTable?.riichi !== undefined && Object.keys(view.styleTable.riichi).length > 0;
     }, null, { timeout: READY_MS });
     const after = (await page.evaluate(() => window.mahjong!.state())) as Payload;
     assert.ok(payload.seat in ((after.view as unknown as { styleTable: { riichi: Record<string, unknown> } }).styleTable.riichi), "you are in riichi");
