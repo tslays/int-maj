@@ -805,9 +805,10 @@ shows no drills yet and the table service answers 404 for them.
   shows from the next new game. `test/app/riichi-rules.test.ts` checks the
   app's copy of the choices and the two presets against the engine's.
 - **The bar over the table** (`riichi-bar.ts`, facts in `riichi-facts.ts`):
-  the dora indicators (a face-down tile for each still to turn), the honba, the
-  riichi deposits on the table, who is in riichi and your own furiten. It is
-  read from the view's `styleTable` and `pot`.
+  the honba, the riichi deposits on the table, who is in riichi and your own
+  furiten; hidden while there is nothing to say. It is read from the view's
+  `styleTable` and `pot`. The dora indicators are not on it: they are turned
+  up on the dead wall (below).
 - **The dead wall** (`board-wall.ts`, geometry in `layout.ts` `deadWall`,
   `riichiDrop`; `test/app/riichi-wall.test.ts`): the last 14 tiles of the wall,
   seven stacks running from the break, always set apart from the live wall by

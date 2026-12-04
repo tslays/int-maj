@@ -451,7 +451,7 @@ html.pond-zoom .act-claim {
 }
 
 /* The Goulash banner: a quiet note over the middle of the table while tiles are exchanged. */
-/* The Riichi table's facts: dora indicators, honba, deposits, who is in riichi, your furiten. */
+/* The Riichi table's facts: honba, deposits, who is in riichi, your furiten. */
 .riichi-bar {
   position: fixed;
   z-index: 4;
@@ -473,22 +473,6 @@ html.pond-zoom .act-claim {
 }
 .riichi-bar[hidden] {
   display: none;
-}
-.riichi-dora {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-.riichi-dora .chip {
-  width: 17px;
-  height: 23px;
-  border-radius: 3px;
-}
-.riichi-label {
-  margin-right: 3px;
-  color: var(--muted);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 .riichi-pill {
   padding: 2px 7px;
