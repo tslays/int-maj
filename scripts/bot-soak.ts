@@ -14,7 +14,9 @@
  * with those hand ids left out, as the hand-set house rules do
  * (docs/BALANCE.md uses it). For Singapore it also prints the tai of the
  * wins, how many a seat paid for all, and the kongs; `--options` sets its
- * house rules (`styleOptions`).
+ * house rules (`styleOptions`). For Riichi it prints the rates per seat and
+ * hand that player statistics use (win, deal-in, riichi, call), what a win
+ * pays and the han of the wins (docs/BALANCE.md, "Riichi bots").
  *
  * This is a measurement, not a test: `npm test` keeps to the fast coverage
  * soak (test/core/kernel/soak.test.ts). Defaults: 200 hands on every core.
@@ -48,6 +50,12 @@ interface Tally {
   tai: Record<string, number>;
   paidForAll: number;
   kongs: number;
+  /** Riichi: declarations, wins off a discard, seat-hands with a call, and what the wins paid. */
+  riichi: number;
+  rons: number;
+  seatsCalled: number;
+  winPoints: number;
+  han: Record<string, number>;
 }
 
 interface Setup {
@@ -65,6 +73,7 @@ function playHand(seed: string, tally: Tally, setup: Setup): void {
     ...(setup.style === DEFAULT_STYLE ? {} : { style: setup.style }),
     ...(setup.options === undefined ? {} : { styleOptions: setup.options }),
   });
+  const called = new Set<string>();
   for (let step = 0; step < 3000 && state.phase !== "finished"; step++) {
     const actor = state.turn;
     const started = performance.now();
@@ -76,11 +85,16 @@ function playHand(seed: string, tally: Tally, setup: Setup): void {
     if (isApplyError(result)) throw new Error(`${seed}: illegal bot action: ${result.error}`);
     state = result.state;
     for (const event of result.events) {
-      if (event.type === "Claimed") tally.claims += 1;
+      if (event.type === "Claimed") {
+        tally.claims += 1;
+        called.add(event.seat);
+      }
+      if (event.type === "RiichiDeclared") tally.riichi += 1;
       if (event.type === "FishingDeclared") tally.fishing += 1;
       if (event.type === "WinDeclared") {
         tally.patterns[event.patternId] = (tally.patterns[event.patternId] ?? 0) + 1;
         if (event.selfDrawn) tally.selfDrawn += 1;
+        else tally.rons += 1;
         if (setup.style === DEFAULT_STYLE && TIER_OF.get(event.patternId) !== "calculate") tally.specialWins += 1;
         tally.wallLeftAtWin += state.wall.back - state.wall.front + 1;
       }
@@ -95,6 +109,16 @@ function playHand(seed: string, tally: Tally, setup: Setup): void {
   if (state.phase !== "finished") throw new Error(`${seed}: hand did not finish`);
   const tai = (state.result?.details as { tai?: number } | undefined)?.tai;
   if (state.result?.kind === "win" && tai !== undefined) tally.tai[String(tai)] = (tally.tai[String(tai)] ?? 0) + 1;
+  if (setup.style === "riichi" && state.result?.kind === "win") {
+    const details = state.result.details as { dealer: string; wins: { seat: string; han: number; yakuman: number; ron: number; tsumo: { dealer: number; other: number } }[] };
+    for (const win of details.wins) {
+      const points = state.result.from !== null ? win.ron : win.seat === details.dealer ? win.tsumo.other * 3 : win.tsumo.dealer + win.tsumo.other * 2;
+      tally.winPoints += points;
+      const key = win.yakuman > 0 ? "yakuman" : String(Math.min(win.han, 13));
+      tally.han[key] = (tally.han[key] ?? 0) + 1;
+    }
+  }
+  tally.seatsCalled += called.size;
   tally.hands += 1;
   if (state.result?.kind === "drawn") tally.drawn += 1;
 }
@@ -114,6 +138,11 @@ function emptyTally(): Tally {
     tai: {},
     paidForAll: 0,
     kongs: 0,
+    riichi: 0,
+    rons: 0,
+    seatsCalled: 0,
+    winPoints: 0,
+    han: {},
   };
 }
 
@@ -152,7 +181,7 @@ if (!isMainThread) {
   const total = emptyTally();
   for (const part of parts) {
     for (const key of Object.keys(total) as (keyof Tally)[]) {
-      if (key === "patterns" || key === "tai") {
+      if (key === "patterns" || key === "tai" || key === "han") {
         for (const [id, n] of Object.entries(part[key])) total[key][id] = (total[key][id] ?? 0) + n;
       } else {
         total[key] += part[key];
@@ -173,6 +202,15 @@ if (!isMainThread) {
     const sum = taiWins.reduce((n, [tai, count]) => n + Number(tai) * count, 0);
     console.log(`  tai           ${wins === 0 ? "-" : (sum / wins).toFixed(2)} a win on average; ${taiWins.map(([tai, n]) => `${tai}: ${n}`).join(", ")}`);
     console.log(`  paid for all  ${total.paidForAll} wins; ${(total.kongs / total.hands).toFixed(2)} kongs a hand`);
+  }
+  if (style === "riichi") {
+    // Rates per seat and hand, the way player statistics are kept (four seats a hand).
+    const seatHands = 4 * total.hands;
+    const winsPaid = Object.values(total.han).reduce((n, count) => n + count, 0);
+    console.log(`  per seat      win ${percent(wins, seatHands)}, deal-in ${percent(total.rons, seatHands)}, riichi ${percent(total.riichi, seatHands)}, call ${percent(total.seatsCalled, seatHands)}`);
+    console.log(`  a win pays    ${winsPaid === 0 ? "-" : Math.round(total.winPoints / winsPaid)} points on average`);
+    const order = (key: string): number => (key === "yakuman" ? 99 : Number(key));
+    console.log(`  han           ${Object.entries(total.han).sort((a, b) => order(a[0]) - order(b[0])).map(([han, n]) => `${han}: ${n}`).join(", ")}`);
   }
   for (const [id, n] of Object.entries(total.patterns).sort((a, b) => b[1] - a[1])) {
     console.log(`    ${String(n).padStart(4)}  ${id}`);
