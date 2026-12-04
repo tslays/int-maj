@@ -28,7 +28,14 @@ export type ReplayStep =
 
 export function stepsFromEvents(events: readonly Event[]): ReplayStep[] {
   const steps: ReplayStep[] = [];
+  // A riichi is declared with a discard: the Discarded event after it is the same act.
+  let declared: { seat: Seat; tile: string } | null = null;
   for (const event of events) {
+    if (event.type === "Discarded" && declared !== null && declared.seat === event.seat && declared.tile === event.tile) {
+      declared = null;
+      continue;
+    }
+    declared = null;
     switch (event.type) {
       case "Drew":
         if (event.end === "front" && !event.replacement) {
@@ -75,6 +82,16 @@ export function stepsFromEvents(events: readonly Event[]): ReplayStep[] {
       case "Reshuffled":
         steps.push({ type: "RequestReshuffle", seat: event.seat });
         break;
+      case "RiichiDeclared":
+        steps.push({ type: "Riichi", seat: event.seat, tile: event.tile });
+        declared = { seat: event.seat, tile: event.tile };
+        break;
+      case "TenpaiShown":
+        if (event.asked === true) steps.push({ type: "ShowTenpai", seat: event.seat, show: event.tenpai });
+        break;
+      case "DrawnHand":
+        if (event.declaredBy !== undefined) steps.push({ type: "NineTerminals", seat: event.declaredBy });
+        break;
       case "NextDeal":
         steps.push(
           event.excludedHands === undefined
@@ -97,7 +114,7 @@ function autoPass(
   let current = state;
   while (current.phase === "announce") {
     if (
-      (step.type === "DeclareFishing" || step.type === "Pass") &&
+      (step.type === "DeclareFishing" || step.type === "Pass" || step.type === "ShowTenpai") &&
       step.seat === current.turn
     ) {
       break;

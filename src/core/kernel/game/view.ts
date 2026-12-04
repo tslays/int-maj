@@ -158,6 +158,12 @@ export interface GameView {
   readonly pot?: number;
   /** This hand's payments into and out of the pot; absent when none. */
   readonly deposits?: readonly DepositEntry[];
+  /**
+   * The style's own facts of the table as this seat may see them
+   * (`StyleViewExtras.table`; Riichi: dora indicators, riichi declarations,
+   * honba, the seat's own furiten); absent for a style with none.
+   */
+  readonly styleTable?: Readonly<Record<string, unknown>>;
 }
 
 function copyMelds(melds: readonly MeldState[]): MeldState[] {
@@ -247,6 +253,7 @@ export function viewFor(state: GameState, seat: Seat): GameView {
     ...(state.scores === undefined ? {} : { scores: { ...state.scores } }),
     ...(state.pot === undefined ? {} : { pot: state.pot }),
     ...(state.deposits === undefined ? {} : { deposits: state.deposits.map((entry) => ({ ...entry })) }),
+    ...(extras.table === undefined ? {} : { styleTable: structuredClone(extras.table) }),
   };
 }
 

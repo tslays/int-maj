@@ -7,8 +7,10 @@
 import { registerStyle } from "../kernel/style.ts";
 import { westernStyle } from "./western/index.ts";
 import { singaporeStyle } from "./singapore/index.ts";
+import { riichiStyle } from "./riichi/index.ts";
 
 registerStyle(westernStyle);
 registerStyle(singaporeStyle);
+registerStyle(riichiStyle);
 
-export { singaporeStyle, westernStyle };
+export { riichiStyle, singaporeStyle, westernStyle };

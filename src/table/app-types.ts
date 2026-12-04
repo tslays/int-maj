@@ -13,7 +13,14 @@ import type { handIndex } from "../core/styles/western/game/closest.ts";
 import type { singaporeHandIndex } from "../core/styles/singapore/hand-index.ts";
 
 export type { Seat } from "../core/kernel/game/state.ts";
-export type { HintTarget, StyleId } from "../core/kernel/style.ts";
+export type { HintTarget } from "../core/kernel/style.ts";
+/**
+ * The app only ever plays, shows and stores a playable style (the API and
+ * rooms refuse any other), so its `StyleId` is the playable ones: a style the
+ * engine knows but the table does not yet (Riichi) needs no entry in the
+ * app's per-style maps until it joins `PLAYABLE_STYLES`.
+ */
+export type { PlayableStyleId as StyleId } from "../core/kernel/style.ts";
 export type { ReadyView, ReadyWait, WaitValue, WaitWin } from "../core/kernel/ready.ts";
 export type { LedgerEntry, MeldState, Phase, HandResult } from "../core/kernel/game/state.ts";
 export type { Wind, Tile } from "../core/kernel/tiles.ts";

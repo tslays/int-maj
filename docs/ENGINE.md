@@ -23,7 +23,8 @@ Illustrated* and its *Companion* (`rules/RULES.md`). The books' description of
 2026-11-23). Singapore, Hong Kong and other styles will follow, each with its
 own rule documents.
 
-- `src/core/kernel/style.ts` lists the styles (`STYLES`, today only `"western"`).
+- `src/core/kernel/style.ts` lists the styles (`STYLES`: Western, Singapore
+  and Riichi; `PLAYABLE_STYLES` the ones a player may choose, below).
   `styleOf(state)` reads a game's style; a state without the optional
   `style` field is Western, so every earlier save stays a Western game.
   `newGame(seed, { style })` records it and refuses an unknown one.
@@ -69,7 +70,7 @@ is asked in turn order after the konger.
 `readyOf` answers in style-neutral terms: per tile, the copies the seat has
 not seen (`unseenFor`, from its own view), the win off a discard and drawn
 (a hand name and id and a `WaitValue`: `tai` for Singapore, `points` for
-Western; a new style adds its own kind, as Riichi would `han`), and a note
+Western, `han` for Riichi), and a note
 for a tile that completes the shape but does not win. With `throwing` it is
 the panel a throw would leave (`afterThrow`, plus what the style's rules
 change on a throw). The table sends the throw preview per seat
@@ -138,7 +139,11 @@ What the shared types leave room for:
 - **View:** `viewFor` shows a seat's animals (`animals`, only when it has any).
 
 `STYLES` lists every style the engine knows; `PLAYABLE_STYLES` the ones the API
-and rooms accept (Western and Singapore).
+and rooms accept (Western and Singapore). Riichi is in `STYLES` only, until
+its table and app work (Phase F) opens it to players: `PlayableStyleId` keys
+the table's, the app's and the smoke run's per-style maps, and the app's
+`StyleId` is that type, so no screen can name Riichi yet. Tests and the
+console play it through the engine.
 
 The kernel never imports a style's code: `src/core/styles/index.ts` registers
 every style with `registerStyle`, the public surfaces import it, and any
@@ -235,6 +240,64 @@ the others are measured after the discard that brings each nearest (equal
 discards pool their tiles). The hook reads a `GameView` only, so another seat's
 concealed tiles cannot reach it (`test/core/styles/singapore/hints.test.ts`).
 `/api/closest` asks `styleFor(state).hints` for any style but Western.
+
+### Riichi
+
+`src/core/styles/riichi/` plays rules/riichi/RULES.md (tslays/int-maj-rules):
+the 136 tiles with red fives where the table plays them (J-003), a 14-tile
+dead wall (`reservedTiles`) whose indicators sit in stacks of two from the
+far end, so the kernel's loose tiles are the four replacement tiles and no
+indicator is ever drawn (`tiles.ts`, `indicatorIndex`). Its table options are
+one of three presets (`options.ts`): **Casual** (the default: Tenhou with
+the double yakuman of Mahjong Soul and Riichi City), **Tournament** (EMA
+2025), and **Custom**, the ten switches (game length, scoring, red fives,
+open tanyao, kiriage, double yakuman, several rons, abortive draws, nagashi,
+early end) on a Casual or Tournament base. The house rules H-1-H-18 that are
+not switches follow the base; `resolveRules` reads them all.
+
+- **Hands** (`shape.ts`, `yaku.ts`, `score.ts`): every reading of a hand
+  (sets and a pair, seven pairs, thirteen orphans), the yaku and yakuman as
+  data tables with positive and negative tests, fu with the open-pinfu and
+  closed-ron rules, han to base points with kiriage, the limits, counted
+  yakuman and double yakuman by switch; the best reading wins (J-100-J-133,
+  the worked score checks in `test/core/styles/riichi/score.test.ts`).
+- **Play** (`play.ts`): riichi (`Riichi` action: a discard that also
+  declares, the deposit taken once the discard stands, ippatsu, double
+  riichi), the locked hand after riichi and the quads it may still make,
+  furiten (own discards, a passed tile until the seat's next discard, for
+  good in riichi), chii/pon/kan with kuikae, no call on the last tile,
+  chankan (a closed quad only for thirteen orphans), kan dora turned at once,
+  the four abortive draws (`NineTerminals` action), paying for all
+  (daisangen, daisuushii), and several rons by the `severalWins` hook.
+- **Settlement** (`settle.ts`): payments with honba and the deposits,
+  the exhaustive draw (a ready seat not in riichi is asked in the
+  announce phase whether to show its hand, `ShowTenpai`; noten payments;
+  nagashi mangan), renchan, and the game's end (`endsGame`: tobi, agari
+  yame, the last round, the extension round to the goal, oka and uma in
+  `details.final`, deposits left to first place).
+- **State:** the hand's record (riichi, ponds with called tiles, furiten,
+  kuikae, quads, liability, the exhaustive draw's questions) is
+  `styleHand` (`hand-state.ts`); the honba is `GameState.styleGame`, the
+  one record a style keeps from hand to hand (`beforeNextDeal` sets it).
+- **View:** `viewExtras` returns `table` (`GameView.styleTable`): the honba,
+  the face-up dora indicators, who is in riichi, the seat's own furiten and
+  whom the draw is asking. Riichi's waits are `WaitValue` kind `han` (han,
+  fu, limit, yakuman, points).
+- **Kernel hooks it added:** `discardStands` (the discard was not won on:
+  the riichi deposit, the pond's called mark, the abortive draws on a
+  discard), `styleGame` and `styleTable` above, the `Riichi`,
+  `NineTerminals` and `ShowTenpai` actions, and the `RiichiDeclared`,
+  `RiichiStands`, `DoraRevealed` and `TenpaiShown` events
+  (`stepsFromEvents` rebuilds the three actions from them; a robbed quad is
+  still missing from the log in every style). Western and Singapore set
+  none of them, and `npm run golden` is unchanged.
+- **Bot** (`bot.ts`): a plain one for now (Phase E brings the real one):
+  wins, shows a ready hand, never calls, throws for the lowest shanten and
+  most acceptance, and declares riichi when it can.
+
+`test/core/styles/riichi/soak.test.ts` plays whole games under each preset
+and two Custom tables and checks the 136 tiles, the dead wall, the points on
+the table, the ledger and both replays (`npm run soak` plays 30 games).
 
 **Adding a style:** add its id to `STYLES`, write its rule documents in
 tslays/int-maj-rules (`rules/<style>/`), implement `Style` in

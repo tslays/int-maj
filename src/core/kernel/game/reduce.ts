@@ -102,6 +102,7 @@ export function openClaims(draft: Draft, discarder: Seat, events: Event[], emit:
     seat = nextSeat(seat);
   }
   if (candidates.length === 0) {
+    if (discardStood(draft, discarder, tile, null, emit)) return;
     advanceTurn(draft, discarder, events, emit);
     return;
   }
@@ -163,6 +164,17 @@ function winnersAmong(draft: Draft, from: Seat, tile: string, claimants: readonl
   return [...decided].sort((a, b) => distanceFrom(from, a) - distanceFrom(from, b));
 }
 
+/**
+ * The discard stood: nobody won on it (`Style.discardStands`). True when the
+ * style ended the hand there.
+ */
+function discardStood(draft: Draft, discarder: Seat, tile: string, claimedBy: Seat | null, emit: Emit): boolean {
+  const hook = styleFor(draft).discardStands;
+  if (hook === undefined) return false;
+  hook(draft, discarder, tile, claimedBy, emit);
+  return draft.phase === "finished";
+}
+
 function advanceTurn(draft: Draft, from: Seat, events: Event[], emit: Emit): void {
   draft.claimWindow = null;
   draft.phase = "draw";
@@ -218,6 +230,7 @@ function resolveClaims(draft: Draft, events: Event[], emit: Emit): ApplyError | 
   }
 
   if (claims.length === 0) {
+    if (discardStood(draft, discarder, tile, null, emit)) return null;
     advanceTurn(draft, discarder, events, emit);
     return null;
   }
@@ -311,6 +324,7 @@ function resolveClaims(draft: Draft, events: Event[], emit: Emit): ApplyError | 
     tiles: claim.tiles,
   });
   style.onClaimed(draft, claim.seat, claim, discarder, tile, emit);
+  if (discardStood(draft, discarder, tile, claim.seat, emit)) return null;
 
   draft.turn = claim.seat;
   draft.phase = "discard";
@@ -370,7 +384,11 @@ function applyDraw(draft: Draft, seat: Seat, events: Event[], emit: Emit): Apply
   return null;
 }
 
-function applyDiscard(
+/**
+ * `seat` throws `tile` in the discard phase: the shared discard, which a
+ * style's own action may end with (Riichi: declaring riichi throws a tile).
+ */
+export function applyDiscard(
   draft: Draft,
   seat: Seat,
   tile: string,

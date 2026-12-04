@@ -42,6 +42,12 @@ export function formatAction(action: Action): string {
       return `${action.seat} declares a false Mah Jong`;
     case "BouquetChoice":
       return `${action.seat} ${action.choice === "collect" ? "collects" : "keeps"} the ${action.bouquet} Bouquet`;
+    case "Riichi":
+      return `${action.seat} declares riichi, discarding ${action.tile}`;
+    case "NineTerminals":
+      return `${action.seat} ends the hand with nine terminals and honours`;
+    case "ShowTenpai":
+      return `${action.seat} ${action.show ? "shows a ready hand" : "is not ready"}`;
     default:
       return `${(action as Action).seat} ${(action as Action).type}`;
   }
@@ -76,11 +82,11 @@ export function describeEvent(event: Event): string {
       return (
         `${event.seat} wins ${event.selfDrawn ? "self-drawn" : `on ${event.from}'s discard`}` +
         (event.tier === null
-          ? ` with ${event.patternId} (${event.points} tai)` // a style scored in tai (Singapore) has no tier
+          ? ` with ${event.patternId} (${event.points} ${event.unit ?? "tai"})` // a style scored in tai or han has no tier
           : ` with ${event.patternId} (${event.tier}${event.points === null ? ", calculate" : ` ${event.points}`})`)
       );
     case "HandScored":
-      if (event.tier === null) return `  score: ${event.patternName} — ${event.points} tai`;
+      if (event.tier === null) return `  score: ${event.patternName} — ${event.points} ${event.unit ?? "tai"}`;
       return (
         `  score: ${event.patternName} — ${event.tier}` +
         (event.points === null ? " (calculate)" : ` ${event.points}`)
@@ -100,6 +106,14 @@ export function describeEvent(event: Event): string {
       return `drawn hand: ${event.reason}`;
     case "NextDeal":
       return `next deal: hand ${event.hand}, dealer ${event.dealer}`;
+    case "RiichiDeclared":
+      return `${event.seat} declares ${event.double ? "double riichi" : "riichi"} with ${event.tile}`;
+    case "RiichiStands":
+      return `${event.seat}'s riichi stands: ${event.deposit} on the table`;
+    case "DoraRevealed":
+      return `dora indicator ${event.index + 1}: ${event.indicator}`;
+    case "TenpaiShown":
+      return event.tenpai ? `${event.seat} shows a ready hand: ${event.hand.join(" ")}` : `${event.seat} is not ready`;
     default:
       // A new event type must never break a log: name it rather than crash.
       return (event as Event).type;

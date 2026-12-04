@@ -49,7 +49,7 @@ import type { Browser, BrowserContext, BrowserContextOptions, Page } from "playw
 import { newGame } from "../src/core/game/index.ts";
 import type { Seat } from "../src/core/game/index.ts";
 import { SCENARIO_NAMES, SCENARIOS, type ScenarioName } from "../src/table/scenarios.ts";
-import { STYLES, type StyleId } from "../src/core/kernel/style.ts";
+import { PLAYABLE_STYLES, type PlayableStyleId, type StyleId } from "../src/core/kernel/style.ts";
 import { build } from "./build.ts";
 import type { TablePayload } from "../src/table/app-types.ts";
 import { serve } from "./preview.ts";
@@ -2081,7 +2081,7 @@ const singaporeLessons = (lessons: readonly number[]) => async (browser: Browser
  *   LESSONS_PER_PART, as evenly as they go (`boards-western-1`, `-2`, ...),
  *   so a part stays at about 2 to 4 minutes as the boards and courses grow.
  *
- * A new style in `STYLES` (`src/core/kernel/style.ts`) is a type error here
+ * A new style in `PLAYABLE_STYLES` (`src/core/kernel/style.ts`) is a type error here
  * until it has its STYLE_SMOKE entry, and its boards get their own part by
  * themselves; CI picks every new part up with no change to the workflow.
  */
@@ -2111,7 +2111,7 @@ const WESTERN_ADVANCED = ["Fishing", "Special hands", "Scoring", "Payments", "Go
 const SINGAPORE_ADVANCED = ["Tai and payment", "Instant payments: kongs", "Instant payments: bites and sets", "Paying for all", "Missed tiles", "The end of the wall"];
 const numbered = (names: readonly string[]): number[] => names.map((_, index) => index + 1);
 
-const STYLE_SMOKE: Readonly<Record<StyleId, StyleSmoke>> = {
+const STYLE_SMOKE: Readonly<Record<PlayableStyleId, StyleSmoke>> = {
   western: {
     play: {
       touch: [["A game by touch", (browser, origin) => playTouch(browser, origin)]],
@@ -2161,7 +2161,7 @@ function buildParts(): Map<string, readonly Step[]> {
       ["The guide of every style", guideLayout],
     ]],
   ]);
-  for (const style of STYLES) {
+  for (const style of PLAYABLE_STYLES) {
     const boards = SCENARIO_NAMES.filter((name) => (SCENARIOS[name].style ?? "western") === style);
     for (const [name, steps] of numberedParts(`boards-${style}`, slices(boards, BOARDS_PER_PART), (group) => [["Review boards", reviewBoards(group)]])) parts.set(name, steps);
     const smoke = STYLE_SMOKE[style];

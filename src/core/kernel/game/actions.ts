@@ -68,9 +68,21 @@ export type Action =
       readonly bouquet: BouquetKind;
       /** collect: the bonus from each player, the four tiles out of play; keep: the three doubles. */
       readonly choice: BouquetDecision;
-    };
+    }
+  | { readonly type: "Riichi"; readonly seat: Seat; readonly tile: string }
+  | { readonly type: "NineTerminals"; readonly seat: Seat }
+  | { readonly type: "ShowTenpai"; readonly seat: Seat; readonly show: boolean };
 
 export type BouquetDecision = "collect" | "keep";
+
+/*
+ * Riichi's own decisions (rules/riichi/RULES.md in tslays/int-maj-rules):
+ *   Riichi        declare riichi and throw `tile`, turned sideways (J-040)
+ *   NineTerminals end the hand on one's first turn with nine different
+ *                 terminals and honours (kyuushu kyuuhai, J-080)
+ *   ShowTenpai    at an exhaustive draw, show a ready hand or call it not
+ *                 ready (J-081); asked only of a ready seat not in riichi
+ */
 
 export type ActionType = Action["type"];
 
