@@ -4,10 +4,10 @@
  * which installs them on its prototype; `this` is the board.
  */
 
-import { D, TABLE, dimTile, makeTile, poseFaceDown } from "./tiles.ts";
-import { RESERVE_GAP, breakFor, breakStyle, wallLook, wallPlan, wallReserve, wallSlotX, wallStacksFor, wallStanding } from "./layout.ts";
+import { D, TABLE, W, dimTile, makeTile, poseFaceDown, showFace } from "./tiles.ts";
+import { RESERVE_GAP, breakFor, breakStyle, deadWall, riichiDrop, wallLook, wallPlan, wallReserve, wallSlotX, wallStacksFor, wallStanding } from "./layout.ts";
 import { wallReserve as reservePref } from "./wall-reserve.ts";
-import { easeOutCubic, tween } from "./stage.ts";
+import { easeInOutCubic, easeOutCubic, tween } from "./stage.ts";
 import type { Seat } from "engine";
 import type { Board, WallState } from "./board.ts";
 import type { TileObject } from "./tiles.ts";
@@ -73,6 +73,9 @@ export const wallMethods = {
       front: 0,
       reserve: 0,
       extent: [...walls],
+      style,
+      drop: "stack",
+      turned: 0,
     };
   },
 
@@ -173,6 +176,8 @@ export const wallMethods = {
       if (up[index]) note(entry.rel, entry.slot);
     });
     for (const place of look.markers) note(place.rel, place.slot);
+    const drop = wall.style === "riichi" ? riichiDrop(wall.plan, up) : null;
+    if (drop !== null) note(drop.rel, drop.slot);
     wall.extent = extent;
     return work;
   },
@@ -180,26 +185,34 @@ export const wallMethods = {
   /**
    * Mark the wall's reserve as the player chose (#370): dimmed, set apart by a
    * small gap where it begins, or not at all. Called by `setWall`, and again
-   * when the choice changes.
+   * when the choice changes. Riichi's dead wall (14 tiles, J-014) is always
+   * set apart by the gap, whatever the choice: it is a fixed part of the wall,
+   * and the first replacement tile stands down beside it (`placeDrop`).
    */
   markReserve(animated: boolean): Promise<void>[] {
     const wall = this.wall;
     if (wall === null) return [];
-    const mode = reservePref.id;
+    const riichi = wall.style === "riichi";
+    const mode = riichi ? "gap" : reservePref.id;
     const up = wallStanding(wall.plan, wall.goneHead, wall.goneTail);
     const reserve = wallReserve(wall.plan, up, wall.held, mode === "off" ? 0 : wall.reserve);
+    // Until the break is open (the first live stack dealt) the dead wall cannot slide towards it.
+    const open = !up[0] && !up[1];
     const work: Promise<void>[] = [];
+    const shiftOf = (rel: number, slot: number) => (mode === "gap" && (!riichi || open) && reserve.shifted.has(`${rel}:${slot}`) ? RESERVE_GAP : 0);
     const place = (tile: TileObject, rel: number, slot: number) => {
-      const shift = mode === "gap" && reserve.shifted.has(`${rel}:${slot}`) ? RESERVE_GAP : 0;
       // Higher slots lie to the wall's left (lower x).
-      const x = wallSlotX(slot, wall.plan.stacks[rel]) - shift;
+      const x = wallSlotX(slot, wall.plan.stacks[rel]) - shiftOf(rel, slot);
       if (Math.abs(tile.position.x - x) < 1e-6) return;
       if (animated && tile.visible) work.push(tween(tile.position, { x }, 220, easeOutCubic));
       else tile.position.x = x;
     };
+    const first = riichi ? deadWall(wall.plan).first : -1;
     wall.tiles.forEach((tile, index) => {
       const entry = wall.plan.tiles[index]!;
       dimTile(tile, mode === "dim" && reserve.tiles.has(index));
+      // The tile set down stays where it was put (`placeDrop`).
+      if (index === first && wall.drop !== "stack") return;
       place(tile, entry.rel, entry.slot);
     });
     // The loose tiles are the last of all to come: in the reserve whenever it is there.
@@ -208,6 +221,74 @@ export const wallMethods = {
       dimTile(tile, mode === "dim" && index >= loose.length - reserve.loose);
       if (tile.userData.rel !== undefined) place(tile, tile.userData.rel, tile.userData.slot);
     });
+    if (riichi) work.push(...this.placeDrop(up, shiftOf, animated));
+    return work;
+  },
+
+  /**
+   * Riichi's staircase: once the first stack of the live wall is dealt, the
+   * first replacement tile (the top of the dead wall's end stack) comes down
+   * off its stack and stands on the ground beside it, where that stack was.
+   * It lifts, slides over and sets down. Until then, and once it is used, it
+   * is a tile of the wall like any other.
+   */
+  placeDrop(up: readonly boolean[], shiftOf: (rel: number, slot: number) => number, animated: boolean): Promise<void>[] {
+    const wall = this.wall;
+    if (wall === null) return [];
+    const index = deadWall(wall.plan).first;
+    const tile = wall.tiles[index]!;
+    const target = riichiDrop(wall.plan, up);
+    if (target === null || wall.drop === "moving") return [];
+    const end = wall.plan.tiles[index]!;
+    // One tile's width beyond the end stack, wherever the gap has put that.
+    const x = wallSlotX(end.slot, wall.plan.stacks[end.rel]) - shiftOf(end.rel, end.slot) - (W + 0.02);
+    const ground = D / 2;
+    if (wall.drop === "down") {
+      tile.position.set(x, ground, WALL_R);
+      return [];
+    }
+    if (!animated || !tile.visible) {
+      wall.drop = "down";
+      tile.position.set(x, ground, WALL_R);
+      return [];
+    }
+    wall.drop = "moving";
+    const top = tile.position.y;
+    return [
+      (async () => {
+        await tween(tile.position, { y: top + 0.7 }, 140, easeOutCubic);
+        await tween(tile.position, { x }, 200, easeInOutCubic);
+        await tween(tile.position, { y: ground }, 150, easeOutCubic);
+        wall.drop = "down";
+      })(),
+    ];
+  },
+
+  /**
+   * Turn Riichi's dora indicators face up as the engine has turned them: the
+   * first after the deal, a kan dora with each quad. Each is the top tile of
+   * its stack on the dead wall (`deadWall`); a new one flips end over end
+   * where it lies, the way a player turns it.
+   */
+  turnIndicators(keys: readonly string[], animated: boolean): Promise<void>[] {
+    const wall = this.wall;
+    if (wall === null) return [];
+    const spots = deadWall(wall.plan).indicators;
+    const work: Promise<void>[] = [];
+    for (let at = wall.turned; at < Math.min(keys.length, spots.length); at++) {
+      const tile = wall.tiles[spots[at]!]!;
+      showFace(tile, keys[at]!);
+      const rest = tile.position.y;
+      if (animated && tile.visible) {
+        work.push(
+          Promise.all([
+            tween(tile.position, { y: rest + 1.1 }, 180, easeOutCubic).then(() => tween(tile.position, { y: rest }, 200, easeOutCubic)),
+            tween(tile.rotation, { x: -Math.PI / 2 }, 380, easeInOutCubic),
+          ]).then(() => undefined),
+        );
+      } else tile.rotation.x = -Math.PI / 2;
+    }
+    wall.turned = Math.max(wall.turned, Math.min(keys.length, spots.length));
     return work;
   },
 } satisfies ThisType<Board>;

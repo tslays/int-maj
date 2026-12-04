@@ -581,6 +581,20 @@ export function makeTile(key: string | null, { shadows = true }: { shadows?: boo
   return tile;
 }
 
+/** Print `key` on a tile made by `makeTile(null)`, so it can be turned face up (a Riichi dora indicator). */
+export function showFace(tile: TileObject, key: string): void {
+  if (tile.userData.key === key) return;
+  tile.userData.key = key;
+  const face = tile.children.find((child) => child.name === "face") as THREE.Mesh | undefined;
+  if (face) {
+    face.material = faceMaterial(key);
+    return;
+  }
+  const added = new THREE.Mesh(faceGeometry, faceMaterial(key));
+  added.name = "face";
+  tile.add(added);
+}
+
 /* The round layer (board-round.js): a tile's face printed on a flat card in
    the tile's front colour with a thin edge, in the tile's own frame and laid out like its face
    (at z = D / 2), so it can lie on top of the tile and scale about its centre. */

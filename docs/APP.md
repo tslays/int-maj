@@ -808,6 +808,19 @@ shows no drills yet and the table service answers 404 for them.
   the dora indicators (a face-down tile for each still to turn), the honba, the
   riichi deposits on the table, who is in riichi and your own furiten. It is
   read from the view's `styleTable` and `pot`.
+- **The dead wall** (`board-wall.ts`, geometry in `layout.ts` `deadWall`,
+  `riichiDrop`; `test/app/riichi-wall.test.ts`): the last 14 tiles of the wall,
+  seven stacks running from the break, always set apart from the live wall by
+  the reserve's gap (whatever the Settings choice for the wall's end: Riichi
+  never dims it), and the wall shows no loose pair. The first two stacks from
+  the break hold the four replacement tiles, the third shows the first dora
+  indicator face up on top of its ura indicator, and each kan dora turns the
+  top tile of the next stack. Once the break is open (the first live stack is
+  dealt) the first replacement tile, the top of the end stack, is set down on
+  the table beside the wall, so it stands single-high (the traditional
+  staircase). Both moves animate: the tile lifts, slides over and sets down;
+  an indicator flips end over end. Each quad lets the live wall give up its
+  last tile to the dead wall, so the gap moves one tile along.
 - **Declaring riichi:** the **Riichi** button (with the tiles that may be
   thrown), then the tile to throw; the button then reads "Tap the tile to
   throw" and a second tap takes it back. Keys: Riichi, ↓ to the hand, ← → and

@@ -19,6 +19,7 @@ import { bonusTiles } from "./tile-order.ts";
 import { createPile, PILE, pileReach } from "./pile.ts";
 import { discardLayout } from "./discard-layout.ts";
 import { wallReserve } from "./wall-reserve.ts";
+import { barFacts } from "./riichi-facts.ts";
 import { pace } from "./pace.ts";
 import { sound } from "./sound.ts";
 import { animate, easeInOutCubic, easeOutBack, easeOutCubic, handScene, handLeftOf, onViewChange, requestRender, setPondCounts, setPondReach, tableScene, tween } from "./stage.ts";
@@ -95,6 +96,11 @@ export interface WallState {
   reserve: number;
   /** Per seat, one more than the highest wall slot still standing. */
   extent: number[];
+  /** The style whose wall this is (Riichi sets its dead wall apart, `board-wall.ts`). */
+  style: string;
+  /** Riichi: where the first replacement tile is (still on its stack, on its way down, or set down), and how many indicators are turned up. */
+  drop: "stack" | "moving" | "down";
+  turned: number;
 }
 
 /** One piece of an exposed group: its face (null: face down) and how it lies. */
@@ -472,9 +478,12 @@ export class Board {
     const w = payload.wall;
     const full = this.wall === null ? 144 : wallTileCount(this.wall.plan.stacks);
     const used = Math.max(0, w.size - w.front - (w.remaining + w.loose)) + (full - w.size);
-    // The tiles at the end that are never drawn (Singapore keeps 15, S-017): marked as the player chose (#370).
+    // The tiles at the end that are never drawn (Singapore keeps 15, S-017; Riichi's dead wall 14): marked as the player chose (#370).
     const reserve = Math.max(0, w.remaining + w.loose - w.draws);
-    work.push(...this.setWall(w.front, used, w.loose, animated, reserve));
+    // Riichi has no loose pair lying on the wall: its dead wall stands where it was dealt.
+    const riichi = payload.style === "riichi";
+    work.push(...this.setWall(w.front, used, riichi ? 0 : w.loose, animated, reserve));
+    if (riichi) work.push(...this.turnIndicators(barFacts(payload)?.indicators ?? [], animated));
     this.lastPayload = payload;
     this.pilePoses = this.layoutPile(payload);
     const fresh = new Set<DiscardItem>();
