@@ -155,7 +155,7 @@ jobs:
   # The tester site (int) changes only when a tag v* is pushed, or when this
   # workflow is run by hand against a tag (to re-deploy or roll back). The
   # build takes its version from the tag (scripts/build.ts). It waits for the
-  # browser smoke test on the tagged commit too (all four parts), since smoke
+  # browser smoke test on the tagged commit too (all five parts), since smoke
   # is not a required check on pull requests, and deploys only when smoke
   # actually ran and passed (a skipped smoke never counts here). A run by hand repeats the tests
   # and smoke, about 5 minutes; to roll back at once, use Cloudflare's own
@@ -248,10 +248,12 @@ jobs:
 
   # The built app in a real browser: every review board opens and draws, and
   # a game is played by touch (scripts/smoke.ts). Software rendering makes it
-  # slow, so it runs beside the tests, in four parts side by side (the
-  # courses, every lesson of every course, are the longest, about 12 minutes)
-  # instead of one long run. Not a required check on
-  # pull requests, but a release (a tag v*) deploys only when all four pass.
+  # slow, so it runs beside the tests, in five parts side by side instead of
+  # one long run. The courses, every lesson of every course, are split in two
+  # (Western about 5 minutes, Singapore about 9): their pages cannot run side
+  # by side within one job, as several software-rendered pages starve the
+  # runner. Not a required check on
+  # pull requests, but a release (a tag v*) deploys only when all five pass.
   # On a pull request it runs only when the app could have changed (the
   # changes job); on main and on tags always.
   smoke:
@@ -269,7 +271,7 @@ jobs:
       # broken part at once.
       fail-fast: false
       matrix:
-        part: [boards, play, screens, courses]
+        part: [boards, play, screens, courses-western, courses-singapore]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

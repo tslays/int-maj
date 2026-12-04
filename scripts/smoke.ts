@@ -21,11 +21,13 @@
  *    the hints and the help sheet open, some turns are played against the
  *    bots, and a reload resumes the same hand from the save.
  *
- * The run is in four parts, each a few minutes, which CI runs as four jobs
+ * The run is in five parts, each a few minutes, which CI runs as five jobs
  * side by side: `boards` (1), `play` (3, with the auto zoom), `screens`
- * (2, the opening of a hand and the first visit on a phone) and `courses`
- * (every lesson of every course, played by its coach). With no `--part`,
- * all four run one after another.
+ * (2, the opening of a hand and the first visit on a phone), and the courses,
+ * every lesson played by its coach, in two: `courses-western` and
+ * `courses-singapore`. Each part runs its steps one after another: pages
+ * side by side in one job starve the runner's software renderer. With no
+ * `--part`, all five run one after another.
  *
  * It needs Playwright (a dev dependency: `npm ci`) and a Chromium for it
  * (`npx playwright install chromium`; cloud sessions have one already). It is
@@ -2025,7 +2027,7 @@ async function singaporeLessons(browser: Browser, origin: string, shots: string 
   console.log("  ok  the Singapore course, every lesson played by its coach");
 }
 
-/** The four parts of the run, each one CI job (`.github/workflows/test.yml`). */
+/** The five parts of the run, each one CI job (`.github/workflows/test.yml`). */
 const PARTS = {
   boards: [["Review boards", reviewBoards]],
   play: [
@@ -2040,9 +2042,11 @@ const PARTS = {
     ["The first visit on a phone", startScreen],
     ["The guide of every style", guideLayout],
   ],
-  courses: [
+  "courses-western": [
     ["A lesson of the course", courseLesson],
     ["The advanced course", advancedLessons("western", ["Fishing", "Special hands", "Scoring", "Payments", "Goulash", "Flowers and the Bouquet", "False Mah Jong", "Reading the table"])],
+  ],
+  "courses-singapore": [
     ["The Singapore course", singaporeLessons],
     [
       "The Singapore advanced course",
