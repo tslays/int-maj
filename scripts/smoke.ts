@@ -4,7 +4,7 @@
  *
  *   npm run smoke
  *   npm run smoke -- --shots some/dir     # also save a screenshot per board
- *   npm run smoke -- --part play          # only one part (CI runs the three side by side)
+ *   npm run smoke -- --part play          # only one part (CI runs the seven side by side)
  *
  * `npm test` covers the engine, the table service and the app's pure modules,
  * but nothing there runs `main.ts`, `input.ts`, `hints.ts` or `result.ts`.
@@ -21,13 +21,14 @@
  *    the hints and the help sheet open, some turns are played against the
  *    bots, and a reload resumes the same hand from the save.
  *
- * The run is in five parts, each a few minutes, which CI runs as five jobs
- * side by side: `boards` (1), `play` (3, with the auto zoom), `screens`
+ * The run is in seven parts, each a few minutes, which CI runs as seven jobs
+ * side by side: `boards` (1), `play` (3, the Western game with the auto
+ * zoom), `play-singapore` (a Singapore game and a two-phone room), `screens`
  * (2, the opening of a hand and the first visit on a phone), and the courses,
- * every lesson played by its coach, in two: `courses-western` and
- * `courses-singapore`. Each part runs its steps one after another: pages
- * side by side in one job starve the runner's software renderer. With no
- * `--part`, all five run one after another.
+ * every lesson played by its coach, in three: `courses-western`,
+ * `courses-singapore` and `courses-singapore-advanced`. Each part runs its
+ * steps one after another: pages side by side in one job starve the runner's
+ * software renderer. With no `--part`, all seven run one after another.
  *
  * It needs Playwright (a dev dependency: `npm ci`) and a Chromium for it
  * (`npx playwright install chromium`; cloud sessions have one already). It is
@@ -2027,12 +2028,14 @@ async function singaporeLessons(browser: Browser, origin: string, shots: string 
   console.log("  ok  the Singapore course, every lesson played by its coach");
 }
 
-/** The five parts of the run, each one CI job (`.github/workflows/test.yml`). */
+/** The seven parts of the run, each one CI job (`.github/workflows/test.yml`). */
 const PARTS = {
   boards: [["Review boards", reviewBoards]],
   play: [
     ["A game, as a player", playThrough],
     ["Auto zoom", (browser, origin) => autoZoomCheck(browser, origin)],
+  ],
+  "play-singapore": [
     ["A Singapore game", singaporeGame],
     ["A Singapore room, two phones", singaporeRoom],
   ],
@@ -2048,6 +2051,8 @@ const PARTS = {
   ],
   "courses-singapore": [
     ["The Singapore course", singaporeLessons],
+  ],
+  "courses-singapore-advanced": [
     [
       "The Singapore advanced course",
       advancedLessons("singapore", ["Tai and payment", "Instant payments: kongs", "Instant payments: bites and sets", "Paying for all", "Missed tiles", "The end of the wall"]),
