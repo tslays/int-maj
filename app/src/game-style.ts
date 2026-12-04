@@ -62,7 +62,7 @@ export const GAME_STYLES: readonly GameStyleEntry[] = [
     tagline: "Tai, animals and instant payments",
     pickIf: "You play with family and friends in Singapore or Malaysia",
     facts: ["148 tiles", "4 animals", "Paid on the spot"],
-    status: "Alpha",
+    status: null,
     emblem: ["a1", "dG", "f2"],
     accent: "#ef6a55",
   },

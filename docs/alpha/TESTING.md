@@ -16,6 +16,13 @@ words for players: no code words, no book text.
 
 ## Welcome {#welcome}
 
+**The alpha is over: Singapore mahjong is now in the public game.** Thank
+you for testing it. Install the game from its public address,
+**https://int.mah-jong.workers.dev**, the same way as below, and play from
+that icon from now on. The alpha address still works, but it gets every
+change first, before it is ready. The rest of this page is kept as it was
+during the alpha.
+
 int-maj is a mahjong game for your phone: a 3D table, three bots that plan
 their hands, and rooms for playing with friends. It has played Western
 mahjong so far; the **Singapore style** is new, and you are the first to
