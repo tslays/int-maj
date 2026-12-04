@@ -146,7 +146,7 @@ export const SINGAPORE_TOPICS = {
 
 /* --------------------------------------------------------- Riichi */
 
-/** Riichi's guide and its courses (Phases F and G of the Riichi plan); its drills come next. */
+/** Riichi's guide, its courses and its drills (Phases F and G of the Riichi plan). */
 export const RIICHI_TOPICS = {
   differences: [
     { card: "differ-yaku", lesson: "aim" },
@@ -160,15 +160,15 @@ export const RIICHI_TOPICS = {
     { id: "aim", course: "beginner", name: "The aim", cards: ["aim", "sets"], drills: [], tips: ["ri-aim"], lesson: "aim" },
     { id: "turn", course: "beginner", name: "A turn", cards: ["table", "turn", "throw"], drills: [], tips: ["throw"], lesson: "turn" },
     { id: "calls", course: "beginner", name: "Calls", cards: ["take", "let-go", "kong"], drills: [], tips: ["claim", "kong"], lesson: "calls" },
-    { id: "winning", course: "beginner", name: "Riichi and winning", cards: ["riichi", "ron-tsumo"], drills: [], tips: ["win", "ri-riichi"], lesson: "winning" },
-    { id: "yaku", course: "advanced", name: "Yaku", cards: ["yaku"], drills: [], tips: [], lesson: "yaku" },
-    { id: "dora", course: "advanced", name: "Dora", cards: ["dora"], drills: [], tips: [], lesson: "dora" },
-    { id: "furiten", course: "advanced", name: "Furiten", cards: ["furiten"], drills: [], tips: ["ri-furiten"], lesson: "furiten" },
-    { id: "han-fu", course: "advanced", name: "Han and fu", cards: ["han-fu"], drills: [], tips: ["ri-result"], lesson: "han-fu" },
-    { id: "payments", course: "advanced", name: "Payments and sticks", cards: ["points"], drills: [], tips: [], lesson: "payments" },
+    { id: "winning", course: "beginner", name: "Riichi and winning", cards: ["riichi", "ron-tsumo"], drills: ["wait", "yaku"], tips: ["win", "ri-riichi"], lesson: "winning" },
+    { id: "yaku", course: "advanced", name: "Yaku", cards: ["yaku"], drills: ["name", "yaku"], tips: [], lesson: "yaku" },
+    { id: "dora", course: "advanced", name: "Dora", cards: ["dora"], drills: ["count"], tips: [], lesson: "dora" },
+    { id: "furiten", course: "advanced", name: "Furiten", cards: ["furiten"], drills: ["furiten"], tips: ["ri-furiten"], lesson: "furiten" },
+    { id: "han-fu", course: "advanced", name: "Han and fu", cards: ["han-fu"], drills: ["count"], tips: ["ri-result"], lesson: "han-fu" },
+    { id: "payments", course: "advanced", name: "Payments and sticks", cards: ["points"], drills: ["pay"], tips: [], lesson: "payments" },
     { id: "draws", course: "advanced", name: "Rounds, dealer and draws", cards: ["draws"], drills: [], tips: ["ri-draw"], lesson: "draws" },
-    { id: "big-hands", course: "advanced", name: "Big hands", cards: ["big-hands"], drills: [], tips: [], lesson: "big-hands" },
-    { id: "reading", course: "advanced", name: "Reading the table", cards: ["reading"], drills: [], tips: ["ri-opponent"], lesson: "reading" },
+    { id: "big-hands", course: "advanced", name: "Big hands", cards: ["big-hands"], drills: ["name"], tips: [], lesson: "big-hands" },
+    { id: "reading", course: "advanced", name: "Reading the table", cards: ["reading"], drills: ["safe"], tips: ["ri-opponent"], lesson: "reading" },
   ],
   app: [
     "start",

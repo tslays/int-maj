@@ -37,8 +37,7 @@ const listed = (source: string, name: string) => {
 const DRILLS: Record<keyof typeof TOPICS, string[]> = {
   western: listed(read("src/practice.ts"), "KINDS"),
   singapore: listed(read("src/practice-singapore.ts"), "SG_KINDS"),
-  // No drills until its Learn & practice (Phase G of the Riichi plan).
-  riichi: [],
+  riichi: listed(read("src/practice-riichi-words.ts"), "RI_KINDS"),
 };
 
 const STYLES: [keyof typeof TOPICS, StyleTopics, string][] = [

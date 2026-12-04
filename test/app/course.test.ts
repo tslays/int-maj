@@ -173,7 +173,7 @@ describe("the course's hooks", () => {
 
   it("leads the card's line with the course until it is done, and with the advanced course after a few hands", () => {
     const start = app("src/start-styles.ts");
-    // "then drills" only for a style whose Practice has them (Riichi's course comes first).
+    // "then drills" only for a style whose Practice has them.
     assert.match(start, /!courseProgress\.beginnerDone\(entry\.id\)\s*\? `New\? A 10-minute course\$\{styleUi\(entry\.id\)\.drills \? ", then drills" : ""\}`/);
     assert.match(start, /courseProgress\.readyForMore\(entry\.id\)\s*\? "Ready for more\? Advanced course"/);
     assert.match(app("src/result.ts"), /if \(onTable\(\)\.course === undefined\) courseProgress\.countHand\(/);

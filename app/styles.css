@@ -4889,6 +4889,24 @@ html[data-catalogue="false"] #fish-note {
   color: var(--muted);
   font-size: 13px;
 }
+/* Riichi: a pond or a dora indicator in a labelled row; the riichi tile marked. */
+.practice-row .chip {
+  width: 28px;
+  height: 38px;
+}
+.practice-row .practice-won {
+  outline: 2px solid var(--gold-1);
+  outline-offset: 1px;
+}
+.practice-riichi-tile {
+  outline: 2px solid var(--barred);
+  outline-offset: 1px;
+}
+.practice-sets-label {
+  align-self: center;
+  color: var(--muted);
+  font-size: 11px;
+}
 .practice-streak.practice-record {
   color: var(--gold-1);
   animation: practice-record 700ms ease-out both;

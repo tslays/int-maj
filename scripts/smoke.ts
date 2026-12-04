@@ -1814,15 +1814,36 @@ async function riichiGame(browser: Browser, origin: string, shots: string | null
   assert.equal(await page.textContent("#start-play-label"), "Play Riichi vs bots", "riichi: Play names the style");
   assert.match((await page.textContent("#start-style-name")) ?? "", /Riichi mahjong/, "riichi: the home names the style");
   assert.equal(await page.locator("#start-practice").isVisible(), true, "riichi: Learn & practice is offered");
-  assert.equal(await page.textContent("#start-practice-note"), "New? A 10-minute course", "riichi: Learn & practice leads with its course, no drills yet");
-  // Learn & practice: the two courses, no Practice heading over no drills.
+  assert.equal(await page.textContent("#start-practice-note"), "New? A 10-minute course, then drills", "riichi: Learn & practice leads with its course");
+  // Learn & practice: the two courses, then Riichi's seven drills, each answered once.
   await page.click("#start-practice");
   await page.waitForSelector("#practice-course .course-card", { timeout: READY_MS });
   assert.equal(await page.locator("#practice-course .course-card:not(.course-advanced) .course-lessons li").count(), 6, "riichi: six beginner lessons");
   assert.match((await page.textContent("#practice-course")) ?? "", /Riichi and winning/, "riichi: the lessons by name");
-  assert.equal(await page.locator("#practice-drills-title").isVisible(), false, "riichi: no Practice heading without drills");
   assert.equal(await page.locator("#course-advanced .course-lessons li").count(), 8, "riichi: the advanced course's eight lessons");
+  assert.equal(await page.locator("#practice-drills-title").isVisible(), true, "riichi: the Practice heading over its drills");
+  const riDrills = ["wait", "yaku", "count", "pay", "furiten", "safe", "name"];
+  assert.deepEqual(
+    await page.locator("#practice-kind [data-kind]").evaluateAll((buttons) => buttons.map((button) => (button as HTMLElement).dataset.kind)),
+    riDrills,
+    "riichi practice: its own drills",
+  );
   if (shots !== null) await page.screenshot({ path: join(shots, "practice-riichi.png") });
+  for (const drill of riDrills) {
+    await page.click(`#practice-kind [data-kind="${drill}"]`);
+    await page.waitForFunction(() => document.querySelectorAll("#practice-options .practice-option").length >= 3, null, { timeout: READY_MS });
+    assert.match((await page.textContent("#practice-rules")) ?? "", /Casual rules/, `riichi practice ${drill}: says which rules grade it`);
+    assert.equal(await page.locator("#practice-see").isVisible(), false, `riichi practice ${drill}: no Western hand to open`);
+    assert.match((await page.textContent("#practice-context")) ?? "", /seat( \(dealer\))? · \w+ round/, `riichi practice ${drill}: the seat and round`);
+    await page.click("#practice-options .practice-option >> nth=0");
+    await page.waitForSelector("#practice-result", { state: "visible", timeout: READY_MS });
+    assert.ok((await page.locator("#practice-options .practice-right").count()) >= 1, `riichi practice ${drill}: the answer is shown`);
+    const read = (await page.textContent("#practice-drill")) ?? "";
+    assert.doesNotMatch(read, /\b[JHRS]-\d|undefined|NaN/, `riichi practice ${drill}: no rule ids or broken words`);
+    if (shots !== null) await page.screenshot({ path: join(shots, `practice-ri-${drill}.png`) });
+    await page.click("#practice-back");
+    await page.waitForSelector("#practice-hub", { state: "visible", timeout: READY_MS });
+  }
   await page.click("#practice-back");
   await page.waitForSelector("#practice", { state: "hidden", timeout: 5000 });
   assert.equal(await page.locator("#start-hands").isVisible(), false, "riichi: no All hands yet");
