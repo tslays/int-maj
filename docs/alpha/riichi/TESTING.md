@@ -46,6 +46,13 @@ games belong to this alpha address, so keep using the same icon. If you
 already have the game from the public address, this is a second icon: that
 is fine.
 
+**Already have int-maj on your home screen?** An old icon can keep showing
+the old game even after you close and reopen it. Look at the label by the
+Settings button: it must read **riichi-alpha.1** (or a later riichi-alpha
+number). If it does not, delete the icon, open the alpha address in Safari
+or Chrome and add it to your home screen again. Saved games on the old icon
+are lost.
+
 ## Start a Riichi game {#start}
 
 1. On the start screen, tap **Riichi mahjong** (if another style is already
@@ -148,7 +155,7 @@ WhatsApp keeps every line break, so each paragraph is one line there;
 
 Everything you need is on this page: https://www.mah-jong.workers.dev/alpha/riichi
 
-Install it from the page, play a few games, and tell us what feels wrong. New to Riichi? Start with Learn & practice in the game.
+Install it from the page (if you already have int-maj on your home screen, add it again: the page explains why), play a few games, and tell us what feels wrong. New to Riichi? Start with Learn & practice in the game.
 
 Bugs: Settings › More › Report a problem, in the game. Rule questions: here.
 
@@ -158,9 +165,9 @@ Thank you for testing!
 <!-- whatsapp-release:start -->
 **riichi-alpha.1 is out.**
 
-NEW: Riichi mahjong, the first alpha. Play against three bots (Easy, Medium, Hard) or with friends in a room. Casual, Tournament and Custom rules, red fives and dora, riichi with its own sounds and a sideways tile, furiten, and every payment on the result card. Learn & practice has a beginner course, an advanced course and seven drills. Hints show the yaku in reach, and All hands lists every yaku.
+**IMPORTANT, if you already have int-maj on your home screen:** that icon may keep showing the old game. Check the label by the Settings button: it must read **riichi-alpha.1**. If it does not, delete the icon, open https://int-dev.mah-jong.workers.dev in Safari (iPhone) or Chrome (Android) and add it to your home screen again. Your saved games are lost, but you get the Riichi alpha.
 
-Already playing? Close the game and open it again at https://int-dev.mah-jong.workers.dev. The label by Settings reads **riichi-alpha.1**.
+NEW: Riichi mahjong, the first alpha. Play against three bots (Easy, Medium, Hard) or with friends in a room. Casual, Tournament and Custom rules, red fives and dora, riichi with its own sounds and a sideways tile, furiten, and every payment on the result card. Learn & practice has a beginner course, an advanced course and seven drills. Hints show the yaku in reach, and All hands lists every yaku.
 
 What did change exactly, how to install, what to try, and how to report: https://www.mah-jong.workers.dev/alpha/riichi
 
