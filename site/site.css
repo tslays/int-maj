@@ -176,22 +176,6 @@ button:focus-visible {
   background: rgba(255, 255, 255, 0.18);
 }
 
-/* The rule sheet button in the hero: a ghost button with a mint edge and a document icon. */
-.ghost-rules {
-  gap: 10px;
-  color: var(--mint);
-  border-color: rgba(126, 226, 168, 0.6);
-}
-.ghost-rules svg {
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 /* Hero */
 .hero {
   display: grid;
@@ -372,7 +356,7 @@ section h2 {
 .cards {
   display: grid;
   gap: 14px;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
 }
 .card {
   padding: 22px 22px 20px;
@@ -417,180 +401,61 @@ section h2 {
   color: var(--muted);
   font-size: 15.5px;
 }
-cite {
-  font-style: italic;
-  color: var(--ink);
-}
-
-/* Friends */
-.split {
+/* The three styles */
+.styles {
   display: grid;
-  gap: 32px;
-  align-items: center;
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 64px var(--gutter);
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
 }
-@media (min-width: 980px) {
-  .split {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  }
-}
-.steps {
-  margin: 20px 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: step;
-}
-.steps li {
-  position: relative;
-  margin: 0 0 16px;
-  padding-left: 48px;
-  color: var(--muted);
-  counter-increment: step;
-}
-.steps li b {
-  color: var(--ink);
-}
-.steps li::before {
-  content: counter(step);
-  position: absolute;
-  left: 0;
-  top: -2px;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  background: var(--gold-1);
-  color: #3a2103;
-  font: italic 900 17px/1 var(--title);
-  box-shadow: 0 2px 0 var(--gold-deep);
-}
-.steps li:nth-child(2)::before {
-  background: var(--coral);
-  box-shadow: 0 2px 0 #b5473d;
-}
-.steps li:nth-child(3)::before {
-  background: var(--mint);
-  box-shadow: 0 2px 0 #2f8a58;
-}
-.note {
-  margin: 0;
-  padding: 14px 16px;
-  border-radius: 14px;
-  background: rgba(140, 203, 234, 0.14);
-  border: 1px solid rgba(140, 203, 234, 0.3);
-  color: var(--muted);
-  font-size: 15px;
-}
-
-/* Gallery */
-.gallery {
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 64px var(--gutter);
-}
-.shots {
-  display: grid;
-  gap: 18px;
-  margin-top: 24px;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
-}
-.shots figure {
-  margin: 0;
-}
-.shots img {
-  border-radius: 14px;
-  border: 2px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 14px 30px rgba(6, 30, 28, 0.35);
-}
-.shots figcaption {
-  margin-top: 10px;
-  color: var(--muted);
-  font-size: 14.5px;
-  font-weight: 600;
-}
-
-/* The Singapore rule sheet: what people come back for, so it sits right under the hero. */
-.rules-strip {
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 0 var(--gutter);
-}
-.rules-card {
-  display: grid;
-  gap: 16px 24px;
-  align-items: center;
-  padding: 24px;
+.style-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 22px;
   border-radius: var(--radius);
-  background: linear-gradient(135deg, rgba(255, 224, 138, 0.16), rgba(126, 226, 168, 0.1)), var(--panel);
-  border: 1px solid rgba(255, 224, 138, 0.55);
-  box-shadow: 0 18px 44px rgba(6, 30, 28, 0.28);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.06));
+  border: 1px solid rgba(255, 255, 255, 0.14);
 }
-.rules-card + .rules-card {
-  margin-top: 20px;
+.style-card h3 {
+  margin: 4px 0 0;
+  font-size: 22px;
 }
-@media (min-width: 820px) {
-  .rules-card {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    padding: 28px 32px;
-  }
+.style-card p {
+  margin: 0 0 10px;
+  color: var(--muted);
+  flex: 1;
 }
-.rules-icon {
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  border-radius: 16px;
-  color: #3a2103;
-  background: linear-gradient(180deg, var(--gold-1), var(--gold-2));
-  box-shadow: 0 3px 0 var(--gold-deep);
+.style-tiles {
+  display: flex;
+  gap: 6px;
 }
-.rules-icon svg {
+.style-tiles img {
   width: 34px;
-  height: 34px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  height: auto;
 }
-.rules-kicker {
-  margin: 0 0 4px;
-  color: var(--mint);
-  font-size: 13px;
+.badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  vertical-align: middle;
+  background: color-mix(in srgb, var(--sky) 25%, transparent);
+  color: var(--sky);
+  font-size: 12px;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-.rules-card h2 {
-  margin: 0 0 8px;
-  font-size: clamp(24px, 3.4vw, 32px);
-  line-height: 1.15;
-  letter-spacing: -0.015em;
-}
-.rules-text p {
-  max-width: 44em;
-}
-.rules-text p:not(.rules-kicker, .rules-meta) {
-  margin: 0 0 8px;
+.rules-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 22px 0 0;
   color: var(--muted);
 }
-.rules-meta {
-  margin: 0;
-  color: var(--ink);
-  font-size: 14px;
+.rules-row a {
   font-weight: 700;
-}
-.rules-download {
-  justify-self: start;
-  text-align: center;
-}
-@media (max-width: 559px) {
-  .rules-download {
-    justify-self: stretch;
-  }
 }
 
 /* Install */
@@ -609,13 +474,9 @@ cite {
   margin: 0 0 10px;
   font-size: 19px;
 }
-.install-card ol {
+.install-card p {
   margin: 0;
-  padding-left: 22px;
   color: var(--muted);
-}
-.install-card li {
-  margin: 6px 0;
 }
 .install-card b {
   color: var(--ink);
@@ -629,6 +490,14 @@ cite {
   border-top: 1px solid rgba(255, 255, 255, 0.14);
   color: #b3cfca;
   font-size: 13.5px;
+}
+.foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin-bottom: 16px;
+  font-size: 15px;
+  font-weight: 700;
 }
 .foot p {
   margin: 0 0 8px;
