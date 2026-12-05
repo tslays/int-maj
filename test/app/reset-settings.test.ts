@@ -15,6 +15,7 @@ const { createOpeningPref } = await import("../../app/src/opening.ts");
 const { createPhoneDiscards } = await import("../../app/src/phone-discards.ts");
 const { createTileNumbers } = await import("../../app/src/tile-numbers.ts");
 const { createDiscardLayout } = await import("../../app/src/discard-layout.ts");
+const { createTenbouLook } = await import("../../app/src/tenbou-look.ts");
 const { createAppearance } = await import("../../app/src/appearance.ts");
 const { createSortPref } = await import("../../app/src/sort-pref.ts");
 
@@ -38,6 +39,7 @@ describe("reset settings", () => {
       { make: createPhoneDiscards, change: (p: any) => p.set("zoom"), read: (p: any) => p.id, fallback: "large" },
       { make: createTileNumbers, change: (p: any) => p.set(false), read: (p: any) => p.on, fallback: true },
       { make: createDiscardLayout, change: (p: any) => p.set("pile"), read: (p: any) => p.id, fallback: "rows" },
+      { make: createTenbouLook, change: (p: any) => p.set("coloured"), read: (p: any) => p.id, fallback: "classic" },
       { make: createSortPref, change: (p: any) => p.set(false), read: (p: any) => p.on, fallback: true },
       { make: createAppearance, change: (p: any) => p.applyBundle("midnight"), read: (p: any) => p.matchingBundle(), fallback: "modern" },
     ];

@@ -17,6 +17,7 @@
 
 import type { LedgerEntry, Seat, StyleId } from "engine";
 import { byStyle } from "./style-ui.ts";
+import type { TenbouLook } from "./tenbou.ts";
 
 export interface Transfer {
   from: Seat;
@@ -60,23 +61,51 @@ export const CHIPS: readonly Counter[] = Object.freeze([
 ]);
 
 /**
- * Riichi's point sticks (tenbou), largest first: 10,000, 5,000, 1,000, 500
- * and 100. A real set has 100, 1,000, 5,000 and 10,000 sticks; the 500 is
- * ours, so the fewest sticks stay few (a payment is a picture, never the
- * score). 25,000 in all, a Casual player's start; the Tournament's 30,000 is
- * the engine's (`startPoints`), the table reads the running score from the view.
+ * Riichi's point sticks (tenbou), largest first, in the two looks of the
+ * Settings (`tenbou.ts` draws the marks: dots, never numbers). The classic set
+ * is ivory with 100, 1,000, 5,000 and 10,000 and no 500 (a payment of 500 is
+ * five 100s). The coloured set is the club one: a red 10,000, yellow 5,000,
+ * blue 1,000, a green 500 and the white classic stick for the 100. Both hold
+ * 25,000, a Casual player's start; the Tournament's 30,000 is the engine's
+ * (`startPoints`), the table reads the running score from the view. A payment
+ * is a picture, never the score.
  */
-export const TENBOU: readonly Counter[] = Object.freeze([
-  Object.freeze({ value: 10000, color: "purple", count: 1 }),
-  Object.freeze({ value: 5000, color: "red", count: 1 }),
-  Object.freeze({ value: 1000, color: "blue", count: 4 }),
-  Object.freeze({ value: 500, color: "green", count: 8 }),
-  Object.freeze({ value: 100, color: "yellow", count: 20 }),
+export const TENBOU_CLASSIC: readonly Counter[] = Object.freeze([
+  Object.freeze({ value: 10000, color: "ivory", count: 1 }),
+  Object.freeze({ value: 5000, color: "ivory", count: 2 }),
+  Object.freeze({ value: 1000, color: "ivory", count: 4 }),
+  Object.freeze({ value: 100, color: "ivory", count: 10 }),
 ]);
 
-/** The counters a style pays with: chips for Singapore, tenbou for Riichi, the Western sticks otherwise. */
-export function counterSet(style: string): readonly Counter[] {
-  return byStyle(COUNTERS, style);
+export const TENBOU_COLOURED: readonly Counter[] = Object.freeze([
+  Object.freeze({ value: 10000, color: "red", count: 1 }),
+  Object.freeze({ value: 5000, color: "yellow", count: 2 }),
+  Object.freeze({ value: 1000, color: "blue", count: 4 }),
+  Object.freeze({ value: 500, color: "green", count: 1 }),
+  Object.freeze({ value: 100, color: "ivory", count: 5 }),
+]);
+
+/** The tenbou set of a look. */
+export function tenbouSet(look: TenbouLook): readonly Counter[] {
+  return look === "coloured" ? TENBOU_COLOURED : TENBOU_CLASSIC;
+}
+
+/** The classic tenbou, the default set. */
+export const TENBOU = TENBOU_CLASSIC;
+
+/** The look of a tenbou set (the classic one for any other set). */
+export function lookOf(set: readonly Counter[]): TenbouLook {
+  return set === TENBOU_COLOURED ? "coloured" : "classic";
+}
+
+/** Whether a set is Riichi's tenbou (marked with dots, not numbers). */
+export function isTenbou(set: readonly Counter[]): boolean {
+  return set === TENBOU_CLASSIC || set === TENBOU_COLOURED;
+}
+
+/** The counters a style pays with: chips for Singapore, tenbou (in the chosen look) for Riichi, the Western sticks otherwise. */
+export function counterSet(style: string, look: TenbouLook = "classic"): readonly Counter[] {
+  return style === "riichi" ? tenbouSet(look) : byStyle(COUNTERS, style);
 }
 
 const COUNTERS: Readonly<Record<StyleId, readonly Counter[]>> = { western: STICKS, singapore: CHIPS, riichi: TENBOU };

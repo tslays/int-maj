@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { breakFor, DRAWN_SLIDE, handTileStart, wallLook, wallPlan, discardRect, discardSlot, frameRect, handRects, latestPlate, pondExtent, pondPad, meldLayout, ROUND_LAYER, roundLayersWanted, roundLayerZ, handTiles, meldRects, claimsSeatAt, OWN_LANE_NEAR, TABLE, wallRects, WALL_INNER, W, H, EVEN_WALLS, wallStacksFor, wallTileCount, breakStyle, wallStanding, wallReserve, RESERVE_GAP, type WallStacks } from "../../app/src/layout.ts";
+import { CONSOLE_TOP, RIICHI_STICK, STICK_SLOT, SIDEWAYS_EXTRA, breakFor, DRAWN_SLIDE, handTileStart, wallLook, wallPlan, discardRect, discardSlot, frameRect, handRects, latestPlate, pondExtent, pondPad, meldLayout, ROUND_LAYER, roundLayersWanted, roundLayerZ, handTiles, meldRects, claimsSeatAt, OWN_LANE_NEAR, TABLE, wallRects, WALL_INNER, W, H, EVEN_WALLS, wallStacksFor, wallTileCount, breakStyle, wallStanding, wallReserve, RESERVE_GAP, type WallStacks } from "../../app/src/layout.ts";
 
 interface Rect {
   readonly minX: number;
@@ -771,5 +771,69 @@ describe("claims taps", () => {
     assert.equal(claimsSeatAt(-13, 12, mine, { nearOnly: true }), 0);
     assert.equal(claimsSeatAt(5, 12, mine, { nearOnly: true }), null);
     assert.equal(claimsSeatAt(5, 12, mine), 0);
+  });
+});
+
+describe("the riichi discard turned sideways", () => {
+  it("takes its row's room without touching any other discard, at any place in any seat's pond", () => {
+    for (let at = 0; at < MOST; at++) {
+      const rects: { rel: number; index: number; rect: Rect }[] = [];
+      // Every seat declared at the same place: the worst case for the corners where ponds meet.
+      for (let rel = 0; rel < 4; rel++) for (let index = 0; index < MOST; index++) rects.push({ rel, index, rect: discardRect(rel, index, at) });
+      for (let i = 0; i < rects.length; i++) {
+        for (let j = i + 1; j < rects.length; j++) {
+          assert.equal(overlaps(rects[i]!.rect, rects[j]!.rect), false, `sideways ${at + 1}: seat ${rects[i]!.rel} discard ${rects[i]!.index + 1} overlaps seat ${rects[j]!.rel} discard ${rects[j]!.index + 1}`);
+        }
+      }
+    }
+  });
+
+  it("stays inside the walls and off the console", () => {
+    for (let at = 0; at < MOST; at++) {
+      for (let index = 0; index < MOST; index++) {
+        const rect = discardRect(0, index, at);
+        assert.ok(Math.max(Math.abs(rect.minX), Math.abs(rect.maxX)) <= WALL_INNER, `sideways ${at + 1}: discard ${index + 1} reaches the wall`);
+        assert.ok(rect.minZ >= TABLE.CENTER_HALF, `sideways ${at + 1}: discard ${index + 1} covers the console`);
+      }
+    }
+  });
+
+  it("leaves the other rows and the tiles before it where they were, and pushes the rest of its row on by the room it takes", () => {
+    const at = 8; // the third tile of the second row
+    for (let index = 0; index < MOST; index++) {
+      const plain = discardSlot(index);
+      const here = discardRect(0, index, at);
+      const sameRow = Math.floor(index / 6) === Math.floor(at / 6);
+      if (!sameRow || index < at) assert.deepEqual(discardRect(0, index, at), discardRect(0, index), `tile ${index + 1} stays`);
+      else if (index > at) assert.ok(Math.abs(here.minX - (discardRect(0, index).minX + SIDEWAYS_EXTRA)) < 1e-9, `tile ${index + 1} moves on`);
+      assert.ok(plain.z > 0);
+    }
+    const turned = discardRect(0, at, at);
+    const plain = discardRect(0, at);
+    assert.ok(Math.abs(turned.maxX - turned.minX - H * 1.15) < 1e-9, "it lies a tile's height along the row");
+    assert.ok(Math.abs(turned.minZ - plain.minZ) < 1e-9, "on its row's edge towards the console");
+  });
+
+  it("is framed by the latest plate when it is the latest discard", () => {
+    const plate = latestPlate(8, 8);
+    assert.ok(plate.width > latestPlate(8).width && plate.depth < latestPlate(8).depth);
+  });
+});
+
+describe("the riichi stick's slot on the console", () => {
+  it("lies inside the console's rim, short of every discard row, with the stick inside the slot", () => {
+    const half = TABLE.CENTER_HALF;
+    assert.ok(STICK_SLOT.z + STICK_SLOT.width / 2 < half - 0.1, "the slot stays inside the rim");
+    assert.ok(STICK_SLOT.length / 2 < half - 0.2, "and clear of the corners");
+    assert.ok(RIICHI_STICK.length <= STICK_SLOT.length && RIICHI_STICK.width <= STICK_SLOT.width, "the stick fits its slot");
+    assert.ok(CONSOLE_TOP > 0 && RIICHI_STICK.thick < 0.3, "a thin stick on the console's top");
+    for (const rel of [0, 1, 2, 3]) {
+      const slot = frameRect(rel, { x: 0, z: STICK_SLOT.z, width: STICK_SLOT.length, depth: STICK_SLOT.width });
+      for (let index = 0; index < MOST; index++) {
+        const tile = discardRect(rel, index);
+        assert.equal(overlaps(slot, tile), false, `seat ${rel}'s slot is under its discard ${index + 1}`);
+      }
+      assert.ok(Math.max(Math.abs(slot.minX), Math.abs(slot.maxX), Math.abs(slot.minZ), Math.abs(slot.maxZ)) < half, "inside the console");
+    }
   });
 });

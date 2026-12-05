@@ -34,4 +34,11 @@ describe("the app's style registry", () => {
       { western: [true, false, false, "points", "throw"], singapore: [false, true, true, "units", "sg-aim"], riichi: [false, false, false, "points", "ri-aim"] },
     );
   });
+
+  it("lays Riichi's discards in rows only, as its rules do", () => {
+    assert.deepEqual(
+      Object.fromEntries(Object.entries(STYLE_UI).map(([id, ui]) => [id, ui.discardPile])),
+      { western: true, singapore: true, riichi: false },
+    );
+  });
 });

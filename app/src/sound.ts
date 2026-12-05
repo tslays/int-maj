@@ -19,6 +19,11 @@
  *   biteOther  another seat collects one: a shorter, softer flourish from their side
  *   bonus      an animal or a flower of your own seat set out: a quick sparkle
  *   alert      the bright two-note chime when the game asks you to decide
+ *   tenpai     Riichi: your hand is ready and you may declare riichi: a warm, rising three-note chime
+ *   riichiArm  Riichi: you chose to declare: a short rising charge
+ *   riichiCall Riichi: you declare, a taiko hit and a rising shimmer (`riichiOther` is a bot's, from its side)
+ *   riichiLand Riichi: the stick lands in its slot: a bright ring over the clack
+ *   riichiWin  Riichi: Tsumo or Ron, yours (a double taiko hit and the win fanfare; an opponent's is `lose`)
  *
  * Sounds are cued by name (`sound.cue("clack", { delay, pan, far })`) and
  * scheduled on the audio clock, so a clack lands exactly with the tile it
@@ -473,6 +478,69 @@ export function createVoices(
     bell(bus, t + 0.16, 659, { gain: 0.2, decay: 0.8 });
   }
 
+
+  /* ----------------------------------------------------- Riichi: tenpai, declaring, winning */
+
+  /** A taiko hit: a deep skin that falls in pitch, the thump under it and a short slap of the stick. */
+  function drum(bus: AudioNode, t: number, { freq = 120, gain = 0.8, decay = 0.42 }: { freq?: number; gain?: number; decay?: number } = {}): void {
+    tone(bus, t, { freq, to: freq * 0.42, sweep: 0.16, gain, attack: 0.002, decay });
+    tone(bus, t, { freq: freq * 2.1, to: freq * 1.1, sweep: 0.08, gain: gain * 0.28, attack: 0.001, decay: decay * 0.35 });
+    burst(bus, t, { type: "lowpass", freq: 260, q: 0.7, gain: gain * 0.55, attack: 0.001, decay: 0.14 });
+    burst(bus, t, { freq: 1800, q: 0.9, gain: gain * 0.16, attack: 0.0005, decay: 0.02 });
+  }
+
+  /** Your hand is ready and riichi is on offer: three notes climbing with a soft pad under them, warmer and calmer than the alert. */
+  function tenpai(t: number): void {
+    const bus = lane({ gain: 0.85 });
+    bell(bus, t, 784, { gain: 0.22, decay: 0.5 });
+    bell(bus, t + 0.12, 1175, { gain: 0.26, decay: 0.6 });
+    bell(bus, t + 0.24, 1568, { gain: 0.3, decay: 0.95 });
+    tone(bus, t + 0.24, { freq: 392, gain: 0.08, attack: 0.04, decay: 0.9, type: "triangle" });
+    bell(bus, t + 0.24, 2349, { gain: 0.1, decay: 1.0 });
+  }
+
+  /** You chose riichi and are picking the tile: a quick rising charge that ends on a click. */
+  function riichiArm(t: number): void {
+    const bus = lane({ gain: 0.8, top: 7000 });
+    tone(bus, t, { freq: 220, to: 660, sweep: 0.3, gain: 0.12, attack: 0.05, decay: 0.32, type: "triangle" });
+    tone(bus, t, { freq: 330, to: 990, sweep: 0.3, gain: 0.06, attack: 0.05, decay: 0.32 });
+    burst(bus, t, { type: "highpass", freq: 2400, q: 0.7, gain: 0.05, attack: 0.18, decay: 0.2 });
+    burst(bus, t + 0.32, { freq: 2600, q: 1.6, gain: 0.2, attack: 0.0005, decay: 0.012 });
+  }
+
+  /** You declare riichi: a deep taiko hit, a rising shimmer of bells over it and a held chord, all for the banner. */
+  function riichiCall(t: number): void {
+    drum(lane({ gain: 1 }), t, { freq: 110, gain: 0.85, decay: 0.55 });
+    const bus = lane({ gain: 0.9 });
+    const notes = [784, 1175, 1568, 2349];
+    notes.forEach((freq, index) => bell(bus, t + 0.1 + index * 0.075, freq, { gain: 0.24, decay: 0.6 + index * 0.12 }));
+    const held = t + 0.1 + notes.length * 0.075;
+    for (const freq of [784, 1175, 1568]) bell(bus, held, freq, { gain: 0.13, decay: 1.5 });
+  }
+
+  /** Another seat declares riichi: a lighter hit and two low bells, from its side, that tell you without startling you. */
+  function riichiOther(t: number, { pan = 0 }: CueOptions = {}): void {
+    drum(lane({ pan, far: 0.2, gain: 0.75 }), t, { freq: 130, gain: 0.55, decay: 0.38 });
+    const bus = lane({ pan, far: 0.2, gain: 0.65 });
+    bell(bus, t + 0.12, 880, { gain: 0.2, decay: 0.45 });
+    bell(bus, t + 0.21, 1319, { gain: 0.2, decay: 0.6 });
+  }
+
+  /** The stick lands in its slot: a ring, bright and short, over the clack. */
+  function riichiLand(t: number, { pan = 0, own = true }: CueOptions = {}): void {
+    const bus = lane({ pan, far: own ? 0 : 0.15, gain: own ? 0.85 : 0.6 });
+    bell(bus, t, 2093, { gain: 0.18, decay: 0.55 });
+    bell(bus, t + 0.04, 3136, { gain: 0.1, decay: 0.7 });
+  }
+
+  /** You win with Tsumo or Ron: two taiko hits, then the win fanfare. */
+  function riichiWin(t: number): void {
+    const bus = lane({ gain: 1 });
+    drum(bus, t, { freq: 120, gain: 0.8, decay: 0.45 });
+    drum(bus, t + 0.17, { freq: 100, gain: 0.95, decay: 0.7 });
+    win(t + 0.3);
+  }
+
   /* ----------------------------------------------------- the course's coach */
 
   /** The coach says yes (a right tap or move): a warm rising third with a small sparkle, short and light. */
@@ -522,6 +590,12 @@ export function createVoices(
     bonus,
     alert,
     alertWin,
+    tenpai,
+    riichiArm,
+    riichiCall,
+    riichiOther,
+    riichiLand,
+    riichiWin,
     notice,
     fishing,
     win,

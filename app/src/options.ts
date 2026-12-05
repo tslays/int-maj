@@ -25,6 +25,7 @@ import { hintStyle, HINT_STYLES } from "./hint-style.ts";
 import { phoneDiscards } from "./phone-discards.ts";
 import { tileNumbers } from "./tile-numbers.ts";
 import { discardLayout } from "./discard-layout.ts";
+import { tenbouLook } from "./tenbou-look.ts";
 import { wallReserve } from "./wall-reserve.ts";
 import { roundLayersWanted } from "./layout.ts";
 import { level } from "./level.ts";
@@ -291,12 +292,13 @@ const TAB_RESETS: Record<string, { label: string; isDefault(): boolean; reset():
   },
   table: {
     label: "Table settings reset",
-    isDefault: () => !sound.muted && tileNumbers.on && phoneDiscards.id === "large" && discardLayout.id === "rows" && wallReserve.id === "dim",
+    isDefault: () => !sound.muted && tileNumbers.on && phoneDiscards.id === "large" && discardLayout.id === "rows" && tenbouLook.id === "classic" && wallReserve.id === "dim",
     reset() {
       sound.setMuted(false);
       tileNumbers.reset();
       phoneDiscards.reset();
       discardLayout.reset();
+      tenbouLook.reset();
       wallReserve.reset();
     },
   },
@@ -325,6 +327,7 @@ function showAll(): void {
   showPhoneDiscards();
   showTileNumbers();
   showDiscardLayout();
+  showTenbouLook();
   showWallReserve();
   showPace();
   showHintStyle();
@@ -389,7 +392,16 @@ function showPhoneDiscards() {
   showResets();
 }
 
+/** Point sticks: which set Riichi pays with and shows. */
+function showTenbouLook() {
+  for (const button of document.querySelectorAll<HTMLElement>("#tenbou-look [data-look]")) {
+    button.setAttribute("aria-checked", String(button.dataset.look === tenbouLook.id));
+  }
+}
+
 function showDiscardLayout() {
+  // Riichi lies its discards in rows by the rules: the choice is not offered at its table.
+  $("#discard-layout").closest<HTMLElement>(".setting")!.hidden = discardLayout.locked;
   for (const button of document.querySelectorAll<HTMLElement>("#discard-layout [data-layout]")) {
     button.setAttribute("aria-checked", String(button.dataset.layout === discardLayout.id));
   }
@@ -611,6 +623,12 @@ export function installOptions({ mainMenu }: { mainMenu: () => void }): void {
   });
 
   /* Discards: rows or the centre pile (#122); the table re-lays them at once. */
+  $("#tenbou-look").addEventListener("click", (event) => {
+    const button = (event.target as Element).closest<HTMLElement>("[data-look]");
+    if (button === null) return;
+    tenbouLook.set(button.dataset.look ?? "");
+    showTenbouLook();
+  });
   $("#discard-layout").addEventListener("click", (event) => {
     const button = (event.target as Element).closest<HTMLElement>("[data-layout]");
     if (button === null) return;

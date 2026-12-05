@@ -13,6 +13,9 @@
 /** Stick sizes in screen pixels: the red 4000 is a little longer. */
 export const STICK_LENGTH: Readonly<Record<number, number>> = { 100: 52, 500: 52, 1000: 52, 4000: 62 };
 export const STICK_THICKNESS = 10;
+/** Riichi's tenbou: all one size, a little longer and thicker than the Western sticks so their dots can be read. */
+export const TENBOU_LENGTH = 70;
+export const TENBOU_THICKNESS = 13;
 /** A poker chip (Singapore) is a round disc this wide, in screen pixels. */
 export const CHIP_SIZE = 30;
 
@@ -72,6 +75,8 @@ export interface StickThrow {
   delay: number;
   /** A round chip (Singapore) instead of a stick: one disc, spinning flat. */
   round?: boolean;
+  /** The stick's length in pixels, where it is not the one its value has (Riichi's tenbou are all one size). */
+  length?: number;
 }
 
 export type StickState = "waiting" | "flying" | "down" | "resting";
@@ -132,7 +137,7 @@ export function createThrow({
     return {
       index,
       value: entry.value,
-      length: entry.round ? CHIP_SIZE : (STICK_LENGTH[entry.value] ?? 52),
+      length: entry.round ? CHIP_SIZE : (entry.length ?? STICK_LENGTH[entry.value] ?? 52),
       round: entry.round === true,
       delay: entry.delay,
       start,
