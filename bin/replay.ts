@@ -15,10 +15,11 @@
 import { readFileSync } from "node:fs";
 
 import {
+  handTotals,
   ledgerTotals,
   replaySteps,
+  scoresNow,
   stepsFromEvents,
-  describeEvent,
   type Action,
   type Event,
   type GameState,
@@ -27,6 +28,7 @@ import {
   type ReplayStep,
 } from "../src/core/game/index.ts";
 import { isReportText, parseReport, replayOptionsOf } from "../src/table/report.ts";
+import { gameLog } from "../src/table/game-log.ts";
 import { PACKED_BEGIN, unpackReport } from "../src/worker/pack.ts";
 
 const USAGE = `Usage: npm run replay -- <file.json>
@@ -63,11 +65,20 @@ function printLedger(ledger: readonly LedgerEntry[], state: GameState): void {
       );
     }
   }
-  const { totals, unknown } = ledgerTotals(state);
+  const { unknown } = ledgerTotals(state);
+  // With the deposits of a style that has a pot (Riichi): what each seat put on or took off the table.
+  const totals = handTotals(state);
   const line = (["E", "S", "W", "N"] as const)
     .map((seat) => `${seat} ${signed(totals[seat])}`)
     .join("  ");
   console.log(`Totals: ${line}${unknown > 0 ? `  (${unknown} unscored Calculate entries)` : ""}`);
+  for (const entry of state.deposits ?? []) {
+    console.log(`  ${entry.seat} ${entry.direction === "in" ? "puts" : "takes"} ${entry.points} ${entry.direction === "in" ? "on" : "off"} the table (${entry.reason})`);
+  }
+  const now = scoresNow(state);
+  if (now !== null) {
+    console.log(`Points now: ${(["E", "S", "W", "N"] as const).map((seat) => `${seat} ${now[seat]}`).join("  ")}${state.pot ? `  (${state.pot} left on the table)` : ""}`);
+  }
 }
 
 async function main(): Promise<void> {
@@ -105,6 +116,7 @@ async function main(): Promise<void> {
 
   // A "Report a problem" text carries its own seed, dealer and decisions.
   let reportOptions: ReplayOptions = {};
+  let humanSteps: readonly number[] = [];
   let input: unknown;
   if (isReportText(text)) {
     const report = parseReport(text);
@@ -114,6 +126,7 @@ async function main(): Promise<void> {
       return;
     }
     reportOptions = replayOptionsOf(report);
+    humanSteps = report.humanSteps;
     input = { seed: report.seed, actions: report.steps };
   } else {
     input = JSON.parse(text);
@@ -173,15 +186,21 @@ async function main(): Promise<void> {
     return;
   }
 
-  console.log(`Hand ${result.state.handNumber} · dealer ${result.state.dealer} · seed ${JSON.stringify(seed)}`);
-  for (const event of result.events) console.log(describeEvent(event));
+  // The developers' log: every decision numbered, each hand's table, notes and settlement (src/table/game-log.ts).
+  for (const line of gameLog({ seed, steps, humanSteps, options: reportOptions })) console.log(line);
   console.log("");
   const state = result.state;
+  console.log(`Last hand: ${state.handNumber} · dealer ${state.dealer}`);
   if (state.result !== null && state.result.kind === "win") {
     const winner = state.result;
+    // A style scored in tai or han has no tier: its pattern name carries the value ("Riichi, Tanyao: 3 han 30 fu").
+    const value =
+      winner.tier === null
+        ? (winner.patternName ?? `${winner.points}`)
+        : `${winner.tier}${winner.points === null ? " (calculate)" : ` ${winner.points}`}`;
     console.log(
-      `Result: ${winner.winner} wins by ${winner.patternId}` +
-        ` — ${winner.tier}${winner.points === null ? " (calculate)" : ` ${winner.points}`}` +
+      `Result: ${(winner.winners ?? [winner.winner]).join(" and ")} ${winner.winners === undefined ? "wins" : "win"} by ${winner.patternId}` +
+        ` — ${value}` +
         (winner.selfDrawn ? " (self-drawn)" : ` (on ${winner.from}'s discard)`),
     );
   } else if (state.result !== null) {

@@ -27,6 +27,10 @@ import { errorLog } from "./diagnostics.ts";
 import { roomWhere } from "./online.ts";
 import { practiceWhere } from "./practice.ts";
 import { sgRules } from "./sg-rules.ts";
+import { riichiRules } from "./riichi-rules.ts";
+import { showWaits } from "./show-waits.ts";
+import { tenbouLook } from "./tenbou-look.ts";
+import { gameStyle } from "./game-style.ts";
 import type { ReportDevice, ReportScreen, ReportSettings } from "engine";
 
 const SEND_TIMEOUT_MS = 15000;
@@ -104,6 +108,9 @@ function settingsNow(): ReportSettings {
     discards: discardLayout.id,
     wallReserve: wallReserve.id,
     hints: closestHandsOn(),
+    waits: showWaits.on,
+    pointSticks: tenbouLook.id,
+    nextStyle: gameStyle.id,
     tips: tipsOn(),
     sort: sortPref.on,
     calls: !state.callsOff,
@@ -111,8 +118,16 @@ function settingsNow(): ReportSettings {
     pinned: pinnedHands(),
     hintTargets: targetHintsShown(),
     rules: houseRules(),
-    styleRules: sgRules.rules,
+    ...styleRulesNow(),
   };
+}
+
+/* The Rules tab of the style in play (or, with no game, the one chosen for
+   the next): Singapore's or Riichi's choices; Western's are `rules`. */
+function styleRulesNow(): Pick<ReportSettings, "styleRules" | "styleRulesFor"> {
+  const style = state.payload?.style ?? gameStyle.id;
+  if (style === "riichi") return { styleRules: riichiRules.styleOptions(), styleRulesFor: "riichi" };
+  return { styleRules: sgRules.rules, styleRulesFor: "singapore" };
 }
 
 /* Where the tester is: the report's replay is this device's own game, so a

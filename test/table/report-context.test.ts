@@ -96,7 +96,7 @@ describe("a report says where the table stands", () => {
     const text = buildReport(live, INFO);
     const hands = line(text, "Hands").split("; ");
     assert.equal(hands.length, 2);
-    assert.match(hands[0]!, new RegExp(`^1 dealer ${firstDealer}: (. won (self-drawn|on .), .+ \\(\\d+ tai\\)|drawn)$`));
+    assert.match(hands[0]!, new RegExp(`^1 dealer ${firstDealer}: (. won (self-drawn|on .), .+ \\(\\d+ tai\\)|drawn \\(.+\\))$`));
     assert.match(hands[1]!, new RegExp(`^2 dealer ${live.state.dealer}: `));
     assert.match(line(text, "Scores"), /units; every stack started at 200, since the start of the game\)$/);
     // The header lines leave the replay as it was.

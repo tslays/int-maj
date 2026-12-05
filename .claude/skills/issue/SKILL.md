@@ -68,12 +68,24 @@ User agent: ...                  <- device: "iPad"/"iPhone"/"Macintosh"...
 Hand: 13 (discard)               <- hand number and phase when sent
 Screen: this device's game       <- WHERE the tester was (see below)
 Table: South round, dealer W, you sit at seat E with the North wind
-Scores: E +120 (you), S -40, ...  <- since the start of the game
-Hands: 11 dealer W: N won on E, ...; 12 dealer W: drawn  <- latest 8
-Goulash: no (...)                <- Western only; a Singapore report has
-                                    "Style: Singapore" here instead
+Scores: E +120 (you), S -40, ...  <- since the start of the game (Riichi adds
+                                    "; points now E 24900, ...")
+Hands: 11 dealer W: N won on E, ...; 12 dealer W: drawn (wall exhausted)
+                                 <- latest 8; a drawn hand says why (Riichi:
+                                    and who showed a ready hand); a double
+                                    ron lists both wins joined by " + "
+Wall: 42 tiles left to draw
+Fishing: W on b3 (middle)        <- Western, only while someone fishes
+Riichi: East 2, 1 honba, 2000 in deposits on the table; dora indicators
+        b7 (dora b8); quads 0; in riichi: S (ippatsu open); you: waits on
+        b3 b6, furiten (own discard b6 is a winning tile)   <- Riichi only
+Your options now: discard (14 tiles), riichi b3 b6, win  <- what the
+                                    tester's buttons could do right then
+Goulash: no (...)                <- Western only; a Singapore or Riichi report
+                                    has "Style: Singapore" / "Style: Riichi" here
 House rules: hand set all, ...   <- the rules in force in this hand
-                                    (Singapore: minTai, limit, ... H-1 to H-9)
+                                    (Singapore: minTai, limit, ... H-1 to H-9;
+                                    Riichi: the preset and its ten switches)
 Decisions: 1870 (yours: 453)
 Integrity: dealt on build 84202d6 (this build), hands restarted after an
            update 0, undos 2, retries 0
@@ -103,13 +115,14 @@ Read these fields out and write them down before going further:
 | Note | the `Note:` line. `(none)` means the tester wrote nothing: the photos are then the only description. |
 | Version, Build | `Version:` and `Build:` lines |
 | Device | from `User agent:` (iPhone, iPad, Mac, Android, Windows) |
-| Style | the `Style:` line (`Singapore`); no such line means Western. The issue title names it too: `[Singapore <version> <build>]`. Replay needs nothing extra: the replay block carries the style. |
+| Style | the `Style:` line (`Singapore`, `Riichi`); no such line means Western. The issue title names it too: `[Riichi <version> <build>]`. Replay needs nothing extra: the replay block carries the style and its rules. |
+| Now | `Wall:`, `Fishing:` (Western), `Riichi:` and `Your options now:`: the hand as it stood when Report was pressed. "Why could I not ron/riichi/call?" often reads straight off `Riichi:` (furiten, the tester's waits, swap-calling) and `Your options now:`. |
 | Hand / phase | `Hand:` line |
 | **Screen** | `Screen:` line. `this device's game` means the replay is what the tester saw. Anything else (an online room, Practice, a review board) ends in "the replay below is this device's own game, not this screen": **then the replay is NOT the reported game** (see the stop rule below). |
 | Table | `Table:` line: the round (prevailing wind), the dealer, and the tester's seat and **wind** |
 | Scores, Hands | `Scores:` (points, or Singapore units from a 200 stack) and `Hands:` (each finished hand: its dealer and how it ended). A question about the deal passing, the winds or a payment often reads straight off these two lines. |
 | Integrity | `Integrity:` line: the build the game was dealt on, and how often an update, undo or retry rewrote the step log. `an earlier build` or a restart above 0 means the replay at `main` may differ from what the tester saw (Step 3). |
-| House rules, Settings, Hints | their lines; a bug often turns on one of them. A Singapore report's `Hints:` line is what the panel showed, which the replay (the hand's end) cannot say. `Rules chosen` is what the tester picked for the next hand (Western) or the next new game (Singapore): compare it with `House rules`, which is what was played. |
+| House rules, Settings, Hints | their lines; a bug often turns on one of them. A Singapore report's `Hints:` line is what the panel showed, which the replay (the hand's end) cannot say. `Rules chosen` is what the tester picked for the next hand (Western) or the next new game (Singapore, Riichi; "Rules chosen for Singapore" means the choice is another style's): compare it with `House rules`, which is what was played. A Riichi report's Settings also name `point sticks` (classic or coloured) and every report `waits` (the Show waits toggle) and `next game's style`. |
 | Device, Errors | `Device:` (screen size, pixel ratio, orientation, installed or browser tab) matters for visual reports. `Errors:` lists what the page caught; anything other than `none` is evidence in itself: quote it in the triage. |
 | **Photo keys** | **every** line `Photo k of N, in the private store (not public): \`<key>\``. The key is the UUID between the backticks. Collect them **in order k = 1..N**. |
 
@@ -185,7 +198,26 @@ npm run replay -- <ISSUE_DIR>/N/report.txt > <ISSUE_DIR>/N/replay.txt 2>&1; tail
 ```
 
 The replay is long (every draw and discard), so never print it whole: use
-`tail`, or `grep -n` for a tile or word. The tester sits at seat **E** (the
+`tail`, or `grep -n` for a tile or word. It is the developers' game log
+(`src/table/game-log.ts`):
+
+- `== Hand N · ... ==` opens each deal (Riichi: `East 2 · 1 honba · 2000 in
+  riichi deposits on the table · points ...`); `-- end of hand N: ...` closes
+  it with the scoring (Riichi: each yaku with its han and `[J-...]` rule, dora,
+  red fives, ura, han and fu, the limit, base and payment, the dora and ura
+  indicators, deposits taken; Singapore: the tai elements with `[S-...]`;
+  Western: ground and doubles of a calculated hand), each seat's change, the
+  points now and the next dealer.
+- Every line starts with its decision number (`#412`; `#-` for the first
+  deal), so `grep -n "^#412 "` finds a moment, and the tester's own lines end
+  `(you)`.
+- Notes indented by three spaces say what the events cannot: `N may ron on
+  o8`, `N waits on o5 but may not ron: furiten (...)` or `: no yaku`, `N waits
+  on o5 o8, furiten (temporary ...)` as a seat's waits or furiten change, `E's
+  kong of b3 may be robbed by W`, and `E could win here but chose ...` for a
+  win passed up. Grep for `could win`, `may not ron`, `furiten`, `rinshan`,
+  `kan dora`, `chankan`, `abortive` or `!!` (a decision that no longer
+  replays: the log stops there). The tester sits at seat **E** (the
 bottom of the screen); bots are S, W, N. Tiles are short codes (`src/core/kernel/tiles.ts`): `b1`-`b9`
 Bamboo, `c1`-`c9` Characters, `o1`-`o9` Circles, `wE wS wW wN` winds,
 `dR dG dW` dragons, `f1`-`f4` flowers, `s1`-`s4` seasons. If replay prints an error, first copy the block
@@ -241,6 +273,10 @@ of reports"):
   - **Western:** the `R-` number and its `[I p.N]`/`[C p.N]` page
     (`rules/RULES.md`). When the answer turns on what a book says, read the
     page (CLAUDE.md "Rule authority").
+  - **Riichi:** the `J-` number in `rules/riichi/RULES.md` (the single
+    source for Riichi; the log prints a yaku's `[J-...]`), and the preset or
+    switch in force from the `House rules:` line (Casual, Tournament, Custom;
+    `H-` house rules in its Part III). Never quote a J- id to a tester.
   - **Singapore:** the `S-` number in `rules/singapore/RULES.md` (S-001 to
     S-144) with the source tags it cites (`[SGS p.N]`, `[CON ...]`). A house
     rule is `H-1` to `H-9` (Part III), and its value in force is on the
@@ -296,6 +332,6 @@ they can answer all at once before any code is written.
 - [ ] `Screen:` was checked: a report not from this device's game was not
       sorted from its replay.
 - [ ] The rule cited is the report's style's (`R-` Western, `S-`/`H-`
-      Singapore).
+      Singapore, `J-` Riichi).
 - [ ] A fix found is named with the release that carries it.
 - [ ] Nothing was posted to GitHub and no book text was quoted.

@@ -14,12 +14,15 @@
  */
 
 import { replaySteps, type ApplyOk, type ReplayOptions, type ReplayStep } from "../core/game/index.ts";
-import { SEATS, seatWindOf, type GameState, type Seat } from "../core/kernel/game/state.ts";
+import { SEATS, seatWindOf, tilesLeft, type GameState, type Seat } from "../core/kernel/game/state.ts";
+import type { Action } from "../core/kernel/game/actions.ts";
+import { legalActions } from "../core/kernel/game/legal.ts";
 import type { Event } from "../core/kernel/game/events.ts";
 import { ledgerTotals } from "../core/styles/western/game/settle.ts";
-import { handTotals } from "../core/kernel/game/pot.ts";
+import { handTotals, scoresNow } from "../core/kernel/game/pot.ts";
 import { DEFAULT_STYLE, isStyleId, styleOf, type StyleId } from "../core/kernel/style.ts";
 import { TABLE_STYLES } from "./style-table.ts";
+import { riichiReportLine } from "./game-log-riichi.ts";
 import { houseRulesOf, type HouseRules, type WebSession } from "./session.ts";
 
 export const REPORT_FORMAT = "int-maj-report/1";
@@ -53,6 +56,12 @@ export interface ReportSettings {
   readonly wallReserve?: string;
   /** The Hints toggle: the closest-hands panel shown. */
   readonly hints: boolean;
+  /** Show waits (Settings): the tiles a ready hand waits on are shown. Absent from a report an older page filed. */
+  readonly waits?: boolean;
+  /** Riichi point sticks (Settings, Table): classic or coloured. Absent from a report an older page filed. */
+  readonly pointSticks?: string;
+  /** The style chosen on the start screen for the next new game. Absent from a report an older page filed. */
+  readonly nextStyle?: string;
   /** Tips shown on this device; "No more tips" turns them off. */
   readonly tips: boolean;
   /** Sort: the game keeps the hand in order; off, the tiles stay where the player put them. */
@@ -76,6 +85,8 @@ export interface ReportSettings {
    * limit, scale), as a new game of that style is dealt with them.
    */
   readonly styleRules?: Readonly<Record<string, unknown>>;
+  /** The style `styleRules` are for (`singapore`, `riichi`); absent means Singapore, as an older page sent. */
+  readonly styleRulesFor?: string;
 }
 
 /**
@@ -214,15 +225,22 @@ function settingsLines(settings: ReportSettings, inForce: HouseRules, state: Gam
   const chosen = settings.rules;
   const same = rulesText(chosen) === rulesText(inForce);
   // Hint style and pins choose among the Western catalogue's hands; Singapore's panel is its scoring targets.
-  const wallEnd = western || settings.wallReserve === undefined ? "" : `wall end ${word(settings.wallReserve)}, `;
+  // End of the wall is a Singapore setting: Riichi shows its dead wall instead.
+  const singapore = state !== null && styleOf(state) === "singapore";
+  const wallEnd = !singapore || settings.wallReserve === undefined ? "" : `wall end ${word(settings.wallReserve)}, `;
   const hintStyle = western ? `hint style ${word(settings.hintStyle)}, ` : settings.handNames === undefined ? "" : `hand names ${word(settings.handNames)}, `;
+  const riichi = state !== null && styleOf(state) === "riichi";
+  const waits = settings.waits === undefined ? "" : `, waits ${onOff(settings.waits)}`;
+  // The point sticks are drawn on the Riichi table only.
+  const sticks = riichi && settings.pointSticks !== undefined ? `, point sticks ${word(settings.pointSticks)}` : "";
+  const next = settings.nextStyle === undefined ? "" : `, next game's style ${word(settings.nextStyle)}`;
   return [
-    `Settings: bot level ${word(settings.botLevel)}, pace ${word(settings.pace)}, ${hintStyle}animations ${onOff(settings.animations)}, sound ${onOff(settings.sound)}, phone discards ${word(settings.phoneDiscards)}, tile numbers ${onOff(settings.tileNumbers)}, discards ${word(settings.discards)}, ${wallEnd}hints ${onOff(settings.hints)}, tips ${onOff(settings.tips)}, sort ${onOff(settings.sort)}, calls ${onOff(settings.calls)}, look ${oneLine(settings.look, 120)}`,
+    `Settings: bot level ${word(settings.botLevel)}, pace ${word(settings.pace)}, ${hintStyle}animations ${onOff(settings.animations)}, sound ${onOff(settings.sound)}, phone discards ${word(settings.phoneDiscards)}, tile numbers ${onOff(settings.tileNumbers)}, discards ${word(settings.discards)}, ${wallEnd}hints ${onOff(settings.hints)}${waits}, tips ${onOff(settings.tips)}, sort ${onOff(settings.sort)}, calls ${onOff(settings.calls)}${sticks}${next}, look ${oneLine(settings.look, 120)}`,
     western ? `Pinned hands: ${pinned.length === 0 ? "none" : pinned.join(", ")}` : hintsLine(settings),
     // The Rules tab is the Western house rules; another style's game does not play them.
     ...(western
       ? [`Rules chosen: ${rulesText(chosen)} (${same ? "in force in this hand" : "change starts next hand"})`]
-      : styleRulesLines(settings.styleRules, state)),
+      : styleRulesLines(settings.styleRules, settings.styleRulesFor, state)),
   ];
 }
 
@@ -236,16 +254,23 @@ function hintsLine(settings: ReportSettings): string {
 /**
  * Another style's house rules as chosen in Settings, Rules, against the ones
  * the game was dealt with: a game keeps its rules for all its hands, so a
- * change waits for the next new game.
+ * change waits for the next new game. A style whose options resolve to more
+ * than they say (Riichi's preset and switches) is compared and printed in
+ * its resolved words. Rules chosen for another style than the game's say so.
  */
-function styleRulesLines(chosen: Readonly<Record<string, unknown>> | undefined, state: GameState | null): string[] {
+function styleRulesLines(chosen: Readonly<Record<string, unknown>> | undefined, chosenFor: string | undefined, state: GameState | null): string[] {
   if (chosen === undefined) return [];
   const keys = Object.keys(chosen).slice(0, 12);
   if (keys.length === 0) return [];
-  const defaults = state === null ? {} : (TABLE_STYLES[styleOf(state)].optionDefaults ?? {});
-  const inForce: Record<string, unknown> = { ...defaults, ...state?.styleOptions };
-  const same = state !== null && keys.every((key) => inForce[key] === chosen[key]);
-  const text = keys.map((key) => `${oneLine(key, 30)} ${oneLine(String(chosen[key]), 30)}`).join(", ");
+  const style: StyleId = isStyleId(chosenFor) ? chosenFor : "singapore";
+  const words = TABLE_STYLES[style].rulesWords;
+  const text = words !== undefined ? words(chosen) : keys.map((key) => `${oneLine(key, 30)} ${oneLine(String(chosen[key]), 30)}`).join(", ");
+  if (state === null || styleOf(state) !== style) {
+    return [`Rules chosen for ${TABLE_STYLES[style].name}: ${text} (starts with the next new game of that style)`];
+  }
+  const defaults = TABLE_STYLES[style].optionDefaults ?? {};
+  const inForce: Record<string, unknown> = { ...defaults, ...state.styleOptions };
+  const same = words !== undefined ? words(state.styleOptions) === text : keys.every((key) => inForce[key] === chosen[key]);
   return [`Rules chosen: ${text} (${same ? "in force in this game" : "starts with the next new game"})`];
 }
 
@@ -304,49 +329,126 @@ function scoresLine(session: WebSession): string {
   const before = session.handStart.scoresBefore;
   const seats = SEATS.map((seat) => `${seat} ${signed(before[seat] + totals[seat])}${seat === session.seat ? " (you)" : ""}`);
   const unit = TABLE_STYLES[styleOf(session.state)].scoreUnit;
-  return `Scores: ${seats.join(", ")} (${unit}, since the start of the game${unknown > 0 ? `; ${unknown} unscored` : ""})`;
+  // A style with a running score (Riichi) says where each seat stands, too.
+  const now = scoresNow(session.state);
+  const standing = now === null ? "" : `; points now ${SEATS.map((seat) => `${seat} ${now[seat]}`).join(", ")}`;
+  return `Scores: ${seats.join(", ")} (${unit}, since the start of the game${unknown > 0 ? `; ${unknown} unscored` : ""})${standing}`;
 }
 
-/** One hand's outcome as the Hands line prints it. */
-function outcomeOf(event: Event): string | null {
-  if (event.type === "WinDeclared") {
-    const how = event.selfDrawn ? "self-drawn" : `on ${event.from ?? "?"}`;
-    const score =
-      event.tier === null
-        ? `${event.points} tai`
-        : `${event.tier}${event.points === null ? ", calculate" : ` ${event.points}`}`;
-    return `${event.seat} won ${how}, ${oneLine(event.patternId, 40)} (${score})`;
-  }
-  if (event.type === "DrawnHand") return "drawn";
-  return null;
+/** One win as the Hands line prints it: who, how, the hand and its value. */
+function winText(event: Extract<Event, { type: "WinDeclared" }>): string {
+  const how = event.selfDrawn ? "self-drawn" : `on ${event.from ?? "?"}`;
+  const score =
+    event.tier === null
+      ? `${event.points} ${event.unit ?? "tai"}`
+      : `${event.tier}${event.points === null ? ", calculate" : ` ${event.points}`}`;
+  return `${event.seat} won ${how}, ${oneLine(event.patternId, 40)} (${score})`;
 }
 
 /**
- * The finished hands, one short entry each: who dealt and how it ended. It
- * reads without a replay, and it shows the deal passing or staying. A game
- * restored from storage holds the events of its current hand only, so the
- * line then starts there.
+ * The finished hands, one short entry each: who dealt and how it ended (every
+ * winner of a double ron; a drawn hand's reason, and who showed a ready
+ * hand). It reads without a replay, and it shows the deal passing or
+ * staying. A game restored from storage holds the events of its current hand
+ * only, so the line then starts there.
  */
 function handsLine(session: WebSession): string {
   const nextDeals = session.events.filter((event) => event.type === "NextDeal").length;
   let hand = session.state.handNumber - nextDeals;
   let dealer: Seat | "?" = hand === 1 ? (session.firstDealer ?? "E") : nextDeals === 0 ? session.state.dealer : "?";
-  let outcome: string | null = null;
+  let wins: string[] = [];
+  let drawn: string | null = null;
+  let ready: Seat[] = [];
   const done: string[] = [];
+  const outcome = (): string => {
+    if (wins.length > 0) return wins.join(" + ");
+    if (drawn === null) return "?";
+    return `drawn (${oneLine(drawn, 40)}${ready.length > 0 ? `; ready ${ready.join(" ")}` : ""})`;
+  };
   for (const event of session.events) {
-    const ended = outcomeOf(event);
-    if (ended !== null) outcome = ended;
+    if (event.type === "WinDeclared") wins.push(winText(event));
+    if (event.type === "DrawnHand") drawn = event.declaredBy === undefined ? event.reason : `${event.reason}, by ${event.declaredBy}`;
+    if (event.type === "TenpaiShown" && event.tenpai) ready.push(event.seat);
     if (event.type === "NextDeal") {
-      done.push(`${hand} dealer ${dealer}: ${outcome ?? "?"}`);
+      done.push(`${hand} dealer ${dealer}: ${outcome()}`);
       hand = event.hand;
       dealer = event.dealer;
-      outcome = null;
+      wins = [];
+      drawn = null;
+      ready = [];
     }
   }
-  if (session.state.phase === "finished") done.push(`${hand} dealer ${dealer}: ${outcome ?? "?"}`);
+  if (session.state.phase === "finished") done.push(`${hand} dealer ${dealer}: ${outcome()}`);
   if (done.length === 0) return "Hands: none finished yet";
   const earlier = session.state.handNumber - nextDeals > 1 || done.length > MAX_HANDS ? "(earlier hands not listed) " : "";
   return `Hands: ${earlier}${done.slice(-MAX_HANDS).join("; ")}`;
+}
+
+/**
+ * What the table looks like now, beyond the round and the dealer: the tiles
+ * left to draw, and the style's own state (Western: who is fishing; Riichi:
+ * the hand in its round, honba, deposits, dora, who is in riichi, and the
+ * tester's waits and furiten).
+ */
+function nowLines(session: WebSession): string[] {
+  const { state } = session;
+  const left = tilesLeft(state);
+  const lines = [`Wall: ${left} ${left === 1 ? "tile" : "tiles"} left to draw`];
+  if (state.fishing.length > 0) {
+    lines.push(`Fishing: ${state.fishing.map((entry) => `${entry.seat} on ${entry.wait.join(" ")} (${entry.tier})`).join(", ")}`);
+  }
+  if (styleOf(state) === "riichi") lines.push(riichiReportLine(state, session.seat));
+  return lines;
+}
+
+/** The decisions offered to the tester right now, grouped: what the buttons could do when they pressed Report. */
+function optionsLine(session: WebSession): string {
+  const { state } = session;
+  if (state.phase === "finished") return "Your options now: none (the hand is over)";
+  const actions = legalActions(state, session.seat);
+  if (actions.length === 0) {
+    const waiting = state.phase === "claim" ? (state.claimWindow?.pending[0] ?? state.turn) : state.turn;
+    return `Your options now: none (phase ${state.phase}, waiting on ${waiting})`;
+  }
+  const groups = new Map<string, string[]>();
+  const add = (name: string, tile?: string) => {
+    const list = groups.get(name) ?? [];
+    if (tile !== undefined) list.push(tile);
+    groups.set(name, list);
+  };
+  for (const action of actions as Action[]) {
+    switch (action.type) {
+      case "Discard":
+        add("discard", action.tile);
+        break;
+      case "Riichi":
+        add("riichi", action.tile);
+        break;
+      case "Claim":
+        add(action.kind === "mahjong" ? "win" : action.kind, action.kind === "mahjong" ? undefined : action.tiles.join(""));
+        break;
+      case "ConcealedKong":
+        add("concealed kong", action.tile);
+        break;
+      case "AddedKong":
+        add("added kong", action.tile);
+        break;
+      case "Win":
+        add("win");
+        break;
+      case "DeclareFishing":
+        add("fishing", action.wait.join(""));
+        break;
+      default:
+        add(action.type);
+    }
+  }
+  const text = [...groups].map(([name, tiles]) => {
+    const unique = [...new Set(tiles)];
+    if (unique.length === 0) return name;
+    return name === "discard" ? `discard (${unique.length} tiles)` : `${name} ${unique.slice(0, 8).join(" ")}`;
+  });
+  return `Your options now: ${text.join(", ")}`;
 }
 
 /** Whether the step log is the game as the tester played it, and the build it was dealt on. */
@@ -411,6 +513,8 @@ export function buildReport(session: WebSession, info: ReportInfo): string {
     tableLine(session),
     scoresLine(session),
     handsLine(session),
+    ...nowLines(session),
+    optionsLine(session),
     ...rulesLines(session.state, inForce),
     `Decisions: ${session.steps.length} (yours: ${session.humanSteps.length})`,
     integrityLine(session, info.build),
