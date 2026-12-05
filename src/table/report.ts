@@ -49,7 +49,8 @@ export interface ReportSettings {
   readonly sound: boolean;
   /** Phone discards: zoom, large or off; the phone's choice, reported whichever device filed the report. */
   readonly phoneDiscards: string;
-  readonly tileNumbers: boolean;
+  /** Tile numbers: "all", "hand" or "off"; a report an older page filed holds on (true) or off (false). */
+  readonly tileNumbers: boolean | string;
   /** Discards laid out in rows or in a pile. */
   readonly discards: string;
   /** End of the wall (Singapore, #370): the 15 tiles never drawn dimmed, set apart by a gap, or off. Absent from a report an older page filed. */
@@ -235,7 +236,7 @@ function settingsLines(settings: ReportSettings, inForce: HouseRules, state: Gam
   const sticks = riichi && settings.pointSticks !== undefined ? `, point sticks ${word(settings.pointSticks)}` : "";
   const next = settings.nextStyle === undefined ? "" : `, next game's style ${word(settings.nextStyle)}`;
   return [
-    `Settings: bot level ${word(settings.botLevel)}, pace ${word(settings.pace)}, ${hintStyle}animations ${onOff(settings.animations)}, sound ${onOff(settings.sound)}, phone discards ${word(settings.phoneDiscards)}, tile numbers ${onOff(settings.tileNumbers)}, discards ${word(settings.discards)}, ${wallEnd}hints ${onOff(settings.hints)}${waits}, tips ${onOff(settings.tips)}, sort ${onOff(settings.sort)}, calls ${onOff(settings.calls)}${sticks}${next}, look ${oneLine(settings.look, 120)}`,
+    `Settings: bot level ${word(settings.botLevel)}, pace ${word(settings.pace)}, ${hintStyle}animations ${onOff(settings.animations)}, sound ${onOff(settings.sound)}, phone discards ${word(settings.phoneDiscards)}, tile numbers ${typeof settings.tileNumbers === "string" ? word(settings.tileNumbers) : onOff(settings.tileNumbers)}, discards ${word(settings.discards)}, ${wallEnd}hints ${onOff(settings.hints)}${waits}, tips ${onOff(settings.tips)}, sort ${onOff(settings.sort)}, calls ${onOff(settings.calls)}${sticks}${next}, look ${oneLine(settings.look, 120)}`,
     western ? `Pinned hands: ${pinned.length === 0 ? "none" : pinned.join(", ")}` : hintsLine(settings),
     // The Rules tab is the Western house rules; another style's game does not play them.
     ...(western

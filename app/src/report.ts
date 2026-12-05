@@ -104,7 +104,7 @@ function settingsNow(): ReportSettings {
     animations: openingPref.enabled,
     sound: !sound.muted,
     phoneDiscards: phoneDiscards.id,
-    tileNumbers: tileNumbers.on,
+    tileNumbers: tileNumbers.mode,
     discards: discardLayout.id,
     wallReserve: wallReserve.id,
     hints: closestHandsOn(),

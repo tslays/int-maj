@@ -156,6 +156,16 @@ export function faceStats(): Readonly<typeof faceTiming> {
 }
 const faceMaterials = new Map<string, THREE.MeshPhysicalMaterial>();
 
+/* A face is painted two ways: for the tiles of your own hand and for every other tile (discards, melds, the
+   walls), because the "Hand" tile-numbers choice numbers only the first. Materials and canvases are kept by
+   this id: the key, with a "*" in front for your hand. */
+function faceId(key: string, inHand: boolean): string {
+  return inHand ? `*${key}` : key;
+}
+function faceOf(id: string): { key: string; inHand: boolean } {
+  return id.startsWith("*") ? { key: id.slice(1), inHand: true } : { key: id, inHand: false };
+}
+
 /* The dora shine (Riichi): the faces of the tiles that are dora carry a soft gold glint that sweeps across them. Every
    face material has the same small shader addition; `uShine` is 1 on the dora kinds and 0 elsewhere, so a shared face
    (hand, ponds, melds, wall, the phone's layers) shines wherever it lies. It sweeps from the top left to the bottom right, taking `SHINE_SWEEP` of each
@@ -183,9 +193,9 @@ function shineValue(key: string): number {
 export function setShine(kinds: Iterable<string>, on: boolean): void {
   shineKinds = new Set(kinds);
   shineOn = on;
-  for (const [key, material] of faceMaterials) {
+  for (const [id, material] of faceMaterials) {
     const uniform = material.userData.uShine as { value: number } | undefined;
-    if (uniform !== undefined) uniform.value = shineValue(key);
+    if (uniform !== undefined) uniform.value = shineValue(faceOf(id).key);
   }
 }
 
@@ -249,8 +259,8 @@ export function initTiles(renderer: THREE.WebGLRenderer, painted: () => void): v
 /** Corner index: the rank for suits, the wind's letter, the dragon's letter (R, G or W).
  * Flowers and seasons print their own number and character, as on a real set.
  * None at all when the player has turned tile numbers off. */
-function indexFor(key: string): { text: string; colour: string } | null {
-  if (!tileNumbers.on) return null;
+function indexFor(key: string, inHand: boolean): { text: string; colour: string } | null {
+  if (!tileNumbers.shows(inHand)) return null;
   if (/^[bco][1-9]$/.test(key)) return { text: key[1]!, colour: faceSet.index };
   if (/^[bco]0$/.test(key)) return { text: "5", colour: "#c8201c" };
   if (key.startsWith("w")) return { text: key[1]!, colour: faceSet.winds ?? faceSet.index };
@@ -284,7 +294,8 @@ function loadImage(url: string): Promise<HTMLImageElement> {
 /** The latest paint asked of each canvas: an older one that finishes later draws nothing. */
 const paintTurns = new WeakMap<HTMLCanvasElement, number>();
 
-async function paintFace(canvas: HTMLCanvasElement, key: string): Promise<void> {
+async function paintFace(canvas: HTMLCanvasElement, id: string): Promise<void> {
+  const { key, inHand } = faceOf(id);
   const turn = (paintTurns.get(canvas) ?? 0) + 1;
   paintTurns.set(canvas, turn);
   const set = faceSet;
@@ -294,11 +305,11 @@ async function paintFace(canvas: HTMLCanvasElement, key: string): Promise<void> 
   if (paintTurns.get(canvas) !== turn) return;
   const context = canvas.getContext("2d")!;
   context.setTransform(faceScale, 0, 0, faceScale, 0, 0);
-  const index = indexFor(key);
+  const index = indexFor(key, inHand);
   // The art is always centred on the face. With numbers on it shrinks about its
   // centre to leave the top-left corner to a large index, the same for every
   // tile that has one; flowers, seasons and animals print no index and fill the face.
-  const clean = !tileNumbers.on || key.startsWith("f") || key.startsWith("s") || key.startsWith("a");
+  const clean = !tileNumbers.shows(inHand) || key.startsWith("f") || key.startsWith("s") || key.startsWith("a");
   const box = clean ? { x: 6, y: 6, w: 288, h: 384 } : { x: 38, y: 50, w: 224, h: 300 };
   context.clearRect(0, 0, FACE_W, FACE_H);
   if (image === null) {
@@ -342,8 +353,9 @@ async function paintFace(canvas: HTMLCanvasElement, key: string): Promise<void> 
   }
 }
 
-function faceMaterial(key: string): THREE.MeshPhysicalMaterial {
-  let material = faceMaterials.get(key);
+function faceMaterial(key: string, inHand = false): THREE.MeshPhysicalMaterial {
+  const id = faceId(key, inHand);
+  let material = faceMaterials.get(id);
   if (material !== undefined) return material;
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(FACE_W * faceScale);
@@ -362,15 +374,15 @@ function faceMaterial(key: string): THREE.MeshPhysicalMaterial {
     polygonOffsetFactor: -1,
   });
   addShine(material, key);
-  faceMaterials.set(key, material);
-  faceCanvases.set(key, { canvas, texture });
+  faceMaterials.set(id, material);
+  faceCanvases.set(id, { canvas, texture });
   const asked = performance.now();
   faceTiming.requested += 1;
   if (faceTiming.firstAt === null) {
     faceTiming.firstAt = asked;
     performance.mark("int-maj:faces-asked");
   }
-  void paintFace(canvas, key).then(() => {
+  void paintFace(canvas, id).then(() => {
     texture.needsUpdate = true;
     const now = performance.now();
     faceTiming.painted += 1;
@@ -388,9 +400,9 @@ function faceMaterial(key: string): THREE.MeshPhysicalMaterial {
 /** Paint every face again (tile numbers, face set or front switched): the shared textures update in place. */
 function repaintFaces() {
   const painting: Promise<void>[] = [];
-  for (const [key, { canvas, texture }] of faceCanvases) {
+  for (const [id, { canvas, texture }] of faceCanvases) {
     painting.push(
-      paintFace(canvas, key).then(() => {
+      paintFace(canvas, id).then(() => {
         texture.needsUpdate = true;
       }),
     );
@@ -401,7 +413,11 @@ tileNumbers.onChange(repaintFaces);
 
 /** Paint every face up front, so no tile ever appears blank mid-game. */
 export function preloadFaces(keys: Iterable<string>): void {
-  for (const key of keys) faceMaterial(key);
+  const hand = tileNumbers.mode === "hand";
+  for (const key of keys) {
+    faceMaterial(key);
+    if (hand) faceMaterial(key, true);
+  }
 }
 
 /* --------------------------------------------------------- tiles */
@@ -643,8 +659,8 @@ export function claimGlow(): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMate
   return glow;
 }
 
-/** A tile; `key` null is a tile seen only from the back. */
-export function makeTile(key: string | null, { shadows = true }: { shadows?: boolean } = {}): TileObject {
+/** A tile; `key` null is a tile seen only from the back; `inHand` marks a tile of your own hand (the "Hand" tile numbers). */
+export function makeTile(key: string | null, { shadows = true, inHand = false }: { shadows?: boolean; inHand?: boolean } = {}): TileObject {
   const tile = new THREE.Group();
   const front = new THREE.Mesh(frontGeometry, ivory);
   const back = new THREE.Mesh(backGeometry, lacquer);
@@ -653,7 +669,7 @@ export function makeTile(key: string | null, { shadows = true }: { shadows?: boo
     mesh.receiveShadow = true;
   }
   tile.add(front, back);
-  if (key !== null) tile.add(new THREE.Mesh(faceGeometry, faceMaterial(key)));
+  if (key !== null) tile.add(new THREE.Mesh(faceGeometry, faceMaterial(key, inHand)));
   tile.userData.key = key;
   return tile;
 }
