@@ -132,6 +132,8 @@ const CUES = [
   "riichiCall",
   "riichiOther",
   "riichiLand",
+  "kan",
+  "doraTurn",
   "riichiWin",
   "notice",
   "fishing",

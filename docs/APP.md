@@ -224,7 +224,10 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   only while the light is lit and the page visible); when the turn passes the
   light travels round the corner to the next seat in about a quarter of a
   second. With `prefers-reduced-motion` it neither breathes nor travels: the
-  old edge fades out as the new one fades in. Nothing else is animated.
+  old edge fades out as the new one fades in. Nothing else is animated. At a
+  Riichi table (its console has the stick slots along the edges) the light is
+  a still, solid bar of cyan across the seat's edge, just inside its score,
+  which crossfades between seats: the soft glow clashed with the slots.
 - Who threw what (`board.ts`, `layout.ts` `pondPad` / `latestPlate`): a faint
   pad tints each seat's pond (the dealer's in coral, as on the console) and the
   latest discard (the view's `lastDiscard`) lies on a soft cyan plate, the
@@ -672,8 +675,9 @@ shut:
 | `alert` / `alertWin` | the game asks you to decide: chow, pung, kong, fishing, the Goulash exchange / Mah Jong is on offer | bright rising two- or three-note bell |
 | `tenpai` | Riichi: your hand is ready and riichi is on offer | three climbing bells over a soft pad |
 | `riichiArm` | Riichi: you chose to declare | a short rising charge |
-| `riichiCall` / `riichiOther` | Riichi: you declare / another seat does | a taiko hit and a rising shimmer / a lighter hit and two low bells from its side |
+| `riichiCall` / `riichiOther` | Riichi: you declare / another seat does | one soft taiko hit and two bells / a lighter hit and two low bells from its side |
 | `riichiLand` | Riichi: the stick lands in its slot | a bright ring over the clack |
+| `kan` / `doraTurn` | Riichi: a seat makes a kan / its new dora indicator turns up | a low knock and two soft bells from its side / a soft glassy run of three notes |
 | `riichiWin` | Riichi: you win by Tsumo or Ron | two taiko hits, then the win fanfare |
 | `notice`, `fishing` | an opponent calls / declares fishing | soft bell |
 | `bite` / `biteOther` | Singapore: you collect an instant payment (bite, set, kong) / another seat does | bright rising fanfare with a shower of chips / a shorter, softer flourish from their side |
@@ -815,10 +819,12 @@ under the Casual rules: docs/LEARNING.md.
   shows from the next new game. `test/app/riichi-rules.test.ts` checks the
   app's copy of the choices and the two presets against the engine's.
 - **Nothing over the top of the table.** The honba and the riichi sticks on
-  the table are two counters, each a point stick and a number, as on Tenhou: a
-  100 stick for the honba and a 1,000 stick for the riichi sticks, in the
-  player's look of the set, always shown and dimmed at none, on the console
-  under the wall count (`console-counters.ts`, drawn by `stage.ts`). There is
+  the table are two counters, each a point stick and "×N": a 100 stick for the
+  honba and a 1,000 stick for the riichi sticks, always the white classic
+  sticks (the coloured set's dark blue could not be read at that size), always
+  shown and dimmed at none, on a small plate under the menu, apart from the
+  console so that its middle keeps only the round and the wall count at a size
+  a landscape phone can read (`counter-hud.ts`, the plate `#riichi-counters`). There is
   no separate tally over the table (the owner did not want one); who is in riichi is the stick lying in that seat's
   slot, with a soft glow that stays lit (`board-sticks.ts`); your furiten is a
   small red tag at the left end of your hand (`riichi-furiten.ts`, facts in
@@ -828,16 +834,22 @@ under the Casual rules: docs/LEARNING.md.
   `riichi-show.ts` draws them, the sounds are in `sound.ts`; test:
   `test/app/riichi-moments.test.ts`). Your hand is ready and riichi is on offer:
   the `tenpai` chime and the Riichi button breathes gold. You tap Riichi: the
-  `riichiArm` charge and a gold glow round the screen's edge while you pick the
-  tile. The declaring tile lands sideways, then the `riichiCall` taiko hit
-  and a red band with RIICHI! (DOUBLE RIICHI! for a first-go-round declaration)
-  slam across the table with sparks and a red flush; a bot's declaration is
-  `riichiOther` and a bubble over its seat. A moment later the stick arcs into
-  its slot (`riichiLand` ring over the clack). While you are in riichi the
-  screen's edge breathes red. Tsumo or Ron (yours: `riichiWin`, two hits and the
+  `riichiArm` charge while you pick the tile (the arrows mark the tiles; there
+  is no glow round the screen). The declaring tile lands sideways, then the
+  `riichiCall` (one soft taiko hit and two bells) and a small red bubble over
+  your seat with RIICHI! (DOUBLE RIICHI! for a first-go-round declaration);
+  a bot's is `riichiOther` and the same bubble over its seat. A moment later
+  the stick arcs into its slot (`riichiLand` ring over the clack), which is
+  what shows you are in riichi (owner, 2026-12-05: the red band, the flush and
+  the red edge were too much). **A kan** (any kind: concealed, claimed or added
+  to a pung; `newKans`) is a gold bubble ("KAN!") over its maker with the
+  `kan` cue (a low knock and two soft bells, from its side), and as the new
+  dora indicator turns up on the dead wall the `doraTurn` chime, a ring of
+  light on that wall tile (`board-wall.ts` `indicatorGlow`) and a small card
+  with the tile ("New dora") beside it, so every seat notices both; quieter
+  than the old riichi effect. Tsumo or Ron (yours: `riichiWin`, two hits and the
   win fanfare, in a gold band; another seat's in a gold bubble, with `lose`).
-  Reduced motion keeps the words and drops the bursts, the flush and the
-  breathing. It is shown only for play as it happens, never for a resumed or
+  Reduced motion keeps the words and drops the bursts and the flush. It is shown only for play as it happens, never for a resumed or
   replayed hand.
 - **The dead wall** (`board-wall.ts`, geometry in `layout.ts` `deadWall`,
   `riichiDrop`; `test/app/riichi-wall.test.ts`): the last 14 tiles of the wall,
@@ -855,7 +867,7 @@ under the Casual rules: docs/LEARNING.md.
 - **The riichi stick and the sideways tile** (`board-sticks.ts`, `layout.ts`
   `STICK_SLOT`, `discardPlace`; `test/app/layout.test.ts`): the Riichi console
   is painted with a recessed slot along each seat's edge, and a seat that is in
-  riichi has its 1,000 stick lying in its slot (the classic ivory stick with one red dot, or the blue one with a white dot in the coloured look). It comes in
+  riichi has its 1,000 stick lying in its slot (always the classic ivory stick with one red dot, whichever look the table pays with: the blue one could not be told from the dark slot). It comes in
   from the seat's hand over the table once the declaring discard has stood,
   lands with a clack and a bounce, and a ring of light spreads across the
   console. The declaring tile lies a quarter turn in its row (as it does on a
@@ -893,8 +905,8 @@ under the Casual rules: docs/LEARNING.md.
   10,000, yellow 5,000 (orange dots), blue 1,000, a green 500 and the white
   classic stick for the 100, the others with white dots. The look changes which
   sticks exist (`TENBOU_CLASSIC`, `TENBOU_COLOURED`, `counterSet(style, look)` in
-  `sticks.ts`) and how they look in the console slot, thrown across the result
-  card and under each payment. A payment is a picture; the scores come from the
+  `sticks.ts`) and how they look thrown across the result card and under each
+  payment (the stick in the console slot and the counters are always classic). A payment is a picture; the scores come from the
   engine's running score (`view.scores`) plus the ledger and the riichi deposits
   (`scores()` in `shared.ts`, `handTotals` in `kernel/game/pot.ts`).
 - **Riichi, Skip and the arrows:** when riichi is on offer the bar has the

@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import type { StatePayload } from "engine";
-import { inRiichi, newDeclarations, riichiOffered } from "../../app/src/riichi-moments.ts";
+import { inRiichi, newDeclarations, newKans, riichiOffered } from "../../app/src/riichi-moments.ts";
 
 function table(options: { riichi?: string[]; declaring?: string; discards?: number; melds?: boolean; hand?: number; game?: string; actions?: string[]; seat?: string } = {}): StatePayload {
   const seats = ["E", "S", "W", "N"];
@@ -57,5 +57,39 @@ describe("riichi moments", () => {
     assert.equal(inRiichi(null), false);
     assert.equal(riichiOffered(table({ actions: ["Discard", "Riichi"] })), true);
     assert.equal(riichiOffered(table({ actions: ["Discard"] })), false);
+  });
+
+  describe("kans", () => {
+    /** A table where the listed seats hold quads (`quads`) and `dora` indicators are turned up. */
+    function kanTable(options: { quads?: Record<string, number>; dora?: string[]; hand?: number; game?: string } = {}): StatePayload {
+      const base = table({ hand: options.hand, game: options.game });
+      return {
+        ...base,
+        view: { ...base.view, styleTable: { ...(base.view.styleTable as object), doraIndicators: options.dora ?? ["m1"] } },
+        table: (base.table as unknown as { seat: string; melds: unknown[] }[]).map((entry) => ({
+          ...entry,
+          melds: [{ kind: "pung" }, ...Array.from({ length: options.quads?.[entry.seat] ?? 0 }, () => ({ kind: "kong" }))],
+        })),
+      } as unknown as StatePayload;
+    }
+
+    it("sees a new quad with the indicator it turned", () => {
+      const kans = newKans(kanTable({}), kanTable({ quads: { S: 1 }, dora: ["m1", "p5"] }));
+      assert.deepEqual(kans, [{ seat: "S", indicator: { index: 1, key: "p5" } }]);
+    });
+
+    it("sees a kan made by adding to a pung (no meld is added)", () => {
+      const before = kanTable({});
+      const next = kanTable({ quads: { N: 1 }, dora: ["m1", "s9"] });
+      assert.equal(newKans(before, next).length, 1);
+    });
+
+    it("sees nothing in a quiet answer, after an undo, in a new hand or on a resumed game", () => {
+      const had = kanTable({ quads: { S: 1 }, dora: ["m1", "p5"] });
+      assert.deepEqual(newKans(had, had), []);
+      assert.deepEqual(newKans(had, kanTable({})), []);
+      assert.deepEqual(newKans(kanTable({}), kanTable({ quads: { S: 1 }, dora: ["m1", "p5"], hand: 2 })), []);
+      assert.deepEqual(newKans(null, had), []);
+    });
   });
 });

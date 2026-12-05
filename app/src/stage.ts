@@ -13,9 +13,7 @@ import { RoomEnvironment } from "../vendor/three/RoomEnvironment.js";
 import { HAND_FOV, fitHandCamera, fitPondCamera, fitTableCamera, handLeftAtLane } from "./camera.ts";
 import { HAND_LIFT, STICK_SLOT, WALL_INNER, pondExtent } from "./layout.ts";
 import { FELTS, ROOMS, type FeltSwatch, type RoomSwatch } from "./appearance.ts";
-import { drawCounters } from "./console-counters.ts";
 import { pace } from "./pace.ts";
-import type { TenbouLook } from "./tenbou.ts";
 import { D, H, TABLE } from "./tiles.ts";
 
 const { TABLE_HALF, WALL_R, HAND_Z, CENTER_HALF } = TABLE;
@@ -257,6 +255,8 @@ interface TurnLight {
 let lights: TurnLight[] = [];
 let lightTurn: number | null = null; // rel of the seat whose turn it is, or null
 let lightToken = 0;
+/** Riichi's console has the stick slots along its edges: the turn is a still bar, not the soft pulsing glow the other styles have. */
+let lightBar = false;
 const TRAVEL_MS = 260;
 const FADE_MS = 220;
 const PULSE_MS = 4800;
@@ -286,6 +286,25 @@ function paintGlow(context: CanvasRenderingContext2D, offset: number, alpha: num
   context.restore();
 }
 
+/**
+ * Riichi's turn light: a solid, short bar of light across the seat's edge, just inside its score, still and bright, so it
+ * reads at a glance on a phone and does not fight the riichi stick's slot beneath it. `alpha` crossfades it between seats.
+ */
+function paintBar(context: CanvasRenderingContext2D, alpha: number): void {
+  const length = 230;
+  const thick = 9;
+  // Inside the score row (which sits above the stick slot), clear of the middle's text.
+  const y = CONSOLE_SIZE / 2 - 36 - 36 - 62;
+  context.save();
+  context.shadowColor = `rgba(98, 242, 234, ${0.55 * alpha})`;
+  context.shadowBlur = 14;
+  context.fillStyle = `rgba(98, 242, 234, ${alpha})`;
+  context.beginPath();
+  context.roundRect(-length / 2, y, length, thick, thick / 2);
+  context.fill();
+  context.restore();
+}
+
 function paintConsole(now = performance.now()): void {
   const context = consoleCanvas.getContext("2d")!;
   context.clearRect(0, 0, CONSOLE_SIZE, CONSOLE_SIZE);
@@ -305,8 +324,9 @@ function paintConsole(now = performance.now()): void {
       context.save();
       context.translate(CONSOLE_SIZE / 2, CONSOLE_SIZE / 2);
       context.rotate((-edge * Math.PI) / 2);
+      if (lightBar) paintBar(context, light.level * near * near * (3 - 2 * near));
       // Leaving an edge it slides on towards the corner; it enters the next from the corner.
-      paintGlow(context, away * reach, 0.6 * light.level * breath * near * near * (3 - 2 * near));
+      else paintGlow(context, away * reach, 0.6 * light.level * breath * near * near * (3 - 2 * near));
       context.restore();
     }
   }
@@ -436,13 +456,12 @@ export interface ConsoleInfo {
   goulashBarred?: boolean;
   /** Riichi: each seat's edge of the console has a slot for its 1,000 stick (`board-sticks.ts`). */
   slots?: boolean;
-  /** Riichi: the honba and the riichi sticks on the table, a stick and a number each, in the player's look of the set (`console-counters.ts`). */
-  counters?: { honba: number; deposits: number; look: TenbouLook };
   seats: { rel: number; wind: string; score: number; dealer: boolean; fishing: boolean; turn: boolean }[];
 }
 
 export function updateConsole(info: ConsoleInfo): void {
   const turnSeat = info.seats.find((seat) => seat.turn);
+  lightBar = info.slots === true;
   const key = JSON.stringify({ ...info, seats: info.seats.map(({ turn, ...rest }) => rest) });
   if (key !== consoleKey) {
     consoleKey = key;
@@ -484,10 +503,7 @@ export function updateConsole(info: ConsoleInfo): void {
     context.textAlign = "center";
     context.fillStyle = "#e8e2cf";
     context.font = `600 38px -apple-system, "Helvetica Neue", Arial, sans-serif`;
-    // Riichi's middle holds the counters too, so the round sits higher and the wall a little smaller.
-    const counted = info.counters !== undefined;
-    context.font = `600 ${counted ? 46 : 38}px -apple-system, "Helvetica Neue", Arial, sans-serif`;
-    context.fillText(`${WIND_WORD[info.round]} ${info.hand}`, size / 2, size / 2 - (counted ? 70 : 30));
+    context.fillText(`${WIND_WORD[info.round]} ${info.hand}`, size / 2, size / 2 - 30);
     if (info.goulash) {
       // A Goulash hand, the whole hand through: two quiet lines above the round.
       // One large word, readable from the hand: the bar's mark lives in the badge, sheets and reminder, not here (#393).
@@ -503,13 +519,8 @@ export function updateConsole(info: ConsoleInfo): void {
       context.fillStyle = "#e8e2cf";
     }
     context.fillStyle = "#62f2ea";
-    context.font = `700 ${counted ? 92 : 104}px -apple-system, "Helvetica Neue", Arial, sans-serif`;
-    context.fillText(String(info.wall), size / 2, size / 2 + (counted ? 20 : 70));
-    if (info.counters) {
-      context.textAlign = "left";
-      drawCounters(context, size / 2, size / 2 + 84, info.counters, info.counters.look);
-      context.textAlign = "center";
-    }
+    context.font = `700 104px -apple-system, "Helvetica Neue", Arial, sans-serif`;
+    context.fillText(String(info.wall), size / 2, size / 2 + 70);
 
     for (const seat of info.seats) {
       context.save();
