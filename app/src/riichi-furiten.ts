@@ -42,7 +42,7 @@ function section(label: string, lines: readonly (FuritenLine | string)[]): HTMLE
 function render(): void {
   const card = $maybe("#furiten-card");
   if (card === null) return;
-  const facts = current === null || current.outcome !== null || current.view.phase === "finished" ? null : furitenCard(current);
+  const facts = current === null ? null : furitenCard(current);
   if (facts === null) {
     card.replaceChildren();
     return;
@@ -101,9 +101,7 @@ export function showFuriten(payload: StatePayload | null): void {
   if (tag === null) return;
   wire(tag);
   current = payload;
-  // Not while the hand is over: the result card is what to read then.
-  const over = payload !== null && (payload.outcome !== null || payload.view.phase === "finished");
-  const facts = payload === null || over ? null : furitenCard(payload);
+  const facts = payload === null ? null : furitenCard(payload);
   tag.hidden = facts === null;
   if (facts === null) {
     pinned = false;
