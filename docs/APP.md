@@ -217,19 +217,20 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   Large.
 - The turn light (`stage.ts`, `updateConsole`): the console is painted in three
   layers (panel, light, lettering) so the light can move under the text. The
-  seat whose turn it is glows along its edge with a soft, edgeless light, wide
-  (it spans most of the edge) and weak (peak about 0.4 of the cyan, so the
-  lit seat's score keeps its contrast at phone size), that
-  breathes very slowly (about 5 s a cycle, drawn at roughly 16 frames a second
-  only while the light is lit and the page visible); when the turn passes the
-  light travels round the corner to the next seat in about a quarter of a
-  second. With `prefers-reduced-motion` it neither breathes nor travels: the
-  old edge fades out as the new one fades in. Nothing else is animated. At a
-  Riichi table (its console has the stick slots along the edges) the light is
-  a short, solid bar of cyan across the seat's edge, set well inside its score
-  and wind, which swells gently (about every 2.6 s, in brightness and a little
-  in length) and crossfades between seats: the soft glow clashed with the
-  slots. With `prefers-reduced-motion` it does not swell.
+  seat whose turn it is has a short, solid bar of cyan (13 thick, 150 long)
+  across its edge, set a fixed gap inward of its score and wind, in every style:
+  bright enough to read at a glance on a landscape phone, and clear of Riichi's
+  stick slot (`StyleUi.consoleSlots`, which lifts the score and so the bar with
+  it). It swells gently (about every 2.6 s, in brightness and a little in
+  length; drawn at roughly 16 frames a second only while lit and the page
+  visible); when the turn passes it crossfades round the corner to the next
+  seat in about a quarter of a second. With `prefers-reduced-motion` it does
+  not swell and the old edge fades out as the new one fades in. Nothing else
+  is animated. (Western and Singapore used a soft, wide glow before; the
+  Riichi table's bar replaced it everywhere.) The console stays one shared
+  painter: the only thing a style changes in it is the stick slots, a
+  `StyleUi` fact; the honba and riichi counters live outside it
+  (`counter-hud.ts`).
 - Who threw what (`board.ts`, `layout.ts` `pondPad` / `latestPlate`): a faint
   pad tints each seat's pond (the dealer's in coral, as on the console) and the
   latest discard (the view's `lastDiscard`) lies on a soft cyan plate, the

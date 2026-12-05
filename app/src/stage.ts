@@ -255,11 +255,12 @@ interface TurnLight {
 let lights: TurnLight[] = [];
 let lightTurn: number | null = null; // rel of the seat whose turn it is, or null
 let lightToken = 0;
-/** Riichi's console has the stick slots along its edges: the turn is a still bar, not the soft pulsing glow the other styles have. */
-let lightBar = false;
+/** How far in a seat's score and wind sit from its edge, beyond the base: a console with stick slots (Riichi) lifts them. */
+let seatLift = 0;
+/** The lift a stick slot gives the score and the wind. */
+const SLOT_LIFT = 36;
 const TRAVEL_MS = 260;
 const FADE_MS = 220;
-const PULSE_MS = 4800;
 const BAR_PULSE_MS = 2600;
 
 const wrapTurns = (value: number) => ((value % 4) + 4) % 4;
@@ -269,33 +270,16 @@ const turnsBetween = (a: number, b: number) => {
   return d > 2 ? d - 4 : d;
 };
 
-/** A soft, wide glow lying along the bottom edge of the current frame, `offset` along it. */
-function paintGlow(context: CanvasRenderingContext2D, offset: number, alpha: number): void {
-  const size = CONSOLE_SIZE;
-  context.save();
-  context.translate(offset, size / 2 - 26);
-  context.scale(1, 0.22);
-  const radius = 400;
-  const glow = context.createRadialGradient(0, 0, 0, 0, 0, radius);
-  // Eased stops, so there is no visible edge anywhere on the light.
-  glow.addColorStop(0, `rgba(98, 242, 234, ${alpha})`);
-  glow.addColorStop(0.3, `rgba(98, 242, 234, ${alpha * 0.62})`);
-  glow.addColorStop(0.62, `rgba(98, 242, 234, ${alpha * 0.2})`);
-  glow.addColorStop(1, "rgba(98, 242, 234, 0)");
-  context.fillStyle = glow;
-  context.fillRect(-radius, -radius, radius * 2, radius * 2);
-  context.restore();
-}
-
 /**
- * Riichi's turn light: a short, solid bar of light across the seat's edge, well inside its score and wind (it kept crowding
- * them), bright enough to read at a glance on a phone and clear of the stick slot. `alpha` crossfades it between seats;
- * `breath` (0.62 to 1, a gentle swell about every 2.6 s) gives it a little movement without drawing the eye.
+ * The turn light, the same in every style: a short, solid bar of light across the seat's edge, set inward of its score
+ * and wind by a fixed gap (so it never crowds them, and clears Riichi's stick slot), bright enough to read at a glance on
+ * a phone. `alpha` crossfades it between seats; `breath` (0.81 to 1, a gentle swell about every 2.6 s) gives it a little
+ * movement without drawing the eye.
  */
 function paintBar(context: CanvasRenderingContext2D, alpha: number, breath: number): void {
   const length = 150;
   const thick = 13;
-  const y = CONSOLE_SIZE / 2 - 36 - 36 - 62 - 27;
+  const y = CONSOLE_SIZE / 2 - 36 - seatLift - 62 - 27;
   const grow = 1 + 0.05 * (breath - 0.81) / 0.19;
   context.save();
   context.shadowColor = `rgba(98, 242, 234, ${0.6 * alpha * breath})`;
@@ -311,10 +295,6 @@ function paintConsole(now = performance.now()): void {
   const context = consoleCanvas.getContext("2d")!;
   context.clearRect(0, 0, CONSOLE_SIZE, CONSOLE_SIZE);
   context.drawImage(panelLayer, 0, 0);
-  // Very slow breathing: between 0.78 and 1 of the light's strength.
-  const breath = reducedMotion.matches ? 1 : 0.89 + 0.11 * Math.cos((now / PULSE_MS) * Math.PI * 2);
-  const reach = CONSOLE_SIZE / 2 - 70;
-  // Riichi's bar swells a little faster than the other styles' glow, so there is movement without it nagging.
   const barBreath = reducedMotion.matches ? 1 : 0.81 + 0.19 * Math.cos((now / BAR_PULSE_MS) * Math.PI * 2);
   context.save();
   context.beginPath();
@@ -328,9 +308,8 @@ function paintConsole(now = performance.now()): void {
       context.save();
       context.translate(CONSOLE_SIZE / 2, CONSOLE_SIZE / 2);
       context.rotate((-edge * Math.PI) / 2);
-      if (lightBar) paintBar(context, light.level * near * near * (3 - 2 * near), barBreath);
-      // Leaving an edge it slides on towards the corner; it enters the next from the corner.
-      else paintGlow(context, away * reach, 0.6 * light.level * breath * near * near * (3 - 2 * near));
+      // Moving on, the bar fades out of one edge as it fades into the next (theta runs between them).
+      paintBar(context, light.level * near * near * (3 - 2 * near), barBreath);
       context.restore();
     }
   }
@@ -410,8 +389,8 @@ setInterval(() => {
 /**
  * Redraw the console: the round, the wall count, and each seat's wind and
  * score along its own edge, reading the right way up for that seat. The seat
- * whose turn it is glows along its edge, softly, breathing slowly; when the
- * turn passes, the light travels to the next seat.
+ * whose turn it is has the turn bar along its edge, swelling gently; when the
+ * turn passes, the bar moves to the next seat.
  *
  * `info.seats` is [{ rel, wind, score, dealer, turn }] with rel 0 = you.
  */
@@ -465,7 +444,7 @@ export interface ConsoleInfo {
 
 export function updateConsole(info: ConsoleInfo): void {
   const turnSeat = info.seats.find((seat) => seat.turn);
-  lightBar = info.slots === true;
+  seatLift = info.slots ? SLOT_LIFT : 0;
   const key = JSON.stringify({ ...info, seats: info.seats.map(({ turn, ...rest }) => rest) });
   if (key !== consoleKey) {
     consoleKey = key;
@@ -533,7 +512,7 @@ export function updateConsole(info: ConsoleInfo): void {
       context.fillStyle = seat.dealer ? "#ff6b5e" : "#cfd6d8";
       context.font = `700 64px -apple-system, "Helvetica Neue", Arial, sans-serif`;
       // With the stick slot under it, the score sits a little further in.
-      const lift = info.slots ? 36 : 0;
+      const lift = seatLift;
       context.fillText(seat.wind, -92, size / 2 - 34 - lift);
       context.fillStyle = "#f2d36b";
       context.font = `600 52px -apple-system, "Helvetica Neue", Arial, sans-serif`;

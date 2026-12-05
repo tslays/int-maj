@@ -40,6 +40,8 @@ export interface StyleUi {
   readonly allHands: boolean;
   /** The discard pile is a choice in Settings; where not, discards lie in ordered rows by the rules (Riichi). */
   readonly discardPile: boolean;
+  /** The console has a stick slot along each seat's edge (Riichi's 1,000 sticks); the seat's score sits a little further in. */
+  readonly consoleSlots: boolean;
 }
 
 export const STYLE_UI: Readonly<Record<StyleId, StyleUi>> = {
@@ -56,6 +58,7 @@ export const STYLE_UI: Readonly<Record<StyleId, StyleUi>> = {
     hintsTitle: "Nearest hands",
     allHands: true,
     discardPile: true,
+    consoleSlots: false,
   },
   singapore: {
     catalogue: false,
@@ -70,6 +73,7 @@ export const STYLE_UI: Readonly<Record<StyleId, StyleUi>> = {
     hintsTitle: "Nearest scoring hands",
     allHands: true,
     discardPile: true,
+    consoleSlots: false,
   },
   // Its beginner and advanced courses and its seven drills (Phase G of the Riichi plan).
   riichi: {
@@ -85,6 +89,7 @@ export const STYLE_UI: Readonly<Record<StyleId, StyleUi>> = {
     hintsTitle: "Yaku in reach",
     allHands: true,
     discardPile: false,
+    consoleSlots: true,
   },
 };
 
