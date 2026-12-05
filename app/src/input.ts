@@ -11,6 +11,7 @@ import type { HandEntry } from "./board.ts";
 import { $maybe, board, onTable, state } from "./shared.ts";
 import { pondTap, pondZoomed, renderer, setPondZoom } from "./stage.ts";
 import { claimsTap, openClaims } from "./claims.ts";
+import { openDora } from "./dora-sheet.ts";
 import { sound } from "./sound.ts";
 
 /** A pointer held down on a hand tile, and what it has done so far. */
@@ -173,6 +174,12 @@ renderer.domElement.addEventListener("pointerdown", (event) => {
   const free = entry === null && (pondZoomed() || board.lifted === null || state.busy || state.payload === null);
   // A tap between a seat's wall and the rail, or on its melds, opens the
   // claims sheet on that seat: every player's melds and bonus tiles, upright.
+  // Riichi: a tap on the dead wall (the dora indicators, or the replacement tiles) opens the dora sheet.
+  const dead = free && !pondZoomed() ? board.deadWallTap(event) : null;
+  if (dead !== null) {
+    openDora(dead);
+    return;
+  }
   const claims = free && !pondZoomed() ? claimsTap(event) : null;
   if (claims !== null) {
     openClaims(claims);

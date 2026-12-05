@@ -13,6 +13,7 @@
 
 import { commandFor, wrap } from "./keymap.ts";
 import { claimsOpen } from "./claims.ts";
+import { doraOpen } from "./dora-sheet.ts";
 import { legalDiscard, lessonLocked, lessonLockedTap, lessonShowing, lessonTapAny, throwTile, tickFor, toggleGoulashPick } from "./input.ts";
 import { practiceOpen } from "./practice.ts";
 import { $, board, onTable, state } from "./shared.ts";
@@ -29,7 +30,7 @@ let keyboard = false;
 function blocked(event: KeyboardEvent): boolean {
   if (event.defaultPrevented || state.payload === null) return true;
   if (event.target instanceof Element && (event.target as Element).closest<HTMLElement>("input, textarea, select, [contenteditable]")) return true;
-  if (startOpen() || practiceOpen() || claimsOpen()) return true;
+  if (startOpen() || practiceOpen() || claimsOpen() || doraOpen()) return true;
   if (!$("#result").hidden || !$("#hand-index").hidden) return true;
   return [...document.querySelectorAll<HTMLElement>(".hand-detail")].some((sheet) => !sheet.hidden);
 }

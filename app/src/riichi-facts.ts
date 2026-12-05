@@ -55,3 +55,45 @@ export function sidewaysAt(payload: StatePayload): Partial<Record<Seat, number>>
   }
   return out;
 }
+
+/**
+ * The tile an indicator points to, as a plain key (the next number of its suit, 9 to 1; East, South, West, North, East;
+ * White, Green, Red, White). A red five is a five; a bonus tile or a bad key points to nothing.
+ */
+export function doraOf(indicator: string): string | null {
+  const suit = /^([bco])([0-9])$/.exec(indicator);
+  if (suit !== null) {
+    const rank = suit[2] === "0" ? 5 : Number(suit[2]);
+    return `${suit[1]}${(rank % 9) + 1}`;
+  }
+  const wind = /^w([ESWN])$/.exec(indicator);
+  if (wind !== null) return `w${"ESWN"[("ESWN".indexOf(wind[1]!) + 1) % 4]}`;
+  const dragon = /^d([RGW])$/.exec(indicator);
+  if (dragon !== null) return `d${{ W: "G", G: "R", R: "W" }[dragon[1] as "W" | "G" | "R"]}`;
+  return null;
+}
+
+/** Each indicator with the dora it points to, in the order they were turned up. */
+export function doraPairs(indicators: readonly string[]): { indicator: string; dora: string }[] {
+  const out: { indicator: string; dora: string }[] = [];
+  for (const indicator of indicators) {
+    const dora = doraOf(indicator);
+    if (dora !== null) out.push({ indicator, dora });
+  }
+  return out;
+}
+
+/** The kinds that are dora now (plain keys, no red fives), each once. */
+export function doraKinds(indicators: readonly string[]): string[] {
+  return [...new Set(doraPairs(indicators).map((pair) => pair.dora))];
+}
+
+/** The kind a face key stands for: a red five is its five. */
+export function plainKind(key: string): string {
+  return /^[bco]0$/.test(key) ? `${key[0]}5` : key;
+}
+
+/** How many of the four replacement tiles are still on the dead wall: one is taken for each quad, and each quad turns a new indicator. */
+export function replacementsLeft(indicators: readonly string[]): number {
+  return Math.max(0, 5 - indicators.length);
+}

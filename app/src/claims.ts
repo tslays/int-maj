@@ -14,6 +14,7 @@ import { claimsSeatAt } from "./layout.ts";
 import { bonusTiles } from "./tile-order.ts";
 import { board, faceChip, scores, state } from "./shared.ts";
 import { FISH } from "./round-badge.ts";
+import { doraStrip } from "./dora-sheet.ts";
 import { feltPoint, renderer, viewport } from "./stage.ts";
 
 /** Rows in the order the others play after you, then you, by `rel`. */
@@ -111,6 +112,17 @@ function render(): void {
   const counts = new Map<number, number>();
   let widest = 0;
   panel.replaceChildren();
+  // Riichi: the dora on top, so a player who has the shine off can still read it here.
+  const dora = doraStrip();
+  if (dora !== null) {
+    const row = document.createElement("div");
+    row.className = "claims-row dora-row";
+    const who = document.createElement("div");
+    who.className = "claims-who dora-who";
+    who.innerHTML = '<span class="dora-label">Dora</span>';
+    row.append(who, dora);
+    panel.append(row);
+  }
   for (const rel of ORDER) {
     const entry = byRel.get(rel);
     if (entry === undefined) continue;

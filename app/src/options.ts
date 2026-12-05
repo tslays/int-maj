@@ -24,6 +24,7 @@ import { handNames, HAND_NAME_STYLES } from "./hand-names.ts";
 import { hintStyle, HINT_STYLES } from "./hint-style.ts";
 import { phoneDiscards } from "./phone-discards.ts";
 import { tileNumbers } from "./tile-numbers.ts";
+import { doraShine } from "./dora-shine.ts";
 import { discardLayout } from "./discard-layout.ts";
 import { tenbouLook } from "./tenbou-look.ts";
 import { wallReserve } from "./wall-reserve.ts";
@@ -292,10 +293,11 @@ const TAB_RESETS: Record<string, { label: string; isDefault(): boolean; reset():
   },
   table: {
     label: "Table settings reset",
-    isDefault: () => !sound.muted && tileNumbers.on && phoneDiscards.id === "large" && discardLayout.id === "rows" && tenbouLook.id === "coloured" && wallReserve.id === "dim",
+    isDefault: () => !sound.muted && tileNumbers.on && doraShine.on && phoneDiscards.id === "large" && discardLayout.id === "rows" && tenbouLook.id === "coloured" && wallReserve.id === "dim",
     reset() {
       sound.setMuted(false);
       tileNumbers.reset();
+      doraShine.reset();
       phoneDiscards.reset();
       discardLayout.reset();
       tenbouLook.reset();
@@ -326,6 +328,7 @@ function showAll(): void {
   showSound();
   showPhoneDiscards();
   showTileNumbers();
+  showDoraShine();
   showDiscardLayout();
   showTenbouLook();
   showWallReserve();
@@ -379,6 +382,11 @@ function showSound() {
 
 function showTileNumbers() {
   $("#tile-numbers").setAttribute("aria-checked", String(tileNumbers.on));
+  showResets();
+}
+
+function showDoraShine() {
+  $("#dora-shine").setAttribute("aria-checked", String(doraShine.on));
   showResets();
 }
 
@@ -575,6 +583,11 @@ export function installOptions({ mainMenu }: { mainMenu: () => void }): void {
   $("#tile-numbers").addEventListener("click", () => {
     tileNumbers.set(!tileNumbers.on);
     showTileNumbers();
+  });
+  /* Dora shine: on by default; the dora tiles follow at once. */
+  $("#dora-shine").addEventListener("click", () => {
+    doraShine.set(!doraShine.on);
+    showDoraShine();
   });
   /* Phone discards: large discards by default; the table follows at once, mid-round too. */
   $("#phone-discards").addEventListener("click", (event) => {

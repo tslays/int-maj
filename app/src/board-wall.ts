@@ -275,6 +275,36 @@ export const wallMethods = {
   },
 
   /**
+   * Whether a tap lands on Riichi's dead wall: on a dora indicator stack ("indicators") or one of the two stacks that hold the
+   * replacement tiles ("rinshan"), or null. A finger is wider than a tile on a phone, so the tap counts within about a tile
+   * and a half of a stack's middle, the nearest stack winning; stacks already taken from (empty) do not answer.
+   */
+  deadWallTap(event: { clientX: number; clientY: number }): "indicators" | "rinshan" | null {
+    const wall = this.wall;
+    if (wall === null || wall.style !== "riichi") return null;
+    const spots = deadWall(wall.plan);
+    const stacks: { at: number; kind: "indicators" | "rinshan" }[] = [
+      ...spots.indicators.map((at) => ({ at, kind: "indicators" as const })),
+      { at: spots.rinshan[0]!, kind: "rinshan" as const },
+      { at: spots.rinshan[2]!, kind: "rinshan" as const },
+    ];
+    const { clientX: x, clientY: y } = event;
+    let best: { kind: "indicators" | "rinshan"; distance: number } | null = null;
+    for (const stack of stacks) {
+      const tile = wall.tiles[stack.at];
+      if (tile === undefined || !tile.visible) continue;
+      const centre = tile.getWorldPosition(new THREE.Vector3());
+      const here = screenPoint(centre);
+      const side = screenPoint(centre.clone().add(new THREE.Vector3(W, 0, 0)));
+      const across = screenPoint(centre.clone().add(new THREE.Vector3(0, 0, W)));
+      const reach = 1.5 * Math.max(Math.hypot(side.x - here.x, side.y - here.y), Math.hypot(across.x - here.x, across.y - here.y), 8);
+      const distance = Math.hypot(here.x - x, here.y - y);
+      if (distance <= reach && (best === null || distance < best.distance)) best = { kind: stack.kind, distance };
+    }
+    return best === null ? null : best.kind;
+  },
+
+  /**
    * A kan's new dora indicator, once it has turned: a ring of light spreads
    * out over the wall from the tile and fades, with a soft gold glow that
    * stays a moment on the tile. Small and short: it points, it does not shout.

@@ -19,7 +19,8 @@ import { bonusTiles } from "./tile-order.ts";
 import { createPile, PILE, pileReach } from "./pile.ts";
 import { discardLayout } from "./discard-layout.ts";
 import { wallReserve } from "./wall-reserve.ts";
-import { barFacts, sidewaysAt } from "./riichi-facts.ts";
+import { barFacts, doraKinds, sidewaysAt } from "./riichi-facts.ts";
+import { showDoraShine } from "./dora-shine-run.ts";
 import { pace } from "./pace.ts";
 import { sound } from "./sound.ts";
 import { animate, easeInOutCubic, easeOutBack, easeOutCubic, handScene, handLeftOf, onViewChange, requestRender, setPondCounts, setPondReach, tableScene, tween } from "./stage.ts";
@@ -517,6 +518,8 @@ export class Board {
     const riichi = payload.style === "riichi";
     work.push(...this.setWall(w.front, used, riichi ? 0 : w.loose, animated, reserve));
     if (riichi) work.push(...this.turnIndicators(barFacts(payload)?.indicators ?? [], animated));
+    // The tiles that are dora shine (a setting); a table without dora has none.
+    showDoraShine(riichi ? doraKinds(barFacts(payload)?.indicators ?? []) : []);
     this.lastPayload = payload;
     // Riichi's tile turned sideways takes more of its row: the rest of the row moves on.
     const turned = JSON.stringify(this.sideways);
