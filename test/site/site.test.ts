@@ -68,6 +68,22 @@ describe("the landing page", () => {
     assert.doesNotMatch(page, /alpha\/riichi/);
   });
 
+  it("lists the sections in the top bar in the order the page shows them", () => {
+    const nav = page.slice(page.indexOf('class="top-nav"'), page.indexOf("</nav>"));
+    const order = [...nav.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]!);
+    assert.ok(order.length >= 4);
+    const at = order.map((id) => page.indexOf(`id="${id}"`));
+    assert.deepEqual([...at].sort((a, b) => a - b), at, `top bar ${order.join(", ")} is out of page order`);
+  });
+
+  it("says what the common consensus rules aim for, beside the rule sheets", () => {
+    const rules = page.slice(page.indexOf('id="rules"'), page.indexOf('id="features"'));
+    assert.match(rules, /What the common consensus rules aim for/);
+    assert.match(rules, /Casual, Tournament or Custom/);
+    assert.match(rules, /href="singapore-rules"/);
+    assert.match(rules, /href="riichi-rules"/);
+  });
+
   it("shows no browser tooltip", () => {
     const text = page.replace(/<title>[^<]*<\/title>/, "");
     assert.doesNotMatch(text, /\stitle=["']/);
@@ -107,7 +123,7 @@ describe("the landing page", () => {
       assert.match(page, /<a href="#rules">Rules \(PDF\)<\/a>/);
       assert.match(page, /id="rules"/);
       assert.doesNotMatch(page, /\{\{booklet-/);
-      assert.match(page, new RegExp(`version ${booklet.version.replace(".", "\\.")} · ${booklet.size}`));
+      assert.match(page, new RegExp(`Version ${booklet.version.replace(".", "\\.")} · ${booklet.size}`));
     });
 
     it("says under which licence it is shared", () => {
@@ -121,7 +137,7 @@ describe("the landing page", () => {
       assert.match(page, /id="riichi"/);
       assert.match(page, /<a\b[^>]*\bhref="riichi-rules"[^>]*>/);
       assert.doesNotMatch(page, /\{\{riichi-booklet-/);
-      assert.match(page, new RegExp(`draft ${booklet.version.replace(".", "\\.")} · ${booklet.size}`));
+      assert.match(page, new RegExp(`Version ${booklet.version.replace(".", "\\.")} · ${booklet.size}`));
     });
 
     it("is one PDF in site/booklet-riichi/, with a stable link that redirects to it", async () => {
