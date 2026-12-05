@@ -4597,8 +4597,8 @@ button.start-card:active,
   box-sizing: border-box;
   min-width: 0;
   overflow: hidden;
+  position: relative;
   border: 1.5px solid rgba(233, 228, 214, 0.16);
-  border-left: 5px solid var(--style-accent, var(--gold-1));
   border-radius: 14px;
   background:
     linear-gradient(100deg, color-mix(in srgb, var(--style-accent, #e5a12f) 16%, transparent), transparent 55%),
@@ -4606,9 +4606,16 @@ button.start-card:active,
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
   transition: border-color 150ms, box-shadow 150ms;
 }
+/* The style's colour: a bar on the card's edge, cut to its corners (a thick border would taper there). */
+.style-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 5px;
+  background: var(--style-accent, var(--gold-1));
+}
 .style-card[data-open] {
   border-color: color-mix(in srgb, var(--style-accent, #e5a12f) 70%, transparent);
-  border-left-color: var(--style-accent, var(--gold-1));
 }
 .style-card[aria-current] {
   border-color: var(--style-accent, var(--gold-1));
@@ -4738,6 +4745,10 @@ button.start-card:active,
     gap: 14px;
     width: min(980px, 100%);
   }
+  /* A tablet upright has room to spare: the choice sits in the middle, not at the top. */
+  #start[data-step="styles"] {
+    place-items: center;
+  }
   #start[data-step="styles"] .start-head {
     text-align: center;
   }
@@ -4753,9 +4764,21 @@ button.start-card:active,
     gap: 14px;
     width: 100%;
   }
-  .style-card {
-    border-left-width: 1.5px;
-    border-top: 5px solid var(--style-accent, var(--gold-1));
+  .style-card::before {
+    inset: 0 0 auto;
+    width: auto;
+    height: 5px;
+  }
+  /* "Your style" sits on the card's corner, so the one in use is no taller than the others. */
+  .style-now {
+    position: absolute;
+    top: 9px;
+    right: 10px;
+    font-size: 9px;
+  }
+  /* Two lines for the idea in every card, so the chips and buttons line up across the three. */
+  .style-card-line {
+    min-height: 2.6em;
   }
   .style-head {
     grid-template-columns: minmax(0, 1fr);
@@ -4776,8 +4799,9 @@ button.start-card:active,
   }
   .style-card .style-more-inner,
   .style-card[data-open] .style-more-inner {
-    align-content: start;
-    grid-template-rows: auto auto 1fr;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
     padding: 0 14px 14px;
     visibility: visible;
     text-align: center;
@@ -4786,7 +4810,11 @@ button.start-card:active,
     justify-content: center;
   }
   .style-pick {
-    align-self: end;
+    margin-top: auto;
+  }
+  /* The facts and the button never touch, however the chips wrap. */
+  .style-facts {
+    margin-bottom: 8px;
   }
   .style-card:hover {
     border-color: var(--style-accent, var(--gold-1));
