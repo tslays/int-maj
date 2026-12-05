@@ -231,7 +231,13 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     await celebrated(page, /BITE!.*\+\d+.*from /);
     await bannerOnYourQuarter(page);
     // The payers' chips fly to the receiver as the banner comes up.
-    assert.ok((await page.locator(".chip-flight .pchip").count()) > 0, "singapore: the bite's payment flies as poker chips");
+    await page.waitForFunction(() => ((window as unknown as { chipsFlown?: { chips: number } }).chipsFlown?.chips ?? 0) > 0, undefined, {
+      timeout: READY_MS,
+    }).catch(() => undefined);
+    assert.ok(
+      (await page.evaluate(() => (window as unknown as { chipsFlown: { chips: number } }).chipsFlown.chips)) > 0,
+      "singapore: the bite's payment flies as poker chips",
+    );
     const after = await settled(page);
     assert.ok(
       after.view.ledger.some((entry) => entry.during === true && entry.to === after.seat && entry.kind === "singapore:bite"),
@@ -567,9 +573,13 @@ async function openPage(
     const boxes: { text: string; kind: string; top: number; bottom: number }[] = [];
     (window as unknown as { celebrationBoxes: typeof boxes }).celebrationBoxes = boxes;
     (window as unknown as { celebrations: string[] }).celebrations = seen;
+    // Chips in flight come and go too (a slow renderer can finish the flight before a check looks).
+    const flown = { chips: 0 };
+    (window as unknown as { chipsFlown: typeof flown }).chipsFlown = flown;
     new MutationObserver((records) => {
       for (const record of records) {
         for (const node of record.addedNodes) {
+          if (node instanceof HTMLElement && node.classList.contains("pchip")) flown.chips += 1;
           if (node instanceof HTMLElement && /celebrate-(banner|bubble)/.test(node.className)) {
             seen.push(node.textContent ?? "");
             // Its resting place, not the pop-in animation's scaled box: a banner hangs above
