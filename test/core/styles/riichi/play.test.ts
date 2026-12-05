@@ -7,7 +7,21 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { legalActions, nextHand, scoresNow, type Action, type GameState, type Seat } from "../../../../src/core/game/index.ts";
+import {
+  apply,
+  isApplyError,
+  legalActions,
+  nextHand,
+  replayFrom,
+  scoresNow,
+  serialize,
+  stepsFromEventLogAt,
+  type Action,
+  type Event,
+  type GameState,
+  type Seat,
+} from "../../../../src/core/game/index.ts";
+import { viewFor } from "../../../../src/core/kernel/game/view.ts";
 import { tilesLeft } from "../../../../src/core/kernel/game/state.ts";
 import { handOf } from "../../../../src/core/styles/riichi/hand-state.ts";
 import { indicatorIndex } from "../../../../src/core/styles/riichi/tiles.ts";
@@ -178,23 +192,22 @@ describe("Riichi: quads (J-030-J-032, J-052)", () => {
       },
       draws: "b7 c1 o9 c3",
     });
-  const toKong = (start: GameState): GameState =>
-    play(
-      start,
-      discard("E", "c3"),
-      // W could take c3 as renhou (a mangan in Tournament, H-7) and lets it go.
-      pass("W"),
-      { type: "Claim", seat: "S", kind: "pung", tiles: ["c3", "c3", "c3"] },
-      discard("S", "dR"),
-      draw("W"),
-      discard("W", "b7"),
-      draw("N"),
-      discard("N", "c1"),
-      draw("E"),
-      discard("E", "o9"),
-      draw("S"),
-      { type: "AddedKong", seat: "S", tile: "c3" },
-    );
+  const kongActions = (): Action[] => [
+    discard("E", "c3"),
+    // W could take c3 as renhou (a mangan in Tournament, H-7) and lets it go.
+    pass("W"),
+    { type: "Claim", seat: "S", kind: "pung", tiles: ["c3", "c3", "c3"] },
+    discard("S", "dR"),
+    draw("W"),
+    discard("W", "b7"),
+    draw("N"),
+    discard("N", "c1"),
+    draw("E"),
+    discard("E", "o9"),
+    draw("S"),
+    { type: "AddedKong", seat: "S", tile: "c3" },
+  ];
+  const toKong = (start: GameState): GameState => play(start, ...kongActions());
 
   it("lets a ready hand rob an added quad, chankan its only yaku, with no kan dora for it", () => {
     const state = toKong(chankanDeal());
@@ -202,6 +215,23 @@ describe("Riichi: quads (J-030-J-032, J-052)", () => {
     const won = play(state, ron("W"));
     assert.deepEqual(yakuOf(won), ["chankan"]);
     assert.equal((won.result!.details as { doraIndicators: string[] }).doraIndicators.length, 1);
+  });
+
+  it("logs the robbed quad, so the hand replays from its events alone", () => {
+    let state = chankanDeal();
+    const log: Event[] = [];
+    for (const action of [...kongActions(), ron("W")]) {
+      const result = apply(state, action);
+      if (isApplyError(result)) throw new Error(result.error);
+      state = result.state;
+      log.push(...result.events);
+    }
+    const robbed = log.find((event) => event.type === "KongRobbed");
+    assert.deepEqual(robbed?.type === "KongRobbed" ? [robbed.seat, robbed.kind, robbed.tile, robbed.by] : null, ["S", "added", "c3", ["W"]]);
+    assert.ok(log.some((event) => event.type === "WinDeclared" && event.robbedKong === true));
+    const rebuilt = replayFrom(chankanDeal(), stepsFromEventLogAt(chankanDeal(), log));
+    assert.equal(serialize(rebuilt.state), serialize(state));
+    assert.deepEqual(rebuilt.events, log);
   });
 
   it("turns a kan dora at once when the quad stands, and the seat that let it pass is furiten", () => {
@@ -218,6 +248,40 @@ describe("Riichi: quads (J-030-J-032, J-052)", () => {
     assert.equal(indicatorIndex(state, 0, true), last - 5);
     assert.equal(indicatorIndex(state, 4, true), last - 13);
     assert.equal(tilesLeft(state), 136 - 53 - 14);
+  });
+});
+
+describe("Riichi: whom a set was called from (for the table's layout of it)", () => {
+  const quietDeal = () =>
+    deal({
+      options: TOURNAMENT,
+      hands: {
+        E: "c3 b9 c1 c9 o9 wE wS wW wN dG dG dW dW b1",
+        S: "c3 c3 b5 b6 b8 c5 c6 o2 o3 o5 wE wS dR",
+        // Nothing here waits on c3, so the added quad cannot be robbed.
+        W: "c1 c4 b1 b2 b3 o6 o7 o8 o1 o1 o1 c6 c6",
+        N: "b4 b4 c7 c8 o4 o4 wN wW wS wE dR dG dW",
+      },
+      draws: "b7 c1 o9 c3",
+      loose: "b2",
+    });
+
+  it("remembers the seat and the tile of a pung, and the added tile when it grows into a quad; a closed quad has neither", () => {
+    let state = play(quietDeal(), discard("E", "c3"), { type: "Claim", seat: "S", kind: "pung", tiles: ["c3", "c3", "c3"] });
+    const pung = state.players.find((player) => player.seat === "S")!.melds.at(-1)!;
+    assert.deepEqual([pung.kind, pung.from, pung.called, pung.added], ["pung", "E", "c3", undefined]);
+    state = play(state, discard("S", "dR"), draw("W"), discard("W", "b7"), draw("N"), discard("N", "c1"), draw("E"), discard("E", "o9"), draw("S"), { type: "AddedKong", seat: "S", tile: "c3" });
+    const quad = state.players.find((player) => player.seat === "S")!.melds.at(-1)!;
+    assert.deepEqual([quad.kind, quad.from, quad.called, quad.added], ["kong", "E", "c3", "c3"]);
+    // What the player sees of a seat carries the same facts.
+    assert.deepEqual(viewFor(state, "E").opponents.find((entry) => entry.seat === "S")!.melds.at(-1), { kind: "kong", tiles: quad.tiles, exposed: true, from: "E", called: "c3", added: "c3" });
+  });
+
+  it("leaves a closed quad and every other style's sets as they were", () => {
+    const quiet = board({ seats: { E: { hand: "c3 c3 c3 c3 b5 b6 b8 c5 c6 o2 o3 o5 wE wS" } }, turn: "E", drawn: "wS" });
+    const done = play(quiet, { type: "ConcealedKong", seat: "E", tile: "c3" });
+    const kong = done.players.find((player) => player.seat === "E")!.melds.at(-1)!;
+    assert.deepEqual([kong.kind, kong.exposed, kong.from, kong.called, kong.added], ["kong", false, undefined, undefined, undefined]);
   });
 });
 

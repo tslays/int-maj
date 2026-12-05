@@ -745,26 +745,137 @@ html.pond-zoom .act-claim {
   }
 }
 
-/* Riichi: your furiten, a small red tag at the left end of your hand. */
+/* Riichi: your furiten. A dark tag with a barred-circle icon at the left end of your hand (a button: hover or tap it for the card),
+   and the card above it saying why, what it means and how it ends. */
 .furiten-tag {
   position: fixed;
-  z-index: 4;
+  z-index: 5;
   left: 12px;
   bottom: calc(var(--hand-top, var(--strip)) + 10px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: #c9433a;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  pointer-events: none;
+  padding: 5px 10px 5px 7px;
+  min-height: 40px;
+  border: 1.5px solid #e0584c;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #34191b, #231214);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  color: #ffe9e6;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
-.furiten-tag[hidden] {
+.furiten-tag[hidden],
+.furiten-card[hidden] {
   display: none;
+}
+.furiten-tag:hover,
+.furiten-tag.open {
+  background: linear-gradient(180deg, #43201f, #2c1618);
+}
+.furiten-tag:focus-visible {
+  outline: 3px solid var(--gold-1);
+  outline-offset: 2px;
+}
+.furiten-icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: #ff7a6e;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.furiten-text {
+  display: grid;
+  text-align: left;
+  line-height: 1.1;
+}
+.furiten-text b {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.furiten-text small {
+  margin-top: 2px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: #f0aaa3;
+}
+.furiten-info {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-left: 2px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 800;
+  color: #ffd4cf;
+}
+.furiten-card {
+  position: fixed;
+  z-index: 6;
+  left: 162px;
+  bottom: calc(var(--hand-top, var(--strip)) + 10px);
+  box-sizing: border-box;
+  width: min(390px, calc(100% - 162px - 200px));
+  max-height: calc(100% - var(--hand-top, var(--strip)) - 24px);
+  overflow: auto;
+  padding: 10px 14px 12px;
+  border-radius: 14px;
+  border-left: 4px solid #e0584c;
+  background: #162126;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
+  color: #eef3f4;
+  font-size: 13px;
+  line-height: 1.35;
+  animation: claims-in 140ms ease-out;
+}
+.furiten-card h2 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ff8d82;
+}
+.furiten-card h3 {
+  margin: 8px 0 2px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-1);
+}
+.furiten-card p {
+  margin: 0 0 3px;
+}
+.furiten-card .furiten-chip {
+  width: 20px;
+  height: 27px;
+  margin: 0 1px;
+  vertical-align: middle;
+  border-radius: 3px;
+}
+@media (max-width: 640px) {
+  .furiten-card {
+    left: 12px;
+    bottom: calc(var(--hand-top, var(--strip)) + 58px);
+    width: calc(100% - 24px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .furiten-card {
+    animation: none;
+  }
 }
 /* The Goulash banner: a quiet note over the middle of the table while tiles are exchanged. */
 .goulash {
@@ -6730,4 +6841,69 @@ html[data-catalogue="false"] #fish-note {
   color: var(--muted);
   font-size: 12.5px;
   line-height: 1.4;
+}
+
+/*
+ * A Riichi set in its own shape (meld-dom.ts): the called tile lies sideways, in a box
+ * as long as a tile is tall, and an added kan's fourth tile lies above it. --tw is the
+ * width of an upright tile where it sits; the places that size their tiles themselves
+ * (the result card, the claims sheet) set the box the same way.
+ */
+.meld {
+  align-items: flex-end;
+}
+.meld-turn {
+  --tw: 22px;
+  position: relative;
+  display: block;
+  flex: none;
+  width: calc(var(--tw) * 1.3636);
+  height: var(--tw);
+  container-type: size;
+}
+.meld-turn.meld-turn > .chip {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  flex: none;
+  width: 100cqh;
+  height: 100cqw;
+  aspect-ratio: auto;
+  translate: -50% -50%;
+  rotate: 90deg;
+}
+.meld-stack {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+}
+.claims-group .meld-turn,
+.claims-group .meld-stack {
+  --tw: var(--claims-w);
+}
+/* A result row with Riichi sets (result.ts, sizeShapedRow) gives every tile one width: what the row leaves, shared over its tile-widths. */
+.result-tiles.shaped {
+  container-type: inline-size;
+}
+.result-tiles.shaped > .result-group {
+  --rw: min(32px, calc((100cqw - var(--fixed, 0px)) / var(--units, 14)));
+  flex: none;
+}
+.result-other .result-tiles.shaped > .result-group {
+  --rw: min(24px, calc((100cqw - var(--fixed, 0px)) / var(--units, 14)));
+}
+.result-tiles.shaped .result-group > .chip {
+  flex: none;
+  width: var(--rw);
+  height: auto;
+  aspect-ratio: 28 / 38;
+}
+.result-tiles.shaped .meld-turn {
+  --tw: var(--rw);
+  flex: none;
+}
+/* The hand's closed tiles and its called sets are told apart by a little room between them. */
+.result-tiles .result-group.meld-first {
+  margin-left: 12px;
 }

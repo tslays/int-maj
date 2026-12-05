@@ -474,15 +474,125 @@ section h2 {
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-.rules-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 18px;
-  margin: 22px 0 0;
+/* The rule sheets: two booklet cards and what the rules aim for. */
+.rules-kicker {
+  margin: 0 0 6px;
+  color: var(--mint);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.rules-cards {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+}
+.rules-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  gap: 14px 18px;
+  align-items: start;
+  padding: 24px;
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, rgba(255, 224, 138, 0.16), rgba(126, 226, 168, 0.1)), var(--panel);
+  border: 1px solid rgba(255, 224, 138, 0.55);
+  box-shadow: 0 18px 44px rgba(6, 30, 28, 0.28);
+  transition: transform 0.2s ease;
+}
+.rules-card:hover {
+  transform: translateY(-3px) rotate(-0.3deg);
+}
+.rules-card-riichi {
+  background: linear-gradient(135deg, rgba(255, 139, 128, 0.2), rgba(140, 203, 234, 0.1)), var(--panel);
+  border-color: rgba(255, 139, 128, 0.6);
+}
+.rules-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  color: #3a2103;
+  background: linear-gradient(180deg, var(--gold-1), var(--gold-2));
+  box-shadow: 0 3px 0 var(--gold-deep);
+}
+.rules-card-riichi .rules-icon {
+  color: #4a0f0a;
+  background: linear-gradient(180deg, #ffb3a8, var(--coral));
+  box-shadow: 0 3px 0 #a8443a;
+}
+.rules-icon svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rules-text h3 {
+  margin: 2px 0 6px;
+  font-size: clamp(22px, 3vw, 27px);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.rules-text p {
+  margin: 0;
   color: var(--muted);
 }
-.rules-row a {
-  font-weight: 700;
+.rules-text .rules-meta {
+  color: var(--gold-1);
+  font-size: 13.5px;
+  font-weight: 800;
+}
+.rules-card-riichi .rules-meta {
+  color: #ffc2ba;
+}
+.rules-download {
+  grid-column: 1 / -1;
+  justify-self: start;
+  text-align: center;
+}
+@media (max-width: 559px) {
+  .rules-download {
+    justify-self: stretch;
+  }
+}
+.aims {
+  margin-top: 34px;
+}
+.aims h3 {
+  margin: 0 0 14px;
+  font-size: 21px;
+}
+.aims-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+.aim {
+  padding: 18px 20px;
+  border-radius: var(--radius);
+  border-top: 3px solid var(--mint);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.04));
+}
+.aim:nth-child(2) {
+  border-top-color: var(--sky);
+}
+.aim:nth-child(3) {
+  border-top-color: var(--coral);
+}
+.aim b {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 17px;
+}
+.aim p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15.5px;
 }
 
 /* Install */
@@ -537,6 +647,7 @@ section h2 {
   }
   .play,
   .card,
+  .rules-card,
   .hero-shot {
     transition: none;
     transform: none;

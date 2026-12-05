@@ -17,6 +17,8 @@ import type { Seat } from "../../src/core/kernel/game/state.ts";
 import { viewFor } from "../../src/core/kernel/game/view.ts";
 import { styleFor, type StyleId } from "../../src/core/kernel/style.ts";
 import { board } from "../../src/core/styles/riichi/board.ts";
+import { handOf } from "../../src/core/styles/riichi/hand-state.ts";
+import { furitenReasons } from "../../src/core/styles/riichi/play.ts";
 import { furitenWhy, riichiReportLine, ronNotes } from "../../src/table/game-log-riichi.ts";
 import { gameLog } from "../../src/table/game-log.ts";
 import { DEFAULT_HOUSE_RULES, GameStore, type WebSession } from "../../src/table/session.ts";
@@ -91,6 +93,47 @@ describe("the game log, Riichi", () => {
     assert.ok(!log.some((line) => line.startsWith("!!")));
   });
 
+  it("tells a robbed quad: the rob window, who robbed it, and how the hand was won", () => {
+    // S adds c3 to its pon; W, ready on c3, robs it (chankan).
+    const options: ReplayOptions = {
+      style: "riichi",
+      dealer: "E",
+      styleOptions: { preset: "tournament" },
+      stack: {
+        hands: {
+          E: split("c3 b9 c1 c9 o9 wE wS wW wN dG dG dW dW b1"),
+          S: split("c3 c3 b5 b6 b8 c5 c6 o2 o3 o5 wE wS dR"),
+          W: split("c2 c4 b1 b2 b3 o6 o7 o8 o1 o1 o1 c6 c6"),
+          N: split("b4 b4 c7 c8 o4 o4 wN wW wS wE dR dG dW"),
+        },
+        draws: split("b7 c1 o9 c3"),
+        loose: [],
+      },
+    };
+    const steps: ReplayStep[] = [
+      discard("E", "c3"),
+      pass("W"),
+      { type: "Claim", seat: "S", kind: "pung", tiles: ["c3", "c3", "c3"] },
+      discard("S", "dR"),
+      draw("W"),
+      discard("W", "b7"),
+      draw("N"),
+      discard("N", "c1"),
+      draw("E"),
+      discard("E", "o9"),
+      draw("S"),
+      { type: "AddedKong", seat: "S", tile: "c3" }, // 11
+      ron("W"), // 12
+    ];
+    const log = gameLog({ seed: "riichi-test", steps, options });
+    assert.deepEqual(linesOf(log, 11), ["#11 S adds to a kong c3 (a rob window opens)", "   S's kong of c3 may be robbed by W"]);
+    const robbed = linesOf(log, 12);
+    assert.equal(robbed[0], "#12 S's added kan (shouminkan) of c3 is robbed by W (chankan): the kan never stands");
+    assert.match(robbed[1]!, /^#12 W wins by robbing S's kan of c3 \(chankan, \d+ han\)$/);
+    assert.ok(robbed.includes("-- end of hand 1: W won by robbing S's kong"), robbed.join("\n"));
+    assert.ok(!log.some((line) => line.startsWith("!!")));
+  });
+
   it("names a decision that no longer replays and stops there", () => {
     const log = gameLog({ seed: "riichi-test", steps: [discard("E", "o8"), discard("E", "o8")], options: NORTH_READY });
     assert.match(log.at(-1)!, /^!! decision #1 \(Discard by E\) no longer replays: /);
@@ -107,6 +150,23 @@ describe("the game log, Riichi", () => {
       seats: { N: { hand: "b1 b2 b3 c9 c9 o6 o7", melds: [{ kind: "chow", tiles: "c1 c2 c3" }, { kind: "pung", tiles: "b5 b5 b5" }] } },
     });
     assert.deepEqual(ronNotes(open, "E", "o8"), ["   N waits on o8 but may not ron: no yaku"]);
+  });
+
+  it("gives the furiten facts the table shows: each way on its own, with the waits", () => {
+    const north = { hand: "b2 b3 b4 c6 c7 c8 o2 o3 o4 o6 o7 c4 c4" };
+    const own = board({ seats: { N: { ...north, pond: "o8" } } });
+    assert.deepEqual(furitenReasons(own, "N"), { discards: ["o8"], waits: ["o5", "o8"], temporary: false, riichi: false });
+    assert.equal(furitenReasons(board({ seats: { N: north } }), "N"), null);
+    const clear = board({ seats: { N: north } });
+    const passed = { ...clear, styleHand: { ...handOf(clear), passed: { N: 0 } } } as typeof clear;
+    assert.deepEqual(furitenReasons(passed, "N"), { discards: [], waits: ["o5", "o8"], temporary: true, riichi: false });
+    const after = { ...clear, styleHand: { ...handOf(clear), passed: { N: 1 }, riichiFuriten: ["N"] } } as typeof clear;
+    assert.deepEqual(furitenReasons(after, "N"), { discards: [], waits: ["o5", "o8"], temporary: false, riichi: true });
+    // What the seat is shown (13 tiles, the flag and the reasons): another seat sees none of it.
+    const seen = viewFor(own, "N").styleTable as { furiten: boolean; furitenWhy?: { discards: string[] } };
+    assert.equal(seen.furiten, true);
+    assert.deepEqual(seen.furitenWhy?.discards, ["o8"]);
+    assert.equal((viewFor(own, "E").styleTable as { furiten: boolean }).furiten, false);
   });
 
   it("puts the hand's state in the report line: round, honba, deposits, dora, riichi and the tester's waits", () => {

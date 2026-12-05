@@ -171,6 +171,9 @@ function copyMelds(melds: readonly MeldState[]): MeldState[] {
     kind: meld.kind,
     tiles: [...meld.tiles],
     exposed: meld.exposed,
+    // A Riichi set also says whom it was called from (public: the tile lies sideways on that side).
+    ...(meld.from === undefined ? {} : { from: meld.from, called: meld.called! }),
+    ...(meld.added === undefined ? {} : { added: meld.added }),
   }));
 }
 

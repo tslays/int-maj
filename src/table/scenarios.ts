@@ -28,6 +28,7 @@ import type { GameState, Seat } from "../core/kernel/game/state.ts";
 import { viewFor, type GameView } from "../core/kernel/game/view.ts";
 import { GameStore, handCheck, ZERO_SCORES, type WebSession } from "./session.ts";
 import { styleFor, type StyleId } from "../core/kernel/style.ts";
+import { board as riichiBoard } from "../core/styles/riichi/board.ts";
 
 /** Review boards are dealt to you at East, so each one opens on your move. */
 const SEAT: Seat = "E";
@@ -48,6 +49,8 @@ export interface Scenario {
   readonly style?: StyleId;
   /** True at the board the page freezes. */
   readonly at: (view: GameView, state: GameState) => boolean;
+  /** A board set by hand, not replayed from the seed (a fixed review board, as Riichi's calls). */
+  readonly fixed?: () => GameState;
 }
 
 const TABLE = {
@@ -332,6 +335,56 @@ const TABLE = {
     at: (_view, state) => state.result !== null && state.result.kind === "win" && (state.result.winners?.length ?? 0) > 1,
   },
 
+  ricalls: {
+    title: "Riichi calls: every set in its own shape (chi, pon, kan, added kan, closed kan)",
+    seed: "ri-calls-fixed",
+    style: "riichi",
+    // The board is set by hand: every call, from every side, on all four seats.
+    fixed: () =>
+      riichiBoard({
+        dealer: "E",
+        turn: "E",
+        drawn: "o9",
+        seats: {
+          E: {
+            hand: "wE o9",
+            melds: [
+              { kind: "pung", tiles: "c3 c3 c3", from: "W", called: "c3" },
+              { kind: "chow", tiles: "o4 o5 o6", from: "N", called: "o4" },
+              { kind: "kong", tiles: "b7 b7 b7 b7", from: "S", called: "b7", added: "b7" },
+              { kind: "kong", tiles: "dR dR dR dR", exposed: false },
+            ],
+          },
+          S: {
+            hand: "c1 c2 c3 c7 c8 c9 b5",
+            melds: [
+              { kind: "kong", tiles: "o2 o2 o2 o2", from: "E", called: "o2" },
+              { kind: "pung", tiles: "dG dG dG", from: "W", called: "dG" },
+            ],
+            pond: "wN b1 o8",
+          },
+          W: {
+            hand: "b1 b1 c5 c6",
+            melds: [
+              { kind: "chow", tiles: "b2 b3 b4", from: "S", called: "b3" },
+              { kind: "pung", tiles: "wS wS wS", from: "E", called: "wS" },
+              { kind: "kong", tiles: "c9 c9 c9 c9", from: "N", called: "c9", added: "c9" },
+            ],
+            pond: "dW wW o1",
+          },
+          N: {
+            hand: "b6 b7 b8 o3 o3 o7 c4",
+            melds: [
+              { kind: "kong", tiles: "wW wW wW wW", exposed: false },
+              { kind: "kong", tiles: "o5 o5 o5 o0", from: "E", called: "o0" },
+            ],
+            pond: "c2 b9",
+          },
+        },
+      }),
+    at: (view) => view.phase === "discard" && view.turn === view.seat,
+  },
+
   ridraw: {
     title: "The wall runs out: ready hands are shown",
     seed: "ri-draw-6",
@@ -369,6 +422,19 @@ export function isScenarioName(value: string): value is ScenarioName {
  */
 export function buildScenario(name: ScenarioName): Omit<WebSession, "id"> {
   const scenario: Scenario = SCENARIOS[name];
+  if (scenario.fixed !== undefined) {
+    const state = scenario.fixed();
+    const dealt = newGame(scenario.seed, { dealer: "E", ...(scenario.style === undefined ? {} : { style: scenario.style }) });
+    return {
+      seed: scenario.seed,
+      seat: SEAT,
+      state,
+      steps: [],
+      humanSteps: [],
+      events: [...dealt.events],
+      handStart: { step: 0, eventIndex: dealt.events.length, state: dealt.state, scoresBefore: ZERO_SCORES },
+    };
+  }
   const started = newGame(scenario.seed, {
     dealer: "E",
     goulash: scenario.goulash === true,

@@ -8,7 +8,8 @@
  *   cat hand.json | npm run replay
  *
  * The input is JSON: { "seed": ..., "actions": [...] } for an action list,
- * or { "seed": ..., "events": [...] } with --events. The tool only prints;
+ * or { "seed": ..., "events": [...] } with --events; an optional "style"
+ * ("singapore", "riichi") names a game that is not Western. The tool only prints;
  * the reducer in src/core/kernel/game stays pure and I/O-free.
  */
 
@@ -19,7 +20,7 @@ import {
   ledgerTotals,
   replaySteps,
   scoresNow,
-  stepsFromEvents,
+  stepsFromEventLog,
   type Action,
   type Event,
   type GameState,
@@ -27,6 +28,7 @@ import {
   type ReplayOptions,
   type ReplayStep,
 } from "../src/core/game/index.ts";
+import { isStyleId } from "../src/core/kernel/style.ts";
 import { isReportText, parseReport, replayOptionsOf } from "../src/table/report.ts";
 import { gameLog } from "../src/table/game-log.ts";
 import { PACKED_BEGIN, unpackReport } from "../src/worker/pack.ts";
@@ -143,6 +145,9 @@ async function main(): Promise<void> {
     process.exitCode = 2;
     return;
   }
+  if (reportOptions.style === undefined && isStyleId(record.style)) {
+    reportOptions = { ...reportOptions, style: record.style };
+  }
 
   const source = eventsMode
     ? Array.isArray(input)
@@ -157,12 +162,10 @@ async function main(): Promise<void> {
     return;
   }
 
-  const steps: ReplayStep[] = eventsMode
-    ? stepsFromEvents(source as Event[])
-    : (source as Action[]);
-
+  let steps: ReplayStep[];
   let result;
   try {
+    steps = eventsMode ? stepsFromEventLog(seed, source as Event[], reportOptions) : (source as Action[]);
     result = replaySteps(seed, steps, reportOptions);
   } catch (error) {
     console.error(`replay failed: ${error instanceof Error ? error.message : String(error)}`);
@@ -193,6 +196,8 @@ async function main(): Promise<void> {
   console.log(`Last hand: ${state.handNumber} · dealer ${state.dealer}`);
   if (state.result !== null && state.result.kind === "win") {
     const winner = state.result;
+    const lastWin = result.events.findLast((event) => event.type === "WinDeclared");
+    const robbed = lastWin?.type === "WinDeclared" && lastWin.robbedKong === true;
     // A style scored in tai or han has no tier: its pattern name carries the value ("Riichi, Tanyao: 3 han 30 fu").
     const value =
       winner.tier === null
@@ -201,7 +206,11 @@ async function main(): Promise<void> {
     console.log(
       `Result: ${(winner.winners ?? [winner.winner]).join(" and ")} ${winner.winners === undefined ? "wins" : "win"} by ${winner.patternId}` +
         ` — ${value}` +
-        (winner.selfDrawn ? " (self-drawn)" : ` (on ${winner.from}'s discard)`),
+        (winner.selfDrawn
+          ? " (self-drawn)"
+          : robbed
+            ? ` (robbing ${winner.from}'s kong)`
+            : ` (on ${winner.from}'s discard)`),
     );
   } else if (state.result !== null) {
     console.log(`Result: drawn hand — ${state.result.reason}`);

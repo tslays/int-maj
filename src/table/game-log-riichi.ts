@@ -12,7 +12,7 @@
 import type { Event } from "../core/kernel/game/events.ts";
 import { SEATS, playerOf, seatIndex, type GameState, type Seat } from "../core/kernel/game/state.ts";
 import { gameOf, handOf } from "../core/styles/riichi/hand-state.ts";
-import { indicatorsNow, isFuriten, scoreFor } from "../core/styles/riichi/play.ts";
+import { furitenReasons, indicatorsNow, scoreFor } from "../core/styles/riichi/play.ts";
 import { waitsFor } from "../core/styles/riichi/shape.ts";
 import { doraAfter, kindOf, keyOf } from "../core/styles/riichi/tiles.ts";
 import type { StyleLog } from "./game-log.ts";
@@ -47,12 +47,11 @@ export function waitKeys(state: GameState, seat: Seat): string[] {
 
 /** Why the seat is furiten (J-051), or null when it is not. */
 export function furitenWhy(state: GameState, seat: Seat): string | null {
-  if (effectiveCount(state, seat) !== 13 || !isFuriten(state, seat)) return null;
-  const hand = handOf(state);
-  if (hand.riichiFuriten.includes(seat)) return "riichi furiten: a winning tile passed after riichi, for the rest of the hand";
-  const waits = new Set(waitKeys(state, seat).map(kindOf));
-  const own = [...new Set(hand.pond[seat].filter((entry) => waits.has(kindOf(entry.tile))).map((entry) => entry.tile))];
-  if (own.length > 0) return `own discard ${own.join(" ")} is a winning tile`;
+  if (effectiveCount(state, seat) !== 13) return null;
+  const why = furitenReasons(state, seat);
+  if (why === null) return null;
+  if (why.riichi) return "riichi furiten: a winning tile passed after riichi, for the rest of the hand";
+  if (why.discards.length > 0) return `own discard ${why.discards.join(" ")} is a winning tile`;
   return "temporary furiten: a winning tile passed, until its next discard";
 }
 
@@ -75,6 +74,8 @@ function describe(event: Event, before: GameState, after: GameState): string | n
       return event.kind === "concealed"
         ? `${event.seat} declares a closed kan (ankan) of ${event.tile}`
         : `${event.seat} adds ${event.tile} to its pon (shouminkan)`;
+    case "KongRobbed":
+      return `${event.seat}'s ${event.kind === "concealed" ? "closed kan (ankan)" : "added kan (shouminkan)"} of ${event.tile} is robbed by ${event.by.join(" and ")} (chankan): the kan never stands`;
     case "Claimed":
       return `${event.seat} calls ${CALL_WORDS[event.kind as keyof typeof CALL_WORDS] ?? event.kind} ${event.tiles.join(" ")} from ${event.from}`;
     case "Discarded": {
@@ -89,7 +90,7 @@ function describe(event: Event, before: GameState, after: GameState): string | n
     case "WinDeclared": {
       const value = `${event.points} ${event.unit ?? "han"}`;
       if (event.selfDrawn) return `${event.seat} wins by tsumo on ${event.tile} (${value})`;
-      if (before.claimWindow?.kind === "kong") return `${event.seat} wins by robbing ${event.from}'s kan of ${event.tile} (chankan, ${value})`;
+      if (event.robbedKong === true) return `${event.seat} wins by robbing ${event.from}'s kan of ${event.tile} (chankan, ${value})`;
       return `${event.seat} wins by ron on ${event.from}'s ${event.tile} (${value})`;
     }
     case "HandScored":

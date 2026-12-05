@@ -723,6 +723,27 @@ const SINGAPORE_CARDS: Readonly<Record<SingaporeCard, GuideCard>> = {
 
 /* --------------------------------------------------------- Riichi */
 
+const RIICHI_TAKE: GuideCard = {
+  title: "Take a discard",
+  text: "Buttons appear above your hand, with a chime, only when you have a choice. Each button shows the set the tile just thrown would make. When it fits more than one run, each run has its own Chii button.",
+  picture: () => row(act("Pon", "claim", ["o4", "o4", "o4"]), act("Chii", "claim", ["o2", "o3", "o4"]), act("Chii", "claim", ["o3", "o4", "o5"])),
+};
+
+/** The sets in Riichi's words: the terms are explained here once, then used everywhere. */
+const RIICHI_SETS: GuideCard = {
+  title: "The sets",
+  text: "A pon is three alike, a kan four alike, a chii a run of three in one suit. Calling a discard to finish one is called pon or chii too.",
+  picture: () =>
+    tiles(
+      [
+        ["o5", "o5", "o5"],
+        ["b7", "b7", "b7", "b7"],
+        ["c3", "c4", "c5"],
+      ],
+      ["pon", "kan", "chii"],
+    ),
+};
+
 /**
  * Every Riichi card, by its id in the topic list (`RIICHI_TOPICS`). Written in
  * our own words and kept to the Casual preset of `rules/riichi/RULES.md`
@@ -733,7 +754,7 @@ const SINGAPORE_CARDS: Readonly<Record<SingaporeCard, GuideCard>> = {
 const RIICHI_CARDS: Readonly<Record<RiichiCard, GuideCard>> = {
   "differ-yaku": {
     title: "A yaku to win",
-    text: "Four sets and a pair are not enough: the hand also needs a yaku, a scoring pattern such as riichi, all simples or a dragon pung. Without one you cannot win.",
+    text: "Four sets and a pair are not enough: the hand also needs a yaku, a scoring pattern such as riichi, all simples or a dragon pon. Without one you cannot win.",
     picture: () => tiles([["dR", "dR", "dR"]], ["a yaku"]),
   },
   "differ-riichi": {
@@ -780,25 +801,25 @@ const RIICHI_CARDS: Readonly<Record<RiichiCard, GuideCard>> = {
           ["dR", "dR", "dR"],
           ["wE", "wE"],
         ],
-        ["chow", "pung", "chow", "pung", "pair"],
+        ["chii", "pon", "chii", "pon", "pair"],
       ),
     wide: true,
   },
-  sets: SETS,
+  sets: RIICHI_SETS,
   table: TABLE,
   turn: TURN,
   throw: THROW,
-  take: TAKE,
+  take: RIICHI_TAKE,
   "let-go": LET_GO,
   kong: {
-    title: "Kong",
-    text: "Four alike: declare it from your hand or add the fourth tile to a pung. You draw a replacement and a new dora turns up. At most four kongs a hand.",
-    picture: () => act("Kong", "claim", ["b7"]),
+    title: "Kan",
+    text: "Four alike: declare it from your hand or add the fourth tile to a pon. You draw a replacement and a new dora turns up. At most four kans a hand.",
+    picture: () => act("Kan", "claim", ["b7"]),
   },
   yaku: {
     title: "Yaku",
-    text: "Riichi, all simples (no 1s, 9s or honours), a dragon pung, your own wind or the round wind, seven pairs and many more. Dora add value but are never a yaku. Open hands have fewer to choose from.",
-    picture: () => tiles([["dR", "dR", "dR"], ["wE", "wE", "wE"]], ["dragon pung", "round wind"]),
+    text: "Riichi, all simples (no 1s, 9s or honours), a dragon pon, your own wind or the round wind, seven pairs and many more. Dora add value but are never a yaku. Open hands have fewer to choose from.",
+    picture: () => tiles([["dR", "dR", "dR"], ["wE", "wE", "wE"]], ["dragon pon", "round wind"]),
   },
   "ron-tsumo": {
     title: "Ron and Tsumo",
@@ -812,7 +833,7 @@ const RIICHI_CARDS: Readonly<Record<RiichiCard, GuideCard>> = {
   },
   furiten: {
     title: "Furiten",
-    text: "You may not win on a discard, only by drawing, while a tile that would complete your hand lies in your own discards. Letting a winning tile pass has the same effect: until your next throw, or for good in Riichi. The table says Furiten when it holds.",
+    text: "You may not win on a discard, only by drawing, while a tile that would complete your hand lies in your own discards. Letting a winning tile pass has the same effect: until your next throw, or for good in Riichi. The table says Furiten when it holds: tap or hover the tag to see why and how it ends.",
     picture: () => row(el("span", "guide-step", "Furiten · Tsumo only")),
   },
   dora: {
@@ -842,7 +863,7 @@ const RIICHI_CARDS: Readonly<Record<RiichiCard, GuideCard>> = {
   },
   draws: {
     title: "Draws",
-    text: "When the wall runs out the ready players share 3,000 from the others: you may show your hand or not. A few hands end at once, such as nine different terminals and honours on your first turn, four kongs, four winds thrown, or four riichi.",
+    text: "When the wall runs out the ready players share 3,000 from the others: you may show your hand or not. A few hands end at once, such as nine different terminals and honours on your first turn, four kans, four winds thrown, or four riichi.",
     picture: () => row(act("Show hand", "claim"), act("Don't show", "pass")),
   },
   start: {

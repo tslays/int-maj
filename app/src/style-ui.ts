@@ -42,6 +42,8 @@ export interface StyleUi {
   readonly discardPile: boolean;
   /** The console has a stick slot along each seat's edge (Riichi's 1,000 sticks); the seat's score sits a little further in. */
   readonly consoleSlots: boolean;
+  /** Called sets lie by their shape: the called tile sideways on the side it came from (Riichi; `meld-shape.ts`). */
+  readonly calledMelds: boolean;
 }
 
 export const STYLE_UI: Readonly<Record<StyleId, StyleUi>> = {
@@ -59,6 +61,7 @@ export const STYLE_UI: Readonly<Record<StyleId, StyleUi>> = {
     allHands: true,
     discardPile: true,
     consoleSlots: false,
+    calledMelds: false,
   },
   singapore: {
     catalogue: false,
@@ -74,6 +77,7 @@ export const STYLE_UI: Readonly<Record<StyleId, StyleUi>> = {
     allHands: true,
     discardPile: true,
     consoleSlots: false,
+    calledMelds: false,
   },
   // Its beginner and advanced courses and its seven drills (Phase G of the Riichi plan).
   riichi: {
@@ -90,6 +94,7 @@ export const STYLE_UI: Readonly<Record<StyleId, StyleUi>> = {
     allHands: true,
     discardPile: false,
     consoleSlots: true,
+    calledMelds: true,
   },
 };
 

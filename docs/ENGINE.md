@@ -289,8 +289,8 @@ not switches follow the base; `resolveRules` reads them all.
   discard), `styleGame` and `styleTable` above, the `Riichi`,
   `NineTerminals` and `ShowTenpai` actions, and the `RiichiDeclared`,
   `RiichiStands`, `DoraRevealed` and `TenpaiShown` events
-  (`stepsFromEvents` rebuilds the three actions from them; a robbed quad is
-  still missing from the log in every style). Western and Singapore set
+  (`stepsFromEvents` rebuilds the three actions from them, and a robbed
+  quad from the kernel's `KongRobbed`). Western and Singapore set
   none of them, and `npm run golden` is unchanged.
 - **Bot** (`bot.ts`, `bot/plan.ts`, `bot/defence.ts`): prices every choice
   in expected points from its own view. The planner measures lines of play
@@ -548,6 +548,10 @@ Events, the public log a replayer needs:
 - `Claimed` — the winning pung/kong/chow after precedence.
 - `KongDeclared` — a concealed or added kong.
 - `KongReplacementDrawn` — the loose or dead-wall tile taken after a kong.
+- `KongRobbed` — a kong declared and robbed before it stood: the konger, the
+  tile, concealed or added, and every seat that claimed it (in turn order).
+  No `KongDeclared` follows; each win it brings is a `WinDeclared` marked
+  `robbedKong`.
 - `FishingDeclared` — the announced wait and its printed value.
 - `BouquetDecided` — a Bouquet's seat collected the bonus or kept the doubles
   (a collect is followed by its `Payments`).
@@ -559,7 +563,8 @@ Events, the public log a replayer needs:
 
 `npm run replay -- examples/readme-hand.json` reads
 `{ "seed": ..., "actions": [...] }` and prints the hand; `--events` replays
-`{ "seed": ..., "events": [...] }`, and `--json` prints the final state, log
+`{ "seed": ..., "events": [...] }` (with `"style"` for a game that is not
+Western), and `--json` prints the final state, log
 and totals. Stdin works too.
 
 ```sh
@@ -585,8 +590,12 @@ const fish = legalActions(state, "E").find((action) => action.type === "DeclareF
 The state is the whole game: `serialize(state)` is the resume point, and
 `apply` never mutates its argument. The event log is the replay contract:
 `stepsFromEvents` rebuilds the action list (auto-passing seats that lost a
-precedence race) and `replayEventLog(seed, log)` regenerates the identical
-state and byte-identical log.
+precedence race), `stepsFromEventLog(seed, log)` adds the passes of seats
+that let a robbed kong go (a rob window waits for every seat it asked, and a
+pass leaves no event), and `replayEventLog(seed, log)` regenerates the
+identical state and byte-identical log. A log from before `KongRobbed`
+existed replays up to its robbed kong; a problem report carries its
+decisions, not its events, so every report replays whole.
 
 ## Playing at the console
 

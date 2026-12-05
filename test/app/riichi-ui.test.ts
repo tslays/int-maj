@@ -16,7 +16,7 @@ import type { Seat } from "../../src/table/local.ts";
 const { TENBOU, TENBOU_CLASSIC, TENBOU_COLOURED, counterSet, countersFor, exchangePlan, startingPoints, stickColor } = await import("../../app/src/sticks.ts");
 const { tenbouBody, tenbouDots, tenbouValues } = await import("../../app/src/tenbou.ts");
 const { tileOrder } = await import("../../app/src/tile-order.ts");
-const { barFacts } = await import("../../app/src/riichi-facts.ts");
+const { barFacts, furitenCard } = await import("../../app/src/riichi-facts.ts");
 const { lockedThrow } = await import("../../app/src/riichi-lock.ts");
 const { sidewaysAt } = await import("../../app/src/riichi-facts.ts");
 const { riichiFace, riichiTitle, valueWords } = await import("../../app/src/result-riichi.ts");
@@ -139,6 +139,69 @@ describe("a red five in the hand", () => {
     for (const suit of ["b", "c", "o"]) {
       assert.ok(tileOrder(`${suit}4`) < tileOrder(`${suit}0`));
       assert.ok(tileOrder(`${suit}0`) < tileOrder(`${suit}5`));
+    }
+  });
+});
+
+/** A payload whose Riichi table says the seat is furiten for `why`; `riichi` marks the seat as in riichi. */
+function furitenPayload(why: { discards?: string[]; waits?: string[]; temporary?: boolean; riichi?: boolean }, inRiichi = false): Board {
+  const table = board("ritable");
+  return {
+    ...table,
+    view: {
+      ...table.view,
+      styleTable: {
+        ...(table.view.styleTable ?? {}),
+        furiten: true,
+        riichi: inRiichi ? { [table.seat]: {} } : {},
+        furitenWhy: { discards: [], waits: ["o5", "o8"], temporary: false, riichi: false, ...why },
+      },
+    },
+  } as Board;
+}
+
+const flat = (lines: readonly (readonly (string | { tile: string })[])[]) =>
+  lines.map((line) => line.map((part) => (typeof part === "string" ? part : `[${part.tile}]`)).join(""));
+
+describe("the furiten card", () => {
+  it("has nothing when you are not furiten, or at another style's table", () => {
+    assert.equal(furitenCard(board("ritable")), null);
+    assert.equal(furitenCard({ ...furitenPayload({ temporary: true }), style: "western" } as Board), null);
+  });
+
+  it("a discarded wait: names the waits and the thrown tile, and says to change the wait", () => {
+    const card = furitenCard(furitenPayload({ discards: ["o8"] }))!;
+    assert.deepEqual(flat(card.why), ["You wait on [o5][o8] and have already thrown [o8]."]);
+    assert.deepEqual(flat(card.out), ["Change your hand so you no longer wait on [o8]."]);
+    assert.match(card.means, /cannot win by Ron.*still win by Tsumo/);
+  });
+
+  it("a passed tile: ends with your next discard", () => {
+    const card = furitenCard(furitenPayload({ temporary: true }))!;
+    assert.match(flat(card.why)[0]!, /would have won went by/);
+    assert.deepEqual(flat(card.out), ["It ends as soon as you discard your next tile."]);
+  });
+
+  it("a passed tile after riichi, and a discarded wait in riichi: for the whole hand, no way out", () => {
+    const after = furitenCard(furitenPayload({ riichi: true }, true))!;
+    assert.match(flat(after.why)[0]!, /after you declared Riichi/);
+    assert.deepEqual(flat(after.out), ["You are in Riichi, so this lasts until the hand ends."]);
+    const locked = furitenCard(furitenPayload({ discards: ["o8"] }, true))!;
+    assert.deepEqual(flat(locked.out), ["You are in Riichi, so this lasts until the hand ends."]);
+  });
+
+  it("tells every way that holds at once; a red five shows as its plain five", () => {
+    const card = furitenCard(furitenPayload({ discards: ["o0", "o5"], waits: ["o5"], temporary: true }))!;
+    assert.equal(card.why.length, 2);
+    assert.equal(card.out.length, 2);
+    assert.deepEqual(flat(card.why).slice(0, 1), ["You wait on [o5] and have already thrown [o5]."]);
+  });
+
+  it("never shows a rule id or a Western word", () => {
+    for (const why of [{ discards: ["o8"] }, { temporary: true }, { riichi: true }]) {
+      const card = furitenCard(furitenPayload(why))!;
+      const text = [...flat(card.why), card.means, ...flat(card.out)].join(" ");
+      assert.doesNotMatch(text, /\b[JHRS]-\d|Mah ?jong|Zimo|Mahjong/i);
     }
   });
 });

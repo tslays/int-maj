@@ -310,14 +310,14 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     const mine = (payload.view as { styleTable?: { riichi?: Record<string, unknown> } }).styleTable?.riichi ?? {};
     assert.ok(payload.seat in mine, "you are in riichi");
     const labels = await buttons(page);
-    assert.ok(labels.includes("Kong"), `the concealed kong asks: ${labels.join(", ")}`);
+    assert.ok(labels.includes("Kan"), `the concealed kan asks: ${labels.join(", ")}`);
     assert.ok(labels.includes("Throw drawn tile"), "the hand is locked: the drawn tile is the one throw, to decline with");
     assert.equal(await page.locator("#riichi-bar").count(), 0, "riichi: nothing is put over the top of the table");
   },
   riclaim: async (payload, page) => {
     assert.equal(payload.view.phase, "claim");
     const labels = await buttons(page);
-    assert.ok(labels.includes("Pass") && labels.includes("Pung") && labels.includes("Chow"), `pass, pung and chow are offered: ${labels.join(", ")}`);
+    assert.ok(labels.includes("Pass") && labels.includes("Pon") && labels.includes("Chii"), `pass, pon and chii are offered: ${labels.join(", ")}`);
   },
   riron: async (payload, page) => {
     assert.equal(payload.view.phase, "claim");
@@ -332,6 +332,16 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
   rifuriten: async (payload, page) => {
     assert.equal((payload.view as { styleTable?: { furiten?: boolean } }).styleTable?.furiten, true);
     await page.waitForSelector("#furiten-tag:not([hidden])", { timeout: READY_MS });
+    // The tag is a button: a tap opens the card that says why, what it means and how it ends (in one step, before the bots move on).
+    const card = await page.evaluate(() => {
+      const tag = document.querySelector<HTMLElement>("#furiten-tag");
+      const element = document.querySelector<HTMLElement>("#furiten-card");
+      if (tag === null || element === null) return null;
+      tag.click();
+      return { tag: tag.tagName, open: !element.hidden, text: element.innerText };
+    });
+    assert.ok(card !== null && card.tag === "BUTTON" && card.open, "tapping the furiten tag opens its card");
+    assert.ok(/Tsumo/.test(card.text) && /Why/i.test(card.text) && /How it ends/i.test(card.text), `the card explains: ${card.text}`);
     assert.ok(!payload.legalActions.some((action) => (action.type === "Claim" && action.kind === "mahjong") || action.type === "Win"), "no Ron while furiten");
   },
   riresult: async (payload, page) => {
@@ -348,6 +358,12 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
   ridraw: async (payload, page) => {
     assert.equal(payload.outcome?.kind, "drawn");
     await riichiResultCard(page, payload);
+  },
+  ricalls: async (payload) => {
+    assert.equal(payload.view.phase, "discard");
+    // Every set is laid in the shape of its call: your four sets say whom each came from.
+    const mine = payload.table.find((seat) => seat.isYou)!;
+    assert.deepEqual(mine.melds.map((meld) => [meld.kind, meld.from ?? null]), [["pung", "W"], ["chow", "N"], ["kong", "S"], ["kong", null]]);
   },
   goulash: async (payload, page) => {
     assert.equal(payload.view.phase, "exchange");

@@ -53,6 +53,21 @@ describe("Riichi practice", () => {
     }
   });
 
+  it("shows each called set with the tile that was called and whom it came from, a chi always from the left", () => {
+    let seen = 0;
+    for (const kind of RI_PRACTICE_KINDS) {
+      for (const question of all(kind)) {
+        for (const meld of question.melds) {
+          seen += 1;
+          assert.ok(meld.tiles.includes(meld.called), "the called tile is one of the set's");
+          if (meld.kind === "chow") assert.equal(meld.side, "left");
+          assert.ok(["left", "across", "right"].includes(meld.side));
+        }
+      }
+    }
+    assert.ok(seen > 0, "some questions hold called sets");
+  });
+
   it("Winning tile: the right choices are exactly the options that complete the hand", () => {
     for (const question of all("wait")) {
       assert.equal(question.tiles.length, 13);

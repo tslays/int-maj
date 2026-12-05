@@ -709,7 +709,7 @@ Two URL options help when testing:
 
 | URL | Opens |
 | --- | --- |
-| `/?state=turn\|claim\|wait\|fishing\|announce\|selfdraw\|bouquet\|ron\|win\|special\|limit\|drawn\|result\|goulash\|claims\|sgresult\|sgkong\|sgbite\|sgthrow\|ritable\|riichi\|rilocked\|riclaim\|riron\|ritsumo\|rifuriten\|riresult\|ridouble\|ridraw` | one fixed review board, replayed from a seed (`claims` opens on the claims sheet) |
+| `/?state=turn\|claim\|wait\|fishing\|announce\|selfdraw\|bouquet\|ron\|win\|special\|limit\|drawn\|result\|goulash\|claims\|sgresult\|sgkong\|sgbite\|sgthrow\|ritable\|riichi\|rilocked\|riclaim\|riron\|ritsumo\|rifuriten\|riresult\|ridouble\|ridraw\|ricalls` | one fixed review board, replayed from a seed (`claims` opens on the claims sheet) |
 | `/?course=western&lesson=1..6` | that lesson of the course at its first step (`course.ts`), keeping no progress and sending no statistics |
 | `/?course=western-advanced&lesson=1..8` | that lesson of the advanced course, the same way |
 | `/?course=singapore&lesson=1..6` | that lesson of the Singapore beginner course, the same way |
@@ -884,6 +884,21 @@ under the Casual rules: docs/LEARNING.md.
   `sidewaysAt` in `riichi-facts.ts`: the last one while the declaration has not
   stood, the engine's index after. The old red plate is gone. In the centre
   pile the console is put away, so no stick shows there.
+- **Called sets lie by their shape** (`meld-shape.ts`, `meld-dom.ts`, `layout.ts`
+  `MeldShape`; the `StyleUi.calledMelds` flag, so only Riichi): the called tile
+  lies sideways at the left, in the middle or at the right of the set to say
+  whom it came from (the player on your left, across, on your right); a chi
+  always comes from the left; a called kan has four tiles, the sideways one
+  second when it came from across; an added kan stacks its fourth tile beside
+  the pon's sideways tile; a closed kan has its two end tiles face down. The
+  engine records it on the set (`MeldState.from`, `called`, `added`, Riichi
+  only, set in the style's `onClaimed` and `onKong`), and one function lays
+  every place that shows sets: the 3D lanes, the claims sheet, the result card
+  (the closed hand first, then the sets, all one tile size) and the drills. A
+  sideways tile keeps the row's near edge; an added kan's pair is deeper than a
+  tile is long, so rows make room for it and, against the rail, its tiles stay
+  small enough to clear the seat's standing hand. Review board
+  `/?state=ricalls` shows every kind of call on all four seats.
 - **After riichi nothing needs pressing** (`riichi-lock.ts`): the drawn tile is
   thrown for you after a beat unless a win (Tsumo, Ron) or a concealed kong is
   on offer; then "Throw drawn tile" is the button to decline with. Lessons keep
@@ -929,7 +944,7 @@ under the Casual rules: docs/LEARNING.md.
   winner's score behind the sheet. A double ron shows both hands; a drawn hand
   shows the ready hands that were shown; the end of a game shows the
   standings with uma and oka (`details.final`).
-- **Review boards** `/?state=ritable|riichi|rilocked|riclaim|riron|ritsumo|rifuriten|riresult|ridouble|ridraw`.
+- **Review boards** `/?state=ritable|riichi|rilocked|riclaim|riron|ritsumo|rifuriten|riresult|ridouble|ridraw|ricalls`.
   The smoke run plays them (`BOARD_CHECKS` in `scripts/smoke.ts`), and a Riichi
   game (`play-riichi-game`) covers the start card, Settings and the table.
 - **Hints** (`hints-targets.ts`, words in `yaku-words.ts`): the panel is

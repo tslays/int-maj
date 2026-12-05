@@ -16,6 +16,7 @@ let shown: string | null = null;
 
 /** The tab over a tile that a discard cannot win with: for good, or until your next turn (Singapore S-027/S-028). */
 const BADGE = { "self-draw": "self-draw only", barred: "self-draw for now" } as const;
+const TSUMO_BADGE = { "self-draw": "tsumo only", barred: "tsumo for now" } as const;
 
 function span(className: string, text: string): HTMLSpanElement {
   const element = document.createElement("span");
@@ -24,14 +25,14 @@ function span(className: string, text: string): HTMLSpanElement {
   return element;
 }
 
-function cell(row: ReadyRow): HTMLLIElement {
+function cell(row: ReadyRow, tsumo: boolean): HTMLLIElement {
   const item = document.createElement("li");
   item.className = "waits-tile";
   if (row.tag !== null) item.classList.add(`waits-${row.tag}`);
   if (row.left === 0) item.classList.add("waits-dead");
   // A tile that wins only from the wall says so in a tab on the box's top edge, as the Fishing button does:
   // waiting for someone to throw it would be waiting for nothing.
-  if (row.tag === "self-draw" || row.tag === "barred") item.append(span("waits-badge", BADGE[row.tag]));
+  if (row.tag === "self-draw" || row.tag === "barred") item.append(span("waits-badge", (tsumo ? TSUMO_BADGE : BADGE)[row.tag]));
   item.append(span("waits-value", row.tag === "no-win" ? "No win" : (row.value ?? "")));
   const face = faceChip(row.tile);
   face.classList.add("waits-face");
@@ -71,7 +72,7 @@ export function renderReady(
     panel.classList.toggle("waits-none", !model.wins);
     const list = document.createElement("ol");
     list.className = "waits-tiles";
-    list.append(...model.rows.map(cell));
+    list.append(...model.rows.map((row) => cell(row, model.tsumo)));
     panel.replaceChildren(list);
     panel.setAttribute("aria-label", spoken(model));
   }

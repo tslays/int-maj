@@ -31,7 +31,7 @@ import {
   type MeldState,
   type Seat,
 } from "../../kernel/game/state.ts";
-import { type ApplyError, type Draft, type Emit, sortKeys } from "../../kernel/game/draft.ts";
+import { type ApplyError, type Draft, type Emit, draftPlayer, sortKeys } from "../../kernel/game/draft.ts";
 import type { Event } from "../../kernel/game/events.ts";
 import { kindKey, sameKind } from "../../kernel/tiles.ts";
 import { rulesOf } from "./options.ts";
@@ -79,6 +79,34 @@ export function isFuriten(state: GameState, seat: Seat, throwing?: string): bool
   const waits = waitsFor(concealed, player.melds);
   const thrown = new Set([...pond.map((entry) => kindOf(entry.tile)), ...(throwing === undefined ? [] : [kindOf(throwing)])]);
   return waits.some((wait) => thrown.has(wait));
+}
+
+/** Why a seat is furiten right now, each way on its own (a seat can be furiten in several at once). */
+export interface FuritenReasons {
+  /** Own discards (faces as thrown) that are a tile the hand waits on, each once; empty when none. */
+  readonly discards: readonly string[];
+  /** The tiles the hand waits on (kinds, as keys): the discards above are among them. */
+  readonly waits: readonly string[];
+  /** A winning tile passed since the seat's last throw (J-051.2): ends with its next discard. */
+  readonly temporary: boolean;
+  /** A winning tile passed after riichi (J-051.3): lasts the rest of the hand. */
+  readonly riichi: boolean;
+}
+
+/** The ways the seat is furiten now (J-051), or null when it is not. Agrees with `isFuriten` between turns (13 tiles in all). */
+export function furitenReasons(state: GameState, seat: Seat): FuritenReasons | null {
+  if (!isFuriten(state, seat)) return null;
+  const hand = handOf(state);
+  const player = playerOf(state, seat);
+  const waits = waitsFor(player.hand, player.melds);
+  const kinds = new Set(waits);
+  const discards = [...new Set(hand.pond[seat].filter((entry) => kinds.has(kindOf(entry.tile))).map((entry) => entry.tile))];
+  return {
+    discards,
+    waits: waits.map(keyOf),
+    temporary: hand.passed[seat] !== undefined && hand.passed[seat] === hand.pond[seat].length,
+    riichi: hand.riichiFuriten.includes(seat),
+  };
 }
 
 function withoutOne(keys: readonly string[], key: string): string[] {
@@ -509,6 +537,9 @@ export function discardStands(draft: Draft, discarder: Seat, tile: string, claim
 /** A call breaks every ippatsu and the first go-round; kuikae and liability are noted (J-023, J-044, J-113). */
 export function onClaimed(draft: Draft, seat: Seat, claim: ClaimRecord, from: Seat, tile: string): void {
   const state = draft as GameState;
+  // The new set remembers whom it was called from, for the table's layout of it.
+  const newest = draftPlayer(draft, seat).melds.at(-1) as { from?: Seat; called?: string } | undefined;
+  if (newest !== undefined) Object.assign(newest, { from, called: tile });
   const melds = playerOf(state, seat).melds;
   const setsOf = (test: (index: number) => boolean): number =>
     melds.filter((meld) => meld.kind !== "chow" && test(kindOf(meld.tiles[0]!))).length;
@@ -534,7 +565,12 @@ export function onKong(draft: Draft, seat: Seat, tile: string, kind: "concealed"
   if (quads <= MAX_QUADS) {
     emit({ type: "DoraRevealed", indicator: draft.wall.tiles[indicatorIndex(draft as GameState, quads)]!, index: quads });
   }
-  if (kind === "added") notePassed(draft, tile, [seat]);
+  if (kind === "added") {
+    // The added tile goes on the pung it joined: that set is the one of this kind not yet a quad.
+    const pung = draftPlayer(draft, seat).melds.find((meld) => meld.kind === "kong" && meld.added === undefined && meld.from !== undefined && kindOf(meld.tiles[0]!) === kindOf(tile));
+    if (pung !== undefined) Object.assign(pung, { added: tile });
+    notePassed(draft, tile, [seat]);
+  }
 }
 
 /** The seats that showed or were asked at an exhaustive draw are kept; nothing to do on a pass. */

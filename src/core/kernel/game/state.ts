@@ -41,6 +41,16 @@ export interface MeldState {
   /** Canonical tile keys, in the order the meld was formed. */
   readonly tiles: readonly string[];
   readonly exposed: boolean;
+  /**
+   * Riichi only: who threw the tile this set was called with, so the table can
+   * lay the called tile sideways on that player's side. Absent for a concealed
+   * set and in every other style.
+   */
+  readonly from?: Seat;
+  /** Riichi only: the tile called (as thrown: a red five stays red); goes with `from`. */
+  readonly called?: string;
+  /** Riichi only: the fourth tile an added kan put on its pung (stacked on the called tile). */
+  readonly added?: string;
 }
 
 export interface PlayerState {

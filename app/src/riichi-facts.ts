@@ -13,6 +13,13 @@ interface RiichiTable {
   /** The seat whose riichi discard has not stood yet. */
   readonly declaring?: Seat;
   readonly furiten?: boolean;
+  /** Why you are furiten (the engine's `FuritenReasons`): each way on its own, since they can hold together. */
+  readonly furitenWhy?: {
+    readonly discards: readonly string[];
+    readonly waits: readonly string[];
+    readonly temporary: boolean;
+    readonly riichi: boolean;
+  };
 }
 
 /** The words for what the bar shows, pure so a test can read them. */
@@ -96,4 +103,49 @@ export function plainKind(key: string): string {
 /** How many of the four replacement tiles are still on the dead wall: one is taken for each quad, and each quad turns a new indicator. */
 export function replacementsLeft(indicators: readonly string[]): number {
   return Math.max(0, 5 - indicators.length);
+}
+
+/** A line of the furiten card: words, with a tile shown as its face where the words name one. */
+export type FuritenLine = readonly (string | { readonly tile: string })[];
+
+/** What the furiten card says: why you are furiten now, what that means, and how it ends. */
+export interface FuritenCard {
+  readonly why: readonly FuritenLine[];
+  readonly means: string;
+  readonly out: readonly FuritenLine[];
+}
+
+function tilesOf(keys: readonly string[]): { tile: string }[] {
+  return [...new Set(keys.map(plainKind))].map((tile) => ({ tile }));
+}
+
+/**
+ * The exact reasons you are furiten now, as the engine knows them (`furitenWhy` in the table facts): a tile you wait on is in
+ * your own discards, a winning tile went by since your last throw, or one went by after Riichi. Each is told with how it ends.
+ * Null when you are not furiten (or in another style). Pure, so a Node test can read the words.
+ */
+export function furitenCard(payload: StatePayload): FuritenCard | null {
+  if (payload.style !== "riichi") return null;
+  const table = (payload.view.styleTable ?? {}) as RiichiTable;
+  const why = table.furitenWhy;
+  if (table.furiten !== true || why === undefined) return null;
+  const locked = why.riichi || table.riichi?.[payload.seat] !== undefined;
+  const reasons: FuritenLine[] = [];
+  const out: FuritenLine[] = [];
+  if (why.discards.length > 0) {
+    const thrown = tilesOf(why.discards);
+    reasons.push(["You wait on ", ...tilesOf(why.waits), " and have already thrown ", ...thrown, "."]);
+    if (!locked) out.push(["Change your hand so you no longer wait on ", ...thrown, "."]);
+  }
+  if (why.temporary) {
+    reasons.push(["A tile that would have won went by and you let it pass."]);
+    if (!locked) out.push(["It ends as soon as you discard your next tile."]);
+  }
+  if (why.riichi) reasons.push(["A tile that would have won went by after you declared Riichi."]);
+  if (locked) out.push(["You are in Riichi, so this lasts until the hand ends."]);
+  return {
+    why: reasons,
+    means: "You cannot win by Ron on anyone's discard. You can still win by Tsumo, on your own draw.",
+    out,
+  };
 }
