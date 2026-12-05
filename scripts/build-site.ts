@@ -39,6 +39,15 @@ export const BORROWED = [
   "assets/faces/riichi/b1.svg",
   "assets/faces/riichi/o5.svg",
   "assets/faces/riichi/wE.svg",
+  // The style cards' tile trios, the same as the start screen's (game-style.ts).
+  "assets/faces/riichi/f1.svg",
+  "assets/faces/riichi/s1.svg",
+  "assets/faces/riichi/a1.svg",
+  "assets/faces/riichi/a2.svg",
+  "assets/faces/riichi/a3.svg",
+  "assets/faces/riichi/b0.svg",
+  "assets/faces/riichi/o0.svg",
+  "assets/faces/riichi/c0.svg",
   "assets/faces/riichi/LICENSE.md",
 ] as const;
 
