@@ -81,6 +81,8 @@ describe("build info", () => {
   it("reads the newest alpha from the first release heading", () => {
     assert.equal(newestAlpha("# Releases\n\n## sg-alpha.2 (29 November 2026)\n\n## sg-alpha.1 (26 November 2026)\n"), "sg-alpha.2");
     assert.equal(newestAlpha("# Releases\n\nNo release yet.\n"), null);
+    assert.equal(newestAlpha("## riichi-alpha.3 (1 January 2027)\n", "riichi-alpha"), "riichi-alpha.3");
+    assert.equal(newestAlpha("## riichi-alpha.3 (1 January 2027)\n"), null, "a track reads only its own releases");
   });
 
   it("tells from git whether commits came after the release's section", async () => {
@@ -103,6 +105,12 @@ describe("build info", () => {
     git("add", ".");
     git("commit", "-qm", "A fix");
     assert.deepEqual(await alphaRelease(repo), { name: "sg-alpha.1", later: true });
+    // The running alpha (Riichi) wins the label once it has a release of its own.
+    await mkdir(join(repo, "docs", "alpha", "riichi"), { recursive: true });
+    await writeFile(join(repo, "docs", "alpha", "riichi", "RELEASES.md"), "# Releases\n\n## riichi-alpha.1 (5 December 2026)\n");
+    git("add", ".");
+    git("commit", "-qm", "Release notes: riichi-alpha.1");
+    assert.deepEqual(await alphaRelease(repo), { name: "riichi-alpha.1", later: false });
   });
 
   it("stamps the tag's version into a release build", async () => {

@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import { RIICHI } from "../../scripts/alpha-tracks.ts";
 import { alphaSince, nextAlpha, parseLog, resolveTag, versionLabel } from "../../scripts/release-prep.ts";
 
 describe("release-prep", () => {
@@ -49,6 +50,9 @@ describe("release-prep", () => {
     assert.equal(nextAlpha("sg-alpha.1"), "sg-alpha.2");
     assert.equal(nextAlpha("sg-alpha.12"), "sg-alpha.13");
     assert.throws(() => nextAlpha("beta.2"), /not an alpha/);
+    assert.equal(nextAlpha(null, RIICHI), "riichi-alpha.1");
+    assert.equal(nextAlpha("riichi-alpha.1", RIICHI), "riichi-alpha.2");
+    assert.throws(() => nextAlpha("sg-alpha.3", RIICHI), /not an alpha/);
   });
 
   it("starts the alpha list at the newest alpha's commit and needs no tag then", () => {

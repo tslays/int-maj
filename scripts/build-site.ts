@@ -15,7 +15,8 @@
  * and fills its version and size into the page's `{{booklet-...}}` marks, so
  * publishing a new version is only: add the new PDF, delete the old one.
  * The Riichi rule sheet works the same way from `site/booklet-riichi/`, at
- * `/riichi-rules` (the app's Go deeper for Riichi); the page does not name it.
+ * `/riichi-rules` (the app's Go deeper for Riichi), and fills its own
+ * `{{riichi-booklet-...}}` marks into the page's Riichi card.
  */
 
 import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
@@ -116,10 +117,13 @@ async function publishBooklet(outDir: string, written: string[]): Promise<void> 
     if (/\{\{booklet-/.test(html)) throw new Error("index.html names the rule sheet, but site/booklet/ has no PDF ending in -vN.N.pdf");
     return;
   }
-  await writeFile(page, html.replaceAll("{{booklet-version}}", booklet.version).replaceAll("{{booklet-size}}", booklet.size));
+  const riichi = await newestBooklet(SITE, RIICHI_BOOKLET_DIR);
+  let filled = html.replaceAll("{{booklet-version}}", booklet.version).replaceAll("{{booklet-size}}", booklet.size);
+  if (riichi !== null) filled = filled.replaceAll("{{riichi-booklet-version}}", riichi.version).replaceAll("{{riichi-booklet-size}}", riichi.size);
+  else if (/\{\{riichi-booklet-/.test(filled)) throw new Error("index.html names the Riichi rule sheet, but site/booklet-riichi/ has no PDF ending in -vN.N.pdf");
+  await writeFile(page, filled);
   // A redirect, so the link never changes and a saved file keeps the name with its version.
   const redirect = (link: string, path: string) => `${link} /${path} 302\n${link}/ /${path} 302\n`;
-  const riichi = await newestBooklet(SITE, RIICHI_BOOKLET_DIR);
   await writeFile(join(outDir, "_redirects"), redirect(BOOKLET_LINK, booklet.path) + (riichi === null ? "" : redirect(RIICHI_BOOKLET_LINK, riichi.path)));
   written.push("_redirects");
 }

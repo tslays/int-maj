@@ -117,18 +117,20 @@ it is given (`claude/...`), so delivery is a pull request:
      show it as the stable latest release. The 300-hand soak runs only by
      hand: after a large engine change, run it (Actions › test › Run
      workflow on `main`) before tagging.
-   - **Singapore alpha (sg-alpha, until the public launch):** the
-     closed-group flow is back, for the Singapore alpha group only
-     (docs/SG-ALPHA.md). They play on int-dev, so there is no tag: when the
-     owner asks, `/release` (`.claude/skills/release/SKILL.md`) checks `main`
-     (`npm run release-prep -- --alpha`), writes the `## sg-alpha.N` section
-     of `docs/alpha/RELEASES.md` and the round's guide in
-     `docs/alpha/TESTING.md`, regenerates the tester page
-     https://www.mah-jong.workers.dev/alpha (`npm run tester-guide`, which
-     also writes the WhatsApp messages to `dist/alpha/`) and opens it as a
-     docs pull request. Once it merges, int-dev's label reads `sg-alpha.N`
-     (`sg-alpha.N+` after later merges), and the session hands the owner the
-     WhatsApp message. Western releases on `int` stay tag-only.
+   - **Closed alphas (one per style, `scripts/alpha-tracks.ts`):** the
+     closed-group flow, for that style's alpha group only (Riichi,
+     `riichi-alpha`, running: docs/RIICHI-ALPHA.md; Singapore, `sg-alpha`,
+     over: docs/SG-ALPHA.md). They play on int-dev, so there is no tag: when
+     the owner asks, `/release riichi` (`.claude/skills/release/SKILL.md`)
+     checks `main` (`npm run release-prep -- --alpha riichi`), writes the
+     `## riichi-alpha.N` section of `docs/alpha/riichi/RELEASES.md` and the
+     round's guide in `docs/alpha/riichi/TESTING.md`, regenerates the tester
+     page https://www.mah-jong.workers.dev/alpha/riichi
+     (`npm run tester-guide`, which also writes the WhatsApp messages to
+     `dist/alpha/riichi/`) and opens it as a docs pull request. Once it
+     merges, int-dev's label reads `riichi-alpha.N` (`riichi-alpha.N+` after
+     later merges), and the session hands the owner the WhatsApp message.
+     Western releases on `int` stay tag-only.
    - **Keep `main` tester-safe during the alpha:** int-dev is a tester site
      while the alpha runs, and every green merge reaches the testers within
      minutes. A visual pull request merges only once the owner has looked

@@ -31,6 +31,8 @@ import { stripTypeScriptTypes } from "node:module";
 import { dirname, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { TRACKS, type AlphaTrack } from "./alpha-tracks.ts";
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = join(ROOT, "src");
 const APP = join(ROOT, "app");
@@ -280,8 +282,8 @@ export interface AlphaRelease {
 }
 
 /** The first `## sg-alpha.N` heading of `docs/alpha/RELEASES.md` (newest first), or null if there is none yet. */
-export function newestAlpha(releases: string): string | null {
-  return /^## (sg-alpha\.\d+)\b/m.exec(releases)?.[1] ?? null;
+export function newestAlpha(releases: string, prefix = "sg-alpha"): string | null {
+  return new RegExp(`^## (${prefix}\\.\\d+)\\b`, "m").exec(releases)?.[1] ?? null;
 }
 
 /**
@@ -290,14 +292,24 @@ export function newestAlpha(releases: string): string | null {
  * shallow clone or no git cannot tell, and then the label is the release's own.
  */
 export async function alphaRelease(root: string = ROOT): Promise<AlphaRelease | null> {
-  const text = await readFile(join(root, "docs", "alpha", "RELEASES.md"), "utf8").catch(() => "");
-  const name = newestAlpha(text);
+  // The running alpha first (alpha-tracks.ts): the label follows the first track that has a release.
+  for (const track of TRACKS) {
+    const found = await trackRelease(root, track);
+    if (found !== null) return found;
+  }
+  return null;
+}
+
+async function trackRelease(root: string, track: AlphaTrack): Promise<AlphaRelease | null> {
+  const file = `${track.docs}/RELEASES.md`;
+  const text = await readFile(join(root, file), "utf8").catch(() => "");
+  const name = newestAlpha(text, track.prefix);
   if (name === null) return null;
   const git = (...args: string[]) =>
     execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
   try {
     if (git("rev-parse", "--is-shallow-repository") === "true") return { name, later: false };
-    const added = git("log", "-1", "--format=%H", `-S## ${name}`, "--", "docs/alpha/RELEASES.md");
+    const added = git("log", "-1", "--format=%H", `-S## ${name}`, "--", file);
     if (added === "") return { name, later: false };
     return { name, later: Number(git("rev-list", "--count", `${added}..HEAD`)) > 0 };
   } catch {

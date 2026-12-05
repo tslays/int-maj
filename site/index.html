@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#2a6d66" />
     <title>int-maj · International Mahjong</title>
-    <meta name="description" content="International Mahjong: all your favourite mahjong styles in one place, on a 3D table in your browser. Play Western mahjong by the book or Singapore mahjong with tai and instant payments, plus a free Singapore mahjong rule sheet (PDF). Play three bots or your friends, free, with no account, and offline." />
+    <meta name="description" content="International Mahjong: all your favourite mahjong styles in one place, on a 3D table in your browser. Play Western mahjong by the book or Singapore mahjong with tai and instant payments, plus free Singapore and Riichi mahjong rule sheets (PDF). Play three bots or your friends, free, with no account, and offline." />
     <meta property="og:title" content="int-maj · International Mahjong" />
-    <meta property="og:description" content="All your favourite mahjong styles in one place: Western mahjong by the book and Singapore mahjong. Free Singapore mahjong rule sheet (PDF). Free, no account, works offline." />
+    <meta property="og:description" content="All your favourite mahjong styles in one place: Western mahjong by the book and Singapore mahjong. Free Singapore and Riichi mahjong rule sheets (PDF). Free, no account, works offline." />
     <meta property="og:image" content="shots/claim.webp" />
     <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
@@ -36,7 +36,7 @@
             <span class="visually-hidden">int-maj</span>
           </h1>
           <p class="lead">All your favourite mahjong styles in one place, on a 3D table in your browser.</p>
-          <p class="sub">Two styles to start: Western mahjong, by the book, and Singapore mahjong, with tai, animals and payments on the spot. Pull up a chair against three bots that plan their hands, or deal in your friends, each on their own phone.</p>
+          <p class="sub">Two styles to play now: Western mahjong, by the book, and Singapore mahjong, with tai, animals and payments on the spot. Riichi mahjong is in closed testing. Pull up a chair against three bots that plan their hands, or deal in your friends, each on their own phone.</p>
           <div class="cta">
             <a class="play" href="https://int.mah-jong.workers.dev" data-play>Play now</a>
             <a class="ghost" href="#features">See what's inside</a>
@@ -70,6 +70,16 @@
             <p class="rules-meta">Version {{booklet-version}} · A4 · {{booklet-size}}</p>
           </div>
           <a class="play rules-download" href="singapore-rules">Open the rules (PDF)</a>
+        </div>
+        <div class="rules-card rules-card-riichi" id="riichi" aria-labelledby="riichi-title">
+          <span class="rules-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7zM14 3v5h5M9.5 13h6M9.5 16.5h6" /></svg></span>
+          <div class="rules-text">
+            <p class="rules-kicker">Draft · PDF · Riichi is in closed testing</p>
+            <h2 id="riichi-title">Riichi Mahjong rule sheet</h2>
+            <p>Japanese mahjong in one booklet: riichi, dora and red fives, yaku, scoring, furiten and the exceptions, with the Casual and Tournament table rules side by side. The game's Riichi style, now in closed testing, follows it. This is a draft, and the link always opens the newest version.</p>
+            <p class="rules-meta">Draft {{riichi-booklet-version}} · A4 · {{riichi-booklet-size}}</p>
+          </div>
+          <a class="play rules-download" href="riichi-rules">Open the rules (PDF)</a>
         </div>
       </section>
 
@@ -205,8 +215,8 @@
     <footer class="foot">
       <p>int-maj is an independent project. The authors and the publisher of the books it follows did not make it and do not endorse or sponsor it. Neither the site nor the game contains text or pages from the books.</p>
       <p>Tile faces: the Riichi sets are by FluffyStuff (CC0 1.0), and the Classic Chinese set and the flower and season faces are by Cangjie6 on Wikimedia Commons (CC BY-SA 4.0). The title font is Inter Display (SIL Open Font License 1.1).</p>
-      <p>The Singapore rule sheet is © int-maj and licensed under <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>; its tile pictures keep the licences listed inside it.</p>
-      <p>© the author of int-maj. All rights reserved, apart from the rule sheet above. Contact: <a href="mailto:int_maj@icloud.com">int_maj@icloud.com</a></p>
+      <p>The Singapore and Riichi rule sheets are © int-maj and licensed under <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>; their tile pictures keep the licences listed inside it.</p>
+      <p>© the author of int-maj. All rights reserved, apart from the rule sheets above. Contact: <a href="mailto:int_maj@icloud.com">int_maj@icloud.com</a></p>
     </footer>
   </body>
 </html>
