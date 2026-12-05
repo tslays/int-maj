@@ -33,6 +33,8 @@ export interface ReadyModel {
   readonly total: number;
   /** Some tile wins (a panel of "No win" tiles alone says the hand only looks ready). */
   readonly wins: boolean;
+  /** Riichi names a win from the wall Tsumo; the other styles say self-draw. */
+  readonly tsumo: boolean;
 }
 
 const TIER_WORDS: Readonly<Record<Tier, string>> = {
@@ -66,7 +68,7 @@ function capital(words: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-function rowOf(wait: ReadyWait, name: (win: WaitWin) => string): ReadyRow {
+function rowOf(wait: ReadyWait, name: (win: WaitWin) => string, tsumo: boolean): ReadyRow {
   const { tile, unseen: left, onDiscard, selfDrawn, note } = wait;
   if (onDiscard === null && selfDrawn === null) {
     return { tile, left, value: null, hand: null, tag: "no-win", note: note === null ? null : capital(note) };
@@ -77,9 +79,9 @@ function rowOf(wait: ReadyWait, name: (win: WaitWin) => string): ReadyRow {
     // must be drawn, or one a discard leaves under the minimum.
     return note !== null && note.includes("next turn")
       ? { tile, left, value: valueWords(win.value), hand: name(win), tag: "barred", note: capital(note) }
-      : { tile, left, value: valueWords(win.value), hand: name(win), tag: "self-draw", note: note === null ? "Self-draw only" : capital(note) };
+      : { tile, left, value: valueWords(win.value), hand: name(win), tag: "self-draw", note: note === null ? (tsumo ? "Tsumo only" : "Self-draw only") : capital(note) };
   }
-  const drawn = selfDrawn !== null && !sameValue(onDiscard, selfDrawn) ? `${valueWords(selfDrawn.value)} self-drawn` : null;
+  const drawn = selfDrawn !== null && !sameValue(onDiscard, selfDrawn) ? `${valueWords(selfDrawn.value)} ${tsumo ? "by tsumo" : "self-drawn"}` : null;
   return { tile, left, value: valueWords(onDiscard.value), hand: name(onDiscard), tag: null, note: drawn };
 }
 
@@ -101,13 +103,14 @@ export function readyModel(
   const name = (win: WaitWin) => (named ? handLabel(win.id, win.name, names) : win.name);
   const ready: ReadyView | null = (payload.readyAfter ?? []).find((entry) => entry.tile === lifted)?.ready ?? null;
   if (ready === null || ready.waits.length === 0) return null;
-  const rows = ready.waits.map((wait) => rowOf(wait, name));
+  const rows = ready.waits.map((wait) => rowOf(wait, name, payload.style === "riichi"));
   const winning = rows.filter((row) => row.tag !== "no-win");
   return {
     throwing: lifted,
     rows,
     total: winning.reduce((sum, row) => sum + row.left, 0),
     wins: winning.length > 0,
+    tsumo: payload.style === "riichi",
   };
 }
 

@@ -85,7 +85,7 @@ export function riContext(question: RiPracticeQuestion): HTMLElement {
   for (const meld of question.melds) {
     const group = el("span", "practice-group practice-meld");
     group.append(...meld.tiles.map((key) => faceChip(key)));
-    group.setAttribute("aria-label", `Called ${meld.kind === "chow" ? "chi" : meld.kind === "pung" ? "pon" : "kan"} of ${riTileWords(meld.tiles[0]!)}`);
+    group.setAttribute("aria-label", `Called ${meld.kind === "chow" ? "chii" : meld.kind === "pung" ? "pon" : "kan"} of ${riTileWords(meld.tiles[0]!)}`);
     sets.append(group);
   }
   if (sets.childElementCount > 0) box.append(sets);

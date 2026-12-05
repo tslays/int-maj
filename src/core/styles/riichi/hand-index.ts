@@ -66,7 +66,7 @@ const PRESENTATION: Readonly<Record<string, Presentation>> = {
     situation: true,
   },
   "menzen-tsumo": {
-    english: "Closed self-draw",
+    english: "Closed tsumo",
     text: "Win by drawing the winning tile yourself, with a closed hand.",
     example: PINFU,
     situation: true,
@@ -88,38 +88,38 @@ const PRESENTATION: Readonly<Record<string, Presentation>> = {
   },
   haku: {
     english: "White dragon",
-    text: "A pung or kong of White dragons: 1 han, open or closed.",
+    text: "A pon or kan of White dragons: 1 han, open or closed.",
     example: ["dW", "dW", "dW"],
   },
   hatsu: {
     english: "Green dragon",
-    text: "A pung or kong of Green dragons: 1 han, open or closed.",
+    text: "A pon or kan of Green dragons: 1 han, open or closed.",
     example: ["dG", "dG", "dG"],
   },
   chun: {
     english: "Red dragon",
-    text: "A pung or kong of Red dragons: 1 han, open or closed.",
+    text: "A pon or kan of Red dragons: 1 han, open or closed.",
     example: ["dR", "dR", "dR"],
   },
   "seat-wind": {
     english: "Seat wind",
-    text: "A pung or kong of your own seat's wind. When it is the round's wind too, it counts twice.",
+    text: "A pon or kan of your own seat's wind. When it is the round's wind too, it counts twice.",
     example: ["wS", "wS", "wS"],
   },
   "round-wind": {
     english: "Round wind",
-    text: "A pung or kong of the round's wind: East in the East round, South in the South round.",
+    text: "A pon or kan of the round's wind: East in the East round, South in the South round.",
     example: ["wE", "wE", "wE"],
   },
   chankan: {
-    english: "Robbing a kong",
-    text: "Win on the tile another player adds to their pung to make a kong.",
+    english: "Robbing a kan",
+    text: "Win on the tile another player adds to their pon to make a kan.",
     example: ["o4"],
     situation: true,
   },
   rinshan: {
-    english: "After a kong",
-    text: "Win by tsumo on the replacement tile you draw after your own kong.",
+    english: "After a kan",
+    text: "Win by tsumo on the replacement tile you draw after your own kan.",
     example: ["c7", "c7", "c7", "c7"],
     situation: true,
   },
@@ -151,23 +151,23 @@ const PRESENTATION: Readonly<Record<string, Presentation>> = {
     example: ["c5", "c6", "c7", "o5", "o6", "o7", "b5", "b6", "b7", "c2", "c3", "c4", "o9", "o9"],
   },
   "sanshoku-doukou": {
-    english: "Three-colour pungs",
-    text: "Pungs or kongs of the same number in all three suits.",
+    english: "Three-colour pons",
+    text: "Pons or kans of the same number in all three suits.",
     example: ["c3", "c3", "c3", "o3", "o3", "o3", "b3", "b3", "b3", "c6", "c7", "c8", "o5", "o5"],
   },
   toitoi: {
-    english: "All pungs",
-    text: "Four pungs or kongs and a pair: no sequence.",
+    english: "All pons",
+    text: "Four pons or kans and a pair: no sequence.",
     example: ["c2", "c2", "c2", "o7", "o7", "o7", "b4", "b4", "b4", "wN", "wN", "wN", "o1", "o1"],
   },
   sanankou: {
-    english: "Three concealed pungs",
-    text: "Three pungs or kongs made with your own draws. A pung finished on a discard does not count as concealed.",
+    english: "Three concealed pons",
+    text: "Three pons or kans made with your own draws. A pon finished on a discard does not count as concealed.",
     example: ["c2", "c2", "c2", "o7", "o7", "o7", "b4", "b4", "b4", "c5", "c6", "c7", "o1", "o1"],
   },
   sankantsu: {
-    english: "Three kongs",
-    text: "Three kongs of any kind.",
+    english: "Three kans",
+    text: "Three kans of any kind.",
     example: ["c2", "c2", "c2", "c2", "o7", "o7", "o7", "o7", "b4", "b4", "b4", "b4"],
   },
   chanta: {
@@ -177,12 +177,12 @@ const PRESENTATION: Readonly<Record<string, Presentation>> = {
   },
   honroutou: {
     english: "Ends and honours only",
-    text: "Only 1s, 9s and honours, with both present, so it comes with all pungs or seven pairs.",
+    text: "Only 1s, 9s and honours, with both present, so it comes with all pons or seven pairs.",
     example: ["c1", "c1", "c1", "o9", "o9", "o9", "b1", "b1", "b1", "wE", "wE", "wE", "dG", "dG"],
   },
   shousangen: {
     english: "Little three dragons",
-    text: "Pungs of two dragons and a pair of the third. The two dragon pungs score as dragons too.",
+    text: "Pons of two dragons and a pair of the third. The two dragon pons score as dragons too.",
     example: ["dR", "dR", "dR", "dG", "dG", "dG", "dW", "dW", "c2", "c3", "c4", "o6", "o7", "o8"],
   },
   ryanpeikou: {
@@ -236,8 +236,8 @@ const PRESENTATION: Readonly<Record<string, Presentation>> = {
     double: "Waiting on all nine tiles of the suit: a double yakuman.",
   },
   suuankou: {
-    english: "Four concealed pungs",
-    text: "Four pungs or kongs from your own draws. By ron, only when the winning tile completes the pair. Closed only.",
+    english: "Four concealed pons",
+    text: "Four pons or kans from your own draws. By ron, only when the winning tile completes the pair. Closed only.",
     example: ["c2", "c2", "c2", "o7", "o7", "o7", "b4", "b4", "b4", "wN", "wN", "wN", "o1", "o1"],
     double: "Waiting on the pair alone: a double yakuman.",
   },
@@ -247,8 +247,8 @@ const PRESENTATION: Readonly<Record<string, Presentation>> = {
     example: ["b2", "b3", "b4", "b2", "b3", "b4", "b6", "b6", "b6", "b8", "b8", "dG", "dG", "dG"],
   },
   suukantsu: {
-    english: "Four kongs",
-    text: "Four kongs of any kind.",
+    english: "Four kans",
+    text: "Four kans of any kind.",
     example: ["c2", "c2", "c2", "c2", "o7", "o7", "o7", "o7", "b4", "b4", "b4", "b4", "wN", "wN", "wN", "wN", "dR", "dR"],
   },
   chinroutou: {
@@ -263,17 +263,17 @@ const PRESENTATION: Readonly<Record<string, Presentation>> = {
   },
   daisangen: {
     english: "Big three dragons",
-    text: "Pungs or kongs of all three dragons.",
+    text: "Pons or kans of all three dragons.",
     example: ["dR", "dR", "dR", "dG", "dG", "dG", "dW", "dW", "dW", "c2", "c3", "c4", "o5", "o5"],
   },
   shousuushii: {
     english: "Little four winds",
-    text: "Pungs of three winds and a pair of the fourth.",
+    text: "Pons of three winds and a pair of the fourth.",
     example: ["wE", "wE", "wE", "wS", "wS", "wS", "wW", "wW", "wW", "wN", "wN", "c5", "c6", "c7"],
   },
   daisuushii: {
     english: "Big four winds",
-    text: "Pungs or kongs of all four winds.",
+    text: "Pons or kans of all four winds.",
     example: ["wE", "wE", "wE", "wS", "wS", "wS", "wW", "wW", "wW", "wN", "wN", "wN", "o5", "o5"],
     double: "Always a double yakuman at this table.",
   },
@@ -322,7 +322,7 @@ function extras(rules: RiichiRules): RiichiHand[] {
       closed: 1,
       open: 1,
       each: true,
-      text: "The tile after the indicator (9 turns to 1, the winds and dragons go round). Each one in a winning hand adds 1 han, and every kong turns up another indicator. Never a yaku: a hand still needs one.",
+      text: "The tile after the indicator (9 turns to 1, the winds and dragons go round). Each one in a winning hand adds 1 han, and every kan turns up another indicator. Never a yaku: a hand still needs one.",
       example: ["b4", "b5"],
     },
   ];

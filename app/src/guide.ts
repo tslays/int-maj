@@ -733,7 +733,7 @@ const SINGAPORE_CARDS: Readonly<Record<SingaporeCard, GuideCard>> = {
 const RIICHI_CARDS: Readonly<Record<RiichiCard, GuideCard>> = {
   "differ-yaku": {
     title: "A yaku to win",
-    text: "Four sets and a pair are not enough: the hand also needs a yaku, a scoring pattern such as riichi, all simples or a dragon pung. Without one you cannot win.",
+    text: "Four sets and a pair are not enough: the hand also needs a yaku, a scoring pattern such as riichi, all simples or a dragon pon. Without one you cannot win.",
     picture: () => tiles([["dR", "dR", "dR"]], ["a yaku"]),
   },
   "differ-riichi": {
@@ -780,7 +780,7 @@ const RIICHI_CARDS: Readonly<Record<RiichiCard, GuideCard>> = {
           ["dR", "dR", "dR"],
           ["wE", "wE"],
         ],
-        ["chow", "pung", "chow", "pung", "pair"],
+        ["chii", "pon", "chii", "pon", "pair"],
       ),
     wide: true,
   },
@@ -791,14 +791,14 @@ const RIICHI_CARDS: Readonly<Record<RiichiCard, GuideCard>> = {
   take: TAKE,
   "let-go": LET_GO,
   kong: {
-    title: "Kong",
-    text: "Four alike: declare it from your hand or add the fourth tile to a pung. You draw a replacement and a new dora turns up. At most four kongs a hand.",
-    picture: () => act("Kong", "claim", ["b7"]),
+    title: "Kan",
+    text: "Four alike: declare it from your hand or add the fourth tile to a pon. You draw a replacement and a new dora turns up. At most four kans a hand.",
+    picture: () => act("Kan", "claim", ["b7"]),
   },
   yaku: {
     title: "Yaku",
-    text: "Riichi, all simples (no 1s, 9s or honours), a dragon pung, your own wind or the round wind, seven pairs and many more. Dora add value but are never a yaku. Open hands have fewer to choose from.",
-    picture: () => tiles([["dR", "dR", "dR"], ["wE", "wE", "wE"]], ["dragon pung", "round wind"]),
+    text: "Riichi, all simples (no 1s, 9s or honours), a dragon pon, your own wind or the round wind, seven pairs and many more. Dora add value but are never a yaku. Open hands have fewer to choose from.",
+    picture: () => tiles([["dR", "dR", "dR"], ["wE", "wE", "wE"]], ["dragon pon", "round wind"]),
   },
   "ron-tsumo": {
     title: "Ron and Tsumo",
@@ -842,7 +842,7 @@ const RIICHI_CARDS: Readonly<Record<RiichiCard, GuideCard>> = {
   },
   draws: {
     title: "Draws",
-    text: "When the wall runs out the ready players share 3,000 from the others: you may show your hand or not. A few hands end at once, such as nine different terminals and honours on your first turn, four kongs, four winds thrown, or four riichi.",
+    text: "When the wall runs out the ready players share 3,000 from the others: you may show your hand or not. A few hands end at once, such as nine different terminals and honours on your first turn, four kans, four winds thrown, or four riichi.",
     picture: () => row(act("Show hand", "claim"), act("Don't show", "pass")),
   },
   start: {
