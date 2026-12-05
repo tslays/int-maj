@@ -14,15 +14,13 @@ import { TABLE, roundedRect } from "./tiles.ts";
 import { animate, easeInOutCubic, easeOutCubic, requestRender, sleep, tween } from "./stage.ts";
 import { pace } from "./pace.ts";
 import { sound } from "./sound.ts";
-import { tenbouBody, tenbouDots, type DotTone, type TenbouBody, type TenbouLook } from "./tenbou.ts";
+import { BODY_COLOUR, DOT_COLOUR, tenbouBody, tenbouDots, type DotTone, type TenbouBody, type TenbouLook } from "./tenbou.ts";
 import { tenbouLook } from "./tenbou-look.ts";
 import type { Seat, StatePayload } from "engine";
 import type { Board } from "./board.ts";
 
 const SEATS: readonly Seat[] = ["E", "S", "W", "N"];
 
-const BODY_COLOUR: Readonly<Record<TenbouBody, number>> = { ivory: 0xf6f2e6, red: 0xd8362c, yellow: 0xf2d21b, blue: 0x2447c9, green: 0x1fa650 };
-const DOT_COLOUR: Readonly<Record<DotTone, number>> = { black: 0x1b1b1b, red: 0xd9282a, white: 0xffffff, orange: 0xe0561a, dark: 0x3b3d3a };
 const bodies = new Map<TenbouBody, THREE.MeshStandardMaterial>();
 const marks = new Map<DotTone, THREE.MeshStandardMaterial>();
 let bar: THREE.ExtrudeGeometry | null = null;

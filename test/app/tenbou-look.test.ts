@@ -1,5 +1,5 @@
 /**
- * The point sticks preference (`app/src/tenbou-look.ts`): classic by default,
+ * The point sticks preference (`app/src/tenbou-look.ts`): coloured by default,
  * remembered once chosen, and the table told when it changes.
  */
 
@@ -17,23 +17,23 @@ function memory(start: Record<string, string> = {}) {
 }
 
 describe("the point sticks setting", () => {
-  it("is classic until the player chooses, and keeps the choice", () => {
+  it("is coloured until the player chooses, and keeps the choice", () => {
     const storage = memory();
     const look = createTenbouLook({ storage });
-    assert.equal(look.id, "classic");
+    assert.equal(look.id, "coloured");
     const seen: string[] = [];
     look.onChange((id: string) => seen.push(id));
-    look.set("coloured");
-    look.set("coloured");
-    assert.equal(look.id, "coloured");
-    assert.equal(createTenbouLook({ storage }).id, "coloured");
+    look.set("classic");
+    look.set("classic");
+    assert.equal(look.id, "classic");
+    assert.equal(createTenbouLook({ storage }).id, "classic");
     look.set("neon");
-    assert.equal(look.id, "coloured", "an unknown look is ignored");
+    assert.equal(look.id, "classic", "an unknown look is ignored");
     look.reset();
-    assert.deepEqual(seen, ["coloured", "classic"]);
+    assert.deepEqual(seen, ["classic", "coloured"]);
   });
 
-  it("reads garbled storage as classic", () => {
-    assert.equal(createTenbouLook({ storage: memory({ "int-maj.tenbou-look": "???" }) }).id, "classic");
+  it("reads garbled storage as coloured", () => {
+    assert.equal(createTenbouLook({ storage: memory({ "int-maj.tenbou-look": "???" }) }).id, "coloured");
   });
 });

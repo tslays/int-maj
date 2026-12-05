@@ -267,6 +267,11 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     const table = payload.view.styleTable as { doraIndicators?: string[] } | undefined;
     assert.ok((table?.doraIndicators?.length ?? 0) >= 1, "riichi: a dora indicator is turned up");
     assert.equal(await page.locator("#furiten-tag").isVisible(), false, "riichi: no furiten tag while you are not furiten");
+    // The honba and the riichi sticks are a stick and a number each in the tally under the menu, large enough to read on a phone.
+    await page.waitForSelector("#wall-badge.riichi-tally:not([hidden])", { timeout: READY_MS });
+    assert.equal(await page.locator("#wall-badge .tally-row .badge-stick").count(), 2, "riichi: a stick for the honba and one for the riichi sticks");
+    const figure = await page.locator("#wall-badge .tally-row b").first().evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+    assert.ok(figure >= 20, `riichi: the tally's numbers are large (${figure}px)`);
     await page.waitForSelector("#closest:not([hidden])", { timeout: READY_MS });
     assert.equal(await page.textContent("#closest .closest-title"), "Yaku in reach", "riichi: Hints is Riichi's, in han");
     assert.equal(await page.locator("#index-open").isVisible(), true, "riichi: All hands is offered");

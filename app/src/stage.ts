@@ -13,7 +13,9 @@ import { RoomEnvironment } from "../vendor/three/RoomEnvironment.js";
 import { HAND_FOV, fitHandCamera, fitPondCamera, fitTableCamera, handLeftAtLane } from "./camera.ts";
 import { HAND_LIFT, STICK_SLOT, WALL_INNER, pondExtent } from "./layout.ts";
 import { FELTS, ROOMS, type FeltSwatch, type RoomSwatch } from "./appearance.ts";
+import { drawCounters } from "./console-counters.ts";
 import { pace } from "./pace.ts";
+import type { TenbouLook } from "./tenbou.ts";
 import { D, H, TABLE } from "./tiles.ts";
 
 const { TABLE_HALF, WALL_R, HAND_Z, CENTER_HALF } = TABLE;
@@ -434,8 +436,8 @@ export interface ConsoleInfo {
   goulashBarred?: boolean;
   /** Riichi: each seat's edge of the console has a slot for its 1,000 stick (`board-sticks.ts`). */
   slots?: boolean;
-  /** Riichi: the honba and the deposits on the table, one quiet line under the round ("" for none). */
-  pot?: string;
+  /** Riichi: the honba and the riichi sticks on the table, a stick and a number each, in the player's look of the set (`console-counters.ts`). */
+  counters?: { honba: number; deposits: number; look: TenbouLook };
   seats: { rel: number; wind: string; score: number; dealer: boolean; fishing: boolean; turn: boolean }[];
 }
 
@@ -482,7 +484,10 @@ export function updateConsole(info: ConsoleInfo): void {
     context.textAlign = "center";
     context.fillStyle = "#e8e2cf";
     context.font = `600 38px -apple-system, "Helvetica Neue", Arial, sans-serif`;
-    context.fillText(`${WIND_WORD[info.round]} ${info.hand}`, size / 2, size / 2 - 30);
+    // Riichi's middle holds the counters too, so the round sits higher and the wall a little smaller.
+    const counted = info.counters !== undefined;
+    context.font = `600 ${counted ? 46 : 38}px -apple-system, "Helvetica Neue", Arial, sans-serif`;
+    context.fillText(`${WIND_WORD[info.round]} ${info.hand}`, size / 2, size / 2 - (counted ? 70 : 30));
     if (info.goulash) {
       // A Goulash hand, the whole hand through: two quiet lines above the round.
       // One large word, readable from the hand: the bar's mark lives in the badge, sheets and reminder, not here (#393).
@@ -497,14 +502,14 @@ export function updateConsole(info: ConsoleInfo): void {
       context.fillText("GOULASH", size / 2, size / 2 - 88);
       context.fillStyle = "#e8e2cf";
     }
-    if (info.pot) {
-      context.fillStyle = "#b9c3c6";
-      context.font = `600 30px -apple-system, "Helvetica Neue", Arial, sans-serif`;
-      context.fillText(info.pot, size / 2, size / 2 + 122);
-    }
     context.fillStyle = "#62f2ea";
-    context.font = `700 104px -apple-system, "Helvetica Neue", Arial, sans-serif`;
-    context.fillText(String(info.wall), size / 2, size / 2 + 70);
+    context.font = `700 ${counted ? 92 : 104}px -apple-system, "Helvetica Neue", Arial, sans-serif`;
+    context.fillText(String(info.wall), size / 2, size / 2 + (counted ? 20 : 70));
+    if (info.counters) {
+      context.textAlign = "left";
+      drawCounters(context, size / 2, size / 2 + 88, info.counters, info.counters.look);
+      context.textAlign = "center";
+    }
 
     for (const seat of info.seats) {
       context.save();

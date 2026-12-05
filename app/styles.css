@@ -142,6 +142,45 @@ button {
   line-height: 1.15;
   white-space: nowrap;
 }
+/* Riichi's tally: the round, then the honba and the riichi sticks, a stick and a large number each. */
+.wall-badge.riichi-tally {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 7px 11px 8px;
+  border-radius: 12px;
+}
+.tally-round {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(232, 226, 207, 0.85);
+}
+.tally-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1;
+}
+.tally-row b {
+  min-width: 1ch;
+  font-size: 22px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #fff8e0;
+}
+.tally-row small {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(232, 226, 207, 0.6);
+}
+.tally-row.none {
+  opacity: 0.4;
+}
 .badge-goulash {
   grid-column: 1 / -1;
   margin-top: 1px;
@@ -1322,7 +1361,8 @@ html[data-game="riichi"] .result-figure {
   pointer-events: none;
 }
 .stick,
-.stick-chip {
+.stick-chip,
+.badge-stick {
   --stick: #e8c547;
   --stick-hi: #fff1a8;
   --stick-lo: #a88316;
@@ -1388,7 +1428,8 @@ html[data-game="riichi"] .result-figure {
  * never with a number (`tenbou-dom.ts` sets the dots).
  */
 .stick.tenbou,
-.stick-chip.tenbou {
+.stick-chip.tenbou,
+.badge-stick.tenbou {
   position: relative;
   border-radius: 999px;
 }
