@@ -14,6 +14,23 @@ request, `(#434)`, or the report and its fix, `(#340 → #342)`.
 
 <!-- releases:start -->
 
+## riichi-alpha.2 (5 December 2026)
+
+Commit: `215ee43`
+
+**New**
+- Dora and red fives shine, and you can turn the shine off under Settings › Table; tap the dead wall or look at the claims sheet to see the dora (#455)
+- The Riichi rules are now a full booklet, version 1.0, with Casual, Tournament and your own mix, and a livelier rules section on the website (#457)
+- Furiten has a clearer tag on your hand: tap or hover it to see why you cannot win on a discard (#459)
+
+**Changed**
+- Riichi speaks Japanese: Chii, Pon, Kan, Ron and Tsumo, explained once in the first lesson (#458)
+- Called sets lie the way they do at a real table: the claimed tile sideways by who threw it, an added Kan stacked, a closed Kan with its ends face down (#460)
+- The bots call less often and play the last hand for their final place (#461)
+
+**Fixed**
+- A Ron on a tile taken from a Kan now replays correctly from the game log, in every style (#456)
+
 ## riichi-alpha.1 (5 December 2026)
 
 Commit: `4a0353d`

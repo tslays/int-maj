@@ -67,8 +67,7 @@ big-hand extras. **Tournament** plays the strict European tournament rules.
 table, red fives, open tanyao, kiriage mangan, double yakuman, several rons,
 abortive draws, nagashi mangan and ending early. A change starts with the
 next new game. The rules sheet, with every rule in one place, is at
-https://www.mah-jong.workers.dev/riichi-rules (it is a draft: tell us what
-is missing).
+https://www.mah-jong.workers.dev/riichi-rules (tell us what is missing).
 
 At the table: tap **Riichi** when your hand is one tile from winning and
 closed, then tap the tile to throw. After that the game throws your drawn
@@ -88,21 +87,22 @@ concealed kan. **Settings › More › How to play** has a Riichi section, and
 
 <!-- guide:start -->
 
-## What to test in riichi-alpha.1 {#test}
+## What to test in riichi-alpha.2 {#test}
 
-1. Play a whole game against the bots, East round to the end, on **Casual**.
-   Does anything feel wrong in the scoring, the payments or the end of the
-   game? Open the result card after each hand and check that it adds up.
-2. Declare **riichi** at least once. Is it clear which tiles you may throw?
-   Does the stick, the sideways tile and the lock on your hand read well on
-   your phone, turned sideways?
-3. Try **furiten**: let a tile you are waiting on go by, and see that you
-   cannot win on a discard. Is the red tag on your hand clear?
-4. Play the **beginner course** in Learn & practice, and two of the drills.
-   Is each lesson clear to someone who has never played Riichi?
-5. Start a **room with friends** in Riichi, and play a hand or two.
-6. Switch to **Tournament** in Settings › Rules and play a hand. Is anything
-   different that you did not expect?
+1. Play a whole game on **Casual**. The bots now call less and play the last
+   hand for their final place: do they play more like people? Tell us about
+   any play that looks plainly silly.
+2. Call a **Chii**, a **Pon** and a **Kan** (open, added and closed if you
+   can). Do the sets lie the way they do at a real table: the claimed tile
+   sideways, the added Kan stacked, the closed Kan with its ends face down?
+3. Watch the **dora and red fives shine**. Is it too busy? Try
+   Settings › Table › Dora shine, and tap the dead wall to see the dora.
+4. Get **furiten** and tap the red tag on your hand. Does the card explain
+   clearly why you cannot win on a discard?
+5. Play lesson 1 of the beginner course. Are Chii, Pon, Kan, Ron and Tsumo
+   explained well enough that you know them afterwards?
+6. Read the new **rules booklet** at the rules page: is anything missing or
+   wrong?
 
 <!-- guide:end -->
 
@@ -163,11 +163,15 @@ Thank you for testing!
 <!-- whatsapp-welcome:end -->
 
 <!-- whatsapp-release:start -->
-**riichi-alpha.1 is out.**
+**riichi-alpha.2 is out.**
 
-**IMPORTANT, if you already have int-maj on your home screen:** that icon may keep showing the old game. Check the label by the Settings button: it must read **riichi-alpha.1**. If it does not, delete the icon, open https://int-dev.mah-jong.workers.dev in Safari (iPhone) or Chrome (Android) and add it to your home screen again. Your saved games are lost, but you get the Riichi alpha.
+**IMPORTANT, if you already have int-maj on your home screen:** that icon may keep showing the old game. Check the label by the Settings button: it must read **riichi-alpha.2**. If it does not, delete the icon, open https://int-dev.mah-jong.workers.dev in Safari (iPhone) or Chrome (Android) and add it to your home screen again. Your saved games are lost, but you get the newest version.
 
-NEW: Riichi mahjong, the first alpha. Play against three bots (Easy, Medium, Hard) or with friends in a room. Casual, Tournament and Custom rules, red fives and dora, riichi with its own sounds and a sideways tile, furiten, and every payment on the result card. Learn & practice has a beginner course, an advanced course and seven drills. Hints show the yaku in reach, and All hands lists every yaku.
+NEW: Dora and red fives shine (switch it off in Settings › Table), and the dora show when you tap the dead wall. A full Riichi rules booklet, version 1.0. A clearer furiten tag: tap it to see why you cannot win on a discard.
+
+CHANGED: Riichi now speaks Japanese only: Chii, Pon, Kan, Ron, Tsumo. Called sets lie like at a real table, with the claimed tile sideways, the added Kan stacked and the closed Kan face down at its ends. The bots call less often and play the last hand for their final place.
+
+FIXED: A Ron on a tile taken from a Kan now replays correctly.
 
 What did change exactly, how to install, what to try, and how to report: https://www.mah-jong.workers.dev/alpha/riichi
 

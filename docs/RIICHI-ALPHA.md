@@ -14,7 +14,7 @@ page stays at `/alpha`, marked as over.
   so a fourth style's alpha is one more entry and a docs folder.
 - **Docs:** `docs/alpha/riichi/TESTING.md` (the page's source, this round's
   checklist, the three WhatsApp texts) and `docs/alpha/riichi/RELEASES.md`
-  (`riichi-alpha.1`, covering `main` at `4a0353d`).
+  (`riichi-alpha.1` and `.2`, covering `main` at `4a0353d` and `215ee43`).
 - **Tester page:** https://www.mah-jong.workers.dev/alpha/riichi
   (`site/alpha/riichi/`), `noindex`, linked from nowhere public.
 - **Landing page:** a Riichi rule sheet card (the PDF, draft 0.3, at

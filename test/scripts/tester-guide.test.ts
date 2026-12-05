@@ -120,10 +120,10 @@ describe("tester guide", () => {
       assert.equal(trackOf("beta.2"), null);
       assert.deepEqual(
         releases(riichiReleases, RIICHI).map((r) => r.name),
-        ["riichi-alpha.1"],
+        ["riichi-alpha.2", "riichi-alpha.1"],
       );
       assert.deepEqual(releases(riichiReleases), [], "Singapore's reader ignores Riichi's sections");
-      assert.equal(guideVersion(riichiTesting, RIICHI), "riichi-alpha.1");
+      assert.equal(guideVersion(riichiTesting, RIICHI), "riichi-alpha.2");
       assert.equal(guideVersion(riichiTesting), null);
     });
 
