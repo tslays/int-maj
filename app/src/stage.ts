@@ -260,6 +260,7 @@ let lightBar = false;
 const TRAVEL_MS = 260;
 const FADE_MS = 220;
 const PULSE_MS = 4800;
+const BAR_PULSE_MS = 2600;
 
 const wrapTurns = (value: number) => ((value % 4) + 4) % 4;
 /** The shortest signed way round the four edges from `a` to `b`. */
@@ -287,20 +288,21 @@ function paintGlow(context: CanvasRenderingContext2D, offset: number, alpha: num
 }
 
 /**
- * Riichi's turn light: a solid, short bar of light across the seat's edge, just inside its score, still and bright, so it
- * reads at a glance on a phone and does not fight the riichi stick's slot beneath it. `alpha` crossfades it between seats.
+ * Riichi's turn light: a short, solid bar of light across the seat's edge, well inside its score and wind (it kept crowding
+ * them), bright enough to read at a glance on a phone and clear of the stick slot. `alpha` crossfades it between seats;
+ * `breath` (0.62 to 1, a gentle swell about every 2.6 s) gives it a little movement without drawing the eye.
  */
-function paintBar(context: CanvasRenderingContext2D, alpha: number): void {
-  const length = 230;
-  const thick = 9;
-  // Inside the score row (which sits above the stick slot), clear of the middle's text.
-  const y = CONSOLE_SIZE / 2 - 36 - 36 - 62;
+function paintBar(context: CanvasRenderingContext2D, alpha: number, breath: number): void {
+  const length = 150;
+  const thick = 13;
+  const y = CONSOLE_SIZE / 2 - 36 - 36 - 62 - 27;
+  const grow = 1 + 0.05 * (breath - 0.81) / 0.19;
   context.save();
-  context.shadowColor = `rgba(98, 242, 234, ${0.55 * alpha})`;
-  context.shadowBlur = 14;
-  context.fillStyle = `rgba(98, 242, 234, ${alpha})`;
+  context.shadowColor = `rgba(98, 242, 234, ${0.6 * alpha * breath})`;
+  context.shadowBlur = 12 + 6 * breath;
+  context.fillStyle = `rgba(98, 242, 234, ${alpha * breath})`;
   context.beginPath();
-  context.roundRect(-length / 2, y, length, thick, thick / 2);
+  context.roundRect((-length * grow) / 2, y, length * grow, thick, thick / 2);
   context.fill();
   context.restore();
 }
@@ -312,6 +314,8 @@ function paintConsole(now = performance.now()): void {
   // Very slow breathing: between 0.78 and 1 of the light's strength.
   const breath = reducedMotion.matches ? 1 : 0.89 + 0.11 * Math.cos((now / PULSE_MS) * Math.PI * 2);
   const reach = CONSOLE_SIZE / 2 - 70;
+  // Riichi's bar swells a little faster than the other styles' glow, so there is movement without it nagging.
+  const barBreath = reducedMotion.matches ? 1 : 0.81 + 0.19 * Math.cos((now / BAR_PULSE_MS) * Math.PI * 2);
   context.save();
   context.beginPath();
   context.roundRect(16, 16, CONSOLE_SIZE - 32, CONSOLE_SIZE - 32, 34);
@@ -324,7 +328,7 @@ function paintConsole(now = performance.now()): void {
       context.save();
       context.translate(CONSOLE_SIZE / 2, CONSOLE_SIZE / 2);
       context.rotate((-edge * Math.PI) / 2);
-      if (lightBar) paintBar(context, light.level * near * near * (3 - 2 * near));
+      if (lightBar) paintBar(context, light.level * near * near * (3 - 2 * near), barBreath);
       // Leaving an edge it slides on towards the corner; it enters the next from the corner.
       else paintGlow(context, away * reach, 0.6 * light.level * breath * near * near * (3 - 2 * near));
       context.restore();

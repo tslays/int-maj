@@ -226,8 +226,10 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   second. With `prefers-reduced-motion` it neither breathes nor travels: the
   old edge fades out as the new one fades in. Nothing else is animated. At a
   Riichi table (its console has the stick slots along the edges) the light is
-  a still, solid bar of cyan across the seat's edge, just inside its score,
-  which crossfades between seats: the soft glow clashed with the slots.
+  a short, solid bar of cyan across the seat's edge, set well inside its score
+  and wind, which swells gently (about every 2.6 s, in brightness and a little
+  in length) and crossfades between seats: the soft glow clashed with the
+  slots. With `prefers-reduced-motion` it does not swell.
 - Who threw what (`board.ts`, `layout.ts` `pondPad` / `latestPlate`): a faint
   pad tints each seat's pond (the dealer's in coral, as on the console) and the
   latest discard (the view's `lastDiscard`) lies on a soft cyan plate, the
