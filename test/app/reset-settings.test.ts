@@ -39,7 +39,7 @@ describe("reset settings", () => {
       { make: createPhoneDiscards, change: (p: any) => p.set("zoom"), read: (p: any) => p.id, fallback: "large" },
       { make: createTileNumbers, change: (p: any) => p.set(false), read: (p: any) => p.on, fallback: true },
       { make: createDiscardLayout, change: (p: any) => p.set("pile"), read: (p: any) => p.id, fallback: "rows" },
-      { make: createTenbouLook, change: (p: any) => p.set("coloured"), read: (p: any) => p.id, fallback: "classic" },
+      { make: createTenbouLook, change: (p: any) => p.set("classic"), read: (p: any) => p.id, fallback: "coloured" },
       { make: createSortPref, change: (p: any) => p.set(false), read: (p: any) => p.on, fallback: true },
       { make: createAppearance, change: (p: any) => p.applyBundle("midnight"), read: (p: any) => p.matchingBundle(), fallback: "modern" },
     ];

@@ -358,7 +358,7 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   hand); with Riichi, Riichi's seven drills (`practice-riichi.ts`, see The Riichi table),
   graded by the Casual rules, `start-note.ts` (the
   Continue card's words, pure for Node tests), `options.ts` (the
-  Settings sheet: four tabs of settings, Game (Bot level, Pace, Hint style, Singapore hand names, Show waits, Table animations), Table (Sound, Tile numbers, Phone discards Zoom, Large or Off on phones, Discards Rows or Pile, End of the wall Dim, Gap or Off: how the 15 tiles a Singapore hand never draws show, `wall-reserve.ts`, #370), Style (the look, `style-options.ts`) and Rules (the house rules), each ending in its own reset, and a fifth tab, More,
+  Settings sheet: four tabs of settings, Game (Bot level, Pace, Hint style, Singapore hand names, Show waits, Table animations), Table (Sound, Tile numbers, Phone discards Zoom, Large or Off on phones, Discards Rows or Pile, End of the wall Dim, Gap or Off: how the 15 tiles a Singapore hand never draws show, `wall-reserve.ts`, #370; not offered at a Riichi table, whose dead wall is always set apart by the gap), Style (the look, `style-options.ts`) and Rules (the house rules), each ending in its own reset, and a fifth tab, More,
   with How to play, Report a problem, Support, Install app, Licence and notices and Reset all settings; Main menu (Room while in a room) sits in the header, and not over the start screen) and `report.ts` (report a problem). Modules that need the loop (`input`,
   `result`, `menu`) get its functions from `main.ts` through an `installX`
   call, so imports never run in a circle.
@@ -814,9 +814,12 @@ under the Casual rules: docs/LEARNING.md.
   each new game and room; the game keeps them for all its hands, so a change
   shows from the next new game. `test/app/riichi-rules.test.ts` checks the
   app's copy of the choices and the two presets against the engine's.
-- **Nothing over the top of the table.** The honba and the riichi deposits on
-  the table are one quiet line on the console under the round ("1 honba · 2,000
-  in the pot", `stage.ts`); who is in riichi is the stick lying in that seat's
+- **Nothing over the top of the table.** The honba and the riichi sticks on
+  the table are two counters, each a point stick and a number, as on Tenhou: a
+  100 stick for the honba and a 1,000 stick for the riichi sticks, in the
+  player's look of the set, always shown and dimmed at none, on the console
+  under the wall count (`console-counters.ts`, drawn by `stage.ts`). There is
+  no separate tally over the table (the owner did not want one); who is in riichi is the stick lying in that seat's
   slot, with a soft glow that stays lit (`board-sticks.ts`); your furiten is a
   small red tag at the left end of your hand (`riichi-furiten.ts`, facts in
   `riichi-facts.ts`, read from the view's `styleTable` and `pot`). The dora
@@ -882,8 +885,8 @@ under the Casual rules: docs/LEARNING.md.
 - **Counters (tenbou):** marked with dots, as the real sticks are, and never
   with a number (`tenbou.ts` holds the patterns, `tenbou-dom.ts` draws the flat
   sticks, `board-sticks.ts` the 3D one; `test/app/riichi-ui.test.ts`). Settings,
-  Table, **Point sticks** picks the look (`tenbou-look.ts`, a device preference):
-  *Classic* is the ivory set, 100 (eight black dots, two columns of four),
+  Table, **Point sticks** picks the look (`tenbou-look.ts`, a device preference;
+  *Coloured* is the default): *Classic* is the ivory set, 100 (eight black dots, two columns of four),
   1,000 (one red dot), 5,000 (five red dots, two-one-two) and 10,000 (seven red
   dots, a larger one in the middle, between two large dark dots at the ends),
   with no 500 (a payment of 500 is five 100s). *Coloured* is the club set: red

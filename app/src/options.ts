@@ -292,7 +292,7 @@ const TAB_RESETS: Record<string, { label: string; isDefault(): boolean; reset():
   },
   table: {
     label: "Table settings reset",
-    isDefault: () => !sound.muted && tileNumbers.on && phoneDiscards.id === "large" && discardLayout.id === "rows" && tenbouLook.id === "classic" && wallReserve.id === "dim",
+    isDefault: () => !sound.muted && tileNumbers.on && phoneDiscards.id === "large" && discardLayout.id === "rows" && tenbouLook.id === "coloured" && wallReserve.id === "dim",
     reset() {
       sound.setMuted(false);
       tileNumbers.reset();

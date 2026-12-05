@@ -59,6 +59,10 @@ export function tenbouBody(value: number, look: TenbouLook): TenbouBody {
   }
 }
 
+/** The colour of each body and each dot as 0xRRGGBB, shared by the 3D stick (`board-sticks.ts`) and the console's counters (`console-counters.ts`). */
+export const BODY_COLOUR: Readonly<Record<TenbouBody, number>> = { ivory: 0xf6f2e6, red: 0xd8362c, yellow: 0xf2d21b, blue: 0x2447c9, green: 0x1fa650 };
+export const DOT_COLOUR: Readonly<Record<DotTone, number>> = { black: 0x1b1b1b, red: 0xd9282a, white: 0xffffff, orange: 0xe0561a, dark: 0x3b3d3a };
+
 /** The values a look has a stick for, largest first. */
 export function tenbouValues(look: TenbouLook): readonly number[] {
   return look === "classic" ? [10000, 5000, 1000, 100] : [10000, 5000, 1000, 500, 100];

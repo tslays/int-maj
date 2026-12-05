@@ -1,6 +1,6 @@
 /**
  * Which point sticks a Riichi table pays with and shows (Settings, Table: Point
- * sticks): the classic white set, or the coloured club set with its green 500
+ * sticks): the coloured club set with its green 500 (the default), or the classic white set
  * (`tenbou.ts`, `sticks.ts`). A preference kept on the device, like the sound
  * and the pace; safe with missing, refusing or garbled storage. It changes only
  * how the table looks and which sticks a payment is shown in, never the game.
@@ -14,7 +14,7 @@ export const TENBOU_LOOKS = ["classic", "coloured"] as const satisfies readonly 
 
 export function createTenbouLook({ storage = browserStorage }: { storage?: StorageSource } = {}) {
   const stored = storedString(TENBOU_LOOK_KEY, storage);
-  let id: TenbouLook = stored.read() === "coloured" ? "coloured" : "classic";
+  let id: TenbouLook = stored.read() === "classic" ? "classic" : "coloured";
   const listeners: ((id: TenbouLook) => void)[] = [];
 
   return {
@@ -28,9 +28,9 @@ export function createTenbouLook({ storage = browserStorage }: { storage?: Stora
       stored.write(id);
       for (const listener of listeners) listener(id);
     },
-    /** Back to the classic set, the default. */
+    /** Back to the coloured set, the default. */
     reset(): void {
-      this.set("classic");
+      this.set("coloured");
     },
     onChange(listener: (id: TenbouLook) => void): void {
       listeners.push(listener);

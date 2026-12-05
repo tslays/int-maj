@@ -4789,6 +4789,10 @@ html[data-hints="false"] #closest,
 html[data-all-hands="false"] #index-open {
   display: none;
 }
+/* Riichi's dead wall is always set apart by the gap: the End of the wall choice (Singapore's reserve) is not offered at its table. */
+html[data-game="riichi"] #wall-reserve-setting {
+  display: none;
+}
 html[data-pick-catalogue="false"] #start-hands {
   display: none;
 }

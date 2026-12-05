@@ -54,6 +54,7 @@ import { phoneDiscards } from "./phone-discards.ts";
 import { roundLayersWanted } from "./layout.ts";
 import { discardLayout } from "./discard-layout.ts";
 import { tenbouLook } from "./tenbou-look.ts";
+import type { TenbouLook } from "./tenbou.ts";
 import { installAppearance } from "./appearance-apply.ts";
 import { openClaims, refreshClaims } from "./claims.ts";
 import { halfLimitBarred, isGoulashView } from "./goulash-bar.ts";
@@ -81,14 +82,10 @@ const BEAT_DECLARE = 380;
 /** Auto zoom: how long the last throw before your turn (or a call offered to you) stays seen from above. */
 const ZOOM_HOLD = 900;
 
-/** Riichi's honba and riichi deposits on the table, as the console says them: "1 honba · 2,000 in the pot". Empty when there are none. */
-function potWords(table: StatePayload): string {
+/** Riichi's honba and the riichi sticks on the table, for the console's two counters; null in other styles. */
+function counterFacts(table: StatePayload): { honba: number; deposits: number; look: TenbouLook } | null {
   const facts = barFacts(table);
-  if (facts === null) return "";
-  const parts: string[] = [];
-  if (facts.honba > 0) parts.push(`${facts.honba} honba`);
-  if (facts.deposits > 0) parts.push(`${(facts.deposits * 1000).toLocaleString("en")} in the pot`);
-  return parts.join(" · ");
+  return facts === null ? null : { honba: facts.honba, deposits: facts.deposits, look: tenbouLook.id };
 }
 
 /** `litView`: the view whose turn the light shows (kept back while a move still animates). */
@@ -104,8 +101,8 @@ function refreshConsole(litView: GameView = onTable().view): void {
     goulash: isGoulashView(view),
     goulashBarred: halfLimitBarred(view.excludedHands),
     slots: onTable().style === "riichi",
-    // Riichi: the honba and the deposits lying on the table, under the round.
-    pot: potWords(onTable()),
+    // Riichi: the honba and the riichi sticks lying on the table, a stick and a number each.
+    ...(counterFacts(onTable()) === null ? {} : { counters: counterFacts(onTable())! }),
     seats: onTable().table.map((entry) => ({
       rel: board.rel(entry.seat),
       wind: entry.wind,
@@ -126,7 +123,10 @@ function refreshConsole(litView: GameView = onTable().view): void {
 }
 // The point sticks were changed in Settings: the sticks in the slots are made again in the new look.
 tenbouLook.onChange(() => {
-  if (state.payload !== null && state.payload.style === "riichi") board.restyleSticks(state.payload);
+  if (state.payload !== null && state.payload.style === "riichi") {
+    board.restyleSticks(state.payload);
+    refreshConsole();
+  }
 });
 discardLayout.onChange(() => {
   if (state.payload !== null) refreshConsole();
