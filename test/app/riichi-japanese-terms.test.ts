@@ -67,6 +67,7 @@ describe("Riichi uses the Japanese terms", () => {
   it("the Riichi guide cards and tips say Chii, Pon and Kan", () => {
     const guide = read("app/src/guide.ts");
     assert.deepEqual(offences(strings(between(guide, "/* --------------------------------------------------------- Riichi */", "tabsOf(RIICHI_TOPICS"))), []);
+    assert.deepEqual(offences(strings(between(guide, "const RIICHI_TAKE", "/**\n * Every Riichi card"))), []);
     const tips = read("app/src/tips.ts");
     assert.deepEqual(offences(strings(between(tips, "function riichiTips", "\n}\n"))), []);
   });

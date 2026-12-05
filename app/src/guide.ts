@@ -723,6 +723,27 @@ const SINGAPORE_CARDS: Readonly<Record<SingaporeCard, GuideCard>> = {
 
 /* --------------------------------------------------------- Riichi */
 
+const RIICHI_TAKE: GuideCard = {
+  title: "Take a discard",
+  text: "Buttons appear above your hand, with a chime, only when you have a choice. Each button shows the set the tile just thrown would make. When it fits more than one run, each run has its own Chii button.",
+  picture: () => row(act("Pon", "claim", ["o4", "o4", "o4"]), act("Chii", "claim", ["o2", "o3", "o4"]), act("Chii", "claim", ["o3", "o4", "o5"])),
+};
+
+/** The sets in Riichi's words: the terms are explained here once, then used everywhere. */
+const RIICHI_SETS: GuideCard = {
+  title: "The sets",
+  text: "A pon is three alike, a kan four alike, a chii a run of three in one suit. Calling a discard to finish one is called pon or chii too.",
+  picture: () =>
+    tiles(
+      [
+        ["o5", "o5", "o5"],
+        ["b7", "b7", "b7", "b7"],
+        ["c3", "c4", "c5"],
+      ],
+      ["pon", "kan", "chii"],
+    ),
+};
+
 /**
  * Every Riichi card, by its id in the topic list (`RIICHI_TOPICS`). Written in
  * our own words and kept to the Casual preset of `rules/riichi/RULES.md`
@@ -784,11 +805,11 @@ const RIICHI_CARDS: Readonly<Record<RiichiCard, GuideCard>> = {
       ),
     wide: true,
   },
-  sets: SETS,
+  sets: RIICHI_SETS,
   table: TABLE,
   turn: TURN,
   throw: THROW,
-  take: TAKE,
+  take: RIICHI_TAKE,
   "let-go": LET_GO,
   kong: {
     title: "Kan",
