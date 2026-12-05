@@ -4786,10 +4786,10 @@ button.start-card:active,
 .counters {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 3px;
   margin: 0 0 0 4px;
-  padding: 6px 9px;
-  border-radius: 10px;
+  padding: 4px 7px;
+  border-radius: 8px;
   background: rgba(27, 35, 38, 0.88);
   pointer-events: none;
   user-select: none;
@@ -4800,7 +4800,7 @@ button.start-card:active,
 .counter {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 5px;
 }
 .counter.is-none {
   opacity: 0.45;
@@ -4811,7 +4811,7 @@ button.start-card:active,
 }
 .counter-count {
   min-width: 1.6em;
-  font-size: 17px;
+  font-size: 13px;
   font-weight: 800;
   line-height: 1;
   color: #f4efe0;

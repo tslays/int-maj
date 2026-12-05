@@ -13,7 +13,7 @@
 import { drawTenbou } from "./tenbou-dom.ts";
 
 /** The stick's size on screen, in CSS pixels: long enough for its dots to be told apart. */
-const STICK = { length: 34, width: 14 } as const;
+const STICK = { length: 26, width: 11 } as const;
 
 export interface CounterFacts {
   readonly honba: number;
