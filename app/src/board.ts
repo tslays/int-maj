@@ -31,6 +31,9 @@ import { roundMethods } from "./board-round.ts";
 import { claimMethods } from "./board-claim.ts";
 import { phoneDiscards } from "./phone-discards.ts";
 import type { MeldState, Seat, StatePayload, TableSeat } from "engine";
+import { columnsOf } from "./meld-shape.ts";
+import type { MeldShape } from "./layout.ts";
+import { styleUi } from "./style-ui.ts";
 import type { TileObject } from "./tiles.ts";
 import type { Box } from "./layout.ts";
 import type { SettledTile } from "./pile.ts";
@@ -110,6 +113,8 @@ interface GroupPiece {
   key: string | null;
   faceUp: boolean;
   scale?: number;
+  /** Lying sideways: a Riichi called tile (or an added kan's fourth), see `meld-shape.ts`. */
+  turned?: boolean;
 }
 
 const SEATS: readonly Seat[] = ["E", "S", "W", "N"];
@@ -142,6 +147,17 @@ function makeFishMarker(scale: number): THREE.Sprite {
   fish.scale.set(2 * W * scale, 1.25 * W * scale, 1);
   fish.userData.fish = true;
   return fish;
+}
+
+/** A Riichi set laid by its shape: the called tile sideways on the side it came from, an added kan's tile beside it, a closed kan's ends face down. */
+function shapedMeld(meld: MeldState, owner: Seat): { pieces: GroupPiece[]; shape: MeldShape[] } {
+  const columns = columnsOf(meld, owner);
+  const pieces: GroupPiece[] = [];
+  for (const column of columns) {
+    pieces.push({ key: column.key, faceUp: column.key !== null, turned: column.turned });
+    if (column.over !== undefined) pieces.push({ key: column.over, faceUp: true, turned: true });
+  }
+  return { pieces, shape: columns.map((column) => ({ turned: column.turned, over: column.over !== undefined })) };
 }
 
 function meldTiles(meld: MeldState, scale: number): GroupPiece[] {
@@ -756,13 +772,14 @@ export class Board {
   }
 
   /** The groups a seat has laid out: its bonus tiles first, then its melds in order. */
-  exposedGroups(entry: TableSeat): GroupPiece[][] {
+  exposedGroups(entry: TableSeat, called = false): GroupPiece[][] {
     // The bonus tiles lie face up; a collected Bouquet's four lie face down beside them (Companion p. 63).
     const bonus: GroupPiece[] = [
       ...bonusTiles(entry).map((key) => ({ key, faceUp: true })),
       ...(entry.collected ?? []).map(() => ({ key: null, faceUp: false })),
     ];
     const groups = bonus.length > 0 ? [bonus] : [];
+    if (called) return [...groups, ...entry.melds.map((meld) => shapedMeld(meld, entry.seat).pieces)];
     return [...groups, ...entry.melds.map((meld) => meldTiles(meld, 1))];
   }
 
@@ -779,7 +796,8 @@ export class Board {
     const bonusNow = bonusTiles(entry);
     const bonusNew = new Set(animated ? bonusNow.filter((key) => !shownBonus.has(key)) : []);
     state.bonusShown = new Set(bonusNow);
-    const groups = this.exposedGroups(entry);
+    const called = styleUi(payload.style).calledMelds;
+    const groups = this.exposedGroups(entry, called);
     const rel = this.rel(entry.seat);
     const fishing = discardLayout.pile && rel !== 0 && payload.view.fishing.some((item) => item.seat === entry.seat);
     // Your own lane may hang rows below its camera line, on the felt your hand leaves free: how far depends on the hand you hold
@@ -795,11 +813,13 @@ export class Board {
     const work: Promise<void>[] = [];
     const bonusFirst = bonusTiles(entry).length > 0 || (entry.collected?.length ?? 0) > 0;
     const offset = bonusFirst ? 1 : 0;
-    const kongs = entry.melds.flatMap((meld, index) => (meld.kind === "kong" ? [index + offset] : []));
+    const kongs = called ? [] : entry.melds.flatMap((meld, index) => (meld.kind === "kong" ? [index + offset] : []));
+    // Riichi lays each set by its shape; a bonus group (none in Riichi) is a plain row.
+    const shapes = called ? [...(bonusFirst ? [undefined] : []), ...entry.melds.map((meld) => shapedMeld(meld, entry.seat).shape)] : [];
     const sizes = groups.map((group) => group.length);
     if (fishing) sizes.push(2); // the fish takes two tiles' room
     const walls = this.wall?.plan.stacks ?? EVEN_WALLS;
-    const { scale, tiles } = meldLayout(sizes, this.wall?.extent[rel] ?? WALL_STACKS, entry.handCount, { bonusFirst, rel, kongs, walls, ...(handLeft === undefined ? {} : { handLeft }) });
+    const { scale, tiles } = meldLayout(sizes, this.wall?.extent[rel] ?? WALL_STACKS, entry.handCount, { bonusFirst, rel, kongs, shapes, walls, ...(handLeft === undefined ? {} : { handLeft }) });
     for (const place of tiles) {
       if (place.group === groups.length) {
         if (place.index === 1) continue;
@@ -818,6 +838,7 @@ export class Board {
       const tile = makeTile(piece.key);
       if (piece.faceUp) poseFaceUp(tile, place.x, place.z, place.group * 5 + place.index, scale);
       else poseFaceDown(tile, place.x, (D / 2) * scale, place.z, scale);
+      if (place.turned) tile.rotation.z += Math.PI / 2; // a called tile lies sideways, as a riichi discard does
       tile.position.y += place.level * D * scale; // the fourth tile of a kong rests on the middle one
       state.melds.add(tile);
       if (fresh && place.group === groups.length - 1) {

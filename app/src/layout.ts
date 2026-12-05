@@ -295,6 +295,8 @@ const thirdRowFar = (stacks: number) => wallSlotX(0, stacks) + W / 2 + 0.3;
 const THIRD_ROW_TOP_END = -OWN_LANE_FAR;
 const LANE_LOW = TABLE.TABLE_HALF - 0.6; // the lowest a row's near edge may lie
 const HAND_MARGIN = 0.5; // a row below the camera line keeps this far from the hand's end
+/** The largest scale at which an added kan's pair of sideways tiles, against the rail, stays clear of the seat's own standing hand. */
+const PAIR_SCALE_MAX = (TABLE.TABLE_HALF - 0.2 - (TABLE.HAND_Z + D / 2) - 0.05) / (2 * W);
 const WALL_FRONT = WALL_R + H / 2 + 0.1; // rows below this are no longer beside the wall
 const ROW_GAP = 0.1;
 const MAX_LANE_ROWS = 3;
@@ -341,12 +343,26 @@ export interface MeldTile extends Point {
   group: number;
   index: number;
   level: number;
+  /** Lying sideways (a Riichi called tile): it takes `H` of the row's length and `W` of its depth. */
+  turned: boolean;
+}
+
+/**
+ * The columns of a Riichi set laid by its shape (`meld-shape.ts`): each is a
+ * tile, sideways or upright, and an added kan's column also has the fourth
+ * tile stacked beside the sideways one (it follows that column's tile in the group).
+ */
+export interface MeldShape {
+  readonly turned: boolean;
+  readonly over: boolean;
 }
 
 export interface MeldOptions {
   bonusFirst?: boolean;
   rel?: Rel;
   kongs?: readonly number[];
+  /** Groups laid by their shape (Riichi), by group index: a group with no entry is a plain row of tiles. */
+  shapes?: readonly (readonly MeldShape[] | undefined)[];
   handLeft?: number;
   /** Stacks in each wall, by `Rel` (`wallStacksFor`); four of 18 when absent. */
   walls?: WallStacks;
@@ -356,7 +372,7 @@ export function meldLayout(
   groupSizes: readonly number[],
   wallExtent: number,
   handCount: number,
-  { bonusFirst = false, rel = 0, kongs = [], handLeft = -Infinity, walls = EVEN_WALLS }: MeldOptions = {},
+  { bonusFirst = false, rel = 0, kongs = [], shapes = [], handLeft = -Infinity, walls = EVEN_WALLS }: MeldOptions = {},
 ): { scale: number; tiles: MeldTile[] } {
   // The seat on your right starts in the corner beside your own hand, which
   // your hand strip covers, so its lane begins a little further along.
@@ -371,7 +387,12 @@ export function meldLayout(
   const place = (scale: number, rows: number, drop: number): { scale: number; tiles: MeldTile[] } | null => {
     const tileStep = (W + GAP) * scale;
     const groupGap = 0.3 * scale;
-    const pitch = H * scale + ROW_GAP;
+    // An added kan's stacked pair is deeper than a tile is long: every row gives it room towards the table's middle.
+    const pairs = shapes.some((shape) => shape?.some((column) => column.over));
+    const reach = pairs ? (2 * W - H) * scale : 0;
+    // Against the rail the pair reaches in as far as the seat's standing hand: the tiles are as large as keeps it clear.
+    if (pairs && rel !== 0 && scale > PAIR_SCALE_MAX) return null;
+    const pitch = H * scale + ROW_GAP + reach;
     // Your own lane stays by the wall, above your hand strip; the others lie against the rail.
     const singleZ = rel === 0 ? WALL_R + LANE_OUT : LANE_FAR - (H * scale) / 2;
     // The first row lies furthest from the camera, the last `drop` rows below the line.
@@ -381,7 +402,7 @@ export function meldLayout(
     // pond when it reaches up that far, and short of the hand when it lies below the line.
     const rowEnds = rowZs.map((z) => {
       if (rows === 1) return rowZero;
-      const top = z - (H * scale) / 2;
+      const top = z - (H * scale) / 2 - reach;
       const bottom = z + (H * scale) / 2;
       let end = top < WALL_FRONT ? rowZero : Infinity;
       // Only a third row reaches up past your own fourth discard row; two rows never do.
@@ -394,20 +415,36 @@ export function meldLayout(
     let x = laneStart;
     let fits = true;
     groupSizes.forEach((size, group) => {
-      const stacked = kongs.includes(group) && size === 4;
+      const shape = shapes[group];
+      const stacked = shape === undefined && kongs.includes(group) && size === 4;
       const footprint = stacked ? 3 : size;
-      let end = x + footprint * tileStep - GAP * scale;
+      const length = shape === undefined ? footprint * tileStep - GAP * scale : shape.reduce((sum, column) => sum + (column.turned ? H : W) * scale + GAP * scale, -GAP * scale);
+      let end = x + length;
       if (end > rowEnds[row]! && x > laneStart && row + 1 < rows) {
         // This group would not fit on the row: it starts the next one.
         row += 1;
         x = laneStart;
-        end = x + footprint * tileStep - GAP * scale;
+        end = x + length;
       }
       if (end > rowEnds[row]!) fits = false;
-      for (let index = 0; index < size; index++) {
-        const level = stacked && index === 3 ? 1 : 0;
-        const column = level === 1 ? 1 : index;
-        tiles.push({ group, index, level, x: x + column * tileStep + (W * scale) / 2, z: rowZs[row]! });
+      const rowZ = rowZs[row]!;
+      if (shape !== undefined) {
+        // Left to right; sideways tiles keep the row's near edge, as on a real table, and an added kan's fourth tile lies beside its sideways tile, further in.
+        let cursor = x;
+        let index = 0;
+        for (const column of shape) {
+          const across = (column.turned ? H : W) * scale;
+          const z = column.turned ? rowZ + ((H - W) * scale) / 2 : rowZ;
+          tiles.push({ group, index: index++, level: 0, x: cursor + across / 2, z, turned: column.turned });
+          if (column.over) tiles.push({ group, index: index++, level: 0, x: cursor + across / 2, z: z - W * scale, turned: true });
+          cursor += across + GAP * scale;
+        }
+      } else {
+        for (let index = 0; index < size; index++) {
+          const level = stacked && index === 3 ? 1 : 0;
+          const column = level === 1 ? 1 : index;
+          tiles.push({ group, index, level, x: x + column * tileStep + (W * scale) / 2, z: rowZ, turned: false });
+        }
       }
       x = end + (bonusFirst && group === 0 ? 3 * groupGap : groupGap);
     });
@@ -445,7 +482,7 @@ export function meldRects(
   options: Omit<MeldOptions, "rel"> = {},
 ): Rect[] {
   const { scale, tiles } = meldLayout(groupSizes, wallExtent, handCount, { ...options, rel });
-  return tiles.map((tile) => tileRect(rel, tile.x, tile.z, W * scale, H * scale));
+  return tiles.map((tile) => (tile.turned ? tileRect(rel, tile.x, tile.z, H * scale, W * scale) : tileRect(rel, tile.x, tile.z, W * scale, H * scale)));
 }
 
 /** How far past the rail a tap still counts for a seat's claims. */

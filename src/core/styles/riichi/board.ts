@@ -18,6 +18,11 @@ export interface MeldSpec {
   readonly tiles: string;
   /** Called from another player; false for a closed quad. Default true. */
   readonly exposed?: boolean;
+  /** Whom the set was called from (the table lays the called tile on that side); `called` is the tile, default the first. */
+  readonly from?: Seat;
+  readonly called?: string;
+  /** An added kan: the fourth tile put on the pung. */
+  readonly added?: string;
 }
 
 export interface BoardSeat {
@@ -69,7 +74,16 @@ export function board(spec: BoardSpec): GameState {
     return {
       ...player,
       hand: split(seat?.hand ?? ""),
-      melds: (seat?.melds ?? []).map((meld) => ({ kind: meld.kind, tiles: split(meld.tiles), exposed: meld.exposed ?? true })),
+      melds: (seat?.melds ?? []).map((meld) => {
+        const tiles = split(meld.tiles);
+        return {
+          kind: meld.kind,
+          tiles,
+          exposed: meld.exposed ?? true,
+          ...(meld.from === undefined ? {} : { from: meld.from, called: meld.called ?? tiles[0]! }),
+          ...(meld.added === undefined ? {} : { added: meld.added }),
+        };
+      }),
       discards: pond,
     };
   }) as GameState["players"];

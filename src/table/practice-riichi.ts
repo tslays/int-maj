@@ -48,6 +48,10 @@ const RULES = resolveRules(undefined);
 export interface RiPracticeMeld {
   readonly kind: MeldState["kind"];
   readonly tiles: readonly string[];
+  /** Whom the set was called from, as seen from the seat that called it: its called tile lies on that side. */
+  readonly side: "left" | "across" | "right";
+  /** The tile called: one of `tiles`. */
+  readonly called: string;
 }
 
 /** One yaku of a scored win, or a line that adds han but is no yaku (dora, red fives, ura dora). */
@@ -364,6 +368,8 @@ interface Dealt {
   /** Fourteen, the melds aside; the winning tile among them. */
   readonly concealed: readonly string[];
   readonly melds: readonly MeldState[];
+  /** Each meld's source side and called tile, in the order of `melds`. */
+  readonly calls: readonly { readonly side: RiPracticeMeld["side"]; readonly called: string }[];
   readonly winningTile: string;
   readonly pool: Pool;
 }
@@ -384,19 +390,24 @@ function deal(theme: RiPracticeTheme, rng: Rng, closed: boolean): Dealt | null {
   const built = build(theme, rng, pool, seats, closed);
   if (built === null) return null;
   const melds: MeldState[] = [];
+  const calls: Dealt["calls"][number][] = [];
   const concealedSets: Group[] = [];
   // An open hand calls one or two of its sets; a no-yaku hand calls at least one, so it cannot win on menzen tsumo.
-  const calls = built.open ? 1 + rng.int(2) : 0;
+  const callCount = built.open ? 1 + rng.int(2) : 0;
   for (const [index, set] of rng.shuffle(built.sets).entries()) {
-    if (index < calls) melds.push({ kind: set.kind, tiles: redden(rng, [...set.tiles]), exposed: true });
-    else concealedSets.push(set);
+    if (index < callCount) {
+      const tiles = redden(rng, [...set.tiles]);
+      melds.push({ kind: set.kind, tiles, exposed: true });
+      // A chi comes only from the player on the left; a pon or kan from any of the three.
+      calls.push({ side: set.kind === "chow" ? "left" : pick(rng, ["left", "across", "right"] as const), called: pick(rng, tiles) });
+    } else concealedSets.push(set);
   }
   const concealed =
     built.pairs !== undefined
       ? redden(rng, built.pairs.flatMap((key) => [key, key]))
       : redden(rng, [...concealedSets.flatMap((set) => set.tiles), built.pair, built.pair]);
   const winningTile = pick(rng, concealed);
-  return { theme, seats, concealed, melds, winningTile, pool };
+  return { theme, seats, concealed, melds, calls, winningTile, pool };
 }
 
 /* ------------------------------------------------------------ the engine */
@@ -542,7 +553,7 @@ function common(kind: RiPracticeKind, dealt: Dealt, how: How) {
     style: "riichi" as const,
     kind,
     topic: dealt.theme,
-    melds: dealt.melds.map((meld) => ({ kind: meld.kind, tiles: meld.tiles })),
+    melds: dealt.melds.map((meld, index) => ({ kind: meld.kind, tiles: meld.tiles, ...dealt.calls[index]! })),
     seatWind: dealt.seats.seatWind,
     roundWind: dealt.seats.roundWind,
     dealer: dealt.seats.seatWind === "E",

@@ -18,6 +18,8 @@
 
 import { WIND_NAME, fmt, riTileWords } from "./practice-riichi-words.ts";
 import { faceChip } from "./shared.ts";
+import { meldColumns } from "./meld-shape.ts";
+import { columnNodes } from "./meld-dom.ts";
 import { tileOrder } from "./tile-order.ts";
 import type { RiPracticeQuestion } from "engine";
 
@@ -83,8 +85,9 @@ export function riContext(question: RiPracticeQuestion): HTMLElement {
     sets.append(el("small", "practice-sets-label", "Dora indicator"), dora);
   }
   for (const meld of question.melds) {
-    const group = el("span", "practice-group practice-meld");
-    group.append(...meld.tiles.map((key) => faceChip(key)));
+    const group = el("span", "practice-group practice-meld meld");
+    // In its shape: the called tile sideways on the side it came from.
+    group.append(...columnNodes(meldColumns(meld, meld.side)));
     group.setAttribute("aria-label", `Called ${meld.kind === "chow" ? "chii" : meld.kind === "pung" ? "pon" : "kan"} of ${riTileWords(meld.tiles[0]!)}`);
     sets.append(group);
   }

@@ -26,7 +26,9 @@ import { courseProgress } from "./course-progress.ts";
 import { discardFrom, rankSeats, winnerLine } from "./standings.ts";
 import { tileOrder } from "./tiles.ts";
 import { askNextHand, isOnline } from "./online.ts";
-import type { OutcomePayload, Seat, StyleId, Wind } from "engine";
+import type { MeldState, OutcomePayload, Seat, StyleId, Wind } from "engine";
+import { columnsOf } from "./meld-shape.ts";
+import { columnNodes } from "./meld-dom.ts";
 import type { ScoreRow } from "./exchange.ts";
 import { $, type ApplyAnswer, board, faceChip, onTable, request, scores, seatName, state, storage, toast, WIND_NAME } from "./shared.ts";
 
@@ -401,6 +403,30 @@ function faceOf(outcome: OutcomePayload): ResultFace {
   return byStyle(RESULT_STYLES, onTable().style).face(input);
 }
 
+/** A Riichi set in its own shape: the called tile sideways on the side it came from, a closed kan's ends face down. `apart` leaves a little room before it, after the closed tiles. */
+function calledGroup(meld: MeldState, owner: Seat, apart: boolean): HTMLElement {
+  const span = document.createElement("span");
+  span.className = `result-group meld${apart ? " meld-first" : ""}`;
+  span.append(...columnNodes(columnsOf(meld, owner)));
+  return span;
+}
+
+/**
+ * A row holding Riichi sets keeps every tile one size, however the sets lie: the
+ * tile width is what the row's width leaves after the gaps, shared out over the
+ * row's tile-widths (a sideways tile is wider, an added kan's pair is one tile long).
+ */
+function sizeShapedRow(row: HTMLElement): void {
+  const chips = row.querySelectorAll(".chip").length;
+  const turned = row.querySelectorAll(".meld-turn").length;
+  const stacks = row.querySelectorAll(".meld-stack").length;
+  const groups = row.querySelectorAll(".result-group").length;
+  const units = chips + 0.3636 * turned - 1.3636 * stacks;
+  row.classList.add("shaped");
+  row.style.setProperty("--units", units.toFixed(3));
+  row.style.setProperty("--fixed", `${chips * 2 + groups * 8 + 16}px`);
+}
+
 /**
  * The winning hand in one row, in the winning combination's own groups when
  * it has them (a mixed chow stays together), its melds after; the winning
@@ -426,11 +452,16 @@ function winningTiles(outcome: OutcomePayload): HTMLElement {
   if (outcome.hand !== null) {
     for (const keys of outcome.arrangement ?? [[...outcome.hand].sort((a, b) => tileOrder(a) - tileOrder(b))]) group(keys);
   }
-  for (const meld of outcome.melds ?? []) group(meld.tiles);
+  const called = styleUi(onTable().style).calledMelds;
+  for (const meld of outcome.melds ?? []) {
+    if (called && outcome.winner !== null) tiles.append(calledGroup(meld, outcome.winner, outcome.hand !== null));
+    else group(meld.tiles);
+  }
   if (outcome.hand === null && outcome.winningTile) {
     marked = false;
     group([outcome.winningTile]);
   }
+  if (called) sizeShapedRow(tiles);
   return tiles;
 }
 
@@ -462,7 +493,12 @@ function otherHands(outcome: OutcomePayload): HTMLElement[] {
       tiles.append(span);
     };
     group([...hand.tiles].sort((a, b) => tileOrder(a) - tileOrder(b)), hand.winningTile);
-    for (const meld of hand.melds) group(meld.tiles, null);
+    const called = styleUi(onTable().style).calledMelds;
+    for (const meld of hand.melds) {
+      if (called) tiles.append(calledGroup(meld, hand.seat, hand.tiles.length > 0));
+      else group(meld.tiles, null);
+    }
+    if (called) sizeShapedRow(tiles);
     box.append(tiles);
     return box;
   });
