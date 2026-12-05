@@ -313,9 +313,14 @@ const TABLE = {
 
   rifuriten: {
     title: "Furiten: you wait on a tile you have thrown",
-    seed: "ri-furiten-87",
+    seed: "ri-furiten-169",
     style: "riichi",
-    at: (view) => view.phase === "claim" && view.turn !== view.seat && view.styleTable?.furiten === true,
+    // Not in riichi: the table would throw every drawn tile for you, and the board never waits for you.
+    at: (view) =>
+      view.phase === "claim" &&
+      view.turn !== view.seat &&
+      view.styleTable?.furiten === true &&
+      !Object.hasOwn((view.styleTable.riichi ?? {}) as object, view.seat),
   },
 
   riresult: {
