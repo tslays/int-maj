@@ -142,6 +142,20 @@ function dealerHeld(result: HandResult, dealer: Seat): boolean {
 }
 
 /**
+ * All last (H-12, H-18): the hand being played may be the game's last, so
+ * the players play for their final place. The last dealer of the last
+ * round, or any hand of the extension round (it ends once someone reaches
+ * the goal).
+ */
+export function isAllLast(state: GameState): boolean {
+  const rules = rulesOf(state);
+  const lastWind = rules.gameLength === "tonpuusen" ? "E" : "S";
+  const extraWind = rules.gameLength === "tonpuusen" ? "S" : "W";
+  if (state.prevailingWind === lastWind) return nextSeat(state.dealer) === (state.roundDealer ?? "E");
+  return rules.extension && state.prevailingWind === extraWind;
+}
+
+/**
  * J-010, J-090, H-11, H-13, H-18: whether the game ends with this finished
  * hand. Below zero ends it at once (tobi); the last round ends it, unless
  * nobody has reached the goal and the table plays the extension round; at

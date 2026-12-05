@@ -290,8 +290,89 @@ drawn hands):
 | Medium | 19 % | 20 % | 14 % | 22 % | 56 % | 7,338 |
 | Hard | 13 % | 22 % | 15 % | 26 % | 49 % | 7,055 |
 
-A decision takes about 2 ms. Still to measure: how the levels feel to a
-human player; the bots call more often than strong players do (half the
-hands against a third), and a duel never shows the price of that against
-people who read open hands; placement at all last (the bots play every hand
-for points, not for rank).
+A decision takes about 2 ms.
+
+### Calls and all last (2026-12-05)
+
+Two known faults, both fixed for Hard and Medium. Easy is meant to call
+freely and play for points, so it keeps its settings; only the value-pair
+fix below reaches it.
+
+**Calls.** The bots called on half their hands (strong players: a third).
+Following each seat's first call to the end of the hand (Hard, 600 hands)
+showed where: a pon of a dragon or a wind won a quarter to a third of the
+hands that made it, but a chii or a pon of a suited tile made two or more
+steps from ready won one hand in ten and lost about 1,000 points a hand.
+Two causes in the planner:
+
+- *Call reach.* An open line was priced as if every step after a call came
+  almost twice as fast (a call off any of three players). It does not: a
+  chii needs the left player's discard, opponents keep the tiles a hand
+  needs, and an open hand folds badly. The reach is now a level setting
+  (`callReach`): Easy 0.9 (as before), Medium 0.6, Hard 0.4. Hard swept at
+  0.5, 0.4 and 0.3 against today's Hard: 42 %, 36 % and 35 % calls, all
+  better on points; a flat cost per call or a margin per step from ready
+  cut calls to a fifth and gained nothing.
+- *A closed hand's value pair.* A closed hand counted a 55 % chance that its
+  dragon or wind pair becomes a set, which is the chance with a pon. A hand
+  that stays closed for riichi can only draw the third tile (about 25 %).
+  Counting the pon there made staying closed look better than the pon
+  itself, so with the lower reach Hard let the first dragon go.
+
+**All last.** In the hand that may end the game (the last dealer of the
+last round, or the extension round; the view now says so) the bots priced
+only points. `bot/placement.ts` prices a win, a deal-in and a riichi
+deposit in points of the final score: their points plus the uma and oka of
+the place they lead to (J-091, H-9), the winner of a deal-in known, the size
+of a hand spread around its estimate so a threshold is not a cliff; a win
+also ends the chance that a seat behind passes this one. A ron that leaves
+the seat where it stands may pass when its own draw would move it up (the
+wait is furiten after, so what is left is priced by tsumo). Hard counts the
+place fully, Medium half; the dealer plays on for points, as its game goes
+on while it wins (with place pricing it lost 0.7 to 1.3 final points a
+game).
+
+How it was measured: a scratch harness that starts each game at South 4
+from sampled standings (seven hands of typical results), the challenger in
+each seat in turn against three of today's Hard, and compares the
+challenger's final score (points and uma) game by game with the same
+challenger playing all last for points: 8,000 games, about ±0.2 final
+points of error. Place pricing gained **+0.17** a game (first place +0.7,
+third and fourth about even). That is within the error: against bots that
+ignore the place, a place-aware seat gains little. The change is in how a
+seat plays at all last, which people notice: a deal-in that costs a place
+weighs far more than its points, a win that moves the seat up far more than
+one that does not, and last place lets a ron pass that leaves it last when
+its own draw would move it up.
+
+Settings now (`SKILLS` in `bot.ts`):
+
+| Level | Lines | Speed first | Defence | Noise | Riichi | Call reach | Place at all last |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Easy | plain, seven pairs, kokushi | 0 | 0 | 0.25 | always | 0.9 | no |
+| Medium | all | 0.12 | 0.5 | 0.1 | when worth more | 0.6 | half |
+| Hard | all | 0.25 | 1 | 0 | when worth more | 0.4 | full (not as dealer) |
+
+Bot-only soak, 400 hands, before and after:
+
+| | Drawn | Win | Deal-in | Riichi | Call | A win pays |
+| --- | --- | --- | --- | --- | --- | --- |
+| Easy, before | 24 % | 19 % | 14 % | 20 % | 56 % | 7,689 |
+| Easy, after | 27 % | 18 % | 14 % | 19 % | 57 % | 7,628 |
+| Medium, before | 19 % | 20 % | 14 % | 22 % | 56 % | 7,338 |
+| Medium, after | 15 % | 21 % | 15 % | 23 % | 49 % | 7,089 |
+| Hard, before | 13 % | 22 % | 15 % | 26 % | 49 % | 7,055 |
+| Hard, after | 13 % | 22 % | 14 % | 30 % | 38 % | 7,171 |
+
+(Easy's row moves within the soak's noise; its settings did not change.)
+
+| Duel (duplicate, 4,000 hands) | Before | After |
+| --- | --- | --- |
+| Hard against three Medium | 28 % of wins, +40 a hand | 28 % of wins, +134 a hand |
+| Medium against three Easy | 35 % of wins, +976 a hand | 37 % of wins, +1,145 a hand |
+| New Hard against three of today's Hard | | +69 a hand (identical bots: about -20) |
+
+Still to measure: how the levels feel to a human player, and the price of
+calls against people who read open hands. Hard now declares riichi on 30 %
+of its hands (strong players: about 19 %), the other side of calling less;
+its riichi choice was not tuned here.

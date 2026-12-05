@@ -280,8 +280,9 @@ not switches follow the base; `resolveRules` reads them all.
   `styleHand` (`hand-state.ts`); the honba is `GameState.styleGame`, the
   one record a style keeps from hand to hand (`beforeNextDeal` sets it).
 - **View:** `viewExtras` returns `table` (`GameView.styleTable`): the honba,
-  the face-up dora indicators, who is in riichi, the seat's own furiten and
-  whom the draw is asking. Riichi's waits are `WaitValue` kind `han` (han,
+  the face-up dora indicators, who is in riichi, the seat's own furiten,
+  whom the draw is asking, the first dealer (ties go by seat order from it)
+  and whether the hand is all last (`isAllLast`: it may end the game). Riichi's waits are `WaitValue` kind `han` (han,
   fu, limit, yakuman, points).
 - **Kernel hooks it added:** `discardStands` (the discard was not won on:
   the riichi deposit, the pond's called mark, the abortive draws on a
@@ -310,9 +311,17 @@ not switches follow the base; `resolveRules` reads them all.
   folding are one sum, with speed first: a throw that leaves the hand further
   from ready must be clearly worth more, and being ready at an exhaustive
   draw is priced too. Calls are taken when the hand is worth more after the
-  call and its best discard (kuikae kept) than before. Easy chases value
-  on the plain lines, never defends and slips; Medium defends half as hard
-  and slips a little; Hard plays it all in full.
+  call and its best discard (kuikae kept) than before; how much faster a
+  call makes an open hand is a level's `callReach`, and a closed hand
+  counts only on drawing its value pair's third tile, not on calling it. At
+  all last `bot/placement.ts` prices a win, a deal-in and a riichi deposit
+  in points of the final score: their points plus the uma and oka of the
+  place they lead to (`stakesFor`), so first place guards its lead and a
+  seat behind plays for the hand that moves it up, and may let a ron pass
+  that leaves it where it stands. Easy chases value on the plain lines,
+  calls freely, never defends, plays for points and slips; Medium calls
+  less, defends half as hard, minds its place half as much and slips a
+  little; Hard plays it all in full.
   `docs/BALANCE.md` ("Riichi bots") has the measurements.
 - **Hints** (`hints.ts`): the bot's planner asked differently, as Singapore's
   are. `riichiHints(view, limit)` prices the seat's lines with `linesOf(...,
