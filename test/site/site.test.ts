@@ -28,9 +28,15 @@ describe("the landing page", () => {
 
   it("has Play buttons, and each opens the tester site", () => {
     const plays = [...page.matchAll(/<a\b[^>]*\bdata-play\b[^>]*>/g)].map((match) => match[0]);
-    assert.ok(plays.length >= 2, "a Play button at the top and in the hero");
+    assert.ok(plays.length >= 3, "a Play button at the top, in the hero and on the style cards");
     for (const tag of plays) assert.match(tag, new RegExp(`href="${TESTERS}"`), tag);
     assert.match(page, />Play now</);
+  });
+
+  it("makes every in-page link land somewhere", () => {
+    const ids = new Set([...page.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
+    for (const [, id] of page.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.has(id!), `#${id} has no target`);
+    assert.doesNotMatch(page, /\{\{/);
   });
 
   it("has every file it names in the build", () => {
@@ -50,6 +56,16 @@ describe("the landing page", () => {
       assert.ok(existsSync(join(out, ref[1]!)), `the tester page names a missing /${ref[1]}`);
     }
     assert.doesNotMatch(page, /href="\/?alpha/);
+  });
+
+  it("builds the Riichi alpha's tester page the same way, and the public page does not link to it", () => {
+    const alpha = readFileSync(join(out, "alpha", "riichi", "index.html"), "utf8");
+    assert.match(alpha, /noindex/);
+    assert.match(alpha, /Riichi alpha/);
+    for (const ref of alpha.matchAll(/\b(?:src|href)="\/([^"#:]+\.(?:css|svg|png))"/g)) {
+      assert.ok(existsSync(join(out, ref[1]!)), `the Riichi tester page names a missing /${ref[1]}`);
+    }
+    assert.doesNotMatch(page, /alpha\/riichi/);
   });
 
   it("shows no browser tooltip", () => {
@@ -84,14 +100,14 @@ describe("the landing page", () => {
       assert.equal(readFileSync(join(out, booklet.path)).subarray(0, 5).toString(), "%PDF-");
     });
 
-    it("is linked from the header, the hero and its own strip, with its version filled in", async () => {
+    it("is linked from the Rules row and the footer, with its version filled in", async () => {
       const booklet = (await newestBooklet())!;
       const links = [...page.matchAll(/<a\b[^>]*\bhref="singapore-rules"[^>]*>/g)];
-      assert.ok(links.length >= 2, "the hero button and the strip's button");
+      assert.ok(links.length >= 2, "the Rules row and the footer");
       assert.match(page, /<a href="#rules">Rules \(PDF\)<\/a>/);
       assert.match(page, /id="rules"/);
       assert.doesNotMatch(page, /\{\{booklet-/);
-      assert.match(page, new RegExp(`Version ${booklet.version.replace(".", "\\.")} · A4 · ${booklet.size}`));
+      assert.match(page, new RegExp(`version ${booklet.version.replace(".", "\\.")} · ${booklet.size}`));
     });
 
     it("says under which licence it is shared", () => {
@@ -100,6 +116,14 @@ describe("the landing page", () => {
   });
 
   describe("the Riichi rule sheet", () => {
+    it("has a card on the public page, with its version filled in and its link", async () => {
+      const booklet = (await newestBooklet(undefined, RIICHI_BOOKLET_DIR))!;
+      assert.match(page, /id="riichi"/);
+      assert.match(page, /<a\b[^>]*\bhref="riichi-rules"[^>]*>/);
+      assert.doesNotMatch(page, /\{\{riichi-booklet-/);
+      assert.match(page, new RegExp(`draft ${booklet.version.replace(".", "\\.")} · ${booklet.size}`));
+    });
+
     it("is one PDF in site/booklet-riichi/, with a stable link that redirects to it", async () => {
       const files = readdirSync(new URL(`../../site/${RIICHI_BOOKLET_DIR}/`, import.meta.url)).filter((name) => name.endsWith(".pdf"));
       assert.equal(files.length, 1, "publish a new version by replacing the old PDF");

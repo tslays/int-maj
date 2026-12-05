@@ -17,6 +17,7 @@ import {
   renderPage,
   whatsapp,
 } from "../../scripts/tester-guide.ts";
+import { RIICHI, TRACKS, docsPath, trackOf } from "../../scripts/alpha-tracks.ts";
 
 const testing = readFileSync(new URL("../../docs/alpha/TESTING.md", import.meta.url), "utf8");
 const releasesText = readFileSync(new URL("../../docs/alpha/RELEASES.md", import.meta.url), "utf8");
@@ -99,5 +100,43 @@ describe("tester guide", () => {
     for (const name of ["welcome", "release"] as const) assert.ok(text[name].includes(ALPHA_PAGE), name);
     assert.ok(text.release.includes(ALPHA_SITE));
     assert.doesNotMatch(Object.values(text).join("\n"), /\*\*|<!--/);
+  });
+
+  describe("the Riichi alpha track", () => {
+    const riichiTesting = readFileSync(docsPath(RIICHI, "TESTING.md"), "utf8");
+    const riichiReleases = readFileSync(docsPath(RIICHI, "RELEASES.md"), "utf8");
+
+    it("renders the committed page and passes its own check", () => {
+      const html = renderPage(riichiTesting, riichiReleases, RIICHI);
+      assert.equal(readFileSync(RIICHI.page, "utf8"), html);
+      assert.deepEqual(problems(riichiTesting, riichiReleases, html, RIICHI), []);
+      assert.match(html, /<title>int-maj · Riichi alpha<\/title>/);
+      assert.match(html, /noindex/);
+    });
+
+    it("keeps the tracks apart: a release name belongs to one style", () => {
+      assert.equal(trackOf("riichi-alpha.2"), RIICHI);
+      assert.equal(trackOf("sg-alpha.2")?.id, "singapore");
+      assert.equal(trackOf("beta.2"), null);
+      assert.deepEqual(
+        releases(riichiReleases, RIICHI).map((r) => r.name),
+        ["riichi-alpha.1"],
+      );
+      assert.deepEqual(releases(riichiReleases), [], "Singapore's reader ignores Riichi's sections");
+      assert.equal(guideVersion(riichiTesting, RIICHI), "riichi-alpha.1");
+      assert.equal(guideVersion(riichiTesting), null);
+    });
+
+    it("links its messages to its own page and the alpha address, with no rule ids or book text", () => {
+      const text = messages(riichiTesting);
+      for (const name of ["welcome", "release"] as const) assert.ok(text[name].includes(RIICHI.pageUrl), name);
+      assert.ok(text.release.includes(ALPHA_SITE));
+      const page = renderPage(riichiTesting, riichiReleases, RIICHI).replace(/<[^>]*>/g, " ");
+      assert.doesNotMatch(page + Object.values(text).join("\n"), /\b[JHRS]-\d{2,3}\b/, "internal rule ids never reach players");
+    });
+
+    it("runs the running alpha first", () => {
+      assert.equal(TRACKS[0], RIICHI);
+    });
   });
 });

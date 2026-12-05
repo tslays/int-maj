@@ -1,11 +1,29 @@
 ---
 name: release
-description: Release the next Singapore alpha (sg-alpha.N) on int-dev - check main, write the docs/alpha/RELEASES.md section and this round's tester guide, regenerate the /alpha page, and hand the owner the WhatsApp message ready to copy. Only when the owner asks for a release. Western tester releases on `int` stay tag-only and do not use this skill.
-argument-hint: "[nudge]"
+description: Release the next closed alpha on int-dev (riichi-alpha.N, or sg-alpha.N for Singapore) - check main, write the RELEASES.md section and this round's tester guide, regenerate the tester page, and hand the owner the WhatsApp message ready to copy. Only when the owner asks for a release. Western tester releases on `int` stay tag-only and do not use this skill.
+argument-hint: "[riichi|singapore] [nudge]"
 disable-model-invocation: true
 ---
 
-# Release the next Singapore alpha
+# Release the next alpha
+
+**Which alpha.** There is one track per style (`scripts/alpha-tracks.ts`).
+`$ARGUMENTS` names it: `riichi` (the running alpha, and the default) or
+`singapore` (over since its public launch; only to fix its page). Below,
+"the alpha" means that track, and the names change with it:
+
+| | Riichi | Singapore |
+| --- | --- | --- |
+| release | `riichi-alpha.N` | `sg-alpha.N` |
+| docs | `docs/alpha/riichi/` | `docs/alpha/` |
+| page | https://www.mah-jong.workers.dev/alpha/riichi | https://www.mah-jong.workers.dev/alpha |
+| check | `npm run release-prep -- --alpha riichi` | `npm run release-prep -- --alpha` |
+| render | `npm run tester-guide -- --style riichi` | `npm run tester-guide -- --style singapore` |
+| WhatsApp texts | `dist/alpha/riichi/` | `dist/alpha/` |
+
+Every `sg-alpha`, `docs/alpha/` and `/alpha` below reads as the track's own.
+The label on int-dev follows the running alpha, Riichi (`scripts/build.ts`).
+Player-facing text never shows an internal rule id (J-, S-, R-) or a code word.
 
 The Singapore alpha (docs/SG-ALPHA.md) is played on **int-dev**
 (https://int-dev.mah-jong.workers.dev), which deploys every green merge to
@@ -16,7 +34,7 @@ merges, int-dev redeploys and the app's label reads `sg-alpha.N` (it reads
 `alphaRelease`). The testers' page is https://www.mah-jong.workers.dev/alpha,
 pinned in their WhatsApp group.
 
-With `$ARGUMENTS` = `nudge`, skip everything below except: update the
+With `nudge` among the arguments, skip everything below except: update the
 `whatsapp-nudge` section in `docs/alpha/TESTING.md` if the owner named what
 to try, run `npm run tester-guide`, and send `dist/alpha/whatsapp-nudge.txt`
 as in step 3. Commit only if TESTING.md changed (a docs PR, auto-merge).

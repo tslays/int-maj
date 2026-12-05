@@ -2,7 +2,7 @@
  * Everything a release needs to know from git, in one short block.
  *
  *   npm run release-prep [-- <version>]
- *   npm run release-prep -- --alpha
+ *   npm run release-prep -- --alpha [singapore|riichi]
  *
  * With no version it counts on in the last tag's stage (alpha.20 -> alpha.21);
  * `-- beta.1`, `-- rc.2` or `-- v0.1.0` (a final) name it, and it must come
@@ -24,6 +24,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
+import { docsPath, SINGAPORE, trackNamed, trackOf, type AlphaTrack } from "./alpha-tracks.ts";
 import { releases } from "./tester-guide.ts";
 
 const ROOT = resolve(import.meta.dirname, "..");
@@ -115,12 +116,12 @@ export function parseLog(log: string): { hash: string; subject: string; pr: numb
     });
 }
 
-/** The alpha after `last` (`sg-alpha.2` -> `sg-alpha.3`); the first is `sg-alpha.1`. */
-export function nextAlpha(last: string | null): string {
-  if (last === null) return "sg-alpha.1";
-  const match = /^sg-alpha\.(\d+)$/.exec(last);
-  if (!match) throw new Error(`not an alpha release (sg-alpha.N): ${last}`);
-  return `sg-alpha.${Number(match[1]) + 1}`;
+/** The alpha after `last` (`sg-alpha.2` -> `sg-alpha.3`); the first is `<prefix>.1`. */
+export function nextAlpha(last: string | null, track: AlphaTrack = SINGAPORE): string {
+  if (last === null) return `${track.prefix}.1`;
+  const match = new RegExp(`^${track.prefix}\\.(\\d+)$`).exec(last);
+  if (!match || trackOf(last) !== track) throw new Error(`not an alpha release (${track.prefix}.N): ${last}`);
+  return `${track.prefix}.${Number(match[1]) + 1}`;
 }
 
 function commitLines(range: string): string[] {
@@ -149,10 +150,10 @@ export function alphaSince(lastCommit: string | null, lastTag: () => string): { 
   return { since: tag, tag };
 }
 
-function alpha(): void {
-  const text = readFileSync(join(ROOT, "docs", "alpha", "RELEASES.md"), "utf8");
-  const last = releases(text)[0] ?? null;
-  if (last !== null && last.commit === null) throw new Error(`${last.name} in docs/alpha/RELEASES.md has no Commit: line`);
+function alpha(track: AlphaTrack): void {
+  const text = readFileSync(docsPath(track, "RELEASES.md"), "utf8");
+  const last = releases(text, track)[0] ?? null;
+  if (last !== null && last.commit === null) throw new Error(`${last.name} in ${track.docs}/RELEASES.md has no Commit: line`);
   const { since, tag } = alphaSince(last?.commit ?? null, () =>
     git("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*.[0-9]*.[0-9]*", "origin/main"),
   );
@@ -160,7 +161,7 @@ function alpha(): void {
     last === null
       ? `last alpha none yet (since the last tester tag ${tag}, ${git("log", "-1", "--format=%cs", tag!)})`
       : `last alpha ${last.title}, covering ${last.commit}`,
-    `next alpha ${nextAlpha(last?.name ?? null)}`,
+    `next alpha ${nextAlpha(last?.name ?? null, track)}`,
     `covers     origin/main ${git("rev-parse", "--short", "origin/main")} (the Commit: line of the new section)`,
     checkoutLine(),
     ...commitLines(`${since}..origin/main`),
@@ -176,7 +177,8 @@ function main(): void {
     console.log("warning: git fetch failed; using what this clone already has");
   }
   if (arg === "--alpha") {
-    alpha();
+    // `--alpha` is Singapore's (as it was); `--alpha riichi` is another style's.
+    alpha(trackNamed(process.argv[3] ?? "singapore"));
     return;
   }
   const last = git("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*.[0-9]*.[0-9]*", "origin/main");
