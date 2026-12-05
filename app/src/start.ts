@@ -86,7 +86,7 @@ function showPlay(resumable: boolean): void {
 
 function focusStep(resumable: boolean): void {
   if ($("#start").dataset.step === "styles") {
-    focusForKeys(document.querySelector<HTMLElement>("#start-style-list [data-style]"));
+    focusForKeys(document.querySelector<HTMLElement>("#start-style-list [data-style] .style-head"));
     return;
   }
   focusForKeys(resumable ? $("#start-continue") : $("#start-play"));

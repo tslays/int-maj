@@ -411,6 +411,13 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
 
 
 /** A Riichi result card: the rows end on the scores the table sent (the running scores, riichi sticks and all). */
+/** Choose a style on the start screen: a narrow screen opens its card first, a wide one shows the Choose button already. */
+async function pickStyle(page: Page, style: string): Promise<void> {
+  const card = `#start-style-list [data-style="${style}"]`;
+  if (!(await page.locator(`${card} .style-pick`).isVisible())) await page.click(`${card} .style-head`);
+  await page.click(`${card} .style-pick`);
+}
+
 async function riichiResultCard(page: Page, payload: Payload): Promise<void> {
   await page.waitForSelector("#result:not([hidden])", { timeout: READY_MS });
   assert.ok(((await page.textContent("#result")) ?? "").trim().length > 0, "the result card has text");
@@ -1299,7 +1306,7 @@ async function startScreen(browser: Browser, origin: string, shots: string | nul
   assert.equal(await page.getAttribute("#start", "data-step"), "styles", "start: a first visit asks which mahjong");
   assert.equal(await page.locator("#start-play").isVisible(), false, "start: no Play button before a style is picked");
   if (shots !== null) await page.screenshot({ path: join(shots, "start-styles-upright.png") });
-  await page.click('#start-style-list [data-style="western"]');
+  await pickStyle(page, "western");
   assert.equal(await page.getAttribute("#start", "data-step"), "home", "start: a picked style opens its home");
   assert.equal(await page.textContent("#start-play-label"), "Play Western vs bots", "start: Play names the style");
   // Show me how (on the style's home) opens the same steps, without the put-off button.
@@ -1632,7 +1639,7 @@ async function singaporeGame(browser: Browser, origin: string, shots: string | n
   assert.equal(await page.locator("#start-style-list [data-style]").count(), 3, "singapore: a card for each style");
   assert.doesNotMatch((await page.textContent('#start-style-list [data-style="singapore"]')) ?? "", /Alpha/, "singapore: its card has no Alpha badge");
   if (shots !== null) await page.screenshot({ path: join(shots, "start-styles.png") });
-  await page.click('#start-style-list [data-style="singapore"]');
+  await pickStyle(page, "singapore");
   assert.equal(await page.getAttribute("#start", "data-step"), "home");
   assert.equal(await page.textContent("#start-play-label"), "Play Singapore vs bots", "singapore: Play names the style");
   assert.match((await page.textContent("#start-style-name")) ?? "", /Singapore mahjong/, "singapore: the home names the style");
@@ -1806,7 +1813,7 @@ async function singaporeGame(browser: Browser, origin: string, shots: string | n
   await page.click("#start-change");
   assert.equal(await page.getAttribute("#start", "data-step"), "styles", "singapore: Change style shows the styles");
   assert.equal(await page.getAttribute('#start-style-list [data-style="singapore"]', "aria-current"), "true", "singapore: the style in use is marked");
-  await page.click('#start-style-list [data-style="western"]');
+  await pickStyle(page, "western");
   assert.equal(await page.locator("#start-practice").isVisible(), true, "singapore: Western brings Practice back");
   assert.match((await page.textContent("#start-continue-note")) ?? "", /^Singapore · /, "singapore: Continue still names the Singapore game");
   assert.equal(await page.textContent("#start-play-label"), "New Western game");
@@ -1832,7 +1839,7 @@ async function riichiGame(browser: Browser, origin: string, shots: string | null
   assert.equal(await page.locator("#start-style-list [data-style]").count(), 3, "riichi: a card for each style");
   assert.match((await page.textContent('#start-style-list [data-style="riichi"]')) ?? "", /Alpha/, "riichi: its card has the Alpha badge");
   if (shots !== null) await page.screenshot({ path: join(shots, "start-styles-riichi.png") });
-  await page.click('#start-style-list [data-style="riichi"]');
+  await pickStyle(page, "riichi");
   assert.equal(await page.getAttribute("#start", "data-step"), "home");
   assert.equal(await page.textContent("#start-play-label"), "Play Riichi vs bots", "riichi: Play names the style");
   assert.match((await page.textContent("#start-style-name")) ?? "", /Riichi mahjong/, "riichi: the home names the style");
@@ -2049,7 +2056,7 @@ async function singaporeRoom(browser: Browser, origin: string, shots: string | n
     const ann = await phone();
     await ann.goto(`${origin}/`);
     await ann.waitForSelector("#start", { state: "visible", timeout: READY_MS });
-    await ann.click('#start-style-list [data-style="singapore"]');
+    await pickStyle(ann, "singapore");
     await ann.click("#start-friends");
     await ann.fill("#room-name", "Ann");
     await ann.click("#room-create");

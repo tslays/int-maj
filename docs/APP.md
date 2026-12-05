@@ -321,7 +321,11 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   style made from `GAME_STYLES`, alphabetical by name (its defining tiles, name, defining idea, why it is fun, a
   three defining features, an Alpha badge while it is in testing), shown until the player
   picks one (nothing is picked for a new player, so there is no Play button
-  yet) and again from Change style; then the picked style's home, headed by
+  yet) and again from Change style. The step never scrolls the page: upright on a phone the
+  cards are an accordion (all three in view as slim rows; a tap opens one with its
+  why, chips and a Choose button), from 640px wide they stand side by side, all open, and
+  a tap on the card chooses; a small phone or one on its side trims the heading, then the
+  second line of text; then the picked style's home, headed by
   its name and colour, with Continue when a
   game of your own is saved (naming its style), Play <style> vs bots or New <style> game (which asks first, naming both styles) with the bot level
   beside it, Play with friends, Learn & practice (a menu: Learn, the style's
