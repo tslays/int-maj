@@ -11,14 +11,14 @@
  *   tiles       the deal J-013; the suits and honours J-001; the red fives
  *               J-003; no flowers J-001; the dead wall and the dora
  *               indicator J-014, J-015
- *   aim         four sets and a pair J-052; the chow and the pung J-021;
- *               a hand needs a yaku J-052; the dragon pung, riichi and all
+ *   aim         four sets and a pair J-052; the chii and the pon J-021;
+ *               a hand needs a yaku J-052; the dragon pon, riichi and all
  *               simples J-100; a turn's throw J-020
  *   turn        the dealer throws first J-013, J-020; play passes
  *               anticlockwise J-012; the pond in rows of six J-020
- *   calls       pung from anyone and chow from the player before you J-021;
+ *   calls       pon from anyone and chii from the player before you J-021;
  *               no throwing back the tile you took J-023; a call opens the
- *               hand, so no riichi J-040; a concealed kong, its replacement
+ *               hand, so no riichi J-040; a concealed kan, its replacement
  *               and a new indicator J-030, J-032
  *   winning     riichi on a closed ready hand and its stick J-040; the
  *               locked hand J-042; a win on your own draw J-052; riichi
@@ -83,12 +83,12 @@ export const RIICHI_COURSE: StyleCourse = {
       },
       steps: [
         { say: "To win, be the first to make fourteen tiles into four sets and a pair.", expect: NEXT, cite: ["J-052"] },
-        { say: "A chow is a run of three in one suit: your 2, 3 and 4 of characters.", expect: { show: ["c2", "c3", "c4"] }, cite: ["J-021", "J-052"] },
-        { say: "Mix the suits as you like, with as many chows as you like: here is a run of circles.", expect: { show: ["o6", "o7", "o8"] }, cite: ["J-052"] },
-        { say: "A pung is three alike: your three 5 bamboo.", expect: { show: ["b5"] }, cite: ["J-021", "J-052"] },
-        { say: "Winds and dragons make pungs, never runs: your three red dragons.", expect: { show: ["dR"] }, cite: ["J-001", "J-052"] },
+        { say: "A chii is a run of three in one suit: your 2, 3 and 4 of characters.", expect: { show: ["c2", "c3", "c4"] }, cite: ["J-021", "J-052"] },
+        { say: "Mix the suits as you like, with as many chiis as you like: here is a run of circles.", expect: { show: ["o6", "o7", "o8"] }, cite: ["J-052"] },
+        { say: "A pon is three alike: your three 5 bamboo.", expect: { show: ["b5"] }, cite: ["J-021", "J-052"] },
+        { say: "Winds and dragons make pons, never runs: your three red dragons.", expect: { show: ["dR"] }, cite: ["J-001", "J-052"] },
         { say: "The hand also needs a yaku, a scoring pattern: complete but with none, it cannot win.", expect: NEXT, cite: ["J-052"] },
-        { say: "Your red dragon pung is a yaku. Riichi and a hand of only 2s to 8s are two more you will meet soon.", expect: NEXT, cite: ["J-100"] },
+        { say: "Your red dragon pon is a yaku. Riichi and a hand of only 2s to 8s are two more you will meet soon.", expect: NEXT, cite: ["J-100"] },
         { say: "The 9 character fits no set: throw it.", expect: { act: "Discard", tile: "c9" }, cite: ["J-020"] },
         { say: "Your four sets and their yaku are made: a second South wind would be the pair that wins.", expect: NEXT, cite: ["J-052"] },
       ],
@@ -132,13 +132,13 @@ export const RIICHI_COURSE: StyleCourse = {
       throws: { S: ["c5", "wN", "dG"], W: ["wE", "wN"], N: ["c4", "wE"] },
       steps: [
         { say: "You can take another player's throw to finish a set. First, throw the West wind.", expect: { act: "Discard", tile: "wW" }, cite: ["J-020"] },
-        { say: "South threw a 5 character and you hold two: tap Pung. Anyone's throw can make your pung.", expect: { act: "Claim", kind: "pung" }, cite: ["J-021"] },
-        { say: "The pung lies face up. After a call you throw without drawing, but never the tile you took: throw the 1 circle.", expect: { act: "Discard", tile: "o1" }, cite: ["J-021", "J-023"] },
-        { say: "North, who plays just before you, threw a 4 character. Only that player's throw makes a chow: tap Chow.", expect: { act: "Claim", kind: "chow" }, cite: ["J-021"] },
+        { say: "South threw a 5 character and you hold two: tap Pon. Anyone's throw can make your pon.", expect: { act: "Claim", kind: "pung" }, cite: ["J-021"] },
+        { say: "The pon lies face up. After a call you throw without drawing, but never the tile you took: throw the 1 circle.", expect: { act: "Discard", tile: "o1" }, cite: ["J-021", "J-023"] },
+        { say: "North, who plays just before you, threw a 4 character. Only that player's throw makes a chii: tap Chii.", expect: { act: "Claim", kind: "chow" }, cite: ["J-021"] },
         { say: "A call opens your hand, and an open hand cannot declare riichi: your red dragons are its yaku.", expect: NEXT, cite: ["J-040", "J-100"] },
         { say: "Throw the South wind.", expect: { act: "Discard", tile: "wS" }, cite: ["J-020"] },
-        { say: "You drew the fourth 9 bamboo: four alike are a kong. Tap Kong.", expect: { act: "ConcealedKong", tile: "b9" }, cite: ["J-030"] },
-        { say: "A kong counts as three tiles: a replacement came from the dead wall, and a second tile there turned up to show a dora.", expect: NEXT, cite: ["J-020", "J-030", "J-032"] },
+        { say: "You drew the fourth 9 bamboo: four alike are a kan. Tap Kan.", expect: { act: "ConcealedKong", tile: "b9" }, cite: ["J-030"] },
+        { say: "A kan counts as three tiles: a replacement came from the dead wall, and a second tile there turned up to show a dora.", expect: NEXT, cite: ["J-020", "J-030", "J-032"] },
       ],
     },
     {
@@ -177,7 +177,7 @@ export const RIICHI_COURSE: StyleCourse = {
       },
       steps: [
         { say: "Now a whole hand against three Easy bots, with no more steps: play it your way.", expect: NEXT, cite: ["J-020"] },
-        { say: "Make four sets and a pair with a yaku: keep it closed for riichi, or build a red dragon pung.", expect: { play: true }, cite: ["J-040", "J-052", "J-100"] },
+        { say: "Make four sets and a pair with a yaku: keep it closed for riichi, or build a red dragon pon.", expect: { play: true }, cite: ["J-040", "J-052", "J-100"] },
         { say: "A hand ends with a win, or when the wall runs out: then the players one tile from winning are paid by the others.", expect: NEXT, cite: ["J-080", "J-081"] },
         { say: "Two more ideas wait in the advanced course: dora, which add value, and furiten, which can stop a win on a throw.", expect: NEXT, cite: ["J-060", "J-051"] },
       ],

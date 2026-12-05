@@ -310,14 +310,14 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     const mine = (payload.view as { styleTable?: { riichi?: Record<string, unknown> } }).styleTable?.riichi ?? {};
     assert.ok(payload.seat in mine, "you are in riichi");
     const labels = await buttons(page);
-    assert.ok(labels.includes("Kong"), `the concealed kong asks: ${labels.join(", ")}`);
+    assert.ok(labels.includes("Kan"), `the concealed kan asks: ${labels.join(", ")}`);
     assert.ok(labels.includes("Throw drawn tile"), "the hand is locked: the drawn tile is the one throw, to decline with");
     assert.equal(await page.locator("#riichi-bar").count(), 0, "riichi: nothing is put over the top of the table");
   },
   riclaim: async (payload, page) => {
     assert.equal(payload.view.phase, "claim");
     const labels = await buttons(page);
-    assert.ok(labels.includes("Pass") && labels.includes("Pung") && labels.includes("Chow"), `pass, pung and chow are offered: ${labels.join(", ")}`);
+    assert.ok(labels.includes("Pass") && labels.includes("Pon") && labels.includes("Chii"), `pass, pon and chii are offered: ${labels.join(", ")}`);
   },
   riron: async (payload, page) => {
     assert.equal(payload.view.phase, "claim");

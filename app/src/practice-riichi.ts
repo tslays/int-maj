@@ -88,7 +88,7 @@ export function riContext(question: RiPracticeQuestion): HTMLElement {
     const group = el("span", "practice-group practice-meld meld");
     // In its shape: the called tile sideways on the side it came from.
     group.append(...columnNodes(meldColumns(meld, meld.side)));
-    group.setAttribute("aria-label", `Called ${meld.kind === "chow" ? "chi" : meld.kind === "pung" ? "pon" : "kan"} of ${riTileWords(meld.tiles[0]!)}`);
+    group.setAttribute("aria-label", `Called ${meld.kind === "chow" ? "chii" : meld.kind === "pung" ? "pon" : "kan"} of ${riTileWords(meld.tiles[0]!)}`);
     sets.append(group);
   }
   if (sets.childElementCount > 0) box.append(sets);

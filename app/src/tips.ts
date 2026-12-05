@@ -213,7 +213,8 @@ export function tipForChoices(legal: readonly Action[], { callsOff }: { callsOff
     ]);
   }
   if (!callsOff && has((a) => a.type === "ConcealedKong" || a.type === "AddedKong")) {
-    candidates.push(["kong", "You have four alike: Kong declares them. Or throw a tile as usual.", "A kong"]);
+    const riichiTable = state.payload?.style === "riichi";
+    candidates.push(["kong", `You have four alike: ${riichiTable ? "Kan" : "Kong"} declares them. Or throw a tile as usual.`, riichiTable ? "A kan" : "A kong"]);
   }
   // A style's own first-game tips (Singapore: `singaporeTips`) come before the general ones that apply.
   if (state.payload !== null) candidates.push(...byStyle(STYLE_TIPS, state.payload.style)(legal));
@@ -266,7 +267,7 @@ function riichiTips(legal: readonly Action[]): [string, string, string, TipExtra
   if (legal.some((action) => action.type === "Discard")) {
     tips.push([
       "ri-aim",
-      "Four sets and a pair, any suits, chows welcome. A complete hand still needs a yaku to win: a closed hand ready to win can call Riichi for one.",
+      "Four sets and a pair, any suits, chiis welcome. A complete hand still needs a yaku to win: a closed hand ready to win can call Riichi for one.",
       "Riichi rules",
       { guide: "aim" },
     ]);

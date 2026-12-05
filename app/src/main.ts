@@ -73,6 +73,11 @@ import { newDeclarations, newKans, riichiOffered } from "./riichi-moments.ts";
 import { showDeclaration, showKan, showWin } from "./riichi-show.ts";
 
 const CALL_WORD: Readonly<Record<string, string>> = { pung: "Pung", kong: "Kong", chow: "Chow", mahjong: "Mah Jong" };
+/** Riichi's own names for the calls: never the Chinese ones. */
+const RIICHI_CALL_WORD: Readonly<Record<string, string>> = { pung: "Pon", kong: "Kan", chow: "Chii", mahjong: "Ron" };
+function callWord(kind: string): string {
+  return (onTable().style === "riichi" ? RIICHI_CALL_WORD[kind] : undefined) ?? CALL_WORD[kind] ?? kind;
+}
 const BEAT_AFTER_THROW = 320;
 const BEAT_AFTER_DRAW = 140;
 /** The pause on a tile drawn in riichi before it is thrown for you. */
@@ -360,7 +365,7 @@ async function apply(
   for (const call of calls) {
     // Riichi's kan has its own moment (above), for every way of making one.
     if (call.kind === "kong" && next.style === "riichi") continue;
-    announcements.push(callOut(call.seat, CALL_WORD[call.kind] ?? call.kind));
+    announcements.push(callOut(call.seat, callWord(call.kind)));
     if (call.seat !== next.seat) sound.cue("notice", board.ear(call.seat));
   }
   const fishing = new Set(next.view.fishing.map((entry) => entry.seat));
@@ -709,11 +714,11 @@ function showChoices({ chime = true }: { chime?: boolean } = {}): void {
   const sortTiles = (tiles: readonly string[]) => [...tiles].sort((a, b) => tileOrder(a) - tileOrder(b));
   const chows = claims.filter((claim) => claim.kind === "chow");
   // Every possible run gets its own Chow button, so one tap claims it.
-  for (const chow of chows) bar.append(tagged(markTaken(button("Chow", "claim", () => void act(chow), sortTiles(chow.tiles)), taken), chow));
+  for (const chow of chows) bar.append(tagged(markTaken(button(callWord("chow"), "claim", () => void act(chow), sortTiles(chow.tiles)), taken), chow));
   for (const claim of claims.filter((item) => item.kind !== "chow")) {
-    bar.append(tagged(markTaken(button(CALL_WORD[claim.kind] ?? claim.kind, "claim", () => void act(claim), sortTiles(claim.tiles)), taken), claim));
+    bar.append(tagged(markTaken(button(callWord(claim.kind), "claim", () => void act(claim), sortTiles(claim.tiles)), taken), claim));
   }
-  for (const kong of kongs) bar.append(tagged(button("Kong", "claim", () => void act(kong), [kong.tile]), kong));
+  for (const kong of kongs) bar.append(tagged(button(callWord("kong"), "claim", () => void act(kong), [kong.tile]), kong));
   if (fishing) bar.append(tagged(button("Fishing", "claim", () => void act(fishing), fishing.wait.slice(0, 4), onTable().view.fishingDrawOnly ?? [], fishing.hand ?? ""), fishing));
   const win = wins[0] ?? mahjongClaim;
   // Riichi names the win by how it is made: Tsumo from your own draw, Ron on a discard.
