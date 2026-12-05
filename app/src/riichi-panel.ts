@@ -57,7 +57,7 @@ const GROUPS: readonly { readonly title: string; readonly switches: readonly Spe
         note: "When more than one player wins on a discard: two win and three abort the hand, all win, or only the first after the discarder wins.",
         names: { two: "Two win", all: "All win", "head-bump": "First only" },
       }),
-      spec({ key: "abortiveDraws", label: "Abortive draws", note: "Nine terminals, four kongs, four winds and four riichi end the hand.", names: { true: "On", false: "Off" } }),
+      spec({ key: "abortiveDraws", label: "Abortive draws", note: "Nine terminals, four kans, four winds and four riichi end the hand.", names: { true: "On", false: "Off" } }),
       spec({ key: "nagashi", label: "Nagashi mangan", note: "A hand drawn with only terminals and honours thrown, none of them called, is paid as a mangan.", names: { true: "On", false: "Off" } }),
       spec({
         key: "earlyEnd",

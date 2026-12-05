@@ -119,8 +119,8 @@ export function riNotes(question: RiPracticeQuestion): string[] {
       notes.push("In riichi every tile that completes the hand wins: riichi itself is the yaku.");
       break;
     case "yaku":
-      if (question.topic === "dragon-pair" && question.score === null) notes.push("A dragon pair is no yaku: a dragon scores only as a pung.");
-      if (question.topic === "guest-wind" && question.score === null) notes.push("A wind pung scores only when it is your seat wind or the round wind.");
+      if (question.topic === "dragon-pair" && question.score === null) notes.push("A dragon pair is no yaku: a dragon scores only as a pon.");
+      if (question.topic === "guest-wind" && question.score === null) notes.push("A wind pon scores only when it is your seat wind or the round wind.");
       if (question.score === null && question.melds.length > 0) notes.push("An open hand can't declare riichi, so it needs a yaku from its tiles.");
       break;
     case "count":

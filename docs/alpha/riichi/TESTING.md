@@ -73,7 +73,7 @@ is missing).
 At the table: tap **Riichi** when your hand is one tile from winning and
 closed, then tap the tile to throw. After that the game throws your drawn
 tile for you, and only asks when you can win (**Tsumo** or **Ron**) or make a
-concealed kong. **Settings › More › How to play** has a Riichi section, and
+concealed kan. **Settings › More › How to play** has a Riichi section, and
 **Hints** shows the yaku your tiles are nearest to.
 
 ## Play with friends {#friends}

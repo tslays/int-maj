@@ -52,7 +52,7 @@ export function hanWords(target: { readonly han?: number; readonly limit: boolea
  * now: its yaku, the value sets held and the dora it keeps.
  */
 export function yakuTargetNote(target: { readonly id: string; readonly entry: string | null }): string {
-  const counted = " The han shown are those you hold now: the yaku, any dragon or value-wind pung and your dora. Ura dora, tsumo and other luck can add more.";
+  const counted = " The han shown are those you hold now: the yaku, any dragon or value-wind pon and your dora. Ura dora, tsumo and other luck can add more.";
   switch (target.id) {
     case "plain":
       if (target.entry === "riichi") {
@@ -61,7 +61,7 @@ export function yakuTargetNote(target: { readonly id: string; readonly entry: st
       if (target.entry === "menzen-tsumo") {
         return "Any four sets and a pair, kept closed. Riichi is out of reach now, so the hand wins only by drawing the tile yourself (menzen tsumo)." + counted;
       }
-      return "An open hand needs a yaku of its own: here a pung of a dragon or of a value wind (yours or the round's), held or still to come from a pair." + counted;
+      return "An open hand needs a yaku of its own: here a pon of a dragon or of a value wind (yours or the round's), held or still to come from a pair." + counted;
     case "tanyao":
       return "Only the 2s to 8s: throw your 1s, 9s and honours. It counts in an open hand too, unless your table's rules make it closed only." + counted;
     case "honitsu":
@@ -69,7 +69,7 @@ export function yakuTargetNote(target: { readonly id: string; readonly entry: st
     case "chinitsu":
       return "One suit only, no honours. Closed it is 6 han, open 5." + counted;
     case "toitoi":
-      return "Every set a pung or a kong: calling a chow ends this line. Pungs you keep concealed can add more." + counted;
+      return "Every set a pon or a kan: calling a chii ends this line. Pons you keep concealed can add more." + counted;
     case "chiitoitsu":
       return "Seven different pairs, closed only: a call ends this line. Always counted at 25 fu." + counted;
     case "kokushi":
