@@ -31,7 +31,7 @@ import {
   type MeldState,
   type Seat,
 } from "../../kernel/game/state.ts";
-import { type ApplyError, type Draft, type Emit, sortKeys } from "../../kernel/game/draft.ts";
+import { type ApplyError, type Draft, type Emit, draftPlayer, sortKeys } from "../../kernel/game/draft.ts";
 import type { Event } from "../../kernel/game/events.ts";
 import { kindKey, sameKind } from "../../kernel/tiles.ts";
 import { rulesOf } from "./options.ts";
@@ -509,6 +509,9 @@ export function discardStands(draft: Draft, discarder: Seat, tile: string, claim
 /** A call breaks every ippatsu and the first go-round; kuikae and liability are noted (J-023, J-044, J-113). */
 export function onClaimed(draft: Draft, seat: Seat, claim: ClaimRecord, from: Seat, tile: string): void {
   const state = draft as GameState;
+  // The new set remembers whom it was called from, for the table's layout of it.
+  const newest = draftPlayer(draft, seat).melds.at(-1) as { from?: Seat; called?: string } | undefined;
+  if (newest !== undefined) Object.assign(newest, { from, called: tile });
   const melds = playerOf(state, seat).melds;
   const setsOf = (test: (index: number) => boolean): number =>
     melds.filter((meld) => meld.kind !== "chow" && test(kindOf(meld.tiles[0]!))).length;
@@ -534,7 +537,12 @@ export function onKong(draft: Draft, seat: Seat, tile: string, kind: "concealed"
   if (quads <= MAX_QUADS) {
     emit({ type: "DoraRevealed", indicator: draft.wall.tiles[indicatorIndex(draft as GameState, quads)]!, index: quads });
   }
-  if (kind === "added") notePassed(draft, tile, [seat]);
+  if (kind === "added") {
+    // The added tile goes on the pung it joined: that set is the one of this kind not yet a quad.
+    const pung = draftPlayer(draft, seat).melds.find((meld) => meld.kind === "kong" && meld.added === undefined && meld.from !== undefined && kindOf(meld.tiles[0]!) === kindOf(tile));
+    if (pung !== undefined) Object.assign(pung, { added: tile });
+    notePassed(draft, tile, [seat]);
+  }
 }
 
 /** The seats that showed or were asked at an exhaustive draw are kept; nothing to do on a pass. */

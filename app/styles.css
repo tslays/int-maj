@@ -6731,3 +6731,68 @@ html[data-catalogue="false"] #fish-note {
   font-size: 12.5px;
   line-height: 1.4;
 }
+
+/*
+ * A Riichi set in its own shape (meld-dom.ts): the called tile lies sideways, in a box
+ * as long as a tile is tall, and an added kan's fourth tile lies above it. --tw is the
+ * width of an upright tile where it sits; the places that size their tiles themselves
+ * (the result card, the claims sheet) set the box the same way.
+ */
+.meld {
+  align-items: flex-end;
+}
+.meld-turn {
+  --tw: 22px;
+  position: relative;
+  display: block;
+  flex: none;
+  width: calc(var(--tw) * 1.3636);
+  height: var(--tw);
+  container-type: size;
+}
+.meld-turn.meld-turn > .chip {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  flex: none;
+  width: 100cqh;
+  height: 100cqw;
+  aspect-ratio: auto;
+  translate: -50% -50%;
+  rotate: 90deg;
+}
+.meld-stack {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+}
+.claims-group .meld-turn,
+.claims-group .meld-stack {
+  --tw: var(--claims-w);
+}
+/* A result row with Riichi sets (result.ts, sizeShapedRow) gives every tile one width: what the row leaves, shared over its tile-widths. */
+.result-tiles.shaped {
+  container-type: inline-size;
+}
+.result-tiles.shaped > .result-group {
+  --rw: min(32px, calc((100cqw - var(--fixed, 0px)) / var(--units, 14)));
+  flex: none;
+}
+.result-other .result-tiles.shaped > .result-group {
+  --rw: min(24px, calc((100cqw - var(--fixed, 0px)) / var(--units, 14)));
+}
+.result-tiles.shaped .result-group > .chip {
+  flex: none;
+  width: var(--rw);
+  height: auto;
+  aspect-ratio: 28 / 38;
+}
+.result-tiles.shaped .meld-turn {
+  --tw: var(--rw);
+  flex: none;
+}
+/* The hand's closed tiles and its called sets are told apart by a little room between them. */
+.result-tiles .result-group.meld-first {
+  margin-left: 12px;
+}

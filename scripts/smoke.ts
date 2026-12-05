@@ -349,6 +349,12 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     assert.equal(payload.outcome?.kind, "drawn");
     await riichiResultCard(page, payload);
   },
+  ricalls: async (payload) => {
+    assert.equal(payload.view.phase, "discard");
+    // Every set is laid in the shape of its call: your four sets say whom each came from.
+    const mine = payload.table.find((seat) => seat.isYou)!;
+    assert.deepEqual(mine.melds.map((meld) => [meld.kind, meld.from ?? null]), [["pung", "W"], ["chow", "N"], ["kong", "S"], ["kong", null]]);
+  },
   goulash: async (payload, page) => {
     assert.equal(payload.view.phase, "exchange");
     assert.deepEqual(await buttons(page), ["Pass 3 tiles"]);

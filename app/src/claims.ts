@@ -14,6 +14,9 @@ import { claimsSeatAt } from "./layout.ts";
 import { bonusTiles } from "./tile-order.ts";
 import { board, faceChip, scores, state } from "./shared.ts";
 import { FISH } from "./round-badge.ts";
+import { styleUi } from "./style-ui.ts";
+import { columnsOf, type MeldColumn } from "./meld-shape.ts";
+import { columnNodes, columnUnits } from "./meld-dom.ts";
 import { doraStrip } from "./dora-sheet.ts";
 import { feltPoint, renderer, viewport } from "./stage.ts";
 
@@ -91,12 +94,17 @@ export function refreshClaims(): void {
 }
 
 /** A seat's groups: its bonus tiles (if any), then its melds in the order made; null keys are tile backs. */
-function groupsOf(entry: TableSeat): { bonus: string[]; melds: (string | null)[][] } {
+function groupsOf(entry: TableSeat, called: boolean): { bonus: string[]; melds: { keys: (string | null)[]; columns?: MeldColumn[] }[] } {
   const bonus = bonusTiles(entry);
   const melds = entry.melds.map((meld) => {
+    // Riichi: each set in the shape the table lays it, the called tile sideways on the side it came from.
+    if (called) {
+      const columns = columnsOf(meld, entry.seat);
+      return { keys: columns.flatMap((column) => (column.over === undefined ? [column.key] : [column.key, column.over])), columns };
+    }
     // A concealed kong shows its two middle tiles; its ends stay face down, as on the table.
-    if (meld.kind === "kong" && !meld.exposed) return meld.tiles.map((key, index) => (index === 0 || index === 3 ? null : key));
-    return [...meld.tiles];
+    if (meld.kind === "kong" && !meld.exposed) return { keys: meld.tiles.map((key, index) => (index === 0 || index === 3 ? null : key)) };
+    return { keys: [...meld.tiles] };
   });
   return { bonus, melds };
 }
@@ -126,7 +134,7 @@ function render(): void {
   for (const rel of ORDER) {
     const entry = byRel.get(rel);
     if (entry === undefined) continue;
-    const { bonus, melds } = groupsOf(entry);
+    const { bonus, melds } = groupsOf(entry, styleUi(payload.style).calledMelds);
     counts.set(rel, melds.length);
     const row = document.createElement("div");
     row.className = `claims-row${rel === shown ? " lit" : ""}`;
@@ -144,22 +152,30 @@ function render(): void {
       tiles.innerHTML = '<span class="claims-none">No claims</span>';
     } else {
       const previous = drawnCounts?.get(rel) ?? null;
-      const groups: { keys: readonly (string | null)[]; bonus: boolean; meld?: number }[] = [
+      const groups: { keys: readonly (string | null)[]; columns?: MeldColumn[]; bonus: boolean; meld?: number }[] = [
         ...(bonus.length > 0 ? [{ keys: bonus, bonus: true }] : []),
-        ...melds.map((keys, meld) => ({ keys, bonus: false, meld })),
+        ...melds.map((group, meld) => ({ ...group, bonus: false, meld })),
       ];
       groups.forEach((group) => {
         const element = document.createElement("span");
         element.className = `claims-group${group.bonus ? " bonus" : ""}`;
         if (previous !== null && !group.bonus && (group.meld ?? 0) >= previous) element.classList.add("fresh");
-        for (const key of group.keys) {
-          const chip = faceChip(key);
+        const mark = (chip: HTMLElement, key: string | null) => {
           if (key !== null && key === marked) chip.classList.add("claims-copy");
-          element.append(chip);
+        };
+        if (group.columns !== undefined) {
+          element.classList.add("meld");
+          element.append(...columnNodes(group.columns, mark));
+        } else {
+          for (const key of group.keys) {
+            const chip = faceChip(key);
+            mark(chip, key);
+            element.append(chip);
+          }
         }
         tiles.append(element);
       });
-      widest = Math.max(widest, groups.reduce((sum, group) => sum + group.keys.length, 0) + groups.length * 0.45 + (bonus.length > 0 ? 0.5 : 0));
+      widest = Math.max(widest, groups.reduce((sum, group) => sum + (group.columns === undefined ? group.keys.length : columnUnits(group.columns)), 0) + groups.length * 0.45 + (bonus.length > 0 ? 0.5 : 0));
     }
     row.append(who, tiles);
     panel.append(row);
@@ -169,5 +185,11 @@ function render(): void {
   sheet.hidden = false;
   const room = panel.querySelector(".claims-tiles")?.clientWidth ?? 0;
   const size = widest > 0 && room > 0 ? Math.min(40, Math.floor(room / widest) - 2) : 40;
-  panel.style.setProperty("--claims-w", `${Math.max(14, size)}px`);
+  let wide = Math.max(14, size);
+  panel.style.setProperty("--claims-w", `${wide}px`);
+  // An added kan's pair of sideways tiles is taller than the rest of its row: make the tiles smaller until the sheet fits the screen.
+  while (panel.scrollHeight > panel.clientHeight + 1 && wide > 14) {
+    wide = Math.max(14, wide - 2);
+    panel.style.setProperty("--claims-w", `${wide}px`);
+  }
 }

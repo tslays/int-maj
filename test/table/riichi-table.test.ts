@@ -106,6 +106,15 @@ describe("the Riichi table", () => {
     for (const hand of outcome.hands ?? []) assert.ok(ready.includes(hand.seat), "only ready hands are shown");
   });
 
+  it("sends every set with whom it was called from, so the table can lay it by its shape", () => {
+    const payload = statePayload({ ...buildScenario("ricalls"), id: "ricalls" });
+    const sets = (seat: string) => payload.table.find((entry) => entry.seat === seat)!.melds.map((meld) => [meld.kind, meld.exposed, meld.from ?? null, meld.called ?? null, meld.added ?? null]);
+    assert.deepEqual(sets("E"), [["pung", true, "W", "c3", null], ["chow", true, "N", "o4", null], ["kong", true, "S", "b7", "b7"], ["kong", false, null, null, null]]);
+    // Every seat shows its sets, and a closed kan shows no source.
+    for (const entry of payload.table) assert.ok(entry.melds.length >= 2, `${entry.seat} shows its sets`);
+    assert.ok(payload.table.every((entry) => entry.melds.every((meld) => meld.exposed === (meld.from !== undefined))), "a set is called exactly when it has a source");
+  });
+
   it("counts a win's riichi deposits in its totals", () => {
     const session = buildScenario("riresult");
     const payload = statePayload({ ...session, id: "riresult" });

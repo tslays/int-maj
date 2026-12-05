@@ -248,6 +248,66 @@ describe("3D table discard layout", () => {
     }
   });
 
+  it("lays Riichi sets by their shape without covering a wall, a hand, a discard or another set, even four added kans", () => {
+    const range = (from: number, to: number) => Array.from({ length: Math.max(0, to - from) }, (_, i) => from + i);
+    const upright = { turned: false, over: false };
+    const turned = { turned: true, over: false };
+    const added = { turned: true, over: true };
+    // Chi (the called tile first), pon from across, called kan from the right, added kan, closed kan.
+    const shapesOf: Record<string, readonly { turned: boolean; over: boolean }[]> = {
+      chi: [turned, upright, upright],
+      pon: [upright, turned, upright],
+      kan: [upright, upright, upright, turned],
+      added: [upright, upright, added],
+      closed: [upright, upright, upright, upright],
+    };
+    const reaches = [undefined, (claims: number) => [-12.4, -9.4, -6.4, -3.4][claims - 1], (claims: number) => [-20.3, -15.4, -10.4, -5.5][claims - 1]];
+    const mixes: string[][] = [["added", "added", "added", "added"], ["chi", "pon", "kan", "added"], ["closed", "added", "chi", "pon"], ["pon"], ["added"], ["kan", "closed"]];
+    for (const stacks of [EVEN_WALLS, wallStacksFor("riichi", 0)]) {
+      for (const extent of [stacks[0]!, 8, 0]) {
+        for (const reach of reaches) {
+          for (const mix of mixes) {
+            const shapes = mix.map((name) => shapesOf[name]!);
+            const sizes = shapes.map((shape) => shape.length + (shape.some((column) => column.over) ? 1 : 0));
+            const handLeft = reach?.(mix.length);
+            const label = `${mix.join("+")}, wall ${extent}, hand ${handLeft}`;
+            const melds: { rel: number; rect: Rect }[] = [];
+            const solid: { what: string; rect: Rect }[] = [];
+            for (let rel = 0; rel < 4; rel++) {
+              for (const rect of meldRects(rel, sizes, rel === 0 ? extent : stacks[rel]!, 13 - 3 * mix.length, { shapes, walls: stacks, ...(handLeft === undefined ? {} : { handLeft }) })) melds.push({ rel, rect });
+              for (const rect of wallRects(rel, range(0, rel === 0 ? extent : stacks[rel]!), stacks[rel])) solid.push({ what: `seat ${rel} wall`, rect });
+              for (const rect of handRects(rel, 13 - 3 * mix.length)) solid.push({ what: `seat ${rel} hand`, rect });
+            }
+            for (const discard of all) solid.push({ what: `seat ${discard.rel} discard ${discard.index + 1}`, rect: discard.rect });
+            for (const meld of melds) {
+              assert.ok(Math.max(Math.abs(meld.rect.minX), Math.abs(meld.rect.maxX), Math.abs(meld.rect.minZ), Math.abs(meld.rect.maxZ)) <= TABLE.TABLE_HALF - 0.05, `${label}: seat ${meld.rel} sets leave the table`);
+              for (const thing of solid) assert.equal(overlaps(meld.rect, thing.rect), false, `${label}: seat ${meld.rel} sets cover ${thing.what}`);
+            }
+            for (let i = 0; i < melds.length; i++) {
+              for (let j = i + 1; j < melds.length; j++) assert.equal(overlaps(melds[i]!.rect, melds[j]!.rect), false, `${label}: seat ${melds[i]!.rel} and ${melds[j]!.rel} sets touch`);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it("puts a sideways tile where the shape says, keeping the row's near edge, and an added kan's tile beside it", () => {
+    const shapes = [[{ turned: false, over: false }, { turned: true, over: false }, { turned: false, over: false }], [{ turned: false, over: false }, { turned: false, over: false }, { turned: true, over: true }]];
+    const laid = meldLayout([3, 4], 18, 7, { shapes, rel: 1 });
+    const tiles = laid.tiles as (Spot & { turned: boolean; index: number })[];
+    const pon = tiles.filter((tile) => tile.group === 0);
+    assert.deepEqual(pon.map((tile) => tile.turned), [false, true, false]);
+    assert.equal(pon[0]!.z, pon[2]!.z, "upright tiles share a line");
+    assert.ok(Math.abs(pon[1]!.z + (W * laid.scale) / 2 - (pon[0]!.z + (H * laid.scale) / 2)) < 1e-9, "the sideways tile keeps the row's near edge");
+    // The sideways tile takes a tile's height of the row, so its neighbours are further apart than plain tiles are.
+    assert.ok(pon[2]!.x - pon[0]!.x > 2 * (W + 0.03) * laid.scale + 1e-9);
+    const added = tiles.filter((tile) => tile.group === 1);
+    assert.deepEqual(added.map((tile) => tile.turned), [false, false, true, true]);
+    assert.equal(added[2]!.x, added[3]!.x, "the added tile lies beside the called one, in the same column");
+    assert.ok(Math.abs(added[2]!.z - added[3]!.z - W * laid.scale) < 1e-9, "one tile's width further in");
+  });
+
   it("starts a third row when flowers and four melds still leave the tiles small beside a full wall", () => {
     const laidOut = (sizes: number[], extent: number, options = {}) => {
       const laid = meldLayout(sizes, extent, 1, options);
