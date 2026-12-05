@@ -155,6 +155,82 @@ export function faceStats(): Readonly<typeof faceTiming> {
   return { ...faceTiming };
 }
 const faceMaterials = new Map<string, THREE.MeshPhysicalMaterial>();
+
+/* The dora shine (Riichi): the faces of the tiles that are dora carry a soft gold glint that sweeps across them. Every
+   face material has the same small shader addition; `uShine` is 1 on the dora kinds and 0 elsewhere, so a shared face
+   (hand, ponds, melds, wall, the phone's layers) shines wherever it lies. It sweeps from the top left to the bottom right, taking `SHINE_SWEEP` of each
+   `SHINE_PERIOD` seconds and rests in between; `dora-shine-run.ts` drives the clock and only draws during the sweep. */
+export const SHINE_PERIOD = 2;
+export const SHINE_SWEEP = 0.5;
+/** The shared clock (seconds) the shader reads. */
+export const shineClock = { value: 0 };
+const shineGate = { value: 1 };
+let shineKinds: ReadonlySet<string> = new Set();
+let shineOn = false;
+
+/** The plain key a face stands for (a red five is its five), the kind a dora counts by. */
+function kindOfFace(key: string): string {
+  return /^[bco]0$/.test(key) ? `${key[0]}5` : key;
+}
+
+/** A red five (akadora) always shines, as the dora do; shineKinds holds only the indicator-made dora. */
+function shineValue(key: string): number {
+  if (!shineOn || shineKinds.size === 0) return 0;
+  return shineKinds.has(kindOfFace(key)) || /^[bco]0$/.test(key) ? 1 : 0;
+}
+
+/** Which kinds shine now (plain keys, e.g. "o4", "wE") and whether the shine is on; every shared face follows at once. */
+export function setShine(kinds: Iterable<string>, on: boolean): void {
+  shineKinds = new Set(kinds);
+  shineOn = on;
+  for (const [key, material] of faceMaterials) {
+    const uniform = material.userData.uShine as { value: number } | undefined;
+    if (uniform !== undefined) uniform.value = shineValue(key);
+  }
+}
+
+/** Whether any face shines now: the dora are known (the red fives shine with them, so a table with the shine on and a dora shows both). */
+export function shining(): boolean {
+  return shineOn && shineKinds.size > 0;
+}
+
+/** Calm the sweep (reduced motion): the faces keep only their faint warm tint. */
+export function setShineStill(still: boolean): void {
+  shineGate.value = still ? 0 : 1;
+}
+
+function addShine(material: THREE.MeshPhysicalMaterial, key: string): void {
+  const uShine = { value: shineValue(key) };
+  material.userData.uShine = uShine;
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uShine = uShine;
+    shader.uniforms.uShineClock = shineClock;
+    shader.uniforms.uShineGate = shineGate;
+    shader.fragmentShader = shader.fragmentShader
+      .replace("void main() {", "uniform float uShine;\nuniform float uShineClock;\nuniform float uShineGate;\nvoid main() {")
+      .replace(
+        "#include <dithering_fragment>",
+        `#include <dithering_fragment>
+        if (uShine > 0.5) {
+          float cycle = fract(uShineClock / ${SHINE_PERIOD.toFixed(2)});
+          float run = clamp(cycle / ${SHINE_SWEEP.toFixed(2)}, 0.0, 1.0) * step(cycle, ${SHINE_SWEEP.toFixed(2)}) * uShineGate;
+          float along = (vMapUv.x + (1.0 - vMapUv.y) * 1.36) / 2.36;
+          float centre = mix(-0.25, 1.25, run);
+          float band = smoothstep(0.2, 0.0, abs(along - centre)) * step(0.001, run);
+          // A faint warm rim all the time, and a gold glint across the face while it sweeps. The face art is transparent over
+          // the ivory (the tile shows through), so the gold is laid over the whole face and not only over the print.
+          vec2 inset = min(vMapUv, 1.0 - vMapUv);
+          float rim = smoothstep(0.07, 0.0, min(inset.x * 0.7, inset.y * 0.5));
+          float amount = clamp(0.05 + rim * 0.22 + band * 0.5, 0.0, 0.7) * uShine;
+          float alpha = amount + gl_FragColor.a * (1.0 - amount);
+          vec3 glint = mix(vec3(1.0, 0.84, 0.42), vec3(1.0, 0.98, 0.9), band);
+          vec3 premult = glint * amount + gl_FragColor.rgb * gl_FragColor.a * (1.0 - amount);
+          gl_FragColor = vec4(premult / max(alpha, 0.0001), alpha);
+        }`,
+      );
+  };
+  material.customProgramCacheKey = () => "face-shine";
+}
 const faceCanvases = new Map<string, { canvas: HTMLCanvasElement; texture: THREE.CanvasTexture }>();
 let anisotropy = 1;
 let onFacePainted: () => void = () => {};
@@ -285,6 +361,7 @@ function faceMaterial(key: string): THREE.MeshPhysicalMaterial {
     polygonOffset: true,
     polygonOffsetFactor: -1,
   });
+  addShine(material, key);
   faceMaterials.set(key, material);
   faceCanvases.set(key, { canvas, texture });
   const asked = performance.now();

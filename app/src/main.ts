@@ -55,6 +55,7 @@ import { roundLayersWanted } from "./layout.ts";
 import { discardLayout } from "./discard-layout.ts";
 import { installAppearance } from "./appearance-apply.ts";
 import { openClaims, refreshClaims } from "./claims.ts";
+import { refreshDora } from "./dora-sheet.ts";
 import { halfLimitBarred, isGoulashView } from "./goulash-bar.ts";
 import { barredIcon, installBarredNote, openBarredNote, rememberBarredWin } from "./barred-mark.ts";
 import { hideRoundBadge, showRoundBadge } from "./round-badge.ts";
@@ -350,6 +351,7 @@ async function apply(
   refreshConsole();
   showFuriten(next);
   refreshClaims();
+  refreshDora();
   refreshGoulash();
   markReceivedTiles(before, next);
   markFishingTiles();
