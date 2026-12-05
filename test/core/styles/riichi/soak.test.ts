@@ -15,7 +15,7 @@
  *   points on the table (the seats' and the riichi deposits) never change;
  * - a win scores a yaku and a hand of at least 1 han;
  * - a recorded game replays to the identical event log and state, and so
- *   does the game rebuilt from its public event log (`stepsFromEvents`).
+ *   does the game rebuilt from its public event log (`replayEventLog`).
  *
  * The policy is the Riichi bot, with every fourth action a seeded random
  * legal one instead (a win when there is one), so odd paths get walked.
@@ -35,16 +35,16 @@ import {
   legalActions,
   newGame,
   nextHand,
+  replayEventLog,
   replaySteps,
   scoresNow,
   serialize,
   SEATS,
   viewFor,
-  type Action,
   type Event,
   type GameState,
 } from "../../../../src/core/game/index.ts";
-import { stepsFromEvents, type ReplayStep } from "../../../../src/core/kernel/game/replay.ts";
+import type { ReplayStep } from "../../../../src/core/kernel/game/replay.ts";
 import { createRng } from "../../../../src/core/kernel/rng.ts";
 import { riichiStyle } from "../../../../src/core/styles/index.ts";
 import { handOf } from "../../../../src/core/styles/riichi/hand-state.ts";
@@ -119,6 +119,7 @@ interface Stats {
   riichi: number;
   claims: number;
   quads: number;
+  robbed: number;
   replays: number;
   roundTrips: number;
 }
@@ -219,20 +220,17 @@ function playGame(index: number, stats: Stats): void {
   const replayed = replaySteps(seed, steps, { style: "riichi", styleOptions: options as Record<string, unknown> });
   assert.equal(JSON.stringify(replayed.events), JSON.stringify(log), `${seed}: the replay's event log differs`);
   assert.equal(serialize(replayed.state), serialize(state), `${seed}: the replay's state differs`);
-  // The public event log alone gives the same game back (riichi, shown hands
-  // and nine terminals included), unless a quad was robbed: the kernel's log
-  // has no event for a quad that never stood, in every style.
-  const acts = steps.filter((step): step is Action => step.type !== "Pass" && step.type !== "NextHand");
-  const robbed = acts.some((step, at) => (step.type === "AddedKong" || step.type === "ConcealedKong") && (acts[at + 1]?.type === "Claim" || acts[at + 1]?.type === "Win") && acts[at + 1]!.seat !== step.seat);
-  if (!robbed) {
-    const fromLog = replaySteps(seed, stepsFromEvents(log), { style: "riichi", styleOptions: options as Record<string, unknown> });
-    assert.equal(serialize(fromLog.state), serialize(state), `${seed}: the game replayed from its events differs`);
-  }
+  // The public event log alone gives the same game back (riichi, shown hands,
+  // nine terminals and robbed quads included).
+  const fromLog = replayEventLog(seed, log, { style: "riichi", styleOptions: options as Record<string, unknown> });
+  assert.equal(serialize(fromLog.state), serialize(state), `${seed}: the game replayed from its events differs`);
+  assert.equal(JSON.stringify(fromLog.events), JSON.stringify(log), `${seed}: the events replayed from the log differ`);
+  if (log.some((event) => event.type === "KongRobbed")) stats.robbed += 1;
   stats.replays += 1;
 }
 
 it(`self-plays ${SOAK_GAMES} seeded Riichi games and asserts the table invariants`, () => {
-  const stats: Stats = { games: 0, hands: 0, wins: 0, rons: 0, severalRons: 0, drawn: 0, aborted: 0, riichi: 0, claims: 0, quads: 0, replays: 0, roundTrips: 0 };
+  const stats: Stats = { games: 0, hands: 0, wins: 0, rons: 0, severalRons: 0, drawn: 0, aborted: 0, riichi: 0, claims: 0, quads: 0, robbed: 0, replays: 0, roundTrips: 0 };
   for (let index = 0; index < SOAK_GAMES; index++) playGame(index, stats);
   assert.equal(stats.games, SOAK_GAMES);
   assert.ok(stats.wins > 0 && stats.drawn > 0, "no hand was won, or none was drawn");
@@ -243,7 +241,7 @@ it(`self-plays ${SOAK_GAMES} seeded Riichi games and asserts the table invariant
   }
   console.log(
     `riichi soak: ${stats.games} games, ${stats.hands} hands, ${stats.wins} wins (${stats.rons} by ron, ${stats.severalRons} several), ` +
-      `${stats.drawn} exhaustive draws, ${stats.aborted} aborted, ${stats.riichi} riichi, ${stats.claims} calls, ${stats.quads} quads, ` +
+      `${stats.drawn} exhaustive draws, ${stats.aborted} aborted, ${stats.riichi} riichi, ${stats.claims} calls, ${stats.quads} quads (${stats.robbed} robbed), ` +
       `${stats.replays} replays, ${stats.roundTrips} round-trips`,
   );
 });

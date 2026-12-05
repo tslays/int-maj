@@ -9,11 +9,16 @@ import { describe, it } from "node:test";
 
 import {
   apply,
+  describeEvent,
   isApplyError,
+  replayFrom,
+  serialize,
+  stepsFromEventLogAt,
   legalActions,
   newGame,
   viewFor,
   type ApplyResult,
+  type Event,
   type GameState,
   type Seat,
 } from "../../../../src/core/game/index.ts";
@@ -210,5 +215,39 @@ describe("Western has no hand that robs a concealed kong (I p. 21)", () => {
     assert.equal(after.claimWindow, null);
     assert.equal(after.phase, "discard");
     assert.ok(after.players.find((player) => player.seat === "E")!.melds.some((meld) => meld.kind === "kong"));
+  });
+});
+
+describe("a robbed concealed kong in the event log", () => {
+  const table = (): GameState => board({ E: konger, S: wonders("dR"), N: wonders("dG") });
+  const record = (...actions: Parameters<typeof apply>[1][]): { state: GameState; log: Event[] } => {
+    let state = table();
+    const log: Event[] = [];
+    for (const action of actions) {
+      const done = ok(apply(state, action));
+      state = done.state;
+      log.push(...(done.events as Event[]));
+    }
+    return { state, log };
+  };
+
+  it("says which concealed kong was robbed, by whom, and replays", () => {
+    const { state, log } = record({ type: "ConcealedKong", seat: "E", tile: "wE" }, { type: "Pass", seat: "S" }, { type: "Win", seat: "N", kind: "on-discard" });
+    assert.equal(describeEvent(log[0]!), "N robs E's concealed kong of wE");
+    const win = log.find((event) => event.type === "WinDeclared");
+    assert.equal(win?.type === "WinDeclared" && win.robbedKong, true);
+    assert.equal(serialize(replayFrom(table(), stepsFromEventLogAt(table(), log)).state), serialize(state));
+  });
+
+  it("passes the seat after the robber, which says nothing when it lets the kong go", () => {
+    const { state, log } = record({ type: "ConcealedKong", seat: "E", tile: "wE" }, { type: "Win", seat: "S", kind: "on-discard" }, { type: "Pass", seat: "N" });
+    assert.equal(state.result!.winner, "S");
+    const steps = stepsFromEventLogAt(table(), log);
+    assert.deepEqual(steps, [
+      { type: "ConcealedKong", seat: "E", tile: "wE" },
+      { type: "Claim", seat: "S", kind: "mahjong", tiles: ["wE"] },
+      { type: "Pass", seat: "N" },
+    ]);
+    assert.equal(serialize(replayFrom(table(), steps).state), serialize(state));
   });
 });

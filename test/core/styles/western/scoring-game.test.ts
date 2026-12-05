@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { ledgerTotals } from "../../../../src/core/game/index.ts";
+import { describeEvent, ledgerTotals, replayFrom, serialize, stepsFromEventLogAt, type Event } from "../../../../src/core/game/index.ts";
 import { createHand } from "../../../../src/core/kernel/hand.ts";
 import { scoreHand } from "../../../../src/core/styles/western/score.ts";
 import { fixture, play } from "../../../helpers/game-fixture.ts";
@@ -20,6 +20,42 @@ const paid = (state: ReturnType<typeof fixture>) =>
   state.ledger.map((entry) => [entry.from, entry.to, entry.points]);
 
 describe("robbing the kong (I p. 25 (h)(iii))", () => {
+  const robbable = () =>
+    fixture({
+      hands: {
+        E: "b1 b5 b5 b5 b6 b7 b8 c1 c2 c3 c4",
+        S: "b1 b1 b2 b3 b4 b5 b5 b5 b7 b7 b7 b9 b9",
+        ...FILLER,
+      },
+      melds: { E: [{ kind: "pung", tiles: ["b1", "b1", "b1"], exposed: true }] },
+      wall: ["o1", "o2", "o3", "o9"],
+      phase: "discard",
+      turn: "E",
+      lastDraw: { seat: "E", tile: "b1", end: "front" },
+    });
+
+  it("logs the robbed kong and the win that robbed it, and replays from that log", () => {
+    const opened = play(robbable(), { type: "AddedKong", seat: "E", tile: "b1" });
+    const won = play(opened.state, { type: "Claim", seat: "S", kind: "mahjong", tiles: ["b1"] });
+    const log: Event[] = [...opened.events, ...won.events];
+    assert.deepEqual(opened.events, [], "nothing is said while the kong may still be robbed");
+    const lines = log.map(describeEvent);
+    assert.equal(lines[0], "S robs E's kong of b1");
+    assert.match(lines[1]!, /^S wins by robbing E's kong with /);
+    const rebuilt = replayFrom(robbable(), stepsFromEventLogAt(robbable(), log));
+    assert.equal(serialize(rebuilt.state), serialize(won.state));
+    assert.deepEqual(rebuilt.events, log);
+  });
+
+  it("a log from before the robbed kong was logged replays up to it", () => {
+    const opened = play(robbable(), { type: "AddedKong", seat: "E", tile: "b1" });
+    const won = play(opened.state, { type: "Claim", seat: "S", kind: "mahjong", tiles: ["b1"] });
+    const old = won.events
+      .filter((event) => event.type !== "KongRobbed")
+      .map((event) => (event.type === "WinDeclared" ? (({ robbedKong: _robbed, ...rest }) => rest)(event) : event));
+    assert.throws(() => stepsFromEventLogAt(robbable(), old), /no claim window is open/);
+  });
+
   it("scores the robbed kong as a double", () => {
     const state = fixture({
       hands: {
