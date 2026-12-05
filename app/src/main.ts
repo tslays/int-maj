@@ -59,7 +59,7 @@ import { installAppearance } from "./appearance-apply.ts";
 import { openClaims, refreshClaims } from "./claims.ts";
 import { halfLimitBarred, isGoulashView } from "./goulash-bar.ts";
 import { barredIcon, installBarredNote, openBarredNote, rememberBarredWin } from "./barred-mark.ts";
-import { hideRoundBadge, showRiichiTally, showRoundBadge } from "./round-badge.ts";
+import { hideRoundBadge, showRoundBadge } from "./round-badge.ts";
 import { statsGame, statsVisit } from "./stats.ts";
 import { coachTurn, courseAllows, courseDecorate, courseHandLocked, courseLockedTap, courseQuietsHints, courseShowing, courseTapAny, courseTileTap, installCourse, leaveLesson, lessonOn, offerCourse, renderCoach, renderCourseSection, startLesson } from "./course.ts";
 import { courseProgress } from "./course-progress.ts";
@@ -118,8 +118,7 @@ function refreshConsole(litView: GameView = onTable().view): void {
   rememberBarredWin(`${state.payload?.game ?? ""}:${view.handNumber}`, view.barredWin);
   // The centre pile has the middle: the console goes, and the round badge under the menu tells the round and your seat (#122).
   setConsoleShown(!discardLayout.pile);
-  if (info.counters !== undefined) showRiichiTally(info);
-  else if (discardLayout.pile) showRoundBadge(info);
+  if (discardLayout.pile) showRoundBadge(info);
   else hideRoundBadge();
 }
 // The point sticks were changed in Settings: the sticks in the slots are made again in the new look.

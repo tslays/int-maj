@@ -12,8 +12,6 @@
 import { goulashRow } from "./goulash-bar.ts";
 import { $, $maybe } from "./shared.ts";
 import type { ConsoleInfo } from "./stage.ts";
-import { drawTenbou } from "./tenbou-dom.ts";
-import type { TenbouLook } from "./tenbou.ts";
 
 const WIND_WORD: Readonly<Record<string, string>> = { E: "East", S: "South", W: "West", N: "North" };
 export const FISH =
@@ -40,8 +38,6 @@ export function showRoundBadge(info: ConsoleInfo): void {
       : "") +
     cell("Wall", String(info.wall)) +
     (info.goulash ? goulashRow(info.goulashBarred === true) : "");
-  badge.classList.remove("riichi-tally");
-  delete badge.dataset.html;
   if (badge.innerHTML !== html) badge.innerHTML = html;
   badge.hidden = false;
 }
@@ -50,40 +46,4 @@ export function showRoundBadge(info: ConsoleInfo): void {
 export function hideRoundBadge(): void {
   const badge = $maybe("#wall-badge");
   if (badge) badge.hidden = true;
-}
-
-/** The size of the counters' sticks in the Riichi tally, in pixels: large enough to read their dots on a phone. */
-const TALLY_STICK = { length: 38, width: 14 } as const;
-
-/**
- * Riichi's tally under the menu: the round, then the honba (a 100 stick) and
- * the riichi sticks on the table (a 1,000 stick), each a stick and a large
- * number. The console says the same in the middle of the table, but small:
- * this is the figure a phone reads. A count of none is dimmed, not removed.
- */
-export function showRiichiTally(info: ConsoleInfo): void {
-  const counters = info.counters;
-  if (counters === undefined) return;
-  const badge = $("#wall-badge");
-  const html =
-    `<span class="tally-round">${WIND_WORD[info.round] ?? info.round} ${info.hand}</span>` +
-    tallyRow(100, counters.honba, "honba") +
-    tallyRow(1000, counters.deposits, "riichi");
-  if (badge.dataset.html !== `${html}|${counters.look}`) {
-    badge.innerHTML = html;
-    badge.dataset.html = `${html}|${counters.look}`;
-    badge.querySelectorAll<HTMLElement>(".badge-stick").forEach((stick) => paintStick(stick, counters.look));
-  }
-  badge.classList.add("riichi-tally");
-  badge.hidden = false;
-}
-
-function tallyRow(value: number, count: number, word: string): string {
-  return `<span class="tally-row${count > 0 ? "" : " none"}"><i class="badge-stick" data-value="${value}"></i><b>${count}</b><small>${word}</small></span>`;
-}
-
-function paintStick(stick: HTMLElement, look: TenbouLook): void {
-  stick.style.width = `${TALLY_STICK.length}px`;
-  stick.style.height = `${TALLY_STICK.width}px`;
-  drawTenbou(stick, Number(stick.dataset.value), look, TALLY_STICK.length, TALLY_STICK.width);
 }

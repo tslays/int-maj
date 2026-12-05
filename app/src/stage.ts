@@ -507,7 +507,7 @@ export function updateConsole(info: ConsoleInfo): void {
     context.fillText(String(info.wall), size / 2, size / 2 + (counted ? 20 : 70));
     if (info.counters) {
       context.textAlign = "left";
-      drawCounters(context, size / 2, size / 2 + 88, info.counters, info.counters.look);
+      drawCounters(context, size / 2, size / 2 + 84, info.counters, info.counters.look);
       context.textAlign = "center";
     }
 

@@ -12,7 +12,7 @@ import { BODY_COLOUR, DOT_COLOUR, tenbouBody, tenbouDots, type TenbouLook } from
 const hex = (colour: number): string => `#${colour.toString(16).padStart(6, "0")}`;
 
 /** The icon's size on the console canvas, and how much larger than life its dots are drawn (small on screen). */
-export const COUNTER = { width: 26, length: 78, number: 66, gap: 12, between: 34 } as const;
+export const COUNTER = { width: 32, length: 94, number: 82, gap: 14, between: 40 } as const;
 const DOT_BOOST = 1.4;
 
 /** One upright stick centred on (x, y). */

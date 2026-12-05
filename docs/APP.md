@@ -358,7 +358,7 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
   hand); with Riichi, Riichi's seven drills (`practice-riichi.ts`, see The Riichi table),
   graded by the Casual rules, `start-note.ts` (the
   Continue card's words, pure for Node tests), `options.ts` (the
-  Settings sheet: four tabs of settings, Game (Bot level, Pace, Hint style, Singapore hand names, Show waits, Table animations), Table (Sound, Tile numbers, Phone discards Zoom, Large or Off on phones, Discards Rows or Pile, End of the wall Dim, Gap or Off: how the 15 tiles a Singapore hand never draws show, `wall-reserve.ts`, #370), Style (the look, `style-options.ts`) and Rules (the house rules), each ending in its own reset, and a fifth tab, More,
+  Settings sheet: four tabs of settings, Game (Bot level, Pace, Hint style, Singapore hand names, Show waits, Table animations), Table (Sound, Tile numbers, Phone discards Zoom, Large or Off on phones, Discards Rows or Pile, End of the wall Dim, Gap or Off: how the 15 tiles a Singapore hand never draws show, `wall-reserve.ts`, #370; not offered at a Riichi table, whose dead wall is always set apart by the gap), Style (the look, `style-options.ts`) and Rules (the house rules), each ending in its own reset, and a fifth tab, More,
   with How to play, Report a problem, Support, Install app, Licence and notices and Reset all settings; Main menu (Room while in a room) sits in the header, and not over the start screen) and `report.ts` (report a problem). Modules that need the loop (`input`,
   `result`, `menu`) get its functions from `main.ts` through an `installX`
   call, so imports never run in a circle.
@@ -817,10 +817,9 @@ under the Casual rules: docs/LEARNING.md.
 - **Nothing over the top of the table.** The honba and the riichi sticks on
   the table are two counters, each a point stick and a number, as on Tenhou: a
   100 stick for the honba and a 1,000 stick for the riichi sticks, in the
-  player's look of the set, always shown and dimmed at none. They are on the
-  console under the wall count (`console-counters.ts`, drawn by `stage.ts`) and,
-  large enough to read on a phone, in the tally under the menu with the round
-  (`showRiichiTally` in `round-badge.ts`, 22 px numbers); who is in riichi is the stick lying in that seat's
+  player's look of the set, always shown and dimmed at none, on the console
+  under the wall count (`console-counters.ts`, drawn by `stage.ts`). There is
+  no separate tally over the table (the owner did not want one); who is in riichi is the stick lying in that seat's
   slot, with a soft glow that stays lit (`board-sticks.ts`); your furiten is a
   small red tag at the left end of your hand (`riichi-furiten.ts`, facts in
   `riichi-facts.ts`, read from the view's `styleTable` and `pot`). The dora
