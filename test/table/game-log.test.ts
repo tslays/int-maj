@@ -91,6 +91,47 @@ describe("the game log, Riichi", () => {
     assert.ok(!log.some((line) => line.startsWith("!!")));
   });
 
+  it("tells a robbed quad: the rob window, who robbed it, and how the hand was won", () => {
+    // S adds c3 to its pon; W, ready on c3, robs it (chankan).
+    const options: ReplayOptions = {
+      style: "riichi",
+      dealer: "E",
+      styleOptions: { preset: "tournament" },
+      stack: {
+        hands: {
+          E: split("c3 b9 c1 c9 o9 wE wS wW wN dG dG dW dW b1"),
+          S: split("c3 c3 b5 b6 b8 c5 c6 o2 o3 o5 wE wS dR"),
+          W: split("c2 c4 b1 b2 b3 o6 o7 o8 o1 o1 o1 c6 c6"),
+          N: split("b4 b4 c7 c8 o4 o4 wN wW wS wE dR dG dW"),
+        },
+        draws: split("b7 c1 o9 c3"),
+        loose: [],
+      },
+    };
+    const steps: ReplayStep[] = [
+      discard("E", "c3"),
+      pass("W"),
+      { type: "Claim", seat: "S", kind: "pung", tiles: ["c3", "c3", "c3"] },
+      discard("S", "dR"),
+      draw("W"),
+      discard("W", "b7"),
+      draw("N"),
+      discard("N", "c1"),
+      draw("E"),
+      discard("E", "o9"),
+      draw("S"),
+      { type: "AddedKong", seat: "S", tile: "c3" }, // 11
+      ron("W"), // 12
+    ];
+    const log = gameLog({ seed: "riichi-test", steps, options });
+    assert.deepEqual(linesOf(log, 11), ["#11 S adds to a kong c3 (a rob window opens)", "   S's kong of c3 may be robbed by W"]);
+    const robbed = linesOf(log, 12);
+    assert.equal(robbed[0], "#12 S's added kan (shouminkan) of c3 is robbed by W (chankan): the kan never stands");
+    assert.match(robbed[1]!, /^#12 W wins by robbing S's kan of c3 \(chankan, \d+ han\)$/);
+    assert.ok(robbed.includes("-- end of hand 1: W won by robbing S's kong"), robbed.join("\n"));
+    assert.ok(!log.some((line) => line.startsWith("!!")));
+  });
+
   it("names a decision that no longer replays and stops there", () => {
     const log = gameLog({ seed: "riichi-test", steps: [discard("E", "o8"), discard("E", "o8")], options: NORTH_READY });
     assert.match(log.at(-1)!, /^!! decision #1 \(Discard by E\) no longer replays: /);

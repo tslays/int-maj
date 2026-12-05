@@ -45,5 +45,4 @@ tags a release, a normal PR drops the Alpha badge, and the page gets the
 ## Known gaps, deliberately not in the alpha
 
 Four players only (no three-player Riichi). No World Riichi Championship
-preset. Bot tuning and a robbed-kong replay gap in the developers' game log
-are open (docs/BALANCE.md).
+preset. Bot tuning is open (docs/BALANCE.md).

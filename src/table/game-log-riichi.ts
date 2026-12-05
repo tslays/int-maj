@@ -75,6 +75,8 @@ function describe(event: Event, before: GameState, after: GameState): string | n
       return event.kind === "concealed"
         ? `${event.seat} declares a closed kan (ankan) of ${event.tile}`
         : `${event.seat} adds ${event.tile} to its pon (shouminkan)`;
+    case "KongRobbed":
+      return `${event.seat}'s ${event.kind === "concealed" ? "closed kan (ankan)" : "added kan (shouminkan)"} of ${event.tile} is robbed by ${event.by.join(" and ")} (chankan): the kan never stands`;
     case "Claimed":
       return `${event.seat} calls ${CALL_WORDS[event.kind as keyof typeof CALL_WORDS] ?? event.kind} ${event.tiles.join(" ")} from ${event.from}`;
     case "Discarded": {
@@ -89,7 +91,7 @@ function describe(event: Event, before: GameState, after: GameState): string | n
     case "WinDeclared": {
       const value = `${event.points} ${event.unit ?? "han"}`;
       if (event.selfDrawn) return `${event.seat} wins by tsumo on ${event.tile} (${value})`;
-      if (before.claimWindow?.kind === "kong") return `${event.seat} wins by robbing ${event.from}'s kan of ${event.tile} (chankan, ${value})`;
+      if (event.robbedKong === true) return `${event.seat} wins by robbing ${event.from}'s kan of ${event.tile} (chankan, ${value})`;
       return `${event.seat} wins by ron on ${event.from}'s ${event.tile} (${value})`;
     }
     case "HandScored":

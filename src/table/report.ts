@@ -337,7 +337,7 @@ function scoresLine(session: WebSession): string {
 
 /** One win as the Hands line prints it: who, how, the hand and its value. */
 function winText(event: Extract<Event, { type: "WinDeclared" }>): string {
-  const how = event.selfDrawn ? "self-drawn" : `on ${event.from ?? "?"}`;
+  const how = event.selfDrawn ? "self-drawn" : event.robbedKong === true ? `robbing ${event.from ?? "?"}'s kong` : `on ${event.from ?? "?"}`;
   const score =
     event.tier === null
       ? `${event.points} ${event.unit ?? "tai"}`

@@ -10,6 +10,11 @@
  * `stepsFromEvents` is the inverse of `apply` for the events that carry an
  * action; automatic events (deal, replacement, promotion, scoring, payments)
  * are skipped because the reducer regenerates them.
+ *
+ * A robbed kong never stands, so it has no `KongDeclared`: its `KongRobbed`
+ * declares it again and claims it for every seat that robbed it (the wins
+ * that follow, marked `robbedKong`, are the same claims). The seats that let
+ * a robbed kong go leave no event; `stepsFromEventLog` adds their passes.
  */
 
 import type { StyleId } from "../style.ts";
@@ -60,6 +65,14 @@ export function stepsFromEvents(events: readonly Event[]): ReplayStep[] {
             : { type: "AddedKong", seat: event.seat, tile: event.tile },
         );
         break;
+      case "KongRobbed":
+        steps.push(
+          event.kind === "concealed"
+            ? { type: "ConcealedKong", seat: event.seat, tile: event.tile }
+            : { type: "AddedKong", seat: event.seat, tile: event.tile },
+          ...event.by.map((seat): ReplayStep => ({ type: "Claim", seat, kind: "mahjong", tiles: [event.tile] })),
+        );
+        break;
       case "FishingDeclared":
         steps.push({ type: "DeclareFishing", seat: event.seat, wait: event.wait });
         break;
@@ -67,6 +80,8 @@ export function stepsFromEvents(events: readonly Event[]): ReplayStep[] {
         steps.push({ type: "BouquetChoice", seat: event.seat, bouquet: event.bouquet, choice: event.choice });
         break;
       case "WinDeclared":
+        // A win robbing a kong is a claim its `KongRobbed` already made.
+        if (event.robbedKong === true) break;
         steps.push(
           event.selfDrawn
             ? { type: "Win", seat: event.seat, kind: "self-drawn" }
@@ -151,18 +166,22 @@ export interface ReplayOptions {
   readonly stack?: StackedDeal;
 }
 
-export function replaySteps(
-  seed: string | number,
-  steps: readonly ReplayStep[],
-  options: ReplayOptions = {},
-): ApplyOk {
-  const start = newGame(seed, {
+function dealFor(seed: string | number, options: ReplayOptions): ApplyOk {
+  return newGame(seed, {
     ...(options.style === undefined ? {} : { style: options.style }),
     ...(options.dealer === undefined ? {} : { dealer: options.dealer }),
     ...(options.excludedHands === undefined ? {} : { excludedHands: options.excludedHands }),
     ...(options.styleOptions === undefined ? {} : { styleOptions: options.styleOptions }),
     ...(options.stack === undefined ? {} : { stack: options.stack }),
   });
+}
+
+export function replaySteps(
+  seed: string | number,
+  steps: readonly ReplayStep[],
+  options: ReplayOptions = {},
+): ApplyOk {
+  const start = dealFor(seed, options);
   const rest = replayFrom(start.state, steps);
   return { state: rest.state, events: [...start.events, ...rest.events] };
 }
@@ -200,11 +219,49 @@ export function replayFrom(start: GameState, steps: readonly ReplayStep[]): Appl
   return { state, events };
 }
 
+/**
+ * Every decision of a game from its seed and public event log: the steps of
+ * `stepsFromEvents`, and the passes that settle a robbed kong. A rob window
+ * waits for every seat it asked, and a seat that lets the kong go leaves no
+ * event, so once the robbers' claims are in, the seats still asked pass (at
+ * the next deal, or at the end of the log). Throws where `replaySteps` would:
+ * a log from before `KongRobbed` existed stops at its robbed kong.
+ */
+export function stepsFromEventLog(
+  seed: string | number,
+  log: readonly Event[],
+  options: ReplayOptions = {},
+): ReplayStep[] {
+  return stepsFromEventLogAt(dealFor(seed, options).state, log);
+}
+
+/** `stepsFromEventLog` for a log that starts at `start` rather than at the deal (a saved hand, a test table). */
+export function stepsFromEventLogAt(start: GameState, log: readonly Event[]): ReplayStep[] {
+  const steps: ReplayStep[] = [];
+  let state = start;
+  const settle = (): void => {
+    while (state.phase === "claim" && state.claimWindow?.kind === "kong" && state.claimWindow.claims.length > 0) {
+      const seat = state.claimWindow.pending[0];
+      if (seat === undefined) break;
+      const pass: ReplayStep = { type: "Pass", seat };
+      state = replayFrom(state, [pass]).state;
+      steps.push(pass);
+    }
+  };
+  for (const step of stepsFromEvents(log)) {
+    if (step.type === "NextHand") settle();
+    state = replayFrom(state, [step]).state;
+    steps.push(step);
+  }
+  settle();
+  return steps;
+}
+
 /** Convenience: seed + event log -> the same state and a byte-identical log. */
 export function replayEventLog(
   seed: string | number,
   log: readonly Event[],
   options: ReplayOptions = {},
 ): ApplyOk {
-  return replaySteps(seed, stepsFromEvents(log), options);
+  return replaySteps(seed, stepsFromEventLog(seed, log, options), options);
 }

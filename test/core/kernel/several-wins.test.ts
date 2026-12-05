@@ -8,7 +8,15 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { legalActions, type GameState } from "../../../src/core/game/index.ts";
+import {
+  legalActions,
+  replayFrom,
+  serialize,
+  stepsFromEventLogAt,
+  stepsFromEvents,
+  type Event,
+  type GameState,
+} from "../../../src/core/game/index.ts";
 import { fixture, play } from "../../helpers/game-fixture.ts";
 import { allWin, plainStyle, withStyle } from "../../helpers/plain-style.ts";
 
@@ -140,6 +148,89 @@ describe("several wins robbing one kong", () => {
       const done = play(first, { type: "Win", seat: "W", kind: "on-discard" }).state;
       assert.equal(done.result?.winner, "S");
       assert.equal("winners" in done.result!, false);
+    });
+  });
+});
+
+describe("a robbed kong in the event log", () => {
+  const konging = (): GameState =>
+    fixture({
+      phase: "discard",
+      turn: "E",
+      hands: { E: "b5 b9 b9 c9 c9 o9 o4 o4 dR c5 c5", S, W, N },
+      melds: { E: [{ kind: "pung", tiles: ["b5", "b5", "b5"], exposed: true }] },
+    });
+  /** Plays `actions` from the konging table and returns its state and every event. */
+  const record = (...actions: Parameters<typeof play>[1][]): { state: GameState; log: Event[] } => {
+    let state = konging();
+    const log: Event[] = [];
+    for (const action of actions) {
+      const done = play(state, action);
+      state = done.state;
+      log.push(...done.events);
+    }
+    return { state, log };
+  };
+  const rebuilt = (log: readonly Event[]): GameState => replayFrom(konging(), stepsFromEventLogAt(konging(), log)).state;
+
+  it("names the konger, the tile and every robber, once all have answered", () => {
+    withStyle(plainStyle({ severalWins: allWin }), () => {
+      const { log } = record(
+        { type: "AddedKong", seat: "E", tile: "b5" },
+        { type: "Win", seat: "S", kind: "on-discard" },
+        { type: "Win", seat: "W", kind: "on-discard" },
+      );
+      const robbed = log.filter((event) => event.type === "KongRobbed");
+      assert.deepEqual(
+        robbed.map(({ seq: _seq, ...event }) => event),
+        [{ type: "KongRobbed", seat: "E", kind: "added", tile: "b5", by: ["S", "W"] }],
+      );
+      assert.ok(!log.some((event) => event.type === "KongDeclared"), "the kong never stood");
+    });
+  });
+
+  it("rebuilds the kong and both robbers' claims", () => {
+    withStyle(plainStyle({ severalWins: allWin }), () => {
+      const { state, log } = record(
+        { type: "AddedKong", seat: "E", tile: "b5" },
+        { type: "Win", seat: "S", kind: "on-discard" },
+        { type: "Win", seat: "W", kind: "on-discard" },
+      );
+      assert.deepEqual(stepsFromEvents(log), [
+        { type: "AddedKong", seat: "E", tile: "b5" },
+        { type: "Claim", seat: "S", kind: "mahjong", tiles: ["b5"] },
+        { type: "Claim", seat: "W", kind: "mahjong", tiles: ["b5"] },
+      ]);
+      assert.equal(serialize(rebuilt(log)), serialize(state));
+    });
+  });
+
+  it("passes a later seat that let the robbed kong go, which leaves no event", () => {
+    withStyle(plainStyle({ severalWins: allWin }), () => {
+      const { state, log } = record(
+        { type: "AddedKong", seat: "E", tile: "b5" },
+        { type: "Win", seat: "S", kind: "on-discard" },
+        { type: "Pass", seat: "W" },
+      );
+      assert.equal(state.result?.winner, "S");
+      assert.deepEqual(stepsFromEventLogAt(konging(), log).slice(-2), [
+        { type: "Claim", seat: "S", kind: "mahjong", tiles: ["b5"] },
+        { type: "Pass", seat: "W" },
+      ]);
+      assert.equal(serialize(rebuilt(log)), serialize(state));
+    });
+  });
+
+  it("passes an earlier seat that let it go, and a robber the style did not let win still claimed", () => {
+    withStyle(plainStyle(), () => {
+      const passed = record({ type: "AddedKong", seat: "E", tile: "b5" }, { type: "Pass", seat: "S" }, { type: "Win", seat: "W", kind: "on-discard" });
+      assert.equal(passed.state.result?.winner, "W");
+      assert.equal(serialize(rebuilt(passed.log)), serialize(passed.state));
+      // Without the hook only S wins; W's claim is still in the log, and replayed.
+      const both = record({ type: "AddedKong", seat: "E", tile: "b5" }, { type: "Win", seat: "S", kind: "on-discard" }, { type: "Win", seat: "W", kind: "on-discard" });
+      const robbed = both.log.find((event) => event.type === "KongRobbed");
+      assert.deepEqual(robbed?.type === "KongRobbed" ? robbed.by : null, ["S", "W"]);
+      assert.equal(serialize(rebuilt(both.log)), serialize(both.state));
     });
   });
 });
