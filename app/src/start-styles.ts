@@ -6,7 +6,10 @@
  * - `styles`: a card for each playable style: its defining idea, why it is fun,
  *   and its defining tiles. A new player sees this first and no Play button, so
  *   nobody deals one style's game thinking it is another's; Change style
- *   comes back here.
+ *   comes back here. The step never scrolls the page: on a phone the cards are
+ *   an accordion (every style in view as a slim row, the one you look at open
+ *   with its Choose button); from 640px wide they stand side by side, all open
+ *   (`GRID`), and a tap on the card itself chooses.
  * - `home`: the picked style's own screen. Its name and colour head it, and
  *   its play button names it ("Play Singapore vs bots").
  * The cards are made from `GAME_STYLES`, alphabetical by name, so a new
@@ -44,12 +47,27 @@ function badge(status: string | null): HTMLSpanElement | null {
   return tag;
 }
 
-function card(entry: GameStyleEntry): HTMLButtonElement {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "style-card";
-  button.dataset.style = entry.id;
-  button.style.setProperty("--style-accent", entry.accent);
+/** The width from which the cards stand side by side, all open (the stylesheet's `@media` says the same). */
+const GRID = "(min-width: 640px)";
+
+/** The style whose card is open on a narrow screen: the one in use, until another is looked at. */
+let looking: string | null = null;
+
+function openStyle(): string {
+  return looking ?? gameStyle.entry.id;
+}
+
+function card(entry: GameStyleEntry): HTMLElement {
+  const root = document.createElement("article");
+  root.className = "style-card";
+  root.dataset.style = entry.id;
+  root.style.setProperty("--style-accent", entry.accent);
+  const more = `style-more-${entry.id}`;
+
+  const head = document.createElement("button");
+  head.type = "button";
+  head.className = "style-head";
+  head.setAttribute("aria-controls", more);
   const text = document.createElement("span");
   text.className = "style-card-text";
   const name = document.createElement("b");
@@ -63,6 +81,17 @@ function card(entry: GameStyleEntry): HTMLButtonElement {
   const line = document.createElement("small");
   line.className = "style-card-line";
   line.textContent = entry.tagline;
+  text.append(name, line);
+  const chevron = document.createElement("span");
+  chevron.className = "style-chevron";
+  chevron.setAttribute("aria-hidden", "true");
+  head.append(emblem(entry), text, chevron);
+
+  const details = document.createElement("div");
+  details.className = "style-more";
+  details.id = more;
+  const inner = document.createElement("div");
+  inner.className = "style-more-inner";
   const why = document.createElement("small");
   why.className = "style-card-why";
   why.textContent = entry.why;
@@ -73,9 +102,25 @@ function card(entry: GameStyleEntry): HTMLButtonElement {
     item.textContent = fact;
     facts.append(item);
   }
-  text.append(name, line, why, facts);
-  button.append(emblem(entry), text);
-  return button;
+  const pick = document.createElement("button");
+  pick.type = "button";
+  pick.className = "style-pick";
+  pick.textContent = `Choose ${entry.label}`;
+  inner.append(why, facts, pick);
+  details.append(inner);
+
+  root.append(head, details);
+  return root;
+}
+
+/** Mark which card is open (a narrow screen shows only that one's details). */
+function showOpen(): void {
+  const open = openStyle();
+  for (const root of document.querySelectorAll<HTMLElement>("#start-style-list [data-style]")) {
+    const isOpen = root.dataset.style === open;
+    root.toggleAttribute("data-open", isOpen);
+    root.querySelector(".style-head")?.setAttribute("aria-expanded", String(isOpen || window.matchMedia(GRID).matches));
+  }
 }
 
 /** The styles step: one card per playable style, alphabetical by name. */
@@ -109,6 +154,7 @@ export function showPickedStyle(): void {
     if (current) button.setAttribute("aria-current", "true");
     else button.removeAttribute("aria-current");
   }
+  showOpen();
   // The home: the style's name, colour and line, and its play button.
   $("#start-style-tiles").replaceWith(Object.assign(emblem(entry), { id: "start-style-tiles" }));
   $("#start-style-name").textContent = entry.name;
@@ -139,27 +185,42 @@ export function newGameAsk(playing: string | undefined): { question: string; end
   };
 }
 
-/** `onPicked` runs once a card is picked (the start screen then shows the style's home). */
+/** `onPicked` runs once a style is chosen (the start screen then shows the style's home). */
 export function installStyleCards(onPicked: () => void): void {
   renderStyleCards();
-  $("#start-style-list").addEventListener("click", (event) => {
-    const button = (event.target as Element).closest<HTMLElement>("[data-style]");
-    if (button === null) return;
-    gameStyle.set(button.dataset.style ?? "");
+  const choose = (id: string) => {
+    gameStyle.set(id);
     browsing = false;
+    looking = null;
     showPickedStyle();
     onPicked();
+  };
+  $("#start-style-list").addEventListener("click", (event) => {
+    const target = event.target as Element;
+    const root = target.closest<HTMLElement>("[data-style]");
+    if (root === null) return;
+    const id = root.dataset.style ?? "";
+    // The Choose button always chooses; on a narrow screen the head opens the card first, side by side it chooses at once.
+    if (target.closest(".style-pick") !== null || (target.closest(".style-head") !== null && window.matchMedia(GRID).matches)) choose(id);
+    else if (target.closest(".style-head") !== null) {
+      looking = id;
+      showOpen();
+    }
   });
   $("#start-change").addEventListener("click", () => {
     browsing = true;
+    looking = null;
     showPickedStyle();
     // Focus for keyboard play only, as the start screen does (`start.ts`, focusForKeys).
-    const current = document.querySelector<HTMLElement>("#start-style-list [aria-current]");
+    const current = document.querySelector<HTMLElement>("#start-style-list [aria-current] .style-head");
     if (!window.matchMedia("(pointer: coarse)").matches) current?.focus();
   });
+  // Turning the phone over changes which layout the cards have.
+  window.matchMedia(GRID).addEventListener("change", showOpen);
 }
 
 /** Leave Change style without a new pick (the screen closing or reopening). */
 export function stopBrowsing(): void {
   browsing = false;
+  looking = null;
 }
