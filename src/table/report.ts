@@ -225,7 +225,9 @@ function settingsLines(settings: ReportSettings, inForce: HouseRules, state: Gam
   const chosen = settings.rules;
   const same = rulesText(chosen) === rulesText(inForce);
   // Hint style and pins choose among the Western catalogue's hands; Singapore's panel is its scoring targets.
-  const wallEnd = western || settings.wallReserve === undefined ? "" : `wall end ${word(settings.wallReserve)}, `;
+  // End of the wall is a Singapore setting: Riichi shows its dead wall instead.
+  const singapore = state !== null && styleOf(state) === "singapore";
+  const wallEnd = !singapore || settings.wallReserve === undefined ? "" : `wall end ${word(settings.wallReserve)}, `;
   const hintStyle = western ? `hint style ${word(settings.hintStyle)}, ` : settings.handNames === undefined ? "" : `hand names ${word(settings.handNames)}, `;
   const riichi = state !== null && styleOf(state) === "riichi";
   const waits = settings.waits === undefined ? "" : `, waits ${onOff(settings.waits)}`;

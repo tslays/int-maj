@@ -148,10 +148,11 @@ describe("problem report, Riichi", () => {
     const settings = {
       botLevel: "medium", pace: "normal", hintStyle: "mixed", animations: true, sound: true, phoneDiscards: "large",
       tileNumbers: true, discards: "rows", hints: false, tips: true, sort: true, calls: true, look: "modern", pinned: [],
-      rules: DEFAULT_HOUSE_RULES, waits: false, pointSticks: "coloured", nextStyle: "riichi",
+      rules: DEFAULT_HOUSE_RULES, waits: false, pointSticks: "coloured", nextStyle: "riichi", wallReserve: "gap",
     };
     const casual = buildReport(live, { ...INFO, settings: { ...settings, styleRules: { preset: "casual" }, styleRulesFor: "riichi" } });
     assert.match(casual, /^Settings: .*hints off, waits off, .*point sticks coloured, next game's style riichi, look modern$/m);
+    assert.doesNotMatch(casual, /wall end/, "End of the wall is Singapore's setting");
     assert.match(casual, /^Rules chosen: preset casual, gameLength hanchan, .* \(in force in this game\)$/m);
     const tournament = buildReport(live, { ...INFO, settings: { ...settings, styleRules: { preset: "tournament" }, styleRulesFor: "riichi" } });
     assert.match(tournament, /^Rules chosen: preset tournament, .* \(starts with the next new game\)$/m);
