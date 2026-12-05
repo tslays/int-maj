@@ -23,6 +23,8 @@
  *   riichiArm  Riichi: you chose to declare: a short rising charge
  *   riichiCall Riichi: you declare, a taiko hit and a rising shimmer (`riichiOther` is a bot's, from its side)
  *   riichiLand Riichi: the stick lands in its slot: a bright ring over the clack
+ *   kan        Riichi: a seat makes a kan: a low wooden knock and two soft bells, from its side (quieter than a riichi)
+ *   doraTurn   Riichi: a new dora indicator turns up: a soft glassy rising run of three
  *   riichiWin  Riichi: Tsumo or Ron, yours (a double taiko hit and the win fanfare; an opponent's is `lose`)
  *
  * Sounds are cued by name (`sound.cue("clack", { delay, pan, far })`) and
@@ -508,14 +510,12 @@ export function createVoices(
     burst(bus, t + 0.32, { freq: 2600, q: 1.6, gain: 0.2, attack: 0.0005, decay: 0.012 });
   }
 
-  /** You declare riichi: a deep taiko hit, a rising shimmer of bells over it and a held chord, all for the banner. */
+  /** You declare riichi: one soft taiko hit and two bells over it (a small, sure sound; the stick's own ring follows). */
   function riichiCall(t: number): void {
-    drum(lane({ gain: 1 }), t, { freq: 110, gain: 0.85, decay: 0.55 });
-    const bus = lane({ gain: 0.9 });
-    const notes = [784, 1175, 1568, 2349];
-    notes.forEach((freq, index) => bell(bus, t + 0.1 + index * 0.075, freq, { gain: 0.24, decay: 0.6 + index * 0.12 }));
-    const held = t + 0.1 + notes.length * 0.075;
-    for (const freq of [784, 1175, 1568]) bell(bus, held, freq, { gain: 0.13, decay: 1.5 });
+    drum(lane({ gain: 0.8 }), t, { freq: 115, gain: 0.5, decay: 0.4 });
+    const bus = lane({ gain: 0.75 });
+    bell(bus, t + 0.1, 988, { gain: 0.16, decay: 0.5 });
+    bell(bus, t + 0.19, 1480, { gain: 0.16, decay: 0.7 });
   }
 
   /** Another seat declares riichi: a lighter hit and two low bells, from its side, that tell you without startling you. */
@@ -524,6 +524,26 @@ export function createVoices(
     const bus = lane({ pan, far: 0.2, gain: 0.65 });
     bell(bus, t + 0.12, 880, { gain: 0.2, decay: 0.45 });
     bell(bus, t + 0.21, 1319, { gain: 0.2, decay: 0.6 });
+  }
+
+  /**
+   * A seat makes a kan: a low wooden knock (the fourth tile set down) and two soft bells, the second a fifth above. Meant to be
+   * heard by every seat without startling: quieter than a riichi, and from the kan-maker's side.
+   */
+  function kan(t: number, { pan = 0, own = true }: CueOptions = {}): void {
+    const bus = lane({ pan, far: own ? 0 : 0.15, gain: own ? 0.85 : 0.7 });
+    tone(bus, t, { freq: 210, to: 120, sweep: 0.07, gain: 0.55, attack: 0.002, decay: 0.16 });
+    burst(bus, t, { freq: 1500, q: 0.9, gain: 0.16, attack: 0.0006, decay: 0.014 });
+    bell(bus, t + 0.08, 659, { gain: 0.2, decay: 0.6 });
+    bell(bus, t + 0.17, 988, { gain: 0.2, decay: 0.85 });
+  }
+
+  /** A new dora indicator turns up: a soft, glassy run of three rising notes, bright and short, the same for every seat. */
+  function doraTurn(t: number): void {
+    const bus = lane({ gain: 0.7 });
+    bell(bus, t, 1319, { gain: 0.15, decay: 0.45 });
+    bell(bus, t + 0.09, 1760, { gain: 0.15, decay: 0.55 });
+    bell(bus, t + 0.18, 2637, { gain: 0.16, decay: 0.95 });
   }
 
   /** The stick lands in its slot: a ring, bright and short, over the clack. */
@@ -595,6 +615,8 @@ export function createVoices(
     riichiCall,
     riichiOther,
     riichiLand,
+    kan,
+    doraTurn,
     riichiWin,
     notice,
     fishing,

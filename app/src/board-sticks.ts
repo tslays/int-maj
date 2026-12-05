@@ -15,7 +15,6 @@ import { animate, easeInOutCubic, easeOutCubic, requestRender, sleep, tween } fr
 import { pace } from "./pace.ts";
 import { sound } from "./sound.ts";
 import { BODY_COLOUR, DOT_COLOUR, tenbouBody, tenbouDots, type DotTone, type TenbouBody, type TenbouLook } from "./tenbou.ts";
-import { tenbouLook } from "./tenbou-look.ts";
 import type { Seat, StatePayload } from "engine";
 import type { Board } from "./board.ts";
 
@@ -132,7 +131,8 @@ export const stickMethods = {
         continue;
       }
       if (have !== undefined) continue;
-      const stick = makeStick(1000, tenbouLook.id);
+      // Always the white classic stick with its red dot, whichever set the table pays with: it is the one that reads against the dark slot.
+      const stick = makeStick(1000, "classic");
       const glow = halo();
       stick.add(glow);
       const rest = new THREE.Vector3(0, CONSOLE_TOP, STICK_SLOT.z);
@@ -149,14 +149,6 @@ export const stickMethods = {
       work.push(this.dropStick(seat, stick, rest));
     }
     return work;
-  },
-
-  /** The look of the set was changed in Settings: every stick on the table is made again in it, already in its slot. */
-  restyleSticks(payload: StatePayload): void {
-    for (const stick of this.sticks.values()) stick.removeFromParent();
-    this.sticks.clear();
-    void this.placeSticks(payload, false);
-    requestRender();
   },
 
   /** The declaration's moment: the stick comes in from the seat's hand, over the table, and settles in its slot. */

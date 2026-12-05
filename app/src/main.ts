@@ -30,7 +30,7 @@ import { warmIndex } from "./handbook.ts";
 import { installMenu } from "./menu.ts";
 import { awaitingNextHand, installOnline, leaveRoom, openRoomSheet, sendAction } from "./online.ts";
 import { houseRules, installOptions, styleOptionsFor } from "./options.ts";
-import { gameStyle, rulesEntry } from "./game-style.ts";
+import { gameStyle } from "./game-style.ts";
 import { newBonusMoments, newInstantNotices } from "./instant-notice.ts";
 import { bouquetButtons, bouquetDecided } from "./bouquet.ts";
 import { celebrateBonus, celebrateInstant } from "./celebrate.ts";
@@ -53,8 +53,6 @@ import { createAutoZoom } from "./auto-zoom.ts";
 import { phoneDiscards } from "./phone-discards.ts";
 import { roundLayersWanted } from "./layout.ts";
 import { discardLayout } from "./discard-layout.ts";
-import { tenbouLook } from "./tenbou-look.ts";
-import type { TenbouLook } from "./tenbou.ts";
 import { installAppearance } from "./appearance-apply.ts";
 import { openClaims, refreshClaims } from "./claims.ts";
 import { halfLimitBarred, isGoulashView } from "./goulash-bar.ts";
@@ -69,8 +67,9 @@ import { styleUi } from "./style-ui.ts";
 import { showFuriten } from "./riichi-furiten.ts";
 import { lockedThrow } from "./riichi-lock.ts";
 import { barFacts } from "./riichi-facts.ts";
-import { inRiichi, newDeclarations, riichiOffered } from "./riichi-moments.ts";
-import { setAura, showDeclaration, showWin } from "./riichi-show.ts";
+import { showCounters } from "./counter-hud.ts";
+import { newDeclarations, newKans, riichiOffered } from "./riichi-moments.ts";
+import { showDeclaration, showKan, showWin } from "./riichi-show.ts";
 
 const CALL_WORD: Readonly<Record<string, string>> = { pung: "Pung", kong: "Kong", chow: "Chow", mahjong: "Mah Jong" };
 const BEAT_AFTER_THROW = 320;
@@ -81,12 +80,6 @@ const BEAT_LOCKED_THROW = 520;
 const BEAT_DECLARE = 380;
 /** Auto zoom: how long the last throw before your turn (or a call offered to you) stays seen from above. */
 const ZOOM_HOLD = 900;
-
-/** Riichi's honba and the riichi sticks on the table, for the console's two counters; null in other styles. */
-function counterFacts(table: StatePayload): { honba: number; deposits: number; look: TenbouLook } | null {
-  const facts = barFacts(table);
-  return facts === null ? null : { honba: facts.honba, deposits: facts.deposits, look: tenbouLook.id };
-}
 
 /** `litView`: the view whose turn the light shows (kept back while a move still animates). */
 function refreshConsole(litView: GameView = onTable().view): void {
@@ -101,8 +94,6 @@ function refreshConsole(litView: GameView = onTable().view): void {
     goulash: isGoulashView(view),
     goulashBarred: halfLimitBarred(view.excludedHands),
     slots: onTable().style === "riichi",
-    // Riichi: the honba and the riichi sticks lying on the table, a stick and a number each.
-    ...(counterFacts(onTable()) === null ? {} : { counters: counterFacts(onTable())! }),
     seats: onTable().table.map((entry) => ({
       rel: board.rel(entry.seat),
       wind: entry.wind,
@@ -114,6 +105,9 @@ function refreshConsole(litView: GameView = onTable().view): void {
     })),
   };
   updateConsole(info);
+  // Riichi: the honba and the riichi sticks on the table, beside the console rather than in it.
+  const facts = barFacts(onTable());
+  showCounters(facts === null ? null : { honba: facts.honba, deposits: facts.deposits });
   // A barred complete hand you hold is kept for the result, which says it even if you broke it up later (#393).
   rememberBarredWin(`${state.payload?.game ?? ""}:${view.handNumber}`, view.barredWin);
   // The centre pile has the middle: the console goes, and the round badge under the menu tells the round and your seat (#122).
@@ -122,22 +116,9 @@ function refreshConsole(litView: GameView = onTable().view): void {
   else hideRoundBadge();
 }
 // The point sticks were changed in Settings: the sticks in the slots are made again in the new look.
-tenbouLook.onChange(() => {
-  if (state.payload !== null && state.payload.style === "riichi") {
-    board.restyleSticks(state.payload);
-    refreshConsole();
-  }
-});
 discardLayout.onChange(() => {
   if (state.payload !== null) refreshConsole();
 });
-
-/** The screen's edge for Riichi: gold while you pick the tile to declare with, red once your hand is locked, nothing otherwise. */
-function refreshAura(): void {
-  const payload = state.payload;
-  if (payload === null || payload.style !== "riichi" || payload.outcome !== null) return setAura("");
-  setAura(riichiMode() && riichiOffered(payload) ? "arming" : inRiichi(payload) ? "locked" : "");
-}
 
 /* --------------------------------------------------------- call-outs */
 
@@ -306,15 +287,6 @@ window.addEventListener("resize", () => void showWaitsPanel());
 showWaits.onChange(() => markFishingTiles());
 handNames.onChange(() => showWaitsPanel());
 
-/** The table's style chip: which mahjong this game is, always in view (in its colour). */
-function showStyleChip(style: string | undefined): void {
-  const chip = $("#style-chip");
-  const entry = rulesEntry(style);
-  chip.textContent = entry.label;
-  chip.style.setProperty("--style-accent", entry.accent);
-  chip.hidden = false;
-}
-
 /** Hand an answer to the board; announce calls; wait for the animation. */
 async function apply(
   next: TablePayload,
@@ -327,7 +299,6 @@ async function apply(
   document.documentElement.dataset.catalogue = String(styleUi(next.style).catalogue);
   document.documentElement.dataset.hints = String(styleUi(next.style).hints);
   document.documentElement.dataset.allHands = String(styleUi(next.style).allHands);
-  showStyleChip(next.style);
   // Riichi lays its discards in ordered rows by the rules: no pile, whatever Settings says for the other styles.
   discardLayout.lock(!styleUi(next.style).discardPile);
   // A hand's opening (dice, break, deal) is shown when the player wants it;
@@ -347,15 +318,34 @@ async function apply(
       const mine = one.seat === next.seat;
       sound.cue(mine ? "riichiCall" : "riichiOther", mine ? {} : board.ear(one.seat));
       return showDeclaration({
-        mine,
         double: one.double,
-        who: seatName(one.seat),
+        who: mine ? "You" : seatName(one.seat),
         at: seatScreenPoint(one.seat),
         rel: board.rel(one.seat),
         scale: (ms) => pace.scale(ms),
       });
     }),
   );
+  // A kan (Riichi): a bubble over its maker, the new dora indicator turned up on the dead wall with a card and a ring of
+  // light, and a sound for each, so every seat notices it.
+  for (const one of animated && !open ? newKans(before, next) : []) {
+    const mine = one.seat === next.seat;
+    sound.cue("kan", { own: mine, ...board.ear(one.seat) });
+    const turned = one.indicator;
+    const lies = turned === null ? null : board.indicatorScreen(turned.index);
+    early.push(
+      showKan({
+        who: mine ? "You" : seatName(one.seat),
+        at: seatScreenPoint(one.seat),
+        rel: board.rel(one.seat),
+        indicator: turned === null || lies === null ? null : { key: turned.key, at: lies },
+        centre: { x: viewport.width / 2, y: (viewport.height - viewport.strip) / 2 },
+        ring: () => turned !== null && board.indicatorGlow(turned.index),
+        onDora: () => sound.cue("doraTurn"),
+        scale: (ms) => pace.scale(ms),
+      }),
+    );
+  }
   const calls = open ? await playOpening(next, { onSeated: () => refreshConsole() }) : await board.reconcile(next, { animated });
   refreshConsole();
   showFuriten(next);
@@ -366,6 +356,8 @@ async function apply(
   showWaitsPanel();
   const announcements: Promise<void>[] = [...early];
   for (const call of calls) {
+    // Riichi's kan has its own moment (above), for every way of making one.
+    if (call.kind === "kong" && next.style === "riichi") continue;
     announcements.push(callOut(call.seat, CALL_WORD[call.kind] ?? call.kind));
     if (call.seat !== next.seat) sound.cue("notice", board.ear(call.seat));
   }
@@ -383,7 +375,6 @@ async function apply(
       sound.cue("bonus", { ...board.ear(decided.seat), own: decided.seat === next.seat });
     }
   }
-  refreshAura();
   // Singapore's instant payments (bites, sets, kongs) and bonus tiles worth a moment: celebrated at the seat that gets each.
   announcements.push(...instantNotices(before, next, { animated, opening, after: calls.length > 0 }));
   // A throw that left a shown fish waiting on nothing takes it down. Only on
@@ -749,7 +740,6 @@ function cancelRiichi(): void {
   setRiichiMode(false);
   riichiBar?.classList.remove("riichi-chosen");
   riichiBar = null;
-  refreshAura();
   markFishingTiles();
 }
 setRiichiCancel(cancelRiichi);
@@ -772,12 +762,10 @@ function showRiichiChoices(legal: readonly Action[], bar: HTMLElement): void {
     const tiles = [...new Set(riichi.map((action) => action.tile))];
     const element = button("Riichi", "claim", () => {
       // Riichi chosen: no button is shown any more while the tile is picked (they would only hide the arrows over the
-      // hand). The gold edge says so, the arrows mark the tiles that can declare, and Escape or a tap on any other tile
-      // takes it back.
+      // hand). The arrows mark the tiles that can declare, and Escape or a tap on any other tile takes it back.
       setRiichiMode(true);
       sound.cue("riichiArm");
-      refreshAura();
-      bar.classList.add("riichi-chosen");
+          bar.classList.add("riichi-chosen");
       riichiBar = bar;
       board.markReady(new Set(tiles));
       syncMarkLift();

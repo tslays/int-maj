@@ -7,7 +7,8 @@
 import { D, TABLE, W, dimTile, makeTile, poseFaceDown, showFace } from "./tiles.ts";
 import { RESERVE_GAP, breakFor, breakStyle, deadWall, riichiDrop, wallLook, wallPlan, wallReserve, wallSlotX, wallStacksFor, wallStanding } from "./layout.ts";
 import { wallReserve as reservePref } from "./wall-reserve.ts";
-import { easeInOutCubic, easeOutCubic, tween } from "./stage.ts";
+import * as THREE from "three";
+import { animate, easeInOutCubic, easeOutCubic, screenPoint, tween } from "./stage.ts";
 import type { Seat } from "engine";
 import type { Board, WallState } from "./board.ts";
 import type { TileObject } from "./tiles.ts";
@@ -262,6 +263,56 @@ export const wallMethods = {
         wall.drop = "down";
       })(),
     ];
+  },
+
+  /** Where a dora indicator lies on the dead wall (its place in the table's list), on screen, in CSS pixels; null before the wall is built. */
+  indicatorScreen(index: number): { x: number; y: number } | null {
+    const wall = this.wall;
+    if (wall === null) return null;
+    const spot = deadWall(wall.plan).indicators[index];
+    const tile = spot === undefined ? undefined : wall.tiles[spot];
+    return tile === undefined ? null : screenPoint(tile.getWorldPosition(new THREE.Vector3()));
+  },
+
+  /**
+   * A kan's new dora indicator, once it has turned: a ring of light spreads
+   * out over the wall from the tile and fades, with a soft gold glow that
+   * stays a moment on the tile. Small and short: it points, it does not shout.
+   */
+  indicatorGlow(index: number): void {
+    const wall = this.wall;
+    if (wall === null) return;
+    const spot = deadWall(wall.plan).indicators[index];
+    const tile = spot === undefined ? undefined : wall.tiles[spot];
+    const parent = tile?.parent;
+    if (tile === undefined || parent === null || parent === undefined) return;
+    const at = tile.position;
+    const ringMaterial = new THREE.MeshBasicMaterial({ color: 0xffd36a, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 48), ringMaterial);
+    const glowMaterial = new THREE.MeshBasicMaterial({ color: 0xffc94a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    const glow = new THREE.Mesh(new THREE.CircleGeometry(1, 40), glowMaterial);
+    for (const piece of [ring, glow]) {
+      piece.rotation.x = -Math.PI / 2;
+      piece.position.set(at.x, at.y + D * 0.9, at.z);
+      piece.renderOrder = 4;
+      parent.add(piece);
+    }
+    glow.scale.set(W * 1.1, W * 1.1, 1);
+    void animate(1500, (t) => {
+      const k = easeOutCubic(Math.min(1, t * 1.6));
+      const spread = W * (0.8 + k * 2.4);
+      ring.scale.set(spread, spread, 1);
+      ringMaterial.opacity = 0.8 * Math.max(0, 1 - t * 1.6);
+      glowMaterial.opacity = 0.5 * Math.sin(Math.min(1, t) * Math.PI);
+      if (t >= 1) {
+        for (const piece of [ring, glow]) {
+          piece.removeFromParent();
+          piece.geometry.dispose();
+        }
+        ringMaterial.dispose();
+        glowMaterial.dispose();
+      }
+    });
   },
 
   /**
