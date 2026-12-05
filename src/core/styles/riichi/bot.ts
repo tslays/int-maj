@@ -1,6 +1,7 @@
 /**
  * The Riichi bot: a deterministic policy that decides from its own view only
- * (`viewFor`), like the Western and Singapore bots, and plays for points.
+ * (`viewFor`), like the Western and Singapore bots, and plays for points;
+ * at all last, for its final place (bot/placement.ts).
  *
  * Every choice is priced in expected points by the planner (bot/plan.ts):
  * the value of the hand's lines of play (a riichi hand, tanyao, yakuhai,
@@ -8,7 +9,9 @@
  * rules, a ready hand scored exactly by the engine's own scorer, less the
  * danger of the tile thrown (bot/defence.ts). The policy:
  *
- *   1. Win whenever a win is legal; always draw; show a ready hand at an
+ *   1. Win whenever a win is legal (at all last, a ron that leaves the seat
+ *      where it stands may pass for a tsumo that moves it up); always draw;
+ *      show a ready hand at an
  *      exhaustive draw (J-081: a hand not shown pays); end a hand of nine
  *      terminals unless it is near the thirteen orphans (J-080).
  *   2. Discard the tile whose loss costs least, less its danger: an opponent
@@ -21,18 +24,26 @@
  *   4. Call a chii, pon or kan only when the hand is worth more after the
  *      call (and the best discard that follows, kuikae kept, J-023) than
  *      before it: an open hand gives up riichi and needs a yaku, so a good
- *      closed hand lets the tile go.
+ *      closed hand lets the tile go. How much faster calls make an open
+ *      hand (`callReach`) is what keeps a strong bot from calling too often.
  *   5. Make a closed or added quad when it costs the hand nothing, and not
  *      into an opponent's riichi with a hand that is not ready.
+ *   6. At all last (the hand that may end the game), price a win, a deal-in
+ *      and a riichi deposit by the uma and oka of the place they lead to as
+ *      well as their points (`stakesFor`): first place guards its lead, a
+ *      seat behind plays for the hand that moves it up.
  *
  * Each seat has a temperament, and the table sets a level:
  *   - Easy chases value on the plain lines (plain, seven pairs, kokushi)
  *     with no thought for speed, calls freely, always declares riichi,
- *     never defends, and misjudges its discards.
- *   - Medium prices every line, puts speed half first, defends half as
- *     hard, and misjudges a little.
- *   - Hard prices every line, puts speed first (`speedFirst`), defends
- *     fully, and makes no slips.
+ *     never defends, plays every hand for points, and misjudges its
+ *     discards.
+ *   - Medium prices every line, puts speed half first, calls less, defends
+ *     half as hard, minds its place at all last half as much, and
+ *     misjudges a little.
+ *   - Hard prices every line, puts speed first (`speedFirst`), calls only
+ *     when the call clearly pays, defends fully, plays all last for its
+ *     place, and makes no slips.
  * docs/BALANCE.md ("Riichi bots") has the duels that set these.
  * The misjudgement is a hash of the view (`slip`), never a random source, so
  * the same view at the same level gives the same action.
@@ -48,7 +59,9 @@ import { resolveRules, type RiichiOptions } from "./options.ts";
 import { swapKinds } from "./play.ts";
 import { doraAfter, isHonour, isTerminal, kindOf, windIndex } from "./tiles.ts";
 import { danger, threatsOf, type Threat } from "./bot/defence.ts";
-import { HAZARD, handShanten, handValue, planHandOf, readyValue, type PlanTable, type PlanTune } from "./bot/plan.ts";
+import { HAZARD, depositCost, handShanten, handValue, planHandOf, readyValue, ronWorthNow, type PlanTable, type PlanTune } from "./bot/plan.ts";
+import { waitsFor } from "./shape.ts";
+import { stakesFor } from "./bot/placement.ts";
 
 /** A seat's playing style. */
 interface Temperament {
@@ -76,12 +89,21 @@ interface Skill {
    * loses races (docs/BALANCE.md, "Riichi bots").
    */
   readonly speedFirst: number;
+  /**
+   * How much nearer a call brings an open line, per draw (`PlanTune.callReach`):
+   * a call needs a tile from the right seat and leaves a hand that cannot
+   * fold well, so a strong player counts on it less than a beginner does.
+   * At 0.9 the bots called on half their hands (docs/BALANCE.md, "Riichi bots").
+   */
+  readonly callReach: number;
+  /** At all last, how much the final place counts besides the points (bot/placement.ts): 0 not at all, 1 fully. */
+  readonly placeWeight: number;
 }
 
 const SKILLS: Readonly<Record<BotLevel, Skill>> = {
-  easy: { simple: true, caution: 0, callShift: -0.3, noise: 0.25, alwaysRiichi: true, speedFirst: 0 },
-  medium: { simple: false, caution: 0.5, callShift: 0, noise: 0.1, alwaysRiichi: false, speedFirst: 0.12 },
-  hard: { simple: false, caution: 1, callShift: 0, noise: 0, alwaysRiichi: false, speedFirst: 0.25 },
+  easy: { simple: true, caution: 0, callShift: -0.3, noise: 0.25, alwaysRiichi: true, speedFirst: 0, callReach: 0.9, placeWeight: 0 },
+  medium: { simple: false, caution: 0.5, callShift: 0, noise: 0.1, alwaysRiichi: false, speedFirst: 0.12, callReach: 0.6, placeWeight: 0.5 },
+  hard: { simple: false, caution: 1, callShift: 0, noise: 0, alwaysRiichi: false, speedFirst: 0.25, callReach: 0.4, placeWeight: 1 },
 };
 
 interface Playing extends PlanTune {
@@ -92,12 +114,21 @@ interface Playing extends PlanTune {
   readonly noise: number;
   readonly alwaysRiichi: boolean;
   readonly speedFirst: number;
+  readonly placeWeight: number;
+}
+
+function knob(level: BotLevel, name: string, fallback: number): number {
+  const all = (globalThis as { __RT?: Record<string, Record<string, number>> }).__RT ?? {};
+  return all[level]?.[name] ?? fallback;
 }
 
 function playing(seat: Seat, level: BotLevel): Playing {
   const base = TEMPERAMENTS[SEATS.indexOf(seat)]!;
   const skill = SKILLS[level];
   return {
+    callReach: knob(level, "callReach", skill.callReach),
+    yakuReach: knob(level, "yakuReach", knob(level, "callReach", skill.callReach)),
+    placeWeight: knob(level, "placeWeight", skill.placeWeight),
     level,
     simple: skill.simple,
     caution: base.caution * skill.caution,
@@ -112,6 +143,8 @@ function playing(seat: Seat, level: BotLevel): Playing {
 /** What the Riichi view's `styleTable` holds (index.ts, `tableFor`). */
 interface RiichiTableView {
   readonly honba?: number;
+  readonly firstDealer?: Seat;
+  readonly allLast?: boolean;
   readonly doraIndicators?: readonly string[];
   readonly riichi?: Partial<Record<Seat, { readonly double: boolean; readonly sideways: number | null }>>;
 }
@@ -158,12 +191,29 @@ function contextFor(view: GameView, level: BotLevel): Context {
     [view.player, ...view.opponents].map((player) => [player.seat, player.melds.filter((meld) => meld.exposed).length]),
   ) as Record<Seat, number>;
   const turn = Math.max(...Object.values(ponds).map((pond) => pond.length));
-  const threats = threatsOf(view.opponents, { dealer: view.dealer, doraOf, turn, honba, riichi, ponds, calls });
+  const play = playing(view.seat, level);
+  const found = threatsOf(view.opponents, { dealer: view.dealer, doraOf, turn, honba, riichi, ponds, calls });
+  // At all last the seat plays for its final place: a win or a deal-in is worth the place it gains or loses too.
+  const stakes =
+    extra.allLast === true && play.placeWeight > 0 && view.scores !== undefined
+      ? stakesFor({
+          seat: view.seat,
+          dealer: view.dealer,
+          firstDealer: extra.firstDealer ?? "E",
+          scores: pointsNow(view),
+          pot: view.pot ?? 0,
+          honba,
+          rules,
+          weight: play.placeWeight,
+          winChance: Object.fromEntries(found.map((threat) => [threat.seat, 0.15 + 0.35 * threat.ready])),
+        })
+      : undefined;
+  const threats = stakes === undefined ? found : found.map((threat) => ({ ...threat, loss: stakes.dealIn(threat.seat, threat.loss) }));
   // The others' threats make the hand likelier to end before the seat finishes.
   const pressure = Math.min(0.8, threats.reduce((sum, threat) => sum + (threat.riichi ? 0.35 : threat.ready * 0.2), 0));
   return {
     view,
-    play: playing(view.seat, level),
+    play,
     table: {
       rules,
       dealer: view.seat === view.dealer,
@@ -177,12 +227,20 @@ function contextFor(view: GameView, level: BotLevel): Context {
       hazard: HAZARD + 0.06 * pressure,
       bonus: (view.pot ?? 0) + 300 * honba,
       riichiOk,
+      ...(stakes === undefined ? {} : { stakes }),
     },
     threats,
     unseen,
     inRiichi: own === undefined ? 0 : own.double ? 2 : 1,
     thrown: new Set(view.player.discards.map(kindOf)),
   };
+}
+
+/** Each seat's points now: before the hand, less the deposits it has put on the table since. */
+function pointsNow(view: GameView): Record<Seat, number> {
+  const scores = { ...view.scores! };
+  for (const entry of view.deposits ?? []) scores[entry.seat] += entry.direction === "in" ? -entry.points : entry.points;
+  return scores;
 }
 
 function withoutKeys(keys: readonly string[], remove: readonly string[]): string[] | null {
@@ -257,7 +315,7 @@ function wantsRiichi(context: Context, tile: string): boolean {
   const quiet = readyValue(left, view.player.melds, context.table, 0, thrown);
   const declared = readyValue(left, view.player.melds, context.table, 1, thrown);
   if (declared === null) return false;
-  const declaredValue = declared.value - (1 - declared.chance) * 1000;
+  const declaredValue = declared.value - (1 - declared.chance) * depositCost(context.table);
   return declaredValue >= (quiet?.value ?? 0) * (1 + context.play.riichiMargin);
 }
 
@@ -361,12 +419,32 @@ function chooseClaim(context: Context, legal: readonly Action[]): Action {
   return best.value > threshold + 50 ? best.action : pass;
 }
 
+/**
+ * At all last, a ron that leaves the seat where it stands can be worth less
+ * than letting it pass and drawing the winning tile itself, a tsumo that
+ * moves it up (the others pay too). Passing makes the wait furiten
+ * (J-051), so what is left is priced by tsumo only.
+ */
+function waitsForMore(view: GameView, level: BotLevel): boolean {
+  const extra = (view.styleTable ?? {}) as RiichiTableView;
+  const window = view.claimWindow;
+  if (extra.allLast !== true || window === null) return false;
+  const context = contextFor(view, level);
+  const keys = view.player.hand;
+  const melds = view.player.melds;
+  const now = ronWorthNow(keys, melds, context.table, context.inRiichi, window.tile, window.discarder);
+  if (now === null) return false;
+  const furiten = new Set([...context.thrown, ...waitsFor(keys, melds)]);
+  const later = readyValue(keys, melds, context.table, context.inRiichi, furiten);
+  return later !== null && later.value > now;
+}
+
 export function chooseRiichiAction(view: GameView, seat: Seat, level: BotLevel = DEFAULT_BOT_LEVEL): Action | null {
   if (view.seat !== seat) throw new Error(`the Riichi bot got a view for ${view.seat}, not ${seat}`);
   const legal = view.legalActions;
   if (legal.length === 0) return null;
   const win = legal.find((action) => action.type === "Win" || (action.type === "Claim" && action.kind === "mahjong"));
-  if (win !== undefined) return win;
+  if (win !== undefined && !(win.type === "Claim" && waitsForMore(view, level))) return win;
   const show = legal.find((action) => action.type === "ShowTenpai" && action.show);
   if (show !== undefined) return show;
   const draw = legal.find((action) => action.type === "Draw");
@@ -384,7 +462,8 @@ export function riichiDiscardScores(view: GameView, level: BotLevel = DEFAULT_BO
   return scoreDiscards(context, view.player.hand, view.player.melds, keys).sort((a, b) => b.score - a.score);
 }
 
-/** The table as the planner sees it from this view (for tests and tuning). */
+/** The table as the planner sees it from this view, the hand's own worth only (no all-last stakes): for hints, tests and tuning. */
 export function riichiPlanTable(view: GameView, level: BotLevel = DEFAULT_BOT_LEVEL): PlanTable {
-  return contextFor(view, level).table;
+  const { stakes: _stakes, ...table } = contextFor(view, level).table;
+  return table;
 }

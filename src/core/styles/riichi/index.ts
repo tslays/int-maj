@@ -49,13 +49,16 @@ import {
   waitsOf,
   winsOnDiscard,
 } from "./play.ts";
-import { beforeNextDeal, endsGame, finishDrawn, finishWin, severalWins } from "./settle.ts";
+import { beforeNextDeal, endsGame, finishDrawn, finishWin, isAllLast, severalWins } from "./settle.ts";
 
 /** What a seat sees of the Riichi table: public facts, and its own furiten. */
 function tableFor(state: GameState, seat: Seat): Record<string, unknown> {
   const hand = handOf(state);
   return {
     honba: gameOf(state).honba,
+    // Public: the order ties go by, and whether this hand may end the game (the bots play for place then).
+    firstDealer: state.roundDealer ?? "E",
+    allLast: isAllLast(state),
     doraIndicators: indicatorsNow(state),
     riichi: Object.fromEntries(Object.entries(hand.riichi).map(([who, entry]) => [who, { ...entry }])),
     ...(hand.pending === null ? {} : { declaring: hand.pending.seat }),

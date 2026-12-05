@@ -161,7 +161,7 @@ export interface GameView {
   /**
    * The style's own facts of the table as this seat may see them
    * (`StyleViewExtras.table`; Riichi: dora indicators, riichi declarations,
-   * honba, the seat's own furiten); absent for a style with none.
+   * honba, the seat's own furiten, whether the hand is all last); absent for a style with none.
    */
   readonly styleTable?: Readonly<Record<string, unknown>>;
 }

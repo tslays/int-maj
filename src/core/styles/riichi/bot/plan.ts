@@ -30,13 +30,14 @@
  */
 
 import { ANY_SETS, acceptance, acceptedTiles, shanten, wondersShanten, type Counts, type ShapeRules } from "../../../kernel/game/bot-kit.ts";
-import type { MeldState } from "../../../kernel/game/state.ts";
+import type { MeldState, Seat } from "../../../kernel/game/state.ts";
 import { isRedFiveKey } from "../../../kernel/tiles.ts";
 import type { RiichiRules } from "../options.ts";
 import { basePoints, payments, scoreHand } from "../score.ts";
 import { waitsFor } from "../shape.ts";
 import { isDragon, isHonour, isSimple, keyOf, kindOf, suitOf } from "../tiles.ts";
 import type { WinSituation } from "../yaku.ts";
+import type { Stakes } from "./placement.ts";
 
 /** The table as the seat sees it. */
 export interface PlanTable {
@@ -61,6 +62,12 @@ export interface PlanTable {
   readonly riichiOk: boolean;
   /** Per own draw, the chance the hand ends first: another player wins, more so against a riichi. */
   readonly hazard: number;
+  /**
+   * At all last: what a win and a riichi deposit are worth to the seat's
+   * final place (bot/placement.ts), instead of their points and the bonus.
+   * Absent in every other hand.
+   */
+  readonly stakes?: Stakes;
 }
 
 /** The seat's hand as the planner reads it. */
@@ -76,6 +83,9 @@ export interface PlanHand {
 export interface PlanTune {
   /** Only the plain and seven-pairs lines: a beginner playing for speed and dora. */
   readonly simple: boolean;
+  /** How much nearer a call brings an open line per draw (`CALL_REACH` when absent). */
+  readonly callReach?: number;
+  readonly yakuReach?: number;
 }
 
 export interface Line {
@@ -145,7 +155,17 @@ export function pointsFor(han: number, fu: number, table: PlanTable): number {
   };
   const low = Math.floor(han);
   const part = han - low;
-  return (1 - part) * pay(low) + part * pay(low + 1) + table.bonus;
+  return ronWorth((1 - part) * pay(low) + part * pay(low + 1), table);
+}
+
+/** What a ron paying `paid` is worth to the seat: the payment and the bonus, or at all last its stakes. */
+function ronWorth(paid: number, table: PlanTable, exact = false): number {
+  return table.stakes === undefined ? paid + table.bonus : table.stakes.ron(paid, undefined, exact);
+}
+
+/** What a riichi deposit costs the seat. */
+export function depositCost(table: PlanTable): number {
+  return table.stakes?.deposit ?? 1000;
 }
 
 /** Dora han among the concealed tiles `keep` allows and every meld. */
@@ -170,9 +190,13 @@ function valueSets(hand: PlanHand, table: PlanTable): number {
   return han;
 }
 
-/** The chance a pair of value honours still becomes a set: a pon or a draw of a live copy. */
-function pairChance(index: number, table: PlanTable): number {
+/**
+ * The chance a pair of value honours still becomes a set: a pon or a draw of
+ * a live copy; a hand that stays closed (for riichi) has the draw alone.
+ */
+function pairChance(index: number, table: PlanTable, drawOnly: boolean): number {
   const live = table.unseen[index]!;
+  if (drawOnly) return live >= 2 ? 0.25 : live === 1 ? 0.13 : 0;
   return live >= 2 ? 0.55 : live === 1 ? 0.3 : 0;
 }
 
@@ -181,7 +205,7 @@ function pairChance(index: number, table: PlanTable): number {
  * set (a yaku for an open hand). A hand's only pair is most likely its head,
  * so it counts for less.
  */
-function valuePairs(hand: PlanHand, table: PlanTable): { han: number; chance: number } {
+function valuePairs(hand: PlanHand, table: PlanTable, drawOnly = false): { han: number; chance: number } {
   let han = 0;
   let none = 1;
   let pairs = 0;
@@ -191,7 +215,7 @@ function valuePairs(hand: PlanHand, table: PlanTable): { han: number; chance: nu
     if (hand.concealed[index] !== 2) continue;
     const times = valueTimes(index, table);
     if (times === 0) continue;
-    const chance = pairChance(index, table) * head;
+    const chance = pairChance(index, table, drawOnly) * head;
     han += chance * times;
     none *= 1 - chance;
   }
@@ -215,6 +239,8 @@ interface LineSpec {
   readonly openHan?: number;
   /** A limit hand: its points, not han. */
   readonly points?: number;
+  /** Its yaku is not in hand yet (all simples, a value pair still to become a set): calls towards it are a gamble. */
+  readonly unsure?: boolean;
 }
 
 /** The seat's main suit and how many of its tiles (melds included) are in it. */
@@ -241,6 +267,8 @@ function specs(hand: PlanHand, table: PlanTable, tune: PlanTune): LineSpec[] {
   const closedHan = open ? 0 : table.riichiOk ? 1 + RIICHI_EXTRAS : 0.4;
   const held = valueSets(hand, table);
   const pairs = valuePairs(hand, table);
+  // A hand that stays closed can only draw its value pair's third tile.
+  const closedPairs = open ? pairs : valuePairs(hand, table, true);
   const out: LineSpec[] = [];
   const plain = (counts: Counts): number => shanten(counts, need);
 
@@ -250,7 +278,7 @@ function specs(hand: PlanHand, table: PlanTable, tune: PlanTune): LineSpec[] {
     out.push({
       id: "plain",
       measure: plain,
-      han: closedHan + held + pairs.han + dora,
+      han: closedHan + held + closedPairs.han + dora,
       sure: 1 + held + dora,
       yaku: 1,
       fu: 35,
@@ -260,13 +288,13 @@ function specs(hand: PlanHand, table: PlanTable, tune: PlanTune): LineSpec[] {
   } else if (held > 0) {
     out.push({ id: "plain", measure: plain, han: held + pairs.han + doraHan(hand, table), sure: held + doraHan(hand, table), yaku: 1, fu: 30, open: true });
   } else if (pairs.chance > 0) {
-    out.push({ id: "plain", measure: plain, han: 1 + doraHan(hand, table), sure: 1 + doraHan(hand, table), yaku: pairs.chance, fu: 30, open: true });
+    out.push({ id: "plain", measure: plain, han: 1 + doraHan(hand, table), sure: 1 + doraHan(hand, table), yaku: pairs.chance, fu: 30, open: true, unsure: true });
   }
   if (hand.melds.length === 0) {
     out.push({ id: "chiitoitsu", measure: pairsShanten, han: 2 + closedHan + doraHan(hand, table), sure: 2 + doraHan(hand, table), yaku: 1, fu: 25, open: false });
     const orphans = wondersShanten(hand.concealed);
     if (orphans <= 4) {
-      out.push({ id: "kokushi", measure: wondersShanten, han: 13, sure: 13, yaku: 1, fu: 0, open: false, points: payments(8000, table.dealer).ron + table.bonus });
+      out.push({ id: "kokushi", measure: wondersShanten, han: 13, sure: 13, yaku: 1, fu: 0, open: false, points: ronWorth(payments(8000, table.dealer).ron, table) });
     }
   }
   if (tune.simple) return out;
@@ -283,6 +311,7 @@ function specs(hand: PlanHand, table: PlanTable, tune: PlanTune): LineSpec[] {
       yaku: 1,
       fu: open ? 30 : 35,
       open: open || table.rules.openTanyao,
+      unsure: true,
       ...(table.rules.openTanyao ? { openHan: 1 + doraHan(hand, table, isSimple) } : {}),
     });
   }
@@ -294,7 +323,7 @@ function specs(hand: PlanHand, table: PlanTable, tune: PlanTune): LineSpec[] {
       id: "honitsu",
       measure: (counts) => shanten(counts, need, ANY_SETS, withHonours),
       keep: withHonours,
-      han: (open ? 2 : 3) + closedHan + held + pairs.han + doraHan(hand, table, withHonours),
+      han: (open ? 2 : 3) + closedHan + held + closedPairs.han + doraHan(hand, table, withHonours),
       sure: (open ? 2 : 3) + held + doraHan(hand, table, withHonours),
       yaku: 1,
       fu: 30,
@@ -356,7 +385,7 @@ const RON_REACH = 0.9;
  * that bring it one step nearer now, is finished in `draws` draws: a race of
  * steps, each a draw that helps, while the hand may end any draw (`hazard`).
  */
-export function finishChance(distance: number, accepted: number, open: boolean, pool: number, draws: number, hazard: number, ron = true): number {
+export function finishChance(distance: number, accepted: number, open: boolean, pool: number, draws: number, hazard: number, ron = true, callReach = CALL_REACH): number {
   if (distance < -0.5) return 1;
   if (pool <= 0 || accepted <= 0 || draws <= 0) return 0;
   const steps = distance + 1;
@@ -368,7 +397,7 @@ export function finishChance(distance: number, accepted: number, open: boolean, 
     // as its acceptance against the usual allows, and the steps after it at the usual pace.
     const usual = TYPICAL[Math.min(left, TYPICAL.length - 1)]!;
     const tiles = distance === 0 ? accepted : step === 0 ? usual * shape : usual;
-    const reach = left === 0 ? (ron ? 1 + RON_REACH : 1) : open ? 1 + CALL_REACH : 1;
+    const reach = left === 0 ? (ron ? 1 + RON_REACH : 1) : open ? 1 + callReach : 1;
     chances.push(Math.min(0.9, (tiles / pool) * reach));
   }
   // Probability of having made each number of steps, the hand still alive.
@@ -399,7 +428,8 @@ export function linesOf(hand: PlanHand, table: PlanTable, tune: PlanTune, withTi
     const distance = spec.measure(counts);
     const accepted = distance < 0 ? 0 : acceptance(counts, table.unseen, spec.measure, spec.keep);
     const price = (han: number, open: boolean): number => {
-      const chance = distance < 0 ? 1 : finishChance(distance, accepted, open, table.pool, table.draws, table.hazard);
+      const reach = spec.unsure === true ? tune.callReach : (tune.yakuReach ?? tune.callReach);
+      const chance = distance < 0 ? 1 : finishChance(distance, accepted, open, table.pool, table.draws, table.hazard, true, reach);
       return chance * spec.yaku * (spec.points ?? pointsFor(han, spec.fu, table));
     };
     // A closed hand may stay closed (and declare riichi) or call its way there with the open han.
@@ -448,6 +478,25 @@ function previewSituation(table: PlanTable, selfDrawn: boolean, riichi: 0 | 1 | 
 }
 
 /**
+ * At all last (`table.stakes`), what taking a ron on `tile` off `payer` is
+ * worth to the seat now; null when it is no win (no yaku).
+ */
+export function ronWorthNow(keys: readonly string[], melds: readonly MeldState[], table: PlanTable, riichi: 0 | 1 | 2, tile: string, payer: Seat): number | null {
+  if (table.stakes === undefined) return null;
+  const score = scoreHand({
+    concealed: [...keys, tile],
+    melds,
+    winningTile: tile,
+    dealer: table.dealer,
+    doraIndicators: table.doraIndicators,
+    uraIndicators: [],
+    rules: table.rules,
+    situation: previewSituation(table, false, riichi),
+  });
+  return score === null ? null : table.stakes.ron(score.ron * (riichi > 0 ? RIICHI_LIFT : 1), payer, riichi === 0);
+}
+
+/**
  * The 13 concealed tiles `keys` with `melds`, priced as a ready hand: each
  * winning tile scored by tsumo and by ron (`riichi` 0 for a hand that stays
  * quiet, 1 or 2 for one that is or will be in riichi); a ron the seat is
@@ -465,6 +514,8 @@ export function readyValue(
   if (waits.length === 0) return null;
   const furiten = waits.some((wait) => thrown.has(wait));
   const ronWeight = riichi > 0 ? RON_WEIGHT_RIICHI : RON_WEIGHT_DAMA;
+  // Ura dora, ippatsu and tsumo lift a riichi hand above what it shows.
+  const lift = riichi > 0 ? RIICHI_LIFT : 1;
   let weight = 0;
   let paid = 0;
   let live = 0;
@@ -484,19 +535,24 @@ export function readyValue(
     const tsumo = scoreHand({ ...input, situation: previewSituation(table, true, riichi) });
     const ron = furiten ? null : scoreHand({ ...input, situation: previewSituation(table, false, riichi) });
     if (tsumo !== null) {
-      const each = table.dealer ? tsumo.tsumo.other * 3 : tsumo.tsumo.dealer + tsumo.tsumo.other * 2;
+      const dealerPays = tsumo.tsumo.dealer * lift;
+      const otherPays = tsumo.tsumo.other * lift;
+      const each =
+        table.stakes === undefined
+          ? (table.dealer ? otherPays * 3 : dealerPays + otherPays * 2) + table.bonus
+          : table.stakes.tsumo(dealerPays, otherPays, riichi === 0);
       weight += left;
       paid += left * each;
     }
     if (ron !== null) {
       weight += left * ronWeight;
-      paid += left * ronWeight * ron.ron;
+      paid += left * ronWeight * ronWorth(ron.ron * lift, table, riichi === 0);
     }
     live += left;
   }
   if (weight === 0) return { value: 0, chance: 0, points: 0, live, waits };
   const chance = finishChance(0, weight, false, table.pool, table.draws, table.hazard, false);
-  const points = (paid / weight) * (riichi > 0 ? RIICHI_LIFT : 1) + table.bonus;
+  const points = paid / weight;
   return { value: chance * points, chance, points, live, waits };
 }
 
@@ -522,7 +578,7 @@ export function handValue(
     let best = quiet?.value ?? 0;
     if (options.inRiichi === 0 && closed && table.riichiOk) {
       const declared = readyValue(keys, melds, table, 1, options.thrown);
-      if (declared !== null) best = Math.max(best, declared.value - (1 - declared.chance) * 1000);
+      if (declared !== null) best = Math.max(best, declared.value - (1 - declared.chance) * depositCost(table));
     }
     const growth = lines.filter((line) => line.shanten >= 1).reduce((most, line) => Math.max(most, line.value), 0);
     return best + SECOND_LINE * growth + drawValue(0, 0, false, table);

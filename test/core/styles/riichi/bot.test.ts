@@ -10,6 +10,8 @@ import { riichiStyle } from "../../../../src/core/styles/riichi/index.ts";
 import { chooseRiichiAction, riichiDiscardScores, riichiPlanTable } from "../../../../src/core/styles/riichi/bot.ts";
 import { danger, waitChance, type Threat } from "../../../../src/core/styles/riichi/bot/defence.ts";
 import { finishChance, handValue, readyValue } from "../../../../src/core/styles/riichi/bot/plan.ts";
+import { stakesFor, type StakesInput } from "../../../../src/core/styles/riichi/bot/placement.ts";
+import { resolveRules } from "../../../../src/core/styles/riichi/options.ts";
 import { kindOf } from "../../../../src/core/styles/riichi/tiles.ts";
 import { board, split } from "./helpers.ts";
 
@@ -150,6 +152,14 @@ describe("Riichi bot", () => {
     for (const level of ["medium", "hard"] as const) assert.equal(chooseRiichiAction(claimView(state, "o5", [chii]), "E", level)?.type, "Pass", level);
   });
 
+  it("lets a suited tile go that would open a hand still far from ready; an easy bot calls it", () => {
+    // Three steps from ready with loose honours: the chii only opens a cheap all-simples hand.
+    const state = board({ seats: { E: { hand: "b4 b6 b7 c5 c7 c9 dW o3 o3 o7 o8 wN wS" } }, turn: "N", dealer: "S" });
+    const chii: Action = { type: "Claim", seat: "E", kind: "chow", tiles: ["b4", "b5", "b6"] };
+    for (const level of ["medium", "hard"] as const) assert.equal(chooseRiichiAction(claimView(state, "b5", [chii]), "E", level)?.type, "Pass", level);
+    assert.deepEqual(chooseRiichiAction(claimView(state, "b5", [chii]), "E", "easy"), chii);
+  });
+
   it("folds against a riichi with a poor hand: it throws a tile the riichi cannot win on", () => {
     const state = board({
       seats: {
@@ -278,5 +288,66 @@ describe("Riichi bot planner", () => {
     const ready = handValue(split("b2 b3 b4 c6 c7 c8 o2 o2 o6 o7 c1 c1 c1"), [], table, tune, { thrown: new Set(), inRiichi: 0 });
     const one = handValue(split("b2 b3 b4 c6 c7 c8 o2 o2 o6 o9 c1 c1 c1"), [], table, tune, { thrown: new Set(), inRiichi: 0 });
     assert.ok(ready > one, `${ready} > ${one}`);
+  });
+});
+
+describe("Riichi bot at all last", () => {
+  const stakes = (scores: StakesInput["scores"], extra: Partial<StakesInput> = {}) =>
+    stakesFor({ seat: "E", dealer: "N", firstDealer: "E", scores, pot: 0, honba: 0, rules: resolveRules(undefined), weight: 1, winChance: {}, ...extra });
+
+  it("knows the hand that may end the game: the last dealer of the last round", () => {
+    const allLast = (spec: Parameters<typeof board>[0]) => (viewFor(board(spec), "E").styleTable as { allLast: boolean }).allLast;
+    assert.equal(allLast({ seats: {}, dealer: "N", firstDealer: "E" }), false, "East 4 of a full game");
+    assert.equal(allLast({ seats: {}, dealer: "N", firstDealer: "E", prevailingWind: "S" }), true, "South 4");
+    assert.equal(allLast({ seats: {}, dealer: "W", firstDealer: "E", prevailingWind: "S" }), false, "South 3");
+    assert.equal(allLast({ seats: {}, dealer: "N", firstDealer: "E", options: { preset: "custom", gameLength: "tonpuusen" } }), true, "East 4 of an East-only game");
+  });
+
+  it("prices a win by the place it moves the seat to as well as its points", () => {
+    // Third, 2,000 behind second: 3,900 moves it up whoever pays (uma -10 to +10); 1,000 only off second itself.
+    const third = stakes({ E: 22000, S: 24000, W: 34000, N: 20000 });
+    assert.equal(third.ron(3900, "N", true), 3900 + 20000);
+    assert.equal(third.ron(1000, "W", true), 1000);
+    assert.equal(third.ron(1000, "S", true), 1000 + 20000, "a tie goes by seat order from the first dealer");
+    // Without the place (weight 0) a win is its points.
+    assert.equal(stakes({ E: 22000, S: 24000, W: 34000, N: 20000 }, { weight: 0 }).ron(3900, "N", true), 3900);
+  });
+
+  it("prices a deal-in by the place it costs: dearer to the seat just behind than to the last", () => {
+    const leader = stakes({ E: 36000, S: 31000, W: 18000, N: 15000 });
+    const toSecond = leader.dealIn("S", 5000);
+    const toLast = leader.dealIn("N", 5000);
+    assert.ok(toSecond > 20000, `${toSecond}`);
+    assert.ok(toSecond > toLast && toLast > 5000, `${toLast}`);
+    // Last place with nobody in reach loses only the points.
+    const last = stakes({ E: 5000, S: 30000, W: 33000, N: 32000 });
+    assert.ok(Math.abs(last.dealIn("S", 3900) - 3900) < 1e-6);
+  });
+
+  it("counts a riichi deposit that drops the seat a place", () => {
+    assert.equal(stakes({ E: 30500, S: 30000, W: 20000, N: 19500 }).deposit, 1000 + 30000);
+    assert.equal(stakes({ E: 40000, S: 25000, W: 20000, N: 15000 }).deposit, 1000);
+  });
+
+  it("lets a ron pass that leaves it last when its own draw would move it up", () => {
+    // Fourth by 3,000: a ron of 2,000 off first changes nothing; a tsumo (700/1,300) passes the dealer.
+    const spec = (allLast: boolean): Parameters<typeof board>[0] => ({
+      seats: { E: { hand: "b2 b3 b4 c3 c4 c5 o2 o3 o4 o6 o7 c8 c8" }, W: { pond: "wN b9 o5" } },
+      dealer: "N",
+      turn: "W",
+      left: 40,
+      scores: { E: 18000, S: 30000, W: 31000, N: 21000 },
+      ...(allLast ? { prevailingWind: "S" as const, firstDealer: "E" as const } : {}),
+    });
+    const ron: Action = { type: "Claim", seat: "E", kind: "mahjong", tiles: ["o5", "o6", "o7"] };
+    const offered = (allLast: boolean): GameView => ({
+      ...viewFor(board(spec(allLast)), "E"),
+      phase: "claim",
+      claimWindow: { discarder: "W", tile: "o5", pending: ["E"] },
+      legalActions: [ron, { type: "Pass", seat: "E" }],
+    });
+    assert.equal(chooseRiichiAction(offered(true), "E", "hard")?.type, "Pass");
+    assert.deepEqual(chooseRiichiAction(offered(false), "E", "hard"), ron, "before all last it takes every win");
+    assert.deepEqual(chooseRiichiAction(offered(true), "E", "easy"), ron, "an easy bot does not play for place");
   });
 });
