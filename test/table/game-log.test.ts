@@ -17,6 +17,8 @@ import type { Seat } from "../../src/core/kernel/game/state.ts";
 import { viewFor } from "../../src/core/kernel/game/view.ts";
 import { styleFor, type StyleId } from "../../src/core/kernel/style.ts";
 import { board } from "../../src/core/styles/riichi/board.ts";
+import { handOf } from "../../src/core/styles/riichi/hand-state.ts";
+import { furitenReasons } from "../../src/core/styles/riichi/play.ts";
 import { furitenWhy, riichiReportLine, ronNotes } from "../../src/table/game-log-riichi.ts";
 import { gameLog } from "../../src/table/game-log.ts";
 import { DEFAULT_HOUSE_RULES, GameStore, type WebSession } from "../../src/table/session.ts";
@@ -148,6 +150,23 @@ describe("the game log, Riichi", () => {
       seats: { N: { hand: "b1 b2 b3 c9 c9 o6 o7", melds: [{ kind: "chow", tiles: "c1 c2 c3" }, { kind: "pung", tiles: "b5 b5 b5" }] } },
     });
     assert.deepEqual(ronNotes(open, "E", "o8"), ["   N waits on o8 but may not ron: no yaku"]);
+  });
+
+  it("gives the furiten facts the table shows: each way on its own, with the waits", () => {
+    const north = { hand: "b2 b3 b4 c6 c7 c8 o2 o3 o4 o6 o7 c4 c4" };
+    const own = board({ seats: { N: { ...north, pond: "o8" } } });
+    assert.deepEqual(furitenReasons(own, "N"), { discards: ["o8"], waits: ["o5", "o8"], temporary: false, riichi: false });
+    assert.equal(furitenReasons(board({ seats: { N: north } }), "N"), null);
+    const clear = board({ seats: { N: north } });
+    const passed = { ...clear, styleHand: { ...handOf(clear), passed: { N: 0 } } } as typeof clear;
+    assert.deepEqual(furitenReasons(passed, "N"), { discards: [], waits: ["o5", "o8"], temporary: true, riichi: false });
+    const after = { ...clear, styleHand: { ...handOf(clear), passed: { N: 1 }, riichiFuriten: ["N"] } } as typeof clear;
+    assert.deepEqual(furitenReasons(after, "N"), { discards: [], waits: ["o5", "o8"], temporary: false, riichi: true });
+    // What the seat is shown (13 tiles, the flag and the reasons): another seat sees none of it.
+    const seen = viewFor(own, "N").styleTable as { furiten: boolean; furitenWhy?: { discards: string[] } };
+    assert.equal(seen.furiten, true);
+    assert.deepEqual(seen.furitenWhy?.discards, ["o8"]);
+    assert.equal((viewFor(own, "E").styleTable as { furiten: boolean }).furiten, false);
   });
 
   it("puts the hand's state in the report line: round, honba, deposits, dora, riichi and the tester's waits", () => {

@@ -38,7 +38,7 @@ import {
   discardStands,
   extraActions,
   indicatorsNow,
-  isFuriten,
+  furitenReasons,
   isWinningHand,
   mayDiscard,
   mayKong,
@@ -51,6 +51,12 @@ import {
 } from "./play.ts";
 import { beforeNextDeal, endsGame, finishDrawn, finishWin, severalWins } from "./settle.ts";
 
+/** The seat's own furiten between turns: the flag, and why (`furitenWhy`: the discards that are waits, a passed tile, after riichi). */
+function furitenFacts(state: GameState, seat: Seat): Record<string, unknown> {
+  const why = playerOf(state, seat).hand.length % 3 === 1 ? furitenReasons(state, seat) : null;
+  return why === null ? { furiten: false } : { furiten: true, furitenWhy: { ...why } };
+}
+
 /** What a seat sees of the Riichi table: public facts, and its own furiten. */
 function tableFor(state: GameState, seat: Seat): Record<string, unknown> {
   const hand = handOf(state);
@@ -59,7 +65,7 @@ function tableFor(state: GameState, seat: Seat): Record<string, unknown> {
     doraIndicators: indicatorsNow(state),
     riichi: Object.fromEntries(Object.entries(hand.riichi).map(([who, entry]) => [who, { ...entry }])),
     ...(hand.pending === null ? {} : { declaring: hand.pending.seat }),
-    furiten: playerOf(state, seat).hand.length % 3 === 1 && isFuriten(state, seat),
+    ...furitenFacts(state, seat),
     ...(hand.asking === null ? {} : { asking: [...hand.asking] }),
   };
 }

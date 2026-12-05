@@ -833,7 +833,7 @@ const RIICHI_CARDS: Readonly<Record<RiichiCard, GuideCard>> = {
   },
   furiten: {
     title: "Furiten",
-    text: "You may not win on a discard, only by drawing, while a tile that would complete your hand lies in your own discards. Letting a winning tile pass has the same effect: until your next throw, or for good in Riichi. The table says Furiten when it holds.",
+    text: "You may not win on a discard, only by drawing, while a tile that would complete your hand lies in your own discards. Letting a winning tile pass has the same effect: until your next throw, or for good in Riichi. The table says Furiten when it holds: tap or hover the tag to see why and how it ends.",
     picture: () => row(el("span", "guide-step", "Furiten · Tsumo only")),
   },
   dora: {
