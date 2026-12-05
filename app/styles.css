@@ -4782,25 +4782,7 @@ button.start-card:active,
 .start-change:hover {
   border-color: var(--style-accent, var(--gold-1));
 }
-/* At the table: which mahjong this game is, always in view. */
-.style-chip {
-  margin: 0 0 0 4px;
-  padding: 3px 8px;
-  border-left: 3px solid var(--style-accent, var(--gold-1));
-  border-radius: 6px;
-  background: rgba(27, 35, 38, 0.85);
-  color: #e8e2cf;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  pointer-events: none;
-  user-select: none;
-}
-.style-chip[hidden] {
-  display: none;
-}
-/* Riichi: the honba and the riichi sticks on the table, a stick and "x N" each, beside the menu (counter-hud.ts). */
+/* Riichi: the honba and the riichi sticks on the table, a stick and "x N" each, under the menu where the style tag was (counter-hud.ts). */
 .counters {
   display: flex;
   flex-direction: column;

@@ -30,7 +30,7 @@ import { warmIndex } from "./handbook.ts";
 import { installMenu } from "./menu.ts";
 import { awaitingNextHand, installOnline, leaveRoom, openRoomSheet, sendAction } from "./online.ts";
 import { houseRules, installOptions, styleOptionsFor } from "./options.ts";
-import { gameStyle, rulesEntry } from "./game-style.ts";
+import { gameStyle } from "./game-style.ts";
 import { newBonusMoments, newInstantNotices } from "./instant-notice.ts";
 import { bouquetButtons, bouquetDecided } from "./bouquet.ts";
 import { celebrateBonus, celebrateInstant } from "./celebrate.ts";
@@ -287,15 +287,6 @@ window.addEventListener("resize", () => void showWaitsPanel());
 showWaits.onChange(() => markFishingTiles());
 handNames.onChange(() => showWaitsPanel());
 
-/** The table's style chip: which mahjong this game is, always in view (in its colour). */
-function showStyleChip(style: string | undefined): void {
-  const chip = $("#style-chip");
-  const entry = rulesEntry(style);
-  chip.textContent = entry.label;
-  chip.style.setProperty("--style-accent", entry.accent);
-  chip.hidden = false;
-}
-
 /** Hand an answer to the board; announce calls; wait for the animation. */
 async function apply(
   next: TablePayload,
@@ -308,7 +299,6 @@ async function apply(
   document.documentElement.dataset.catalogue = String(styleUi(next.style).catalogue);
   document.documentElement.dataset.hints = String(styleUi(next.style).hints);
   document.documentElement.dataset.allHands = String(styleUi(next.style).allHands);
-  showStyleChip(next.style);
   // Riichi lays its discards in ordered rows by the rules: no pile, whatever Settings says for the other styles.
   discardLayout.lock(!styleUi(next.style).discardPile);
   // A hand's opening (dice, break, deal) is shown when the player wants it;

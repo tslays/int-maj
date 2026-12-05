@@ -271,7 +271,6 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
     assert.equal(await page.textContent("#closest .closest-title"), "Yaku in reach", "riichi: Hints is Riichi's, in han");
     assert.equal(await page.locator("#index-open").isVisible(), true, "riichi: All hands is offered");
     assert.equal(await page.locator("#goulash").isVisible(), false, "riichi: no Goulash bar");
-    assert.equal(await page.textContent("#style-chip"), "Riichi", "riichi: the table names its style");
   },
   riichi: async (payload, page) => {
     assert.ok(payload.legalActions.some((action) => action.type === "Riichi"), "you may declare riichi");
@@ -1708,8 +1707,6 @@ async function singaporeGame(browser: Browser, origin: string, shots: string | n
   );
   assert.equal(payload.wall.size, 148, "singapore: 148 tiles");
   assert.equal(await page.evaluate(() => document.documentElement.dataset.game), "singapore");
-  assert.equal(await page.textContent("#style-chip"), "Singapore", "singapore: the table names its style");
-  assert.equal(await page.locator("#style-chip").isVisible(), true, "singapore: the style chip is in view");
   // The Western Goulash bar stays out of sight; Hints and the index of all hands are shown, each with its Singapore content.
   assert.equal(await page.locator("#goulash").isVisible(), false, "singapore: #goulash is not shown");
   assert.equal(await page.locator("#hints").isVisible(), true, "singapore: the Hints button is offered");
@@ -1898,7 +1895,6 @@ async function riichiGame(browser: Browser, origin: string, shots: string | null
   assert.equal(payload.style, "riichi", "riichi: the game is dealt in Riichi");
   assert.equal(payload.wall.size, 136, "riichi: 136 tiles");
   assert.equal(await page.evaluate(() => document.documentElement.dataset.game), "riichi");
-  assert.equal(await page.textContent("#style-chip"), "Riichi", "riichi: the table names its style");
   assert.equal(await page.locator("#hints").isVisible(), true, "riichi: the Hints button is offered");
   assert.equal(await page.locator("#index-open").isVisible(), true, "riichi: the index of all hands is offered");
   assert.equal(await page.locator("#goulash").isVisible(), false, "riichi: no Goulash bar");

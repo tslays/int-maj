@@ -725,9 +725,9 @@ sends `style` with the next `/api/new`, and with `/api/room/new` when
 you open a room: a room plays one style for the whole game, shown in its
 lobby (anyone seated may change it until the deal) and on the join sheet a
 shared link opens (`?room=CODE&rules=singapore`).
-`apply()` sets `html[data-game]` to the style on the table and names it in
-the style chip under the menu (`#style-chip`, in the style's colour), and
-`html[data-pick]` follows the start screen's pick; `html[data-catalogue]` and
+`apply()` sets `html[data-game]` to the style on the table (the table no longer
+names it: owner, 2026-12-05, the players know what they picked, and the space
+is worth more), and `html[data-pick]` follows the start screen's pick; `html[data-catalogue]` and
 `html[data-pick-catalogue]` say whether that style plays by the Western catalogue.
 
 **Per-style registries.** No screen asks "is it Singapore?". The facts several
