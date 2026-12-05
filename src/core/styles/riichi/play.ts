@@ -81,6 +81,34 @@ export function isFuriten(state: GameState, seat: Seat, throwing?: string): bool
   return waits.some((wait) => thrown.has(wait));
 }
 
+/** Why a seat is furiten right now, each way on its own (a seat can be furiten in several at once). */
+export interface FuritenReasons {
+  /** Own discards (faces as thrown) that are a tile the hand waits on, each once; empty when none. */
+  readonly discards: readonly string[];
+  /** The tiles the hand waits on (kinds, as keys): the discards above are among them. */
+  readonly waits: readonly string[];
+  /** A winning tile passed since the seat's last throw (J-051.2): ends with its next discard. */
+  readonly temporary: boolean;
+  /** A winning tile passed after riichi (J-051.3): lasts the rest of the hand. */
+  readonly riichi: boolean;
+}
+
+/** The ways the seat is furiten now (J-051), or null when it is not. Agrees with `isFuriten` between turns (13 tiles in all). */
+export function furitenReasons(state: GameState, seat: Seat): FuritenReasons | null {
+  if (!isFuriten(state, seat)) return null;
+  const hand = handOf(state);
+  const player = playerOf(state, seat);
+  const waits = waitsFor(player.hand, player.melds);
+  const kinds = new Set(waits);
+  const discards = [...new Set(hand.pond[seat].filter((entry) => kinds.has(kindOf(entry.tile))).map((entry) => entry.tile))];
+  return {
+    discards,
+    waits: waits.map(keyOf),
+    temporary: hand.passed[seat] !== undefined && hand.passed[seat] === hand.pond[seat].length,
+    riichi: hand.riichiFuriten.includes(seat),
+  };
+}
+
 function withoutOne(keys: readonly string[], key: string): string[] {
   const out = [...keys];
   const at = out.indexOf(key);
