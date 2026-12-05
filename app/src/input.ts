@@ -116,6 +116,11 @@ export const riichiMode = (): boolean => riichiOn;
 export function setRiichiMode(on: boolean): void {
   riichiOn = on;
 }
+/** What takes riichi back (`main.ts`): called when a tile that cannot declare it is tapped. */
+let riichiCancel: () => void = () => {};
+export function setRiichiCancel(cancel: () => void): void {
+  riichiCancel = cancel;
+}
 
 /**
  * The action that throws this tile, if you may throw it now: only on your own
@@ -137,6 +142,11 @@ export function tickFor(entry: HandEntry): void {
 
 /** Throw a hand tile you may throw now (a tap, a swipe, or Enter in `keys.ts`). */
 export function throwTile(entry: HandEntry): void {
+  // Riichi chosen, and a tile tapped that cannot declare it: riichi is taken back and nothing is thrown (tap again to throw it as usual).
+  if (riichiOn && legalDiscard(entry.key) === null && !state.busy && state.payload !== null && onTable().legalActions.some((action) => action.type === "Discard" && action.tile === entry.key)) {
+    riichiCancel();
+    return;
+  }
   const discard = legalDiscard(entry.key);
   if (discard === null || !allow(discard)) return;
   board.noteThrow(entry);

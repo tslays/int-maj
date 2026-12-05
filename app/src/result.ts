@@ -18,7 +18,9 @@ import { byStyle, styleUi } from "./style-ui.ts";
 import { sound } from "./sound.ts";
 import { barredIcon, heldBarredLine, heldBarredWin, openBarredNote } from "./barred-mark.ts";
 import { statsHand } from "./stats.ts";
-import { counterLabel, counterSet, countersFor, isChips, payable, stickColor } from "./sticks.ts";
+import { counterLabel, counterSet, countersFor, isChips, isTenbou, lookOf, payable, stickColor } from "./sticks.ts";
+import { drawTenbou } from "./tenbou-dom.ts";
+import { tenbouLook } from "./tenbou-look.ts";
 import { showTip } from "./tips.ts";
 import { courseProgress } from "./course-progress.ts";
 import { discardFrom, rankSeats, winnerLine } from "./standings.ts";
@@ -362,7 +364,7 @@ function renderOutcome(outcome: OutcomePayload): void {
   ) as Record<Seat, number>;
   // Singapore: the instant payments already flew as chips during the hand, so
   // the rows start with them and only the settlement is thrown.
-  const set = counterSet(onTable().style);
+  const set = counterSet(onTable().style, tenbouLook.id);
   const already: Partial<Record<Seat, number>> = {};
   if (isChips(set)) {
     for (const entry of outcome.ledger) {
@@ -551,9 +553,12 @@ function sheetOf(sheet: FaceSheet): HTMLElement {
   }
   return box;
 }
+/** A tenbou under a payment: a small stick, big enough for its dots to be read. */
+const TENBOU_MINI = { length: 52, width: 11 };
+
 /** A payment as the counters that make it, largest first: small dyed sticks, or Singapore's poker chips. */
 function stickChips(points: number): HTMLElement {
-  const set = counterSet(onTable().style);
+  const set = counterSet(onTable().style, tenbouLook.id);
   const round = isChips(set);
   const chips = document.createElement("span");
   chips.className = round ? "stick-chips pchip-row" : "stick-chips";
@@ -562,6 +567,15 @@ function stickChips(points: number): HTMLElement {
   // A long run of chips is cut short: the number beside it says the rest.
   for (const value of round ? counters.slice(0, 12) : counters) {
     const chip = document.createElement("span");
+    if (isTenbou(set)) {
+      // Riichi's tenbou: the marks of the real sticks, small, and no number.
+      chip.className = "stick-chip";
+      chip.style.width = `${TENBOU_MINI.length}px`;
+      chip.style.height = `${TENBOU_MINI.width}px`;
+      drawTenbou(chip, value, lookOf(set), TENBOU_MINI.length, TENBOU_MINI.width);
+      chips.append(chip);
+      continue;
+    }
     chip.className = round ? `pchip-mini pchip-${stickColor(value, set)}` : `stick-chip stick-${stickColor(value, set)}`;
     // A mini stick is too thin for a number; the payment's total stands beside it.
     if (round) chip.dataset.value = counterLabel(value, set);

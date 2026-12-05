@@ -14,49 +14,71 @@ import { TABLE, roundedRect } from "./tiles.ts";
 import { animate, easeInOutCubic, easeOutCubic, requestRender, sleep, tween } from "./stage.ts";
 import { pace } from "./pace.ts";
 import { sound } from "./sound.ts";
+import { tenbouBody, tenbouDots, type DotTone, type TenbouBody, type TenbouLook } from "./tenbou.ts";
+import { tenbouLook } from "./tenbou-look.ts";
 import type { Seat, StatePayload } from "engine";
 import type { Board } from "./board.ts";
 
 const SEATS: readonly Seat[] = ["E", "S", "W", "N"];
 
-const body = new THREE.MeshStandardMaterial({ color: 0xf6f2e6, roughness: 0.34, metalness: 0.02 });
-const dot = new THREE.MeshStandardMaterial({ color: 0xd9282a, roughness: 0.4, emissive: 0x4a0707 });
-const stripe = new THREE.MeshStandardMaterial({ color: 0xc9c3b2, roughness: 0.5 });
-let geometry: { body: THREE.ExtrudeGeometry; dot: THREE.CircleGeometry; stripe: THREE.PlaneGeometry } | null = null;
+const BODY_COLOUR: Readonly<Record<TenbouBody, number>> = { ivory: 0xf6f2e6, red: 0xd8362c, yellow: 0xf2d21b, blue: 0x2447c9, green: 0x1fa650 };
+const DOT_COLOUR: Readonly<Record<DotTone, number>> = { black: 0x1b1b1b, red: 0xd9282a, white: 0xffffff, orange: 0xe0561a, dark: 0x3b3d3a };
+const bodies = new Map<TenbouBody, THREE.MeshStandardMaterial>();
+const marks = new Map<DotTone, THREE.MeshStandardMaterial>();
+let bar: THREE.ExtrudeGeometry | null = null;
+let disc: THREE.CircleGeometry | null = null;
+/** The dots are drawn a little larger than the real ones: a stick on the table is small on screen. */
+const DOT_BOOST = 1.25;
 
-/** The stick itself, lying along x (the console edge) with its centre at the origin and its underside on y = 0: an ivory bar, rounded, one red dot in the middle and a pale line across each end. */
-export function makeStick(): THREE.Group {
+function bodyMaterial(colour: TenbouBody): THREE.MeshStandardMaterial {
+  let material = bodies.get(colour);
+  if (material === undefined) {
+    material = new THREE.MeshStandardMaterial({ color: BODY_COLOUR[colour], roughness: 0.34, metalness: 0.02 });
+    bodies.set(colour, material);
+  }
+  return material;
+}
+
+function markMaterial(tone: DotTone): THREE.MeshStandardMaterial {
+  let material = marks.get(tone);
+  if (material === undefined) {
+    material = new THREE.MeshStandardMaterial({ color: DOT_COLOUR[tone], roughness: 0.4, ...(tone === "red" ? { emissive: 0x4a0707 } : {}) });
+    marks.set(tone, material);
+  }
+  return material;
+}
+
+/**
+ * A point stick (tenbou) lying along x (the console edge) with its centre at the origin and its underside on y = 0: a rounded bar in the body
+ * colour of its value in the look, and the dots of the real stick on its top (`tenbou.ts`, never a number). The riichi stick is the 1,000.
+ */
+export function makeStick(value = 1000, look: TenbouLook = "classic"): THREE.Group {
   const { length, width, thick } = RIICHI_STICK;
-  geometry ??= {
-    body: new THREE.ExtrudeGeometry(roundedRect(length, width, width * 0.34), {
-      depth: thick - 0.04,
-      bevelEnabled: true,
-      bevelThickness: 0.02,
-      bevelSize: 0.02,
-      bevelSegments: 3,
-      curveSegments: 6,
-    }),
-    dot: new THREE.CircleGeometry(width * 0.3, 28),
-    stripe: new THREE.PlaneGeometry(0.035, width * 0.78),
-  };
+  bar ??= new THREE.ExtrudeGeometry(roundedRect(length, width, width * 0.34), {
+    depth: thick - 0.04,
+    bevelEnabled: true,
+    bevelThickness: 0.02,
+    bevelSize: 0.02,
+    bevelSegments: 3,
+    curveSegments: 6,
+  });
+  disc ??= new THREE.CircleGeometry(1, 28);
   const group = new THREE.Group();
   // The extrusion runs along +z from the shape's plane; laid flat it rises along y, the shape's y running along -z (its width).
-  const bar = new THREE.Mesh(geometry.body, body);
-  bar.rotation.x = -Math.PI / 2;
-  bar.position.y = 0.02;
-  bar.castShadow = true;
-  bar.receiveShadow = true;
+  const body = new THREE.Mesh(bar, bodyMaterial(tenbouBody(value, look)));
+  body.rotation.x = -Math.PI / 2;
+  body.position.y = 0.02;
+  body.castShadow = true;
+  body.receiveShadow = true;
+  group.add(body);
   const top = thick + 0.003;
-  const centre = new THREE.Mesh(geometry.dot, dot);
-  centre.rotation.x = -Math.PI / 2;
-  centre.position.y = top;
-  for (const end of [-1, 1]) {
-    const line = new THREE.Mesh(geometry.stripe, stripe);
-    line.rotation.x = -Math.PI / 2;
-    line.position.set(end * (length / 2 - 0.2), top, 0);
-    group.add(line);
+  for (const dot of tenbouDots(value, look, length / width)) {
+    const mark = new THREE.Mesh(disc, markMaterial(dot.tone));
+    mark.rotation.x = -Math.PI / 2;
+    mark.position.set(dot.u * width, top, dot.v * width);
+    mark.scale.setScalar(dot.r * width * DOT_BOOST);
+    group.add(mark);
   }
-  group.add(bar, centre);
   return group;
 }
 
@@ -112,7 +134,7 @@ export const stickMethods = {
         continue;
       }
       if (have !== undefined) continue;
-      const stick = makeStick();
+      const stick = makeStick(1000, tenbouLook.id);
       const glow = halo();
       stick.add(glow);
       const rest = new THREE.Vector3(0, CONSOLE_TOP, STICK_SLOT.z);
@@ -129,6 +151,14 @@ export const stickMethods = {
       work.push(this.dropStick(seat, stick, rest));
     }
     return work;
+  },
+
+  /** The look of the set was changed in Settings: every stick on the table is made again in it, already in its slot. */
+  restyleSticks(payload: StatePayload): void {
+    for (const stick of this.sticks.values()) stick.removeFromParent();
+    this.sticks.clear();
+    void this.placeSticks(payload, false);
+    requestRender();
   },
 
   /** The declaration's moment: the stick comes in from the seat's hand, over the table, and settles in its slot. */

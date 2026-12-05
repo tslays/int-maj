@@ -852,7 +852,7 @@ under the Casual rules: docs/LEARNING.md.
 - **The riichi stick and the sideways tile** (`board-sticks.ts`, `layout.ts`
   `STICK_SLOT`, `discardPlace`; `test/app/layout.test.ts`): the Riichi console
   is painted with a recessed slot along each seat's edge, and a seat that is in
-  riichi has its 1,000 stick lying in its slot (ivory, one red dot). It comes in
+  riichi has its 1,000 stick lying in its slot (the classic ivory stick with one red dot, or the blue one with a white dot in the coloured look). It comes in
   from the seat's hand over the table once the declaring discard has stood,
   lands with a clack and a bounce, and a ring of light spreads across the
   console. The declaring tile lies a quarter turn in its row (as it does on a
@@ -879,11 +879,28 @@ under the Casual rules: docs/LEARNING.md.
 - **Red fives** (`b0`, `c0`, `o0`) have no art of their own: the plain five is
   drawn with a red tint (`tiles.ts` on the table, `.chip-red` on chips), and a
   red five sorts just before the plain five (`tile-order.ts`).
-- **Counters:** the tenbou, 10,000 purple, 5,000 red, 1,000 blue, 500 green
-  and 100 yellow (`TENBOU` in `sticks.ts`; the 500 is ours so a payment stays a
-  few sticks). A payment is a picture; the scores come from the engine's
-  running score (`view.scores`) plus the ledger and the riichi deposits
+- **Counters (tenbou):** marked with dots, as the real sticks are, and never
+  with a number (`tenbou.ts` holds the patterns, `tenbou-dom.ts` draws the flat
+  sticks, `board-sticks.ts` the 3D one; `test/app/riichi-ui.test.ts`). Settings,
+  Table, **Point sticks** picks the look (`tenbou-look.ts`, a device preference):
+  *Classic* is the ivory set, 100 (eight black dots, two columns of four),
+  1,000 (one red dot), 5,000 (five red dots, two-one-two) and 10,000 (seven red
+  dots, a larger one in the middle, between two large dark dots at the ends),
+  with no 500 (a payment of 500 is five 100s). *Coloured* is the club set: red
+  10,000, yellow 5,000 (orange dots), blue 1,000, a green 500 and the white
+  classic stick for the 100, the others with white dots. The look changes which
+  sticks exist (`TENBOU_CLASSIC`, `TENBOU_COLOURED`, `counterSet(style, look)` in
+  `sticks.ts`) and how they look in the console slot, thrown across the result
+  card and under each payment. A payment is a picture; the scores come from the
+  engine's running score (`view.scores`) plus the ledger and the riichi deposits
   (`scores()` in `shared.ts`, `handTotals` in `kernel/game/pot.ts`).
+- **Riichi, Skip and the arrows:** when riichi is on offer the bar has the
+  Riichi button and a grey Skip beside it (Dama: not this time; both go and you
+  throw as usual). Once Riichi is chosen no button is shown at all while the tile
+  is picked: the gold edge says so, the arrows stay on the tiles that can
+  declare, and Escape, or a tap on a tile that cannot declare, takes riichi back
+  and the buttons return. While gold arrows mark tiles in the hand, the choice
+  buttons stand above them (`html.has-marks`), so no button hides an arrow.
 - **The result card** (`result-riichi.ts`): the points the winner took as the
   figure, han and fu or the limit under it, a chip for each yaku, dora, red
   five and ura dora, who paid whom, the dora and ura indicators and every
@@ -910,8 +927,6 @@ under the Casual rules: docs/LEARNING.md.
 - **The waits panel** works as in the other styles: the han and fu (or the
   limit) a wait wins, by ron and by tsumo, "No yaku" and furiten noted
   (`src/core/styles/riichi/ready.ts`).
-- **Not yet** (later): 3D riichi sticks on the table, and the riichi discard
-  turned sideways.
 
 ## The table service
 

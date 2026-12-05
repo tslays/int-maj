@@ -13,7 +13,8 @@ import { buildScenario } from "../../src/table/scenarios.ts";
 import { statePayload } from "../../src/table/session.ts";
 import type { Seat } from "../../src/table/local.ts";
 
-const { TENBOU, counterSet, countersFor, exchangePlan, startingPoints, stickColor, counterLabel } = await import("../../app/src/sticks.ts");
+const { TENBOU, TENBOU_CLASSIC, TENBOU_COLOURED, counterSet, countersFor, exchangePlan, startingPoints, stickColor } = await import("../../app/src/sticks.ts");
+const { tenbouBody, tenbouDots, tenbouValues } = await import("../../app/src/tenbou.ts");
 const { tileOrder } = await import("../../app/src/tile-order.ts");
 const { barFacts } = await import("../../app/src/riichi-facts.ts");
 const { lockedThrow } = await import("../../app/src/riichi-lock.ts");
@@ -35,31 +36,101 @@ function board(scenario: "ritable" | "riichi" | "riresult" | "ridouble" | "ridra
 }
 
 describe("Riichi's point sticks", () => {
-  it("are the tenbou, a Casual player's 25,000", () => {
+  it("are the classic tenbou with no 500, a Casual player's 25,000", () => {
     assert.deepEqual(
       (TENBOU as { value: number; color: string; count: number }[]).map(({ value, color, count }) => [value, color, count]),
       [
-        [10000, "purple", 1],
-        [5000, "red", 1],
-        [1000, "blue", 4],
-        [500, "green", 8],
-        [100, "yellow", 20],
+        [10000, "ivory", 1],
+        [5000, "ivory", 2],
+        [1000, "ivory", 4],
+        [100, "ivory", 10],
       ],
     );
     assert.equal(counterSet("riichi"), TENBOU);
+    assert.equal(counterSet("riichi", "classic"), TENBOU_CLASSIC);
     assert.equal(startingPoints("riichi"), 25000);
-    assert.equal(stickColor(10000, TENBOU), "purple");
-    assert.equal(counterLabel(5000, TENBOU), "5000");
+    assert.equal(stickColor(10000, TENBOU), "ivory");
+    assert.throws(() => stickColor(500, TENBOU), /no counter/, "the classic set has no 500");
     assert.throws(() => stickColor(10000), /no counter/, "the Western sticks have no 10,000");
   });
 
+  it("are the club colours in the coloured look, with a green 500 and the white 100", () => {
+    const coloured = counterSet("riichi", "coloured");
+    assert.equal(coloured, TENBOU_COLOURED);
+    assert.deepEqual(
+      coloured.map(({ value, color }) => [value, color]),
+      [
+        [10000, "red"],
+        [5000, "yellow"],
+        [1000, "blue"],
+        [500, "green"],
+        [100, "ivory"],
+      ],
+    );
+    assert.equal(coloured.reduce((sum, counter) => sum + counter.value * counter.count, 0), 25000);
+    assert.equal(counterSet("western", "coloured"), counterSet("western"), "the look is Riichi's alone");
+  });
+
   it("show a payment in the fewest sticks, and a hand's exchange from its ledger", () => {
-    assert.deepEqual(countersFor(12600, TENBOU), [10000, 1000, 1000, 500, 100]);
+    assert.deepEqual(countersFor(12600, TENBOU), [10000, 1000, 1000, 100, 100, 100, 100, 100, 100]);
     assert.deepEqual(countersFor(1300, TENBOU), [1000, 100, 100, 100]);
+    assert.deepEqual(countersFor(12600, TENBOU_COLOURED), [10000, 1000, 1000, 500, 100]);
     const { view } = board("riresult");
-    const plan = exchangePlan(view.ledger, TENBOU);
-    assert.ok(plan.length >= 1);
-    for (const phase of plan) for (const transfer of phase.transfers) assert.equal(transfer.sticks.reduce((sum, value) => sum + value, 0), transfer.points, "every payment is a multiple of 100");
+    for (const set of [TENBOU_CLASSIC, TENBOU_COLOURED]) {
+      const plan = exchangePlan(view.ledger, set);
+      assert.ok(plan.length >= 1);
+      for (const phase of plan) for (const transfer of phase.transfers) assert.equal(transfer.sticks.reduce((sum, value) => sum + value, 0), transfer.points, "every payment is a multiple of 100");
+    }
+  });
+});
+
+describe("the marks on a tenbou", () => {
+  const at = (value: number, look: "classic" | "coloured") => tenbouDots(value, look);
+  const tones = (dots: { tone: string }[]) => [...new Set(dots.map((dot) => dot.tone))].sort();
+
+  it("are dots in the patterns of the real sticks, and never a number", () => {
+    // Classic: 100 eight black dots in two columns of four; 1,000 one red dot; 5,000 five red; 10,000 seven red between two dark end dots.
+    assert.equal(at(100, "classic").length, 8);
+    assert.deepEqual(tones(at(100, "classic")), ["black"]);
+    assert.deepEqual(new Set(at(100, "classic").map((dot) => dot.v)).size, 2);
+    assert.equal(at(1000, "classic").length, 1);
+    assert.deepEqual(tones(at(1000, "classic")), ["red"]);
+    assert.equal(at(5000, "classic").length, 5);
+    assert.deepEqual(tones(at(5000, "classic")), ["red"]);
+    const tenThousand = at(10000, "classic");
+    assert.equal(tenThousand.length, 9);
+    assert.deepEqual(tones(tenThousand), ["dark", "red"]);
+    assert.equal(tenThousand.filter((dot) => dot.tone === "dark").length, 2, "two end dots");
+    assert.equal(tenThousand.filter((dot) => dot.tone === "red").length, 7);
+    // Coloured: the same patterns in white (orange on the yellow); the 100 is the white classic stick; the 500 is the green one with eight white dots.
+    assert.deepEqual(tones(at(10000, "coloured")), ["white"]);
+    assert.equal(at(10000, "coloured").length, 9);
+    assert.deepEqual(tones(at(5000, "coloured")), ["orange"]);
+    assert.equal(at(5000, "coloured").length, 5);
+    assert.deepEqual(tones(at(1000, "coloured")), ["white"]);
+    assert.equal(at(1000, "coloured").length, 1);
+    assert.equal(at(500, "coloured").length, 8);
+    assert.deepEqual(tones(at(500, "coloured")), ["white"]);
+    assert.deepEqual(at(100, "coloured"), at(100, "classic"));
+    assert.deepEqual([10000, 5000, 1000, 500, 100].map((value) => tenbouBody(value, "coloured")), ["red", "yellow", "blue", "green", "ivory"]);
+    assert.deepEqual([10000, 5000, 1000, 100].map((value) => tenbouBody(value, "classic")), ["ivory", "ivory", "ivory", "ivory"]);
+    assert.throws(() => tenbouDots(200, "classic"), /no tenbou/);
+  });
+
+  it("keep every dot on its stick, the end dots near the ends of a longer stick", () => {
+    for (const look of ["classic", "coloured"] as const) {
+      for (const value of tenbouValues(look)) {
+        for (const aspect of [5, 7, 12]) {
+          for (const dot of tenbouDots(value, look, aspect)) {
+            assert.ok(Math.abs(dot.v) + dot.r <= 0.5, `${value} ${look}: a dot stays within the stick's width`);
+            assert.ok(Math.abs(dot.u) + dot.r <= aspect / 2, `${value} ${look}: a dot stays on the stick`);
+          }
+        }
+      }
+    }
+    const short = Math.max(...tenbouDots(10000, "classic", 6).map((dot) => dot.u));
+    const long = Math.max(...tenbouDots(10000, "classic", 12).map((dot) => dot.u));
+    assert.ok(long > short);
   });
 });
 

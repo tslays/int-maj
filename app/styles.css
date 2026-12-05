@@ -260,6 +260,14 @@ button {
 html.phone-frame .actions {
   font-size: 19px;
 }
+/* Riichi chosen: no button at all while the tile to declare with is picked. */
+.actions.riichi-chosen {
+  display: none;
+}
+/* Gold arrows are over some hand tiles: the buttons stand above them, never over them. */
+html.has-marks .actions {
+  bottom: calc(var(--hand-top, var(--strip)) + 10px + 1.1em);
+}
 .act {
   display: inline-flex;
   align-items: center;
@@ -1373,6 +1381,67 @@ html[data-game="riichi"] .result-figure {
   --stick: #7a55c4;
   --stick-hi: #c4adf5;
   --stick-lo: #43287f;
+}
+/*
+ * Riichi's point sticks (tenbou, `tenbou.ts`): ivory, or red, yellow, blue and
+ * green in the coloured set, each marked with dots as the real ones are, and
+ * never with a number (`tenbou-dom.ts` sets the dots).
+ */
+.stick.tenbou,
+.stick-chip.tenbou {
+  position: relative;
+  border-radius: 999px;
+}
+.tenbou-ivory {
+  --stick: #f4efe0;
+  --stick-hi: #fffdf4;
+  --stick-lo: #cfc7b0;
+}
+.stick.tenbou {
+  position: absolute;
+}
+.stick.tenbou::after {
+  content: none;
+}
+.tenbou-red {
+  --stick: #d8362c;
+  --stick-hi: #ff8f80;
+  --stick-lo: #8a1f18;
+}
+.tenbou-yellow {
+  --stick: #f2d21b;
+  --stick-hi: #fff59a;
+  --stick-lo: #b79a0a;
+}
+.tenbou-blue {
+  --stick: #2447c9;
+  --stick-hi: #8aa7ff;
+  --stick-lo: #162c80;
+}
+.tenbou-green {
+  --stick: #1fa650;
+  --stick-hi: #86e3a5;
+  --stick-lo: #136b32;
+}
+.tenbou-dot {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+}
+.dot-black {
+  background: #1b1b1b;
+}
+.dot-red {
+  background: #d9282a;
+}
+.dot-white {
+  background: #fff;
+}
+.dot-orange {
+  background: #e0561a;
+}
+.dot-dark {
+  background: #3b3d3a;
 }
 .stick-chips {
   display: flex;

@@ -828,5 +828,5 @@ export function riichiDrop(plan: WallPlan, up: readonly boolean[]): WallStack | 
  * rim, clear of the discard rows beyond it.
  */
 export const CONSOLE_TOP = 0.24;
-export const STICK_SLOT = Object.freeze({ z: 2.78, length: 3.05, width: 0.33 });
-export const RIICHI_STICK = Object.freeze({ length: 2.8, width: 0.24, thick: 0.16 });
+export const STICK_SLOT = Object.freeze({ z: 2.78, length: 3.0, width: 0.46 });
+export const RIICHI_STICK = Object.freeze({ length: 2.62, width: 0.36, thick: 0.18 });

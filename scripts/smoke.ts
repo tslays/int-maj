@@ -270,15 +270,24 @@ const BOARD_CHECKS: Readonly<Record<ScenarioName, (payload: Payload, page: Page)
   riichi: async (payload, page) => {
     assert.ok(payload.legalActions.some((action) => action.type === "Riichi"), "you may declare riichi");
     assert.ok((await buttons(page)).includes("Riichi"), "the Riichi button is offered");
-    // Riichi then a tile: the button waits for the tile to throw.
+    // Riichi is offered with a grey Skip beside it; once Riichi is chosen no button shows (they would hide the arrows), and Escape brings them back.
+    assert.ok((await buttons(page)).includes("Skip"), "a grey Skip stands beside Riichi");
+    const riichiTiles = new Set(payload.legalActions.filter((action) => action.type === "Riichi").map((action) => (action as { tile: string }).tile));
     await page.click('#actions .act[data-act="Riichi"]');
-    assert.match((await page.textContent('#actions .act[data-act="Riichi"]')) ?? "", /Tap the tile to throw/);
-    await page.click('#actions .act[data-act="Riichi"]');
-    assert.match((await page.textContent('#actions .act[data-act="Riichi"]')) ?? "", /^\s*Riichi/);
+    assert.equal(await page.locator("#actions").isVisible(), false, "riichi chosen: no button is shown");
+    assert.ok(((await page.evaluate(() => window.mahjong!.readyMarks())) as string[]).every((key) => riichiTiles.has(key)), "the arrows mark the tiles that can declare");
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator('#actions .act[data-act="Riichi"]').isVisible(), true, "Escape takes riichi back: the buttons return");
+    // The button stands above the arrows, never over them.
+    const arrowTop = await page.evaluate(() => document.documentElement.classList.contains("has-marks"));
+    if (arrowTop) {
+      const rise = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector("#actions")!).bottom));
+      assert.ok(rise > 0, "the buttons are lifted over the hand's arrows");
+    }
     // Declare: Riichi, then lift a tile you may declare with (keys walk the hand) and press Enter.
-    const tiles = new Set(payload.legalActions.filter((action) => action.type === "Riichi").map((action) => (action as { tile: string }).tile));
+    const tiles = riichiTiles;
     await page.click('#actions .act[data-act="Riichi"]');
-    // The click chose the button: back to the hand (↓), where ← → lift tiles.
+    // The button has gone: back to the hand (↓), where ← → lift tiles.
     await page.keyboard.press("ArrowDown");
     for (let walk = 0; walk < 20 && !tiles.has((await page.evaluate(() => window.mahjong!.lifted())) ?? ""); walk++) await page.keyboard.press("ArrowRight");
     assert.ok(tiles.has((await page.evaluate(() => window.mahjong!.lifted())) ?? ""), "a tile you may declare with is lifted");

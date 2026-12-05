@@ -15,7 +15,7 @@ import { watchErrors } from "./diagnostics.ts";
 import type { Action, ActionType, GameView, Seat, StatePayload, StepDone, TablePayload } from "engine";
 import { playOpening } from "./ceremony.ts";
 import { openingPref } from "./opening.ts";
-import { clearSelection, goulashKeys, installInput, resetGoulash, riichiMode, setRiichiMode } from "./input.ts";
+import { clearSelection, goulashKeys, installInput, resetGoulash, riichiMode, setRiichiCancel, setRiichiMode } from "./input.ts";
 import { keysOnChoices } from "./keys.ts";
 import { refreshGoulash } from "./goulash.ts";
 import { receivedPlan } from "./received.ts";
@@ -53,6 +53,7 @@ import { createAutoZoom } from "./auto-zoom.ts";
 import { phoneDiscards } from "./phone-discards.ts";
 import { roundLayersWanted } from "./layout.ts";
 import { discardLayout } from "./discard-layout.ts";
+import { tenbouLook } from "./tenbou-look.ts";
 import { installAppearance } from "./appearance-apply.ts";
 import { openClaims, refreshClaims } from "./claims.ts";
 import { halfLimitBarred, isGoulashView } from "./goulash-bar.ts";
@@ -123,6 +124,10 @@ function refreshConsole(litView: GameView = onTable().view): void {
   if (discardLayout.pile) showRoundBadge(info);
   else hideRoundBadge();
 }
+// The point sticks were changed in Settings: the sticks in the slots are made again in the new look.
+tenbouLook.onChange(() => {
+  if (state.payload !== null && state.payload.style === "riichi") board.restyleSticks(state.payload);
+});
 discardLayout.onChange(() => {
   if (state.payload !== null) refreshConsole();
 });
@@ -267,6 +272,12 @@ function markFishingTiles(): void {
   const quiet = courseQuietsHints();
   board.markFishing(quiet ? new Map() : fishingMarks(state.payload, closestHandsOn()));
   board.markReady(quiet ? new Set() : readyThrows(state.payload, showWaits.on));
+  syncMarkLift();
+}
+
+/** Gold arrows over the hand's tiles: the choice buttons stand above them, so no button hides an arrow (Riichi's Riichi button, Chow, Kong, ...). */
+function syncMarkLift(): void {
+  document.documentElement.classList.toggle("has-marks", board.hand.some((entry) => entry.ready));
 }
 /** The tile you have lifted on your own turn, for the waits panel's preview. */
 let liftedKey: string | null = null;
@@ -729,6 +740,23 @@ function showChoices({ chime = true }: { chime?: boolean } = {}): void {
   courseDecorate();
 }
 
+/** The button bar, while it is put away because riichi is chosen (`cancelRiichi` brings it back). */
+let riichiBar: HTMLElement | null = null;
+
+/** Take riichi back before the tile is thrown: the button returns, the edge glow goes, and the arrows are the hints' again. */
+function cancelRiichi(): void {
+  if (!riichiMode()) return;
+  setRiichiMode(false);
+  riichiBar?.classList.remove("riichi-chosen");
+  riichiBar = null;
+  refreshAura();
+  markFishingTiles();
+}
+setRiichiCancel(cancelRiichi);
+window.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && riichiMode()) cancelRiichi();
+});
+
 /**
  * Riichi's own choices beside the usual ones: Riichi (then the tile to throw,
  * `input.ts`), the nine-terminals abort, showing a ready hand at a drawn hand,
@@ -737,20 +765,31 @@ function showChoices({ chime = true }: { chime?: boolean } = {}): void {
  */
 function showRiichiChoices(legal: readonly Action[], bar: HTMLElement): void {
   setRiichiMode(false);
+  riichiBar = null;
+  bar.classList.remove("riichi-chosen");
   const riichi = ofType(legal, "Riichi");
   if (riichi.length > 0) {
     const tiles = [...new Set(riichi.map((action) => action.tile))];
     const element = button("Riichi", "claim", () => {
-      setRiichiMode(!riichiMode());
-      if (riichiMode()) sound.cue("riichiArm");
+      // Riichi chosen: no button is shown any more while the tile is picked (they would only hide the arrows over the
+      // hand). The gold edge says so, the arrows mark the tiles that can declare, and Escape or a tap on any other tile
+      // takes it back.
+      setRiichiMode(true);
+      sound.cue("riichiArm");
       refreshAura();
-      element.classList.toggle("act-on", riichiMode());
-      element.querySelector("span")!.textContent = riichiMode() ? "Tap the tile to throw" : "Riichi";
-      element.setAttribute("aria-pressed", String(riichiMode()));
+      bar.classList.add("riichi-chosen");
+      riichiBar = bar;
+      board.markReady(new Set(tiles));
+      syncMarkLift();
     }, tiles);
+    // Skip: not this time (Dama, playing on closed without declaring). Both buttons go, and the hand is thrown from as usual.
+    const skip = button("Skip", "pass", () => {
+      element.style.display = "none";
+      skip.style.display = "none";
+    });
+    skip.dataset.act = "RiichiSkip";
     element.dataset.act = "Riichi";
-    element.setAttribute("aria-pressed", "false");
-    bar.append(element);
+    bar.append(element, skip);
   }
   for (const action of ofType(legal, "NineTerminals")) bar.append(tagged(button("Nine terminals", "pass", () => void act(action), [], [], "redeal"), action));
   for (const action of ofType(legal, "ShowTenpai")) {

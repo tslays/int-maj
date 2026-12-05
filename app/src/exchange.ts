@@ -13,8 +13,9 @@
  */
 
 import type { LedgerEntry, Seat } from "engine";
-import { counterLabel, exchangePlan, isChips, STICKS, stickColor, type Counter, type Transfer } from "./sticks.ts";
-import { CHIP_SIZE, createThrow, STICK_THICKNESS, type StickThrow } from "./throw.ts";
+import { counterLabel, exchangePlan, isChips, isTenbou, lookOf, STICKS, stickColor, type Counter, type Transfer } from "./sticks.ts";
+import { drawTenbou } from "./tenbou-dom.ts";
+import { CHIP_SIZE, createThrow, STICK_THICKNESS, TENBOU_LENGTH, TENBOU_THICKNESS, type StickThrow } from "./throw.ts";
 
 /** A seat's row on the result card: the change this hand and the running total. */
 export interface ScoreRow {
@@ -124,6 +125,7 @@ export function playExchange({
   for (const seat of seats) show(row(seat), now[seat].delta, now[seat].total);
   const phases = exchangePlan(ledger, set);
   const chips = isChips(set);
+  const tenbou = isTenbou(set);
   const throws: (StickThrow & { transfer: Transfer })[] = [];
   let at = scale(START_MS);
   for (const phase of phases) {
@@ -131,7 +133,7 @@ export function playExchange({
     for (const transfer of phase.transfers) {
       transfer.sticks.forEach((value, order) => {
         const delay = at + order * scale(STAGGER_MS);
-        throws.push({ from: side(transfer.from), to: side(transfer.to), value, delay: delay / 1000, round: chips, transfer });
+        throws.push({ from: side(transfer.from), to: side(transfer.to), value, delay: delay / 1000, round: chips, transfer, ...(tenbou ? { length: TENBOU_LENGTH } : {}) });
         longest = Math.max(longest, order * scale(STAGGER_MS));
       });
     }
@@ -160,12 +162,18 @@ export function playExchange({
       element.style.width = `${CHIP_SIZE}px`;
       element.style.height = `${CHIP_SIZE}px`;
       element.style.fontSize = `${Math.round(CHIP_SIZE * 0.36)}px`;
+    } else if (tenbou) {
+      // Riichi's tenbou carry dots, as the real ones do, and no number.
+      element.className = "stick";
+      element.style.width = `${stick.length}px`;
+      element.style.height = `${TENBOU_THICKNESS}px`;
+      drawTenbou(element, stick.value, lookOf(set), stick.length, TENBOU_THICKNESS);
     } else {
       element.className = `stick stick-${stickColor(stick.value, set)}`;
       element.style.width = `${stick.length}px`;
       element.style.height = `${STICK_THICKNESS}px`;
     }
-    element.dataset.value = counterLabel(stick.value, set);
+    if (!tenbou) element.dataset.value = counterLabel(stick.value, set);
     sheet.append(element);
     return element;
   });
