@@ -41,7 +41,7 @@ export const handMethods = {
     for (const item of order) {
       let entry = item.entry;
       if (entry === null) {
-        entry = { key: item.key, tile: makeTile(item.key, { shadows: false }), drawn: false, glide: 0 };
+        entry = { key: item.key, tile: makeTile(item.key, { shadows: false, inHand: true }), drawn: false, glide: 0 };
         entry.tile.rotation.x = HAND_TILT;
         this.handGroup.add(entry.tile);
         fresh.add(entry);

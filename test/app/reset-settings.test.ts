@@ -37,7 +37,7 @@ describe("reset settings", () => {
       { make: createHandNames, change: (p: any) => p.set("characters"), read: (p: any) => p.id, fallback: "english" },
       { make: createOpeningPref, change: (p: any) => p.set(false), read: (p: any) => p.enabled, fallback: true },
       { make: createPhoneDiscards, change: (p: any) => p.set("zoom"), read: (p: any) => p.id, fallback: "large" },
-      { make: createTileNumbers, change: (p: any) => p.set(false), read: (p: any) => p.on, fallback: true },
+      { make: createTileNumbers, change: (p: any) => p.set("all"), read: (p: any) => p.mode, fallback: "hand" },
       { make: createDiscardLayout, change: (p: any) => p.set("pile"), read: (p: any) => p.id, fallback: "rows" },
       { make: createTenbouLook, change: (p: any) => p.set("classic"), read: (p: any) => p.id, fallback: "coloured" },
       { make: createSortPref, change: (p: any) => p.set(false), read: (p: any) => p.on, fallback: true },

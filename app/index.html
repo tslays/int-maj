@@ -173,8 +173,12 @@
                 <button class="switch" id="sound" type="button" role="switch" aria-checked="true" aria-labelledby="sound-label"></button>
               </div>
               <div class="setting">
-                <div class="setting-text"><b id="tile-numbers-label">Tile numbers</b><small>The rank, wind or dragon letter in each tile's corner</small></div>
-                <button class="switch" id="tile-numbers" type="button" role="switch" aria-checked="true" aria-labelledby="tile-numbers-label"></button>
+                <div class="setting-text"><b id="tile-numbers-label">Tile numbers</b><small>The rank, wind or dragon letter in a tile's corner: on every tile, only on your hand (the other tiles stay larger and clearer), or none</small></div>
+                <div class="seg" id="tile-numbers" role="radiogroup" aria-labelledby="tile-numbers-label">
+                  <button type="button" role="radio" aria-checked="false" data-numbers="all">All</button>
+                  <button type="button" role="radio" aria-checked="true" data-numbers="hand">Hand</button>
+                  <button type="button" role="radio" aria-checked="false" data-numbers="off">Off</button>
+                </div>
               </div>
               <div class="setting">
                 <div class="setting-text"><b id="dora-shine-label">Dora shine</b><small>Riichi: a soft shine sweeps over the dora tiles. Off, read them from the indicators</small></div>

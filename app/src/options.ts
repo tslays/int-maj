@@ -293,7 +293,7 @@ const TAB_RESETS: Record<string, { label: string; isDefault(): boolean; reset():
   },
   table: {
     label: "Table settings reset",
-    isDefault: () => !sound.muted && tileNumbers.on && doraShine.on && phoneDiscards.id === "large" && discardLayout.id === "rows" && tenbouLook.id === "coloured" && wallReserve.id === "dim",
+    isDefault: () => !sound.muted && tileNumbers.mode === "hand" && doraShine.on && phoneDiscards.id === "large" && discardLayout.id === "rows" && tenbouLook.id === "coloured" && wallReserve.id === "dim",
     reset() {
       sound.setMuted(false);
       tileNumbers.reset();
@@ -381,7 +381,9 @@ function showSound() {
 }
 
 function showTileNumbers() {
-  $("#tile-numbers").setAttribute("aria-checked", String(tileNumbers.on));
+  for (const button of document.querySelectorAll<HTMLElement>("#tile-numbers [data-numbers]")) {
+    button.setAttribute("aria-checked", String(button.dataset.numbers === tileNumbers.mode));
+  }
   showResets();
 }
 
@@ -580,8 +582,10 @@ export function installOptions({ mainMenu }: { mainMenu: () => void }): void {
   });
 
   /* Tile numbers: on by default; every face is repainted at once. */
-  $("#tile-numbers").addEventListener("click", () => {
-    tileNumbers.set(!tileNumbers.on);
+  $("#tile-numbers").addEventListener("click", (event) => {
+    const button = (event.target as Element).closest<HTMLElement>("[data-numbers]");
+    if (button === null) return;
+    tileNumbers.set(button.dataset.numbers ?? "");
     showTileNumbers();
   });
   /* Dora shine: on by default; the dora tiles follow at once. */

@@ -127,8 +127,13 @@ npm run dev        # build, then serve dist/ on http://127.0.0.1:8091/
 - `app/src/tiles.ts` models a tile: a rounded front and a lacquered back in
   the Style colours, and the face printed on it with a large corner index
   (suits, winds and dragons; flowers and seasons print their own number) when the
-  **Tile numbers** setting is on (default; `app/src/tile-numbers.ts`, key
-  `int-maj.tile-numbers`), or the plain art alone when it is off. The art
+  **Tile numbers** setting allows it: *All* (every tile), *Hand* (default:
+  only the tiles of your own hand; discards, melds, walls and dora indicators
+  stay plain, larger and clearer on a landscape phone) or *Off*
+  (`app/src/tile-numbers.ts`, key `int-maj.tile-numbers`; an old stored "on"
+  reads as All, "off" as Off, nothing stored as Hand). Each face is painted
+  once for the hand and once for the rest (`faceId` in `tiles.ts`), the plain
+  art alone where there is no number. The art
   stays centred on the tile either way, shrinking about its centre to leave
   the corner free; switching repaints every shared face texture in place. The
   flat chips in the handbook and results never print numbers. The art comes
