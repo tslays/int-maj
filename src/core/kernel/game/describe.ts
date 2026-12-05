@@ -72,6 +72,8 @@ export function describeEvent(event: Event): string {
       return `${event.seat} declares a ${event.kind} kong of ${event.tile}`;
     case "KongReplacementDrawn":
       return `${event.seat} draws the loose tile ${event.tile}`;
+    case "KongRobbed":
+      return `${event.by.join(" and ")} ${event.by.length === 1 ? "robs" : "rob"} ${event.seat}'s ${event.kind === "concealed" ? "concealed " : ""}kong of ${event.tile}`;
     case "FishingDeclared":
       return `${event.seat} announces fishing on ${event.wait.join(" ")} (${event.tier})`;
     case "FishingWithdrawn":
@@ -80,7 +82,7 @@ export function describeEvent(event: Event): string {
       return `${event.seat} ${event.choice === "collect" ? "collects the bonus for" : "keeps the doubles of"} the Bouquet of ${event.bouquet === "seasons" ? "Seasons" : "Flowers"}`;
     case "WinDeclared":
       return (
-        `${event.seat} wins ${event.selfDrawn ? "self-drawn" : `on ${event.from}'s discard`}` +
+        `${event.seat} wins ${event.selfDrawn ? "self-drawn" : event.robbedKong === true ? `by robbing ${event.from}'s kong` : `on ${event.from}'s discard`}` +
         (event.tier === null
           ? ` with ${event.patternId} (${event.points} ${event.unit ?? "tai"})` // a style scored in tai or han has no tier
           : ` with ${event.patternId} (${event.tier}${event.points === null ? ", calculate" : ` ${event.points}`})`)

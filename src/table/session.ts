@@ -399,6 +399,7 @@ export function pondOf(session: WebSession): PondEntry[] {
         break;
       case "Drew":
       case "KongDeclared":
+      case "KongRobbed":
       case "KongReplacementDrawn":
         open = null;
         break;

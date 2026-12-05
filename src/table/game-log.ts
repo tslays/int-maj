@@ -10,7 +10,8 @@
  * - every event, numbered with the decision that made it (`#412`), the
  *   tester's own decisions marked `(you)`;
  * - what a decision did that left no event (an added kong that may be robbed),
- *   and a win passed up (a seat that could have won and did not);
+ *   a robbed kong and its robbers, and a win passed up (a seat that could
+ *   have won and did not);
  * - the style's notes: for Riichi, each seat's waits and furiten as they
  *   change, and who could or could not ron a discard, and why;
  * - at each hand's end, how it was scored (yaku, han and fu, dora, ura, red
@@ -119,13 +120,13 @@ function singaporeHandEnd(state: GameState): string[] {
 }
 
 /** The lines every style ends a hand with: the result, each seat's change, who deals next. */
-function handEnd(state: GameState): string[] {
+function handEnd(state: GameState, robbedKong: boolean): string[] {
   const result = state.result;
   if (result === null) return [];
   const lines: string[] = [];
   if (result.kind === "win") {
     const winners = result.winners ?? [result.winner!];
-    const how = result.selfDrawn ? "self-drawn" : `on ${result.from}'s tile`;
+    const how = result.selfDrawn ? "self-drawn" : robbedKong ? `by robbing ${result.from}'s kong` : `on ${result.from}'s tile`;
     lines.push(`-- end of hand ${state.handNumber}: ${winners.join(" and ")} won ${how}`);
   } else {
     lines.push(`-- end of hand ${state.handNumber}: drawn (${result.reason})`);
@@ -238,7 +239,9 @@ export function gameLog(input: GameLogInput): string[] {
     }
     lines.push(...windowNotes(before, after, log.ownsWinNotes === true));
     lines.push(...(log.notes?.(before, after, result.events, memory) ?? []));
-    if (before.phase !== "finished" && after.phase === "finished") lines.push(...handEnd(after));
+    if (before.phase !== "finished" && after.phase === "finished") {
+      lines.push(...handEnd(after, result.events.some((event) => event.type === "WinDeclared" && event.robbedKong === true)));
+    }
   });
   if (state.phase !== "finished" && lines.at(-1)?.startsWith("!! ") !== true) {
     const seat = state.turn;

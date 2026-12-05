@@ -217,7 +217,12 @@ function resolveClaims(draft: Draft, events: Event[], emit: Emit): ApplyError | 
     // The robbed kong is never made: the robber takes one of its tiles, and the
     // konger keeps the rest (the hand ends, and no kong is paid). The seats
     // were asked in turn order, so the first claim is the nearest robber.
-    const robbers = winnersAmong(draft, kong.seat, kong.tile, claims.map((claim) => claim.seat), emit);
+    // The log says who robbed which kong, and each win it brings says it
+    // robbed one, so a replay from the events alone declares the kong again.
+    const claimants = claims.map((claim) => claim.seat);
+    emit({ type: "KongRobbed", seat: kong.seat, kind: kong.concealed === true ? "concealed" : "added", tile: kong.tile, by: claimants });
+    const robEmit: Emit = (event) => emit(event.type === "WinDeclared" ? { ...event, robbedKong: true } : event);
+    const robbers = winnersAmong(draft, kong.seat, kong.tile, claimants, robEmit);
     if (robbers === null) return null;
     removeKeys(draftPlayer(draft, kong.seat).hand as string[], [kong.tile]);
     for (const robber of robbers) {
@@ -225,8 +230,8 @@ function resolveClaims(draft: Draft, events: Event[], emit: Emit): ApplyError | 
       winner.hand.push(kong.tile);
       winner.hand.splice(0, winner.hand.length, ...sortKeys(winner.hand));
     }
-    if (robbers.length > 1) return style.severalWins!.finish(draft, robbers, kong.seat, kong.tile, emit, true);
-    return style.finishWin(draft, robbers[0]!, kong.seat, false, kong.tile, emit, true);
+    if (robbers.length > 1) return style.severalWins!.finish(draft, robbers, kong.seat, kong.tile, robEmit, true);
+    return style.finishWin(draft, robbers[0]!, kong.seat, false, kong.tile, robEmit, true);
   }
 
   if (claims.length === 0) {

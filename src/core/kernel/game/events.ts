@@ -18,6 +18,7 @@
  *   Claimed               pung/kong/chow or a winning chow
  *   KongDeclared          concealed or added kong
  *   KongReplacementDrawn  the loose (or Chinese dead-wall) tile
+ *   KongRobbed            a kong declared and robbed before it stood: who claimed it
  *   FishingDeclared       the fish is shown; the wait is the fisher's alone
  *   FishingWithdrawn      the fish comes down: a throw left the hand waiting on nothing
  *   BouquetDecided        a Bouquet's player collects the bonus or keeps the doubles
@@ -93,6 +94,22 @@ export interface KongDeclaredEvent extends EventBase {
   readonly tile: string;
 }
 
+/**
+ * A kong was declared and robbed: it never stands, so no `KongDeclared`
+ * follows. `seat` declared it; `by` are the seats that claimed the win on its
+ * tile, in turn order after `seat` (the style then says who wins:
+ * `WinDeclared` with `robbedKong`, or a drawn hand). Emitted once every seat
+ * asked has answered, before the win, so a replay from the log can declare
+ * the kong again and claim it.
+ */
+export interface KongRobbedEvent extends EventBase {
+  readonly type: "KongRobbed";
+  readonly seat: Seat;
+  readonly kind: "concealed" | "added";
+  readonly tile: string;
+  readonly by: readonly Seat[];
+}
+
 export interface KongReplacementDrawnEvent extends EventBase {
   readonly type: "KongReplacementDrawn";
   readonly seat: Seat;
@@ -131,6 +148,8 @@ export interface WinDeclaredEvent extends EventBase {
   readonly points: number | null;
   /** What `points` counts when `tier` is null: "tai" when absent (Singapore), "han" (Riichi). */
   readonly unit?: string;
+  /** The win robbed `from`'s kong of `tile` (after a `KongRobbed`); absent otherwise. */
+  readonly robbedKong?: true;
 }
 
 export interface HandScoredEvent extends EventBase {
@@ -232,6 +251,7 @@ export type Event =
   | ClaimedEvent
   | KongDeclaredEvent
   | KongReplacementDrawnEvent
+  | KongRobbedEvent
   | FishingDeclaredEvent
   | FishingWithdrawnEvent
   | BouquetDecidedEvent

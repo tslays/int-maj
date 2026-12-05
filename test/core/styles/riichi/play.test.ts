@@ -7,7 +7,20 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { legalActions, nextHand, scoresNow, type Action, type GameState, type Seat } from "../../../../src/core/game/index.ts";
+import {
+  apply,
+  isApplyError,
+  legalActions,
+  nextHand,
+  replayFrom,
+  scoresNow,
+  serialize,
+  stepsFromEventLogAt,
+  type Action,
+  type Event,
+  type GameState,
+  type Seat,
+} from "../../../../src/core/game/index.ts";
 import { tilesLeft } from "../../../../src/core/kernel/game/state.ts";
 import { handOf } from "../../../../src/core/styles/riichi/hand-state.ts";
 import { indicatorIndex } from "../../../../src/core/styles/riichi/tiles.ts";
@@ -178,23 +191,22 @@ describe("Riichi: quads (J-030-J-032, J-052)", () => {
       },
       draws: "b7 c1 o9 c3",
     });
-  const toKong = (start: GameState): GameState =>
-    play(
-      start,
-      discard("E", "c3"),
-      // W could take c3 as renhou (a mangan in Tournament, H-7) and lets it go.
-      pass("W"),
-      { type: "Claim", seat: "S", kind: "pung", tiles: ["c3", "c3", "c3"] },
-      discard("S", "dR"),
-      draw("W"),
-      discard("W", "b7"),
-      draw("N"),
-      discard("N", "c1"),
-      draw("E"),
-      discard("E", "o9"),
-      draw("S"),
-      { type: "AddedKong", seat: "S", tile: "c3" },
-    );
+  const kongActions = (): Action[] => [
+    discard("E", "c3"),
+    // W could take c3 as renhou (a mangan in Tournament, H-7) and lets it go.
+    pass("W"),
+    { type: "Claim", seat: "S", kind: "pung", tiles: ["c3", "c3", "c3"] },
+    discard("S", "dR"),
+    draw("W"),
+    discard("W", "b7"),
+    draw("N"),
+    discard("N", "c1"),
+    draw("E"),
+    discard("E", "o9"),
+    draw("S"),
+    { type: "AddedKong", seat: "S", tile: "c3" },
+  ];
+  const toKong = (start: GameState): GameState => play(start, ...kongActions());
 
   it("lets a ready hand rob an added quad, chankan its only yaku, with no kan dora for it", () => {
     const state = toKong(chankanDeal());
@@ -202,6 +214,23 @@ describe("Riichi: quads (J-030-J-032, J-052)", () => {
     const won = play(state, ron("W"));
     assert.deepEqual(yakuOf(won), ["chankan"]);
     assert.equal((won.result!.details as { doraIndicators: string[] }).doraIndicators.length, 1);
+  });
+
+  it("logs the robbed quad, so the hand replays from its events alone", () => {
+    let state = chankanDeal();
+    const log: Event[] = [];
+    for (const action of [...kongActions(), ron("W")]) {
+      const result = apply(state, action);
+      if (isApplyError(result)) throw new Error(result.error);
+      state = result.state;
+      log.push(...result.events);
+    }
+    const robbed = log.find((event) => event.type === "KongRobbed");
+    assert.deepEqual(robbed?.type === "KongRobbed" ? [robbed.seat, robbed.kind, robbed.tile, robbed.by] : null, ["S", "added", "c3", ["W"]]);
+    assert.ok(log.some((event) => event.type === "WinDeclared" && event.robbedKong === true));
+    const rebuilt = replayFrom(chankanDeal(), stepsFromEventLogAt(chankanDeal(), log));
+    assert.equal(serialize(rebuilt.state), serialize(state));
+    assert.deepEqual(rebuilt.events, log);
   });
 
   it("turns a kan dora at once when the quad stands, and the seat that let it pass is furiten", () => {
