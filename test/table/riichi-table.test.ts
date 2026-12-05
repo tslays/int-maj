@@ -131,4 +131,32 @@ describe("problem report, Riichi", () => {
     assert.deepEqual(replayed.state, live.state);
     assert.deepEqual(replayed.events, live.events);
   });
+
+  it("says where the hand stands: the Riichi line, the wall, the tester's options, han in the Hands line and the points now", () => {
+    const live = playedHand("ri-report-2");
+    const text = buildReport(live, INFO);
+    assert.match(text, /^Riichi: (East|South) \d, \d+ honba, \d+ in deposits on the table; dora indicators .+; quads \d; in riichi: .+; you: .+$/m);
+    assert.match(text, /^Wall: \d+ tiles? left to draw$/m);
+    assert.match(text, /^Your options now: none \(the hand is over\)$/m);
+    assert.match(text, /^Hands: 1 dealer [ESWN]: (.+ \(\d+ (han|yakuman)\)|drawn \(.+\))$/m);
+    assert.doesNotMatch(text, /\d+ tai/);
+    assert.match(text, /^Scores: .*; points now E \d+, S \d+, W \d+, N \d+$/m);
+  });
+
+  it("prints the Riichi rules chosen in their resolved words, the point sticks and the waits setting", () => {
+    const live = playedHand("ri-report-3");
+    const settings = {
+      botLevel: "medium", pace: "normal", hintStyle: "mixed", animations: true, sound: true, phoneDiscards: "large",
+      tileNumbers: true, discards: "rows", hints: false, tips: true, sort: true, calls: true, look: "modern", pinned: [],
+      rules: DEFAULT_HOUSE_RULES, waits: false, pointSticks: "coloured", nextStyle: "riichi",
+    };
+    const casual = buildReport(live, { ...INFO, settings: { ...settings, styleRules: { preset: "casual" }, styleRulesFor: "riichi" } });
+    assert.match(casual, /^Settings: .*hints off, waits off, .*point sticks coloured, next game's style riichi, look modern$/m);
+    assert.match(casual, /^Rules chosen: preset casual, gameLength hanchan, .* \(in force in this game\)$/m);
+    const tournament = buildReport(live, { ...INFO, settings: { ...settings, styleRules: { preset: "tournament" }, styleRulesFor: "riichi" } });
+    assert.match(tournament, /^Rules chosen: preset tournament, .* \(starts with the next new game\)$/m);
+    // Singapore's choices sent from a Riichi game say whose they are.
+    const other = buildReport(live, { ...INFO, settings: { ...settings, styleRules: { minTai: 1, limit: 5, scale: "standard" } } });
+    assert.match(other, /^Rules chosen for Singapore: minTai 1, limit 5, scale standard \(starts with the next new game of that style\)$/m);
+  });
 });

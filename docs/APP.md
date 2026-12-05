@@ -1148,7 +1148,16 @@ beside them.
   code) files it as an issue labelled `report` in this repository, titled
   with the note and the build; the sheet answers "Sent as report #N". The
   issue holds the text in a code block, so save that block as `report.txt` to
-  replay it. A game too long for an issue (about nine hands) has its replay
+  replay it. `npm run replay` prints the developers' game log
+  (`src/table/game-log.ts`, with `game-log-riichi.ts`): every decision
+  numbered (`#412`), the tester's marked `(you)`, a header at each deal and
+  each hand's settlement, a win passed up, an added kong's rob window, and
+  for Riichi each seat's waits and furiten as they change, who could or could
+  not ron each discard and why (furiten, no yaku), rinshan and kan dora, and
+  the yaku, han, fu, dora, ura, red fives, honba and deposits of each win.
+  The report's own header says where the hand stands when it was sent: the
+  wall, the tester's options, and for Riichi the round, honba, deposits, dora,
+  who is in riichi and the tester's waits and furiten. A game too long for an issue (about nine hands) has its replay
   block gzipped and base64-encoded by the Worker (`src/worker/pack.ts`);
   `npm run replay` unpacks it. The endpoint takes only a same-origin post of
   one well-formed report of at most 300 000 characters, five a minute per
