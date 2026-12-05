@@ -115,15 +115,16 @@ export function stakesFor(input: StakesInput): Stakes {
     jeopardy += (input.winChance[other] ?? 0) * reachShare(gap + 100) * Math.max(0, now - passed);
   }
   // A win ends the game, unless the dealer wins and plays on (renchan): it stops only first (agari yame, H-13).
-  const ends = (after: Readonly<Record<Seat, number>>): number =>
-    seat !== input.dealer || (rules.earlyEnd && ranked(after, firstDealer)[0] === seat) ? jeopardy : 0;
+  const ends = (after: Readonly<Record<Seat, number>>): boolean =>
+    seat !== input.dealer || (rules.earlyEnd && ranked(after, firstDealer)[0] === seat);
   /** A win that moves the scores by `changes`, the seat's own gain `gain`. */
   const win = (gain: number, changes: Partial<Record<Seat, number>>, exact = false): number => {
     let total = gain - now;
     for (const { times, chance } of exact ? EXACT : WIN_SPREAD) {
       const scaled = Object.fromEntries(Object.entries(changes).map(([who, change]) => [who, change * times]));
       const after = moved({ ...scaled, [seat]: (gain - pot) * times + pot });
-      total += chance * (place(after) + ends(after));
+      // A win that does not end the game settles no place: the dealer plays on for points.
+      total += chance * (ends(after) ? place(after) + jeopardy : now);
     }
     return total;
   };

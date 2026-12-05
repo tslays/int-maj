@@ -85,7 +85,6 @@ export interface PlanTune {
   readonly simple: boolean;
   /** How much nearer a call brings an open line per draw (`CALL_REACH` when absent). */
   readonly callReach?: number;
-  readonly yakuReach?: number;
 }
 
 export interface Line {
@@ -239,8 +238,6 @@ interface LineSpec {
   readonly openHan?: number;
   /** A limit hand: its points, not han. */
   readonly points?: number;
-  /** Its yaku is not in hand yet (all simples, a value pair still to become a set): calls towards it are a gamble. */
-  readonly unsure?: boolean;
 }
 
 /** The seat's main suit and how many of its tiles (melds included) are in it. */
@@ -288,7 +285,7 @@ function specs(hand: PlanHand, table: PlanTable, tune: PlanTune): LineSpec[] {
   } else if (held > 0) {
     out.push({ id: "plain", measure: plain, han: held + pairs.han + doraHan(hand, table), sure: held + doraHan(hand, table), yaku: 1, fu: 30, open: true });
   } else if (pairs.chance > 0) {
-    out.push({ id: "plain", measure: plain, han: 1 + doraHan(hand, table), sure: 1 + doraHan(hand, table), yaku: pairs.chance, fu: 30, open: true, unsure: true });
+    out.push({ id: "plain", measure: plain, han: 1 + doraHan(hand, table), sure: 1 + doraHan(hand, table), yaku: pairs.chance, fu: 30, open: true });
   }
   if (hand.melds.length === 0) {
     out.push({ id: "chiitoitsu", measure: pairsShanten, han: 2 + closedHan + doraHan(hand, table), sure: 2 + doraHan(hand, table), yaku: 1, fu: 25, open: false });
@@ -311,7 +308,6 @@ function specs(hand: PlanHand, table: PlanTable, tune: PlanTune): LineSpec[] {
       yaku: 1,
       fu: open ? 30 : 35,
       open: open || table.rules.openTanyao,
-      unsure: true,
       ...(table.rules.openTanyao ? { openHan: 1 + doraHan(hand, table, isSimple) } : {}),
     });
   }
@@ -428,8 +424,7 @@ export function linesOf(hand: PlanHand, table: PlanTable, tune: PlanTune, withTi
     const distance = spec.measure(counts);
     const accepted = distance < 0 ? 0 : acceptance(counts, table.unseen, spec.measure, spec.keep);
     const price = (han: number, open: boolean): number => {
-      const reach = spec.unsure === true ? tune.callReach : (tune.yakuReach ?? tune.callReach);
-      const chance = distance < 0 ? 1 : finishChance(distance, accepted, open, table.pool, table.draws, table.hazard, true, reach);
+      const chance = distance < 0 ? 1 : finishChance(distance, accepted, open, table.pool, table.draws, table.hazard, true, tune.callReach);
       return chance * spec.yaku * (spec.points ?? pointsFor(han, spec.fu, table));
     };
     // A closed hand may stay closed (and declare riichi) or call its way there with the open han.

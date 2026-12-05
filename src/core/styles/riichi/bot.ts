@@ -117,18 +117,10 @@ interface Playing extends PlanTune {
   readonly placeWeight: number;
 }
 
-function knob(level: BotLevel, name: string, fallback: number): number {
-  const all = (globalThis as { __RT?: Record<string, Record<string, number>> }).__RT ?? {};
-  return all[level]?.[name] ?? fallback;
-}
-
 function playing(seat: Seat, level: BotLevel): Playing {
   const base = TEMPERAMENTS[SEATS.indexOf(seat)]!;
   const skill = SKILLS[level];
   return {
-    callReach: knob(level, "callReach", skill.callReach),
-    yakuReach: knob(level, "yakuReach", knob(level, "callReach", skill.callReach)),
-    placeWeight: knob(level, "placeWeight", skill.placeWeight),
     level,
     simple: skill.simple,
     caution: base.caution * skill.caution,
@@ -137,6 +129,8 @@ function playing(seat: Seat, level: BotLevel): Playing {
     noise: skill.noise,
     alwaysRiichi: skill.alwaysRiichi,
     speedFirst: skill.speedFirst,
+    callReach: skill.callReach,
+    placeWeight: skill.placeWeight,
   };
 }
 
@@ -194,8 +188,9 @@ function contextFor(view: GameView, level: BotLevel): Context {
   const play = playing(view.seat, level);
   const found = threatsOf(view.opponents, { dealer: view.dealer, doraOf, turn, honba, riichi, ponds, calls });
   // At all last the seat plays for its final place: a win or a deal-in is worth the place it gains or loses too.
+  // Not the dealer: its game goes on while it wins, so it plays for points (measured: docs/BALANCE.md).
   const stakes =
-    extra.allLast === true && play.placeWeight > 0 && view.scores !== undefined
+    extra.allLast === true && play.placeWeight > 0 && view.scores !== undefined && view.seat !== view.dealer
       ? stakesFor({
           seat: view.seat,
           dealer: view.dealer,

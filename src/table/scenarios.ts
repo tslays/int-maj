@@ -254,7 +254,7 @@ const TABLE = {
 
   ritable: {
     title: "A Riichi turn: the dora indicator, a red five in your hand",
-    seed: "ri-table-1",
+    seed: "ri-table-3",
     style: "riichi",
     at: (view) =>
       view.phase === "discard" &&
@@ -273,7 +273,7 @@ const TABLE = {
   rilocked: {
     title: "You are in riichi: a concealed kong to declare, or the drawn tile to throw",
     // The table throws a drawn tile that cannot win for you; only a kong (or a win) asks.
-    seed: "ri-locked-768",
+    seed: "ri-locked-221",
     style: "riichi",
     at: (view) =>
       view.phase === "discard" &&
@@ -296,7 +296,7 @@ const TABLE = {
 
   riron: {
     title: "A Riichi discard you may win on: Ron",
-    seed: "ri-ron-4",
+    seed: "ri-ron-15",
     style: "riichi",
     at: (view) => view.phase === "claim" && view.legalActions.some((action) => action.type === "Claim" && action.kind === "mahjong"),
   },
@@ -327,7 +327,7 @@ const TABLE = {
 
   ridouble: {
     title: "Two players win on one discard",
-    seed: "ri-double-105",
+    seed: "ri-double-219",
     style: "riichi",
     at: (_view, state) => state.result !== null && state.result.kind === "win" && (state.result.winners?.length ?? 0) > 1,
   },
